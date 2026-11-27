@@ -114,6 +114,8 @@ public final class VehicleDash extends View implements Runnable {
     /** Header tab strip scroll (px) and its drag state. */
     private float tabScroll, tabDownScroll;
     private boolean tabDrag;
+    /** 설정: a drag on the category column (only once it scrolls) and the scroll it started from. */
+    private boolean catDrag;private float catDownScroll;
     /** Taxi meter: process-wide so a ride survives the view being recreated; advanced from received speed. */
     private static final TaxiMeter TAXI=new TaxiMeter();
     private long taxiTick=-1;
@@ -425,6 +427,7 @@ public final class VehicleDash extends View implements Runnable {
             removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(tileHold);touching=true;downX=x;downY=y;
             tabDrag=DashboardPage.inStrip(x,y)&&DashboardPage.maxScroll()>0;tabDownScroll=tabScroll;
             if(!blocked&&DashboardPage.inStrip(x,y))postDelayed(stripHold,700);
+            catDrag=settings&&SettingsPanel.inCats(x,y)&&SettingsPanel.catMaxScroll()>0;catDownScroll=settingsState.catScroll;
             if(settings&&y>52){taxiPressed=-1;overviewDown=-1;return true;}
             taxiPressed=taxiPage&&!blocked&&!taxiReceipt?TaxiRenderer.slot(x,y,TAXI.region()):-1;if(taxiPressed>=0)invalidate();
             overviewDown=page==DashboardPage.OVERVIEW&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
@@ -432,19 +435,23 @@ public final class VehicleDash extends View implements Runnable {
             if(!blocked&&!settings&&tileLayout()>=0&&Tiles.hit(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
             return true;
         }
+        if(event.getAction()==MotionEvent.ACTION_MOVE&&catDrag){   // 설정: the category column, once it no longer fits
+            float next=SettingsPanel.clampCatScroll(catDownScroll-(y-downY));
+            if(next!=settingsState.catScroll){settingsState.catScroll=next;invalidate();}
+        }
         if(event.getAction()==MotionEvent.ACTION_MOVE&&tabDrag){
             float next=DashboardPage.clampScroll(tabDownScroll-(x-downX));
             if(next!=tabScroll){tabScroll=next;invalidate();}
         }
         if(event.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16){touching=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(tileHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}}return true;}
-        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=false;tabDrag=false;removeCallbacks(editHold);removeCallbacks(stripHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}return true; }
+        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=false;tabDrag=false;catDrag=false;removeCallbacks(editHold);removeCallbacks(stripHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}return true; }
         if(event.getAction()!=MotionEvent.ACTION_UP)return true;
-        removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(tileHold);tabDrag=false;
+        removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(tileHold);tabDrag=false;catDrag=false;
         boolean tap=touching && Math.abs(x-downX)<16 && Math.abs(y-downY)<16;
         touching=false;
         if(settings&&tap&&!blocked&&y>52&&downY>52){
-            int a=SettingsPanel.hit(settingsState.cat,x,y);
-            if(a!=SettingsPanel.NONE&&a==SettingsPanel.hit(settingsState.cat,downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);settingsAction(a);invalidate();}
+            float cs=settingsState.catScroll;int a=SettingsPanel.hit(settingsState.cat,cs,x,y);
+            if(a!=SettingsPanel.NONE&&a==SettingsPanel.hit(settingsState.cat,cs,downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);settingsAction(a);invalidate();}
             return true;
         }
         if(settings&&y>52)return true;
@@ -514,14 +521,13 @@ public final class VehicleDash extends View implements Runnable {
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());settingsState.modeNow=m.valid?(int)m.value:-1;}
     private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;
         st.engine=soundEngine;st.exhaust=soundExhaust;st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
-    private void openSettings(int cat){syncModeState();syncSoundState();settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;gaugeEditor.dismiss();graphEditor.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
+    private void openSettings(int cat){syncModeState();syncSoundState();settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;settingsState.catScroll=SettingsPanel.revealCat(settingsState.cat,settingsState.catScroll);gaugeEditor.dismiss();graphEditor.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
     private void closeSettings(){settings=false;cellPicker.dismiss();invalidate();}
     /** The back key: true when it closed the open settings. */
     public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a||!d.settings)return false;d.closeSettings();return true;}
     private android.content.SharedPreferences ui(){return activity.getSharedPreferences("pit_vehicle_ui",0);}
     private void saveScreens(){ui().edit().putString("dashboard_order",DashboardPage.csv(DashboardPage.order())).putInt("dashboard_hidden",DashboardPage.hidden()).apply();}
     private void settingsAction(int a){
-        if(a==SettingsPanel.DONE){closeSettings();return;}
         if(a>=SettingsPanel.CAT&&a<SettingsPanel.CAT+SettingsPanel.CATS){settingsState.cat=a-SettingsPanel.CAT;cellPicker.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();return;}
         if(a>=SettingsPanel.SCREEN_TOGGLE&&a<SettingsPanel.SCREEN_TOGGLE+DashboardPage.COUNT){
             int[] o=DashboardPage.order();int pg=o[a-SettingsPanel.SCREEN_TOGGLE];int h=DashboardPage.toggle(DashboardPage.hidden(),pg);

@@ -21,7 +21,7 @@ public final class SettingsPanel {
     public static final String[] PRESET_NAMES={"기본","레이스","미니","음악"};
     public static final String[] DN_NAMES={"자동","낮","밤"};
     // Action codes returned by hit().
-    public static final int NONE=-1,DONE=1,CAT=100,SCREEN_TOGGLE=200,SCREEN_UP=300,SCREEN_DOWN=400,THEME_PICK=600,
+    public static final int NONE=-1,CAT=100,SCREEN_TOGGLE=200,SCREEN_UP=300,SCREEN_DOWN=400,THEME_PICK=600,
         F_ON=700,F_OFF=701,F_SHAPE=702,F_PRESET=710,F_COUNT=720,F_SIZE=730,F_ALPHA=740,F_FOLLOW=750,F_OWN=751,F_DN=760,
         F_SKIN_DAY=770,F_SKIN_NIGHT=771,F_CELLS=772,F_MUSIC=780,F_HIDE=781,R_LIST=800,R_CLEAR=801,B_SAVE=900,B_RESTORE=901,
         D_COLOR_ON=1000,D_COLOR_OFF=1001,D_SCREEN_ON=1002,D_SCREEN_OFF=1003,D_TARGET=1010,
@@ -38,8 +38,11 @@ public final class SettingsPanel {
         "삐빅 · 3번","삐빅 · 4번 빠르게","연타 · 5번","삐빅 · 낮게","삐빅 · 높게","두 번 · 길고 짧게","상승 2음","하강 2음","하강 3음","빠른 상승 4음","5도 위로","옥타브 위로","맑은 차임","두 음 차임","낮은 차임","유리 톡","디지털 3틱","짧은 펄스 · 낮게","긴 비프","낮은 톤"};
 
     // ---- geometry (800 x 480) ------------------------------------------------------------------------------------
-    static final float CAT_L=18,CAT_R=166,CAT_T=60,CAT_H=36,CAT_STEP=40,PANE_L=180,PANE_R=782,TOP=60,BOTTOM=472;
-    static final float DONE_T=420,DONE_B=468;
+    static final float PANE_L=180,PANE_R=782,TOP=60,BOTTOM=472;
+    /** The category column: every change saves at once, so there is no 완료 (the header gear, a tab or the back key
+     *  closes 설정). The buttons share the column, between 40 and 52 px each; past what fits at 40 the column scrolls. */
+    static final float CAT_L=18,CAT_R=166,CAT_T=60,CAT_B=468,CAT_GAP=4,CAT_MIN_H=40,CAT_MAX_H=52;
+    static final float CAT_STEP=(float)Math.floor(Math.max(CAT_MIN_H+CAT_GAP,Math.min(CAT_MAX_H+CAT_GAP,(CAT_B-CAT_T+CAT_GAP)/CATS))),CAT_H=CAT_STEP-CAT_GAP;
     static final float ROW_T=60,ROW_H=46,ROW_STEP=51,ARROW_W=34,COL_W=(PANE_R-PANE_L-2*10)/3;
     /** The screen list in three columns of seven (20 screens). */
     static final int ROWS=7;
@@ -61,6 +64,16 @@ public final class SettingsPanel {
 
     static boolean in(float x,float y,float l,float t,float r,float b){return x>=l&&x<=r&&y>=t&&y<=b;}
     static float catTop(int i){return CAT_T+i*CAT_STEP;}
+    /** How far the category column scrolls (0 while every category fits). */
+    public static float catMaxScroll(){return Math.max(0,CATS*CAT_STEP-CAT_GAP-(CAT_B-CAT_T));}
+    public static float clampCatScroll(float v){return Math.max(0,Math.min(catMaxScroll(),v));}
+    /** True on the category column (a drag there scrolls it). */
+    public static boolean inCats(float x,float y){return x<PANE_L-6&&y>=CAT_T&&y<=CAT_B;}
+    /** The scroll that shows category i whole, starting from scroll. */
+    public static float revealCat(int i,float scroll){
+        float t=catTop(i)-CAT_T,b=t+CAT_H;
+        if(t<scroll)scroll=t;else if(b>scroll+CAT_B-CAT_T)scroll=b-(CAT_B-CAT_T);
+        return clampCatScroll(scroll);}
     static float rowTop(int i){return ROW_T+(i%ROWS)*ROW_STEP;}
     static float tileL(int i){return PANE_L+(i%THEME_COLS)*(TILE_W+8);}
     static float tileT(int i){return TOP+2+(i/THEME_COLS)*(TILE_H+8);}
@@ -70,9 +83,10 @@ public final class SettingsPanel {
     static float chipW(int n){return (F_CTRL_R-F_CTRL_L-(n-1)*6)/n;}
 
     /** The action under (x, y) for the open category, or NONE. */
-    public static int hit(int cat,float x,float y){
-        for(int i=0;i<CATS;i++)if(in(x,y,CAT_L,catTop(i),CAT_R,catTop(i)+CAT_H))return CAT+i;
-        if(in(x,y,CAT_L,DONE_T,CAT_R,DONE_B))return DONE;
+    public static int hit(int cat,float x,float y){return hit(cat,0,x,y);}
+    /** The same with the category column scrolled by catScroll. */
+    public static int hit(int cat,float catScroll,float x,float y){
+        if(y>=CAT_T&&y<=CAT_B)for(int i=0;i<CATS;i++){float t=catTop(i)-catScroll;if(in(x,y,CAT_L,t,CAT_R,t+CAT_H))return CAT+i;}
         if(x<PANE_L)return NONE;
         switch(cat){
             case SCREENS:{
@@ -157,7 +171,10 @@ public final class SettingsPanel {
     private final Path path=new Path();
     private final RectF rect=new RectF();
     /** What the panes show that the dashboard keeps: the page on screen, the backup file, the app version. */
-    public static final class State{public int cat,page;public String backupPath="",backupTime="",version="",usbStatus="";
+    public static final class State{public int cat,page;
+        /** How far the category column is scrolled (px; stays 0 while every category fits). */
+        public float catScroll;
+        public String backupPath="",backupTime="",version="",usbStatus="";
         /** 주행 모드: accent follows the mode, the mode opens its screen, the screen per mode (-1 원래 화면), the mode now (-1 none). */
         public boolean modeColor,modeScreen;
         /** 사운드: switches, voices and volumes (percent). */
@@ -167,8 +184,7 @@ public final class SettingsPanel {
 
     public void draw(Canvas c,State s,long now){
         p.setColor(BG);c.drawRect(0,53,800,480,p);
-        for(int i=0;i<CATS;i++)button(c,UiText.t(CAT_NAMES[i]),CAT_L,catTop(i),CAT_R-CAT_L,CAT_H,i==s.cat,16);
-        button(c,UiText.t("완료"),CAT_L,DONE_T,CAT_R-CAT_L,DONE_B-DONE_T,false,16);
+        cats(c,s);
         p.setColor(LINE);c.drawRect(PANE_L-7,TOP,PANE_L-6,BOTTOM,p);
         switch(s.cat){
             case SCREENS:screens(c,s);break;
@@ -391,6 +407,22 @@ public final class SettingsPanel {
         panel(c,l,t,PANE_R-l,TOGGLE_H,on?DIM:OFFCELL,on?BLUE:LINE);
         fitted(c,s,l+12,t+TOGGLE_H/2+5,13,PANE_R-l-80,on?WHITE:MUTED);
         text(c,on?"ON":"OFF",PANE_R-12,t+TOGGLE_H/2+5,13,on?BLUE:MUTED,true,Paint.Align.RIGHT);
+    }
+    /** The category column; when it scrolls, clipped to its band with a small arrow where more is hidden. */
+    private void cats(Canvas c,State s){
+        float max=catMaxScroll(),sc=max>0?clampCatScroll(s.catScroll):0;
+        if(max>0){c.save();c.clipRect(0,CAT_T,PANE_L-7,CAT_B);}
+        for(int i=0;i<CATS;i++){float t=catTop(i)-sc;if(t+CAT_H<CAT_T||t>CAT_B)continue;
+            button(c,UiText.t(CAT_NAMES[i]),CAT_L,t,CAT_R-CAT_L,CAT_H,i==s.cat,16);}
+        if(max>0){c.restore();
+            if(sc>0.5f)catArrow(c,CAT_T+2,true);
+            if(sc<max-0.5f)catArrow(c,CAT_B-2,false);}
+    }
+    private void catArrow(Canvas c,float y,boolean up){
+        float cx=(CAT_L+CAT_R)/2,d=up?7:-7;
+        p.setColor(BG);c.drawRect(CAT_L,up?y-2:y-12,CAT_R,up?y+12:y+2,p);
+        path.reset();path.moveTo(cx-10,y+d+(up?3:-3));path.lineTo(cx,y+(up?3:-3));path.lineTo(cx+10,y+d+(up?3:-3));
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(BLUE);c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
     }
     private void button(Canvas c,String s,float x,float y,float w,float h,boolean on,float size){
         panel(c,x,y,w,h,on?DIM:OFFCELL,on?BLUE:LINE);

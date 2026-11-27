@@ -56,8 +56,11 @@ public class FontPanePreview {
   check(SettingsPanel.hit(SettingsPanel.FONT,200,385)==SettingsPanel.FONT_UP&&SettingsPanel.hit(SettingsPanel.FONT,270,385)==SettingsPanel.FONT_DOWN&&SettingsPanel.hit(SettingsPanel.FONT,400,385)==SettingsPanel.FONT_SCAN,"list buttons");
   check(SettingsPanel.hit(SettingsPanel.FONT,560,436)==SettingsPanel.FONT_APPLY&&SettingsPanel.hit(SettingsPanel.FONT,700,436)==SettingsPanel.FONT_REBOOT,"apply and reboot");
   check(SettingsPanel.hit(SettingsPanel.FONT,600,150)==SettingsPanel.NONE,"preview is not a button");
-  for(int i=0;i<SettingsPanel.CATS;i++)check(SettingsPanel.hit(SettingsPanel.FONT,90,60+i*40+18)==100+i,"category "+i);
-  check(SettingsPanel.hit(SettingsPanel.FONT,90,444)==SettingsPanel.DONE,"done below the nine categories");
+  for(int i=0;i<SettingsPanel.CATS;i++)check(SettingsPanel.hit(SettingsPanel.FONT,90,60+i*45+20)==100+i,"category "+i);
+  // no 완료 (every change saves at once): nine categories fill the column at 41 px and nothing scrolls
+  check(SettingsPanel.catMaxScroll()==0&&SettingsPanel.hit(SettingsPanel.FONT,90,466)==SettingsPanel.NONE,"nine categories fit, nothing under them");
+  check(SettingsPanel.hit(SettingsPanel.FONT,45,90,80)==101&&SettingsPanel.hit(SettingsPanel.FONT,45,90,40)==SettingsPanel.NONE,"a scrolled column hit-tests where it is drawn, not above its band");
+  check(SettingsPanel.revealCat(8,0)==0,"the last category is in view without scrolling");
   System.out.println("PASS "+rendered+" font pane renders and hit tests");
  }
 }'''
