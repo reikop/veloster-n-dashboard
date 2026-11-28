@@ -10,6 +10,8 @@ import subprocess
 import sys
 import zipfile
 
+FIXED_ZIP_TIME = (1980, 1, 1, 0, 0, 0)
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -98,12 +100,19 @@ def main():
     run("manifest", [aapt2, "link", "-I", sdk, "--manifest", app / "AndroidManifest.xml", *resources,
                      "--min-sdk-version", "17", "--target-sdk-version", "17", "-o", out / "base.apk"])
     target = out / (args.app + "-UNSIGNED.apk")
+    # Reproducible output: every entry gets one fixed timestamp. aapt2 stamps entries in the local time zone and a
+    # plain write() would stamp classes.dex with the build time, so the same sources gave different APK bytes on a
+    # KST Mac and the UTC release runner (SECURITY.md).
+    def entry(name, compress_type, external_attr=0o100644 << 16):
+        info = zipfile.ZipInfo(name, date_time=FIXED_ZIP_TIME)
+        info.compress_type, info.external_attr = compress_type, external_attr
+        return info
     with zipfile.ZipFile(out / "base.apk") as source, zipfile.ZipFile(target, "w") as archive:
-        for entry in source.infolist():
-            archive.writestr(entry, source.read(entry))
-        archive.write(dex, "classes.dex", compress_type=zipfile.ZIP_DEFLATED)
+        for item in source.infolist():
+            archive.writestr(entry(item.filename, item.compress_type, item.external_attr), source.read(item))
+        archive.writestr(entry("classes.dex", zipfile.ZIP_DEFLATED), dex.read_bytes())
         for name,data in native_assets.items():
-            archive.writestr(name,data,compress_type=zipfile.ZIP_DEFLATED)
+            archive.writestr(entry(name, zipfile.ZIP_DEFLATED), data)
     for name, digest in source_hashes.items():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest:
             raise SystemExit('Source changed during build: ' + name)
