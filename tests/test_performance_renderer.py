@@ -36,7 +36,7 @@ public class PerformancePreview {
    Canvas c=new Canvas(800,480);PitRenderer r=new PitRenderer();if(page==2)r.setGaugeLayout(new GaugeLayout());if(page==3)r.setGraphLayout(new GraphLayout());r.draw(c,800,480,page==1,fixture(),1000);
    check(!c.texts.contains("PERFORMANCE"),"existing page remains selectable");c.write(args[0]+"/existing-page-"+page+".png");
   }
-  // 레트로: every style with data and without, a tap on the body moving to the next style
+  // 레트로: every style with data and without, a tap on the right half moving to the next style
   PitRenderer retro=new PitRenderer();retro.setPage(DashboardPage.RETRO);
   for(int style=0;style<8;style++){
    for(int k=0;k<2;k++){
@@ -46,6 +46,11 @@ public class PerformancePreview {
    }
    check(retro.screenTap(DashboardPage.RETRO,400,300),"a tap changes the retro style");
   }
+  // the left half goes back: from the first style to the last (its name banner shows 8/8)
+  check(retro.screenTap(DashboardPage.RETRO,100,300),"a tap on the left half is used");
+  Canvas back=new Canvas(800,480);retro.draw(back,800,480,true,fixture(),1000);
+  boolean last=false;for(String text:back.texts)last|=text.contains("8/8");
+  check(last,"left half: the previous style (wraps to the last)");
   System.out.println("PASS "+rendered+" performance renders, 4 existing page renders and 8 retro styles");
  }
 }'''

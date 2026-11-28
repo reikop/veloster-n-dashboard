@@ -44,7 +44,7 @@ public final class UiText {
         EN.put("5도 위로","Up a fifth");
         EN.put("5분","5 min");
         EN.put("80년대","80s");
-        EN.put("80년대 계기판 8종 · 눌러서 바꾸기","Eight 80s dashes · tap to change");
+        EN.put("80년대 계기판 8종 · 좌우를 눌러 바꾸기","Eight 80s dashes · tap left / right to change");
         EN.put("80년대 디지털 계기판","80s digital dash");
         EN.put("8비트","8-bit");
         EN.put("AE86 킨콘","AE86 ding-dong");
