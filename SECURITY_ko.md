@@ -74,8 +74,6 @@ N 계기판 (`com.veloster.dashboard`)
 | `WRITE_EXTERNAL_STORAGE` | USB 업데이트·진단 파일 |
 | `REBOOT` | 재시작 확인 화면 |
 
-네온 드라이브 단독 앱 소스 (`com.veloster.neondrive`, 릴리스에는 없음, 계기판 화면으로 합쳐짐): `ACCESS_FINE_LOCATION`(주야간).
-
 폰 설치 앱 (`com.veloster.installer`): `INTERNET`(위 통신 표), `REQUEST_INSTALL_PACKAGES`(자기 자신의 업데이트 설치 화면 열기).
 
 [`tests/test_security_policy.py`](tests/test_security_policy.py)는 푸시마다 다음을 확인합니다. 하나라도 어긋나면 CI가 실패합니다.

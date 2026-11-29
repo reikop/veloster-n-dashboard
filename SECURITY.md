@@ -74,8 +74,6 @@ My Apps (`com.veloster.carplayhub`)
 | `WRITE_EXTERNAL_STORAGE` | USB update and diagnostic files |
 | `REBOOT` | The restart confirmation screen |
 
-Neon Drive standalone source (`com.veloster.neondrive`, not released; merged into the dashboard): `ACCESS_FINE_LOCATION` (day/night).
-
 Phone installer (`com.veloster.installer`): `INTERNET` (network table above), `REQUEST_INSTALL_PACKAGES` (opening the system installer for its own update).
 
 [`tests/test_security_policy.py`](tests/test_security_policy.py) runs on every push and fails CI unless:
