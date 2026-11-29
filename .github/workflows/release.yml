@@ -1,5 +1,5 @@
 # Push a tag vMAJOR.MINOR.PATCH (it must equal the version in the sources, scripts/check_versions.py) to build and
-# publish a release with the one-click installers only. "Run workflow" by hand refreshes the 'test' pre-release
+# publish a release with the one-click installers and the USB tool. "Run workflow" by hand refreshes the 'test' pre-release
 # from the chosen branch instead. Secrets: INSTALLER_KEYSTORE_B64 (the phone installer's PKCS#12, base64) and
 # INSTALLER_KEYSTORE_PASS; USB_UPDATE_KEY (optional: the USB update key's private half, PEM) adds vn-usb-update.zip.
 name: Release
@@ -9,6 +9,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  id-token: write       # artifact attestations (Sigstore), SECURITY.md section 1
+  attestations: write
 jobs:
   release:
     runs-on: macos-latest
@@ -25,6 +27,8 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_*.py'
           bash installer/test/run.sh mac
           bash installer/android/test/test.sh
+      - uses: actions/setup-go@v5
+        with: { go-version-file: installer/usb-tool/go.mod, cache: false }
       - name: Build
         env:
           KS_B64: ${{ secrets.INSTALLER_KEYSTORE_B64 }}
@@ -37,12 +41,23 @@ jobs:
           if [ -n "$USB_KEY" ]; then export UPDATE_KEY="$RUNNER_TEMP/usb-update.pem"; (umask 077; printf '%s\n' "$USB_KEY" > "$UPDATE_KEY"); fi
           bash scripts/build_release.sh
           rm -f "$KS" "${UPDATE_KEY:-}"
+          # USB 도구 (installer/usb-tool): Windows .exe and macOS .app ZIPs, listed in SHA256SUMS.txt (its self-update checks them)
+          OUT=build/usb-tool bash scripts/build_usb_tool.sh
+          cp build/usb-tool/vn-usb-tool-windows.zip build/usb-tool/vn-usb-tool-mac.zip build/release/assets/
+          (cd build/release/assets && shasum -a 256 vn-usb-tool-windows.zip vn-usb-tool-mac.zip >> SHA256SUMS.txt)
+      - name: Attest build provenance
+        # gh attestation verify <file> -R reikop/veloster-n-dashboard: which commit and workflow built each file
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            build/release/assets/vn-*
+            build/release/apks/*.apk
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="$(python3 scripts/check_versions.py)"; A=build/release/assets
-          FILES=("$A"/vn-installer-windows.zip "$A"/vn-installer-mac.zip "$A"/vn-installer-linux.zip "$A"/vn-installer-android.apk "$A"/SHA256SUMS.txt)
+          FILES=("$A"/vn-installer-windows.zip "$A"/vn-installer-mac.zip "$A"/vn-installer-linux.zip "$A"/vn-installer-android.apk "$A"/vn-usb-tool-windows.zip "$A"/vn-usb-tool-mac.zip "$A"/SHA256SUMS.txt)
           [ -f "$A/vn-usb-update.zip" ] && FILES+=("$A/vn-usb-update.zip")
           NOTES="docs/releases/v$V.md"; [ -f "$NOTES" ] || { printf 'N 계기판 %s\n\n설치: [설치 방법](https://github.com/%s/blob/main/docs/INSTALL.md)\n' "$V" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/notes.md"; NOTES="$RUNNER_TEMP/notes.md"; }
           if [ "$GITHUB_REF_TYPE" = tag ]; then
@@ -53,3 +68,59 @@ jobs:
             gh release upload test "${FILES[@]}" --clobber
             gh release edit test --prerelease --title "테스트 빌드 v$V ($(git rev-parse --short HEAD))" --notes-file "$NOTES"
           fi
+  reproduce:
+    # Rebuild the car APKs from the tag on another OS and compare them with the ones inside the published installers;
+    # the result goes into the release notes (SECURITY.md section 2).
+    needs: release
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+        with: { packages: 'build-tools;34.0.0' }
+      - name: Rebuild and compare
+        id: repro
+        run: |
+          set -o pipefail
+          python3 scripts/reproduce.py --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --release "$GITHUB_REF_NAME" | tee repro.txt
+      - name: Add the result to the release notes
+        if: always() && steps.repro.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.repro.outcome }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --json body -q .body > notes.md
+          if [ "$OUTCOME" = success ]; then H="✅ 재현 빌드 확인 / Reproducible build verified"; else H="❌ 재현 빌드 불일치 / Reproducible build mismatch"; fi
+          {
+            printf '\n---\n**%s**\n\n' "$H"
+            echo "Linux 러너가 태그 소스로 차량용 APK를 다시 빌드해 설치기 안의 APK와 비교했습니다. / The car APKs rebuilt from the tag on a Linux runner, compared with the ones in the installers."
+            echo '```'; cat repro.txt 2>/dev/null || echo "(no output)"; echo '```'
+            echo "출처 확인 / Provenance: \`gh attestation verify <file> -R $GITHUB_REPOSITORY\` · [검증 방법 / How to verify]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/SECURITY_ko.md) · [실행 기록 / Run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          } >> notes.md
+          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+  virustotal:
+    # Optional: with a VT_API_KEY secret (a free VirusTotal account), submit the release files and link the reports.
+    # After 'reproduce' so the two never edit the release notes at the same time.
+    needs: [release, reproduce]
+    if: always() && github.ref_type == 'tag' && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      VT_API_KEY: ${{ secrets.VT_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Submit to VirusTotal and link the reports
+        if: env.VT_API_KEY != ''
+        run: |
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p 'vn-*' -D files
+          printf '\n**VirusTotal**\n\n' > links.md
+          for f in files/*; do
+            url="$(curl -fsS -H "x-apikey: $VT_API_KEY" https://www.virustotal.com/api/v3/files/upload_url | jq -r .data)"
+            curl -fsS -H "x-apikey: $VT_API_KEY" -F "file=@$f" "$url" > /dev/null
+            echo "- [$(basename "$f")](https://www.virustotal.com/gui/file/$(sha256sum "$f" | cut -d' ' -f1))" >> links.md
+            sleep 30   # public API: 4 requests a minute, two per file
+          done
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json body -q .body > notes.md
+          cat links.md >> notes.md
+          gh release edit "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --notes-file notes.md

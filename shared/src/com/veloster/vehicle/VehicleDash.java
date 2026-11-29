@@ -107,13 +107,25 @@ public final class VehicleDash extends View implements Runnable {
         Telemetry.Sample sp=DATA.sample(7,now);
         if(SpeedChime.kmh>0&&chime.due(sp.valid?sp.value:Float.NaN,now)&&beep.playChime(mix(),SpeedChime.sound,fxVol/100f))chime.rang(now);
     }
-    /** Long press on the tab strip opens 설정 → 화면. */
+    /** Long press on the tab strip opens the list of every screen (as the list button does). */
     private final Runnable stripHold=new Runnable(){public void run(){
-        if(touching&&!blocked&&getVisibility()==VISIBLE&&DashboardPage.inStrip(downX,downY)){touching=false;tabDrag=false;openSettings(SettingsPanel.SCREENS);}   // a finger that moved 16 px already cleared touching
+        if(touching&&!blocked&&getVisibility()==VISIBLE&&DashboardPage.inStrip(downX,downY)){touching=false;tabDrag=false;openList();}   // a finger that moved 16 px already cleared touching
     }};
+    /** The header clock: 24-hour (false, as before) or 12-hour; a 0.6 s hold on it changes between them (clock_12h). */
+    private boolean clock12;
+    private final Runnable clockHold=new Runnable(){public void run(){
+        if(touching&&!blocked&&getVisibility()==VISIBLE&&HeaderClock.hit(downX,downY)){touching=false;clock12=!clock12;ui().edit().putBoolean("clock_12h",clock12).apply();
+            playSoundEffect(android.view.SoundEffectConstants.CLICK);tabScroll=DashboardPage.reveal(page,tabScroll);invalidate();}
+    }};
+    /** The list of every shown screen over the body (the header's list button, or a long press on the strip). */
+    private boolean listOpen;
+    private void openList(){if(settings)closeSettings();gaugeEditor.dismiss();graphEditor.dismiss();listOpen=true;invalidate();}
+    private void closeList(){listOpen=false;invalidate();}
     /** Header tab strip scroll (px) and its drag state. */
     private float tabScroll, tabDownScroll;
     private boolean tabDrag;
+    /** 설정: a drag on the category column (only once it scrolls) and the scroll it started from. */
+    private boolean catDrag;private float catDownScroll;
     /** Taxi meter: process-wide so a ride survives the view being recreated; advanced from received speed. */
     private static final TaxiMeter TAXI=new TaxiMeter();
     private long taxiTick=-1;
@@ -146,13 +158,16 @@ public final class VehicleDash extends View implements Runnable {
         settingsState.backupPath=backupFile().getPath();
         try{android.content.SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);
             Theme.select(p.getString("theme","n"));
-            DashboardPage.configure(DashboardPage.parse(p.getString("dashboard_order",null)),p.getInt("dashboard_hidden",0));
+            {int[] o=DashboardPage.parse(p.getString("dashboard_order",null));int h=p.getInt("dashboard_hidden",0);
+             // The favourites line (i30 PD build v1.22): none saved = under the 7th shown screen of the order as it is now
+             DashboardPage.configure(o,h,p.contains("dashboard_fav")?p.getInt("dashboard_fav",DashboardPage.FAV_DEFAULT):DashboardPage.defaultFav(o,h));}
+            clock12=p.getBoolean("clock_12h",false);
             loadFloat(p);loadSound(a,p);
             modeColor=p.getBoolean("mode_color",false);modeScreen=p.getBoolean("mode_screen",false);
             naviOsd=p.getBoolean("navi_osd",true);naviTurn=p.getBoolean("navi_turn",true);naviAlpha=Math.max(0,Math.min(SettingsPanel.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=DriveModes.validTarget(p.getInt(modeKey(k),DriveModes.DEFAULT[k]));
             for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)Tiles.picked[l][i]=p.getInt(Tiles.key(l,i),-1);}
-        catch(ClassCastException e){Theme.select("n");DashboardPage.configure(null,0);}
+        catch(ClassCastException e){Theme.select("n");DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);}
         Fonts.load(a);
         gaugeEditor=new GaugeEditor(a,gaugeLayout,new Runnable(){public void run(){invalidate();}});
         graphEditor=new GraphEditor(a,graphLayout,new Runnable(){public void run(){invalidate();}});
@@ -242,6 +257,7 @@ public final class VehicleDash extends View implements Runnable {
         else hideCar();
         if(page!=DashboardPage.RETRO)stopRetroFeed();   // started again by the next 레트로 frame
         cluster=page==DashboardPage.F1;gauges=page==DashboardPage.GAUGES;graphs=page==DashboardPage.GRAPHS;performance=page==DashboardPage.PERFORMANCE;taxiPage=page==DashboardPage.TAXI;records=page==DashboardPage.RECORDS;
+        DashboardPage.setCurrent(page);   // a screen that is no favourite rides at the end of the strip
         tabScroll=DashboardPage.reveal(page,tabScroll);   // keep the selected tab in view
         if(save)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("dashboard_page",page).apply();
     }
@@ -290,7 +306,7 @@ public final class VehicleDash extends View implements Runnable {
         d.gaugeEditor.dismiss();d.graphEditor.dismiss();d.cellPicker.dismiss();if(!FloatPanel.musicShown()||FloatPanel.shape==FloatPanel.OFF)d.mediaReceiver.stop();d.artwork.close();
     }
     private void showDashboard(){setVisibility(VISIBLE);if(entry!=null)entry.setVisibility(GONE);bringToFront();}
-    private void close() { stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
+    private void close() { listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
     public static void consumeEntryIntent(Activity a){entryIntent(a,a.getIntent());}
     /** Explicit opt-in only; consume once and require a live unrestricted OEM response. */
     public static void entryIntent(Activity a,android.content.Intent intent){
@@ -392,7 +408,7 @@ public final class VehicleDash extends View implements Runnable {
         MediaState.Snapshot track=mediaState.snapshot(now);artwork.request(track);
         renderer.setPage(page);renderer.setRecords(STATS);renderer.setSettingsOpen(settings);
         renderer.setPerformancePage(performance);
-        renderer.setTabScroll(tabScroll);
+        renderer.setTabScroll(tabScroll);renderer.setClock12(clock12);renderer.setListOpen(listOpen);
         renderer.setTaxi(taxiPage?TAXI:null,taxiSpeed(now),java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),taxiReceipt,taxiPressed);
         renderer.setArtwork(artwork.bitmap());
         renderer.setGaugeLayout(gauges?gaugeLayout:null);
@@ -456,39 +472,52 @@ public final class VehicleDash extends View implements Runnable {
     public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
         if(event.getAction()==MotionEvent.ACTION_DOWN) {
-            removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(tileHold);touching=true;downX=x;downY=y;
+            removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);touching=true;downX=x;downY=y;
+            if(!blocked&&HeaderClock.hit(x,y))postDelayed(clockHold,600);
             tabDrag=DashboardPage.inStrip(x,y)&&DashboardPage.maxScroll()>0;tabDownScroll=tabScroll;
             if(!blocked&&DashboardPage.inStrip(x,y))postDelayed(stripHold,700);
-            if(settings&&y>52){taxiPressed=-1;overviewDown=-1;return true;}
+            catDrag=settings&&SettingsPanel.inCats(x,y)&&SettingsPanel.catMaxScroll()>0;catDownScroll=settingsState.catScroll;
+            if((settings||listOpen)&&y>52){taxiPressed=-1;overviewDown=-1;return true;}
             taxiPressed=taxiPage&&!blocked&&!taxiReceipt?TaxiRenderer.slot(x,y,TAXI.region()):-1;if(taxiPressed>=0)invalidate();
             overviewDown=page==DashboardPage.OVERVIEW&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
             if(!blocked&&((gauges&&gaugeEditor.hit(x,y)>=0)||(graphs&&graphLayout.hit(x,y)>=0)))postDelayed(editHold,600);
             if(!blocked&&!settings&&tileLayout()>=0&&Tiles.hit(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
             return true;
         }
+        if(event.getAction()==MotionEvent.ACTION_MOVE&&catDrag){   // 설정: the category column, once it no longer fits
+            float next=SettingsPanel.clampCatScroll(catDownScroll-(y-downY));
+            if(next!=settingsState.catScroll){settingsState.catScroll=next;invalidate();}
+        }
         if(event.getAction()==MotionEvent.ACTION_MOVE&&tabDrag){
             float next=DashboardPage.clampScroll(tabDownScroll-(x-downX));
             if(next!=tabScroll){tabScroll=next;invalidate();}
         }
-        if(event.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16){touching=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(tileHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}}return true;}
-        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=false;tabDrag=false;removeCallbacks(editHold);removeCallbacks(stripHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}return true; }
+        if(event.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16){touching=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}}return true;}
+        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=false;tabDrag=false;catDrag=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}return true; }
         if(event.getAction()!=MotionEvent.ACTION_UP)return true;
-        removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(tileHold);tabDrag=false;
+        removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);tabDrag=false;catDrag=false;
         boolean tap=touching && Math.abs(x-downX)<16 && Math.abs(y-downY)<16;
         touching=false;
+        if(listOpen&&y>52){   // a tile picks that screen, any other tap closes the list
+            if(!tap||blocked)return true;
+            int pick=DashboardPage.tileAt(x,y);
+            if(pick>=0&&pick==DashboardPage.tileAt(downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);setPage(pick,true);}
+            closeList();return true;
+        }
+        if(tap&&!blocked&&DashboardPage.list(x,y)&&DashboardPage.list(downX,downY)){if(listOpen)closeList();else openList();return true;}   // again to close it
         if(settings&&tap&&!blocked&&y>52&&downY>52){
-            int a=SettingsPanel.hit(settingsState.cat,x,y);
-            if(a!=SettingsPanel.NONE&&a==SettingsPanel.hit(settingsState.cat,downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);settingsAction(a);invalidate();}
+            float cs=settingsState.catScroll;int a=SettingsPanel.hit(settingsState.cat,cs,x,y);
+            if(a!=SettingsPanel.NONE&&a==SettingsPanel.hit(settingsState.cat,cs,downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);settingsAction(a);invalidate();}
             return true;
         }
         if(settings&&y>52)return true;
-        if(tap&&!blocked&&DashboardPage.gear(x,y)&&DashboardPage.gear(downX,downY)){if(settings)closeSettings();else openSettings(settingsState.cat);return true;}
+        if(tap&&!blocked&&DashboardPage.gear(x,y)&&DashboardPage.gear(downX,downY)){if(settings)closeSettings();else{listOpen=false;openSettings(settingsState.cat);}return true;}
         if(tap&&!blocked&&y>=DashboardPage.BOTTOM+6&&renderer.screenTap(page,x,y)){   // 드래그 준비 key, cassette keys, circuit list
             int kc=CassetteCluster.consumeKeyCmd();if(kc==-1||kc==1)requestMedia(kc);else if(kc!=0)requestMedia(0);   // ▶ / ■ / ❚❚: play-pause (no stop or mute here)
             if(page==DashboardPage.RETRO){playSoundEffect(android.view.SoundEffectConstants.CLICK);ui().edit().putInt("retro_style",RetroCluster.style).apply();}   // 레트로: a tap moved to the next style
             invalidate();return true;}
         if(tap&&!blocked&&records&&y>=RecordsRenderer.RUN_TOP&&y<=RecordsRenderer.RUN_BOTTOM&&downY>=RecordsRenderer.RUN_TOP&&downY<=RecordsRenderer.RUN_BOTTOM){RecordsDialog.show(activity);return true;}
-        if(standalone&&tap&&x>=666&&x<=782&&downX>=666&&downX<=782&&y>=8&&y<=46&&downY>=8&&downY<=46){activity.finish();return true;}
+        if(standalone&&tap&&DashboardPage.home(x,y)&&DashboardPage.home(downX,downY)){activity.finish();return true;}
         if(tap&&!blocked&&page==DashboardPage.OVERVIEW&&overviewDown>=0&&overviewLayout.hit(x,y)==overviewDown&&!overviewCovered(y)){
             overviewLayout.cycle(overviewDown);
             activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("overview_style_"+overviewDown,overviewLayout.style(overviewDown)).apply();
@@ -538,9 +567,9 @@ public final class VehicleDash extends View implements Runnable {
         if(!tap || blocked || y<8 || y>46 || downY<8 || downY>46)return true;
         gaugeEditor.dismiss();graphEditor.dismiss();
         int selected=DashboardPage.tap(downX,downY,x,y,tabScroll);
-        if(selected>=0){if(settings)closeSettings();setPage(selected,true);invalidate();}
-        else if(x>=PitRenderer.LANGUAGE_X && x<=PitRenderer.LANGUAGE_X+48 && downX>=PitRenderer.LANGUAGE_X && downX<=PitRenderer.LANGUAGE_X+48){LanguageSettings.show(activity,new Runnable(){public void run(){invalidate();}});}
-        else if(x>=666 && x<=782 && downX>=666 && downX<=782){if(settings)closeSettings();close();}
+        if(selected>=0){if(settings)closeSettings();listOpen=false;setPage(selected,true);invalidate();}
+        else if(DashboardPage.language(x,y)&&DashboardPage.language(downX,downY)){LanguageSettings.show(activity,new Runnable(){public void run(){invalidate();}});}
+        else if(DashboardPage.home(x,y)&&DashboardPage.home(downX,downY)){if(settings)closeSettings();listOpen=false;close();}
         return true;
     }
 
@@ -577,21 +606,30 @@ public final class VehicleDash extends View implements Runnable {
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());settingsState.modeNow=m.valid?(int)m.value:-1;}
     private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;
         st.engine=soundEngine;st.exhaust=soundExhaust;st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
-    private void openSettings(int cat){syncModeState();syncSoundState();syncNaviState();syncPatchState();watchPatch(true);settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;gaugeEditor.dismiss();graphEditor.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
+    private void openSettings(int cat){syncModeState();syncSoundState();syncNaviState();syncPatchState();watchPatch(true);settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;settingsState.catScroll=SettingsPanel.revealCat(settingsState.cat,settingsState.catScroll);gaugeEditor.dismiss();graphEditor.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
     private void closeSettings(){watchPatch(false);settings=false;cellPicker.dismiss();invalidate();}
     /** The back key: true when it closed the open settings. */
-    public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a||!d.settings)return false;d.closeSettings();return true;}
+    public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
+        if(d.listOpen){d.closeList();return true;}
+        if(!d.settings)return false;d.closeSettings();return true;}
     private android.content.SharedPreferences ui(){return activity.getSharedPreferences("pit_vehicle_ui",0);}
-    private void saveScreens(){ui().edit().putString("dashboard_order",DashboardPage.csv(DashboardPage.order())).putInt("dashboard_hidden",DashboardPage.hidden()).apply();}
+    private void saveScreens(){ui().edit().putString("dashboard_order",DashboardPage.csv(DashboardPage.order())).putInt("dashboard_hidden",DashboardPage.hidden()).putInt("dashboard_fav",DashboardPage.fav()).apply();}
+    /** ▲▼ on a 화면 row: a screen crossing the favourites line joins or leaves the strip; the line moves the same way. */
+    private void moveScreenRow(int row,int d){
+        int[] r=DashboardPage.moveRow(DashboardPage.rows(),row,d);
+        DashboardPage.configure(DashboardPage.orderOf(r),DashboardPage.hidden(),DashboardPage.favOf(r));saveScreens();
+        DashboardPage.setCurrent(page);tabScroll=DashboardPage.reveal(page,tabScroll);
+    }
     private void settingsAction(int a){
-        if(a==SettingsPanel.DONE){closeSettings();return;}
         if(a>=SettingsPanel.CAT&&a<SettingsPanel.CAT+SettingsPanel.CATS){settingsState.cat=a-SettingsPanel.CAT;cellPicker.dismiss();if(settingsState.cat==SettingsPanel.NAVI)syncPatchState();refreshBackupTime();refreshUsb();fontFirstScan();return;}
-        if(a>=SettingsPanel.SCREEN_TOGGLE&&a<SettingsPanel.SCREEN_TOGGLE+DashboardPage.COUNT){
-            int[] o=DashboardPage.order();int pg=o[a-SettingsPanel.SCREEN_TOGGLE];int h=DashboardPage.toggle(DashboardPage.hidden(),pg);
+        // 설정 → 화면 rows: the screens with the favourites line among them (DashboardPage.rows)
+        if(a>=SettingsPanel.SCREEN_TOGGLE&&a<=SettingsPanel.SCREEN_TOGGLE+DashboardPage.COUNT){
+            int pg=DashboardPage.rows()[a-SettingsPanel.SCREEN_TOGGLE];if(pg<0)return;   // the line has no 보이기·숨기기
+            int h=DashboardPage.toggle(DashboardPage.hidden(),pg);
             if(h==DashboardPage.hidden()){Toast.makeText(activity,UiText.t("화면을 하나 이상 남겨야 합니다"),Toast.LENGTH_SHORT).show();return;}
-            DashboardPage.configure(o,h);saveScreens();setPage(page,true);return;}
-        if(a>=SettingsPanel.SCREEN_UP&&a<SettingsPanel.SCREEN_UP+DashboardPage.COUNT){DashboardPage.configure(DashboardPage.move(DashboardPage.order(),a-SettingsPanel.SCREEN_UP,-1),DashboardPage.hidden());saveScreens();tabScroll=DashboardPage.reveal(page,tabScroll);return;}
-        if(a>=SettingsPanel.SCREEN_DOWN&&a<SettingsPanel.SCREEN_DOWN+DashboardPage.COUNT){DashboardPage.configure(DashboardPage.move(DashboardPage.order(),a-SettingsPanel.SCREEN_DOWN,1),DashboardPage.hidden());saveScreens();tabScroll=DashboardPage.reveal(page,tabScroll);return;}
+            DashboardPage.configure(DashboardPage.order(),h);saveScreens();setPage(page,true);return;}
+        if(a>=SettingsPanel.SCREEN_UP&&a<=SettingsPanel.SCREEN_UP+DashboardPage.COUNT){moveScreenRow(a-SettingsPanel.SCREEN_UP,-1);return;}
+        if(a>=SettingsPanel.SCREEN_DOWN&&a<=SettingsPanel.SCREEN_DOWN+DashboardPage.COUNT){moveScreenRow(a-SettingsPanel.SCREEN_DOWN,1);return;}
         if(a>=SettingsPanel.THEME_PICK&&a<SettingsPanel.THEME_PICK+Theme.IDS.length){Theme.select(Theme.IDS[a-SettingsPanel.THEME_PICK]);ui().edit().putString("theme",Theme.current().id).apply();return;}
         if(a>=700&&a<800){floatAction(a);android.content.SharedPreferences.Editor e=ui().edit();saveFloat(e);e.apply();return;}
         if(a>=1100&&a<1200){soundAction(a);saveSound(ui());syncSoundState();return;}

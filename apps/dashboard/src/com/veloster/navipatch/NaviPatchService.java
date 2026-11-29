@@ -41,7 +41,7 @@ public final class NaviPatchService extends IntentService {
     /** The progress lines, the Korean UiText keys the settings pane translates. */
     public static final String[] STEPS = {"시작합니다", "루트 권한 확인", "내비 데이터 백업", "순정 내비 고치는 중 (1분 정도)", "서명",
         "설치 (내비가 잠시 다시 시작됩니다)", "설치했습니다", "원래대로 되돌리는 중", "원래대로 되돌렸습니다", "설치하지 못했습니다", "되돌리지 못했습니다"};
-    static final String AMOSSU = "/system/bin/amossu", STAGED = "/data/local/tmp/vn-navi-osd.apk";
+    static final String STAGED = "/data/local/tmp/vn-navi-osd.apk";
     static final String ASSETS = "navipatch/";
 
     public NaviPatchService() { super("navipatch"); }
@@ -148,17 +148,10 @@ public final class NaviPatchService extends IntentService {
         }
     }
 
-    /** A shell command as root through the OEM amossu; stdout and stderr together. */
+    /** A shell command as root through the OEM amossu (FontManager.root: the car apps' one place that starts a process). */
     static String root(String command) throws IOException, InterruptedException {
-        Process p = new ProcessBuilder(AMOSSU, "-c", command).redirectErrorStream(true).start();
-        try {
-            p.getOutputStream().close();
-            String out = new String(read(p.getInputStream()), "UTF-8");
-            int code = p.waitFor();
-            return out + (code == 0 ? "" : "\nexit " + code);
-        } finally {
-            p.destroy();
-        }
+        if (!new File(com.veloster.vehicle.FontManager.AMOSSU).isFile()) throw new IOException("루트 실행 도구(amossu)가 없습니다");
+        return com.veloster.vehicle.FontManager.root("-c", command);
     }
 
     static byte[] read(InputStream in) throws IOException {

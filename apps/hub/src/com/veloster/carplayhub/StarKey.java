@@ -17,11 +17,14 @@ import android.util.Log;
 public final class StarKey extends BroadcastReceiver {
     public void onReceive(Context context,Intent intent){
         if(intent==null||!QuickEntryPolicy.STAR_ACTION.equals(intent.getAction()))return;
-        Intent dash=new Intent(Intent.ACTION_MAIN).setClassName("com.veloster.dashboard","com.veloster.dashboard.DashboardActivity")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        try{context.startActivity(dash);}catch(RuntimeException e){Log.w("VNCarPlayHub","star key: dashboard not opened",e);}
+        try{context.startActivity(QuickEntryService.dashboardIntent());}catch(RuntimeException e){Log.w("VNCarPlayHub","star key: dashboard not opened",e);}
     }
     static boolean on(Context context){try{return QuickEntryPolicy.STAR_ACTION.equals(get(context));}catch(Exception e){return false;}}
+    /** The owner switched ☆ on here and something else (the stock long-press settings) has since taken it back. Display
+     *  only: My Apps shows it and the owner turns it on again; it is never re-armed by itself. */
+    static boolean lost(Context context){
+        return context.getSharedPreferences("star_key",Context.MODE_PRIVATE).getBoolean("wanted",false)&&!on(context);
+    }
     static String status(Context context){
         try{return QuickEntryPolicy.STAR_ACTION.equals(get(context))?UiText.t("켜짐 (짧게 누르면 계기판)"):UiText.t("꺼짐");}
         catch(Exception e){return UiText.t("확인 불가");}
@@ -30,6 +33,7 @@ public final class StarKey extends BroadcastReceiver {
     static boolean set(Context context,boolean on)throws Exception{
         SharedPreferences prefs=context.getSharedPreferences("star_key",Context.MODE_PRIVATE);
         String now=get(context);
+        prefs.edit().putBoolean("wanted",on).commit();
         if(on){
             if(!QuickEntryPolicy.STAR_ACTION.equals(now))prefs.edit().putString("previous",now).commit();
             return put(context,QuickEntryPolicy.STAR_ACTION);
