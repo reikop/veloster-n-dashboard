@@ -484,7 +484,7 @@ public final class UiText {
         EN.put("순정 · 앱에 포함된 글꼴 · 내비에 설치된 글꼴","Factory, in-app and installed fonts");
         EN.put("순정 글꼴 (Mobis · Roboto)","Factory fonts (Mobis · Roboto)");
         EN.put("순정 글꼴 파일이 없습니다: ","Factory font files are missing: ");
-        EN.put("순정 내비 고치는 중 (1분 정도)","Patching the factory navigation (about a minute)");
+        EN.put("순정 내비 고치는 중 (1~2분)","Patching the factory navigation (1–2 min)");
         EN.put("순정 내비 데이터는 먼저 저장소의 vndashboard 폴더에 백업합니다","The navigation's data is backed up to the vndashboard folder on the storage first");
         EN.put("순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다.","Go back to the factory navigation? Only the patch is removed; the navigation's data stays.");
         EN.put("순정 내비를 찾지 못했습니다","Factory navigation not found");

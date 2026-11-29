@@ -863,12 +863,12 @@
   "시작합니다": "Starting",
   "루트 권한 확인": "Checking root access",
   "내비 데이터 백업": "Backing up the navigation's data",
-  "순정 내비 고치는 중 (1분 정도)": "Patching the factory navigation (about a minute)",
   "서명": "Signing",
   "설치 (내비가 잠시 다시 시작됩니다)": "Installing (the navigation restarts briefly)",
   "설치했습니다": "Installed",
   "원래대로 되돌리는 중": "Restoring the factory navigation",
   "원래대로 되돌렸습니다": "Factory navigation restored",
   "설치하지 못했습니다": "Could not install",
-  "되돌리지 못했습니다": "Could not restore"
+  "되돌리지 못했습니다": "Could not restore",
+  "순정 내비 고치는 중 (1~2분)": "Patching the factory navigation (1–2 min)"
 }

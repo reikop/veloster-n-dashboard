@@ -40,7 +40,7 @@ public final class NaviPatchService extends IntentService {
     public static final String PREFS = "navi_patch", KEY_STEP = "step", KEY_DETAIL = "detail", KEY_BUSY = "busy", KEY_ERROR = "error",
         KEY_PERCENT = "percent";
     /** The progress lines, the Korean UiText keys the settings pane translates. */
-    public static final String[] STEPS = {"시작합니다", "루트 권한 확인", "내비 데이터 백업", "순정 내비 고치는 중 (1분 정도)", "서명",
+    public static final String[] STEPS = {"시작합니다", "루트 권한 확인", "내비 데이터 백업", "순정 내비 고치는 중 (1~2분)", "서명",
         "설치 (내비가 잠시 다시 시작됩니다)", "설치했습니다", "원래대로 되돌리는 중", "원래대로 되돌렸습니다", "설치하지 못했습니다", "되돌리지 못했습니다"};
     static final String STAGED = "/data/local/tmp/vn-navi-osd.apk";
     static final String ASSETS = "navipatch/";
@@ -132,11 +132,15 @@ public final class NaviPatchService extends IntentService {
         if (!out.contains("VN_OK") || backup.length() < 64) throw new IOException("내비 데이터를 백업하지 못했습니다");
         progress(25);
 
-        report("순정 내비 고치는 중 (1분 정도)", true, false);
-        NaviPatcher.Result r = NaviPatcher.patch(odex, Collections.singletonList("/system/framework"), bridge, new NaviPatcher.Log() {
-            public void line(String s) { android.util.Log.i("NaviPatch", s); }
-            public void progress(int p) { NaviPatchService.this.progress(25 + 60 * p / 100); }
-        });
+        report("순정 내비 고치는 중 (1~2분)", true, false);
+        byte[] dex = patchInDalvikvm(odex, bridge);
+        if (dex == null) {   // the separate VM did not work: the same patch here, slower (see NaviPatchMain)
+            android.util.Log.w("NaviPatch", "dalvikvm patch unavailable, patching in this process");
+            dex = NaviPatcher.patch(odex, Collections.singletonList("/system/framework"), bridge, new NaviPatcher.Log() {
+                public void line(String s) { android.util.Log.i("NaviPatch", s); }
+                public void progress(int p) { NaviPatchService.this.progress(25 + 60 * p / 100); }
+            }).dex;
+        }
         progress(85);
 
         report("서명", true, false);
@@ -151,7 +155,7 @@ public final class NaviPatchService extends IntentService {
         } finally {
             z.close();
         }
-        entries.put("classes.dex", new ApkV1Signer.Entry(r.dex, ZipEntry.DEFLATED));
+        entries.put("classes.dex", new ApkV1Signer.Entry(dex, ZipEntry.DEFLATED));
         String marker = "version=" + NaviPatcher.VERSION + "\nsource_apk_sha256=" + NaviPatchStatus.sha256(apk)
                 + "\nsource_odex_sha256=" + NaviPatchStatus.sha256(odex) + "\nmade_by=com.veloster.dashboard\n";
         entries.put(NaviPatchStatus.MARKER, new ApkV1Signer.Entry(marker.getBytes("UTF-8"), ZipEntry.DEFLATED));
@@ -169,6 +173,57 @@ public final class NaviPatchService extends IntentService {
         NaviPatchStatus s = NaviPatchStatus.read(this);
         if (s.state != NaviPatchStatus.PATCHED) throw new IOException("설치 뒤 확인 실패 (" + s.path + ")");
         progress(100);
+    }
+
+    /**
+     * NaviPatchMain in a dalvikvm with roomy heap options (as root through FontManager.root, the one process start),
+     * its progress file polled; null when that VM cannot run here.
+     */
+    private byte[] patchInDalvikvm(File odex, byte[] bridge) {
+        File dir = getCacheDir();
+        final File bridgeFile = new File(dir, "navipatch-bridge.dex"), out = new File(dir, "navipatch-out.dex"),
+            progressFile = new File(dir, "navipatch-progress");
+        out.delete();
+        progressFile.delete();
+        final boolean[] running = {true};
+        Thread watch = null;
+        try {
+            OutputStream o = new FileOutputStream(bridgeFile);
+            try { o.write(bridge); } finally { o.close(); }
+            bridgeFile.setReadable(true, false);
+            dir.setExecutable(true, false);
+            watch = new Thread(new Runnable() {
+                public void run() {
+                    while (running[0]) {
+                        try {
+                            byte[] b = read(new java.io.FileInputStream(progressFile));
+                            progress(25 + 60 * Integer.parseInt(new String(b, "UTF-8").trim()) / 100);
+                        } catch (Exception ignored) {
+                            // not written yet
+                        }
+                        try { Thread.sleep(500); } catch (InterruptedException e) { return; }
+                    }
+                }
+            });
+            watch.start();
+            String result = root("dalvikvm -Xms160m -Xmx256m -XX:HeapMinFree=32m -XX:HeapMaxFree=96m -cp " + getApplicationInfo().sourceDir
+                    + " com.veloster.navipatch.NaviPatchMain " + odex.getPath() + " /system/framework " + bridgeFile.getPath()
+                    + " " + out.getPath() + " " + progressFile.getPath() + " 2>&1");
+            if (!result.contains("VN_PATCH_OK") || !out.isFile()) {
+                android.util.Log.w("NaviPatch", "dalvikvm: " + tail(result));
+                return null;
+            }
+            return read(new java.io.FileInputStream(out));
+        } catch (Exception e) {
+            android.util.Log.w("NaviPatch", "dalvikvm", e);
+            return null;
+        } finally {
+            running[0] = false;
+            if (watch != null) watch.interrupt();
+            bridgeFile.delete();
+            out.delete();
+            progressFile.delete();
+        }
     }
 
     private void remove() throws Exception {
