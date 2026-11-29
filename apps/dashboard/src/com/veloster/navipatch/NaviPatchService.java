@@ -37,7 +37,8 @@ public final class NaviPatchService extends IntentService {
     public static final String ACTION_INSTALL = "com.veloster.dashboard.NAVI_PATCH_INSTALL";
     public static final String ACTION_REMOVE = "com.veloster.dashboard.NAVI_PATCH_REMOVE";
     public static final String ACTION_STATUS = "com.veloster.dashboard.NAVI_PATCH_STATUS";
-    public static final String PREFS = "navi_patch", KEY_STEP = "step", KEY_DETAIL = "detail", KEY_BUSY = "busy", KEY_ERROR = "error";
+    public static final String PREFS = "navi_patch", KEY_STEP = "step", KEY_DETAIL = "detail", KEY_BUSY = "busy", KEY_ERROR = "error",
+        KEY_PERCENT = "percent";
     /** The progress lines, the Korean UiText keys the settings pane translates. */
     public static final String[] STEPS = {"시작합니다", "루트 권한 확인", "내비 데이터 백업", "순정 내비 고치는 중 (1분 정도)", "서명",
         "설치 (내비가 잠시 다시 시작됩니다)", "설치했습니다", "원래대로 되돌리는 중", "원래대로 되돌렸습니다", "설치하지 못했습니다", "되돌리지 못했습니다"};
@@ -58,10 +59,30 @@ public final class NaviPatchService extends IntentService {
     public static boolean busy(Context c) { return prefs(c).getBoolean(KEY_BUSY, false); }
     public static String step(Context c) { return prefs(c).getString(KEY_STEP, ""); }
     public static String detail(Context c) { return prefs(c).getString(KEY_DETAIL, ""); }
+    /** 0..100 of the whole install while busy (-1 unknown). */
+    public static int percent(Context c) { return prefs(c).getInt(KEY_PERCENT, -1); }
+
+    private volatile int percent = -1;
+    private long lastSent;
+
+    /** The whole install in steps: root 0-2, backup 2-25, patch 25-85, sign 85-90, install 90-100. */
+    private void progress(int value) {
+        if (value <= percent) return;
+        percent = Math.min(100, value);
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastSent < 300 && percent < 100) return;   // the pane redraws a few times a second at most
+        lastSent = now;
+        prefs(this).edit().putInt(KEY_PERCENT, percent).commit();
+        Intent i = new Intent(ACTION_STATUS);
+        i.setPackage(getPackageName());
+        sendBroadcast(i);
+    }
     public static boolean failed(Context c) { return prefs(c).getBoolean(KEY_ERROR, false); }
 
     @Override protected void onHandleIntent(Intent intent) {
         boolean install = intent != null && ACTION_INSTALL.equals(intent.getAction());
+        percent = -1;
+        prefs(this).edit().putInt(KEY_PERCENT, 0).commit();
         try {
             report("시작합니다", true, false);
             if (install) install(); else remove();
@@ -78,6 +99,7 @@ public final class NaviPatchService extends IntentService {
         if (!apk.isFile() || !odex.isFile()) throw new IOException("순정 내비 파일이 없습니다 (" + NaviPatchStatus.FACTORY_APK + ")");
         report("루트 권한 확인", true, false);
         if (!root("id").contains("uid=0(")) throw new IOException("루트 실행 도구(amossu)가 동작하지 않습니다");
+        progress(2);
         byte[] bridge = asset("bridge.dex"), key = asset("platform.pk8"), cert = asset("platform.x509.pem");
         if (bridge == null || key == null || cert == null) throw new IOException("이 계기판 빌드에는 내비 패치 파일이 없습니다");
 
@@ -85,13 +107,37 @@ public final class NaviPatchService extends IntentService {
         File dir = new File(Environment.getExternalStorageDirectory(), "vndashboard");
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("백업 폴더를 만들지 못했습니다: " + dir);
         File backup = new File(dir, "navi-data-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".tgz");
-        String out = root("busybox tar -czf " + backup.getPath() + " -C /data/data " + NaviPatchStatus.PACKAGE + " && echo VN_OK");
+        // progress from the archive's growth against about half the data's size (56 MB compressed to 27 MB on the car)
+        long expected = 0;
+        try { expected = Long.parseLong(root("busybox du -sk /data/data/" + NaviPatchStatus.PACKAGE).trim().split("\\s+")[0]) * 1024 / 2; } catch (RuntimeException ignored) {}
+        final long estimate = Math.max(1, expected);
+        final File archive = backup;
+        final boolean[] running = {true};
+        Thread watch = new Thread(new Runnable() {
+            public void run() {
+                while (running[0]) {
+                    progress(2 + (int) Math.min(22, 22 * archive.length() / estimate));
+                    try { Thread.sleep(500); } catch (InterruptedException e) { return; }
+                }
+            }
+        });
+        watch.start();
+        String out;
+        try {
+            out = root("busybox tar -czf " + backup.getPath() + " -C /data/data " + NaviPatchStatus.PACKAGE + " && echo VN_OK");
+        } finally {
+            running[0] = false;
+            watch.interrupt();
+        }
         if (!out.contains("VN_OK") || backup.length() < 64) throw new IOException("내비 데이터를 백업하지 못했습니다");
+        progress(25);
 
         report("순정 내비 고치는 중 (1분 정도)", true, false);
         NaviPatcher.Result r = NaviPatcher.patch(odex, Collections.singletonList("/system/framework"), bridge, new NaviPatcher.Log() {
             public void line(String s) { android.util.Log.i("NaviPatch", s); }
+            public void progress(int p) { NaviPatchService.this.progress(25 + 60 * p / 100); }
         });
+        progress(85);
 
         report("서명", true, false);
         LinkedHashMap<String, ApkV1Signer.Entry> entries = new LinkedHashMap<String, ApkV1Signer.Entry>();
@@ -115,18 +161,22 @@ public final class NaviPatchService extends IntentService {
         OutputStream o = new FileOutputStream(signed);
         try { ApkV1Signer.sign(entries, pk, x, o); } finally { o.close(); }
 
+        progress(90);
         report("설치 (내비가 잠시 다시 시작됩니다)", true, false);
         out = root("busybox cp " + signed.getPath() + " " + STAGED + " && chmod 644 " + STAGED + " && pm install -r " + STAGED + "; rm " + STAGED);
         signed.delete();
         if (!out.contains("Success")) throw new IOException("pm install: " + tail(out));
         NaviPatchStatus s = NaviPatchStatus.read(this);
         if (s.state != NaviPatchStatus.PATCHED) throw new IOException("설치 뒤 확인 실패 (" + s.path + ")");
+        progress(100);
     }
 
     private void remove() throws Exception {
         report("원래대로 되돌리는 중", true, false);
         if (!root("id").contains("uid=0(")) throw new IOException("루트 실행 도구(amossu)가 동작하지 않습니다");
+        progress(30);
         String out = root("pm uninstall " + NaviPatchStatus.PACKAGE);
+        progress(100);
         NaviPatchStatus s = NaviPatchStatus.read(this);
         if (s.state != NaviPatchStatus.NOT_PATCHED) throw new IOException("pm uninstall: " + tail(out));
     }

@@ -73,7 +73,11 @@ public final class NaviPatcher {
         new Wrap(PARSER, "mainParserToIL", "cluster", "[B", "I"),
         new Wrap(CLUSTER, "sendClusterData", "clusterData", "I", "[I", "[D", "[Ljava/lang/String;", "[B")));
 
-    public interface Log { void line(String s); }
+    public interface Log {
+        void line(String s);
+        /** 0..100 through the patch: the framework read, then class by class. */
+        void progress(int percent);
+    }
 
     public static final class Result {
         public final byte[] dex;
@@ -105,10 +109,12 @@ public final class NaviPatcher {
         if (!(dex instanceof DexBackedOdexFile)) throw new Refused("not an odex: " + odex);
         DexBackedOdexFile odexFile = (DexBackedOdexFile) dex;
         log.line("odex " + odexFile.getOdexVersion() + ", boot class path " + odexFile.getDependencies().size() + " entries");
+        log.progress(3);
         // as baksmali deodex: boot class path from the odex's own dependency list, package-private access unchecked
         ClassPathResolver resolver = new ClassPathResolver(frameworkDirs, Collections.<String>emptyList(), entry);
         ClassPath classPath = new ClassPath(resolver.getResolvedClassProviders(), false, VersionMap.mapApiToArtVersion(API));
         InlineMethodResolver inline = InlineMethodResolver.createInlineMethodResolver(odexFile.getOdexVersion());
+        log.progress(15);
         return rewrite(odexFile.getClasses(), classPath, inline, bridgeDex, log);
     }
 
@@ -120,7 +126,10 @@ public final class NaviPatcher {
         int classes = 0, deodexed = 0;
         List<String> wrapped = new ArrayList<String>();
         boolean bridgeClash = false;
+        int total = 0;
+        for (ClassDef ignored : input) total++;
         for (ClassDef c : input) {
+            if (total > 0 && classes % 8 == 0) log.progress(15 + 80 * classes / total);
             if (c.getType().equals(BRIDGE)) bridgeClash = true;
             List<Method> direct = new ArrayList<Method>(), virtual = new ArrayList<Method>();
             int[] count = {0};
@@ -154,8 +163,10 @@ public final class NaviPatcher {
         }
         if (bridgeClasses == 0) throw new Refused("empty bridge");
         MemoryDataStore out = new MemoryDataStore();
+        log.progress(96);
         pool.writeTo(out);
         byte[] data = java.util.Arrays.copyOf(out.getData(), out.getSize());
+        log.progress(100);
         log.line(classes + " classes, " + deodexed + " methods deodexed, " + wrapped.size() + " wrapped, " + bridgeClasses + " bridge classes, " + data.length + " bytes");
         return new Result(data, classes, deodexed, Collections.unmodifiableList(wrapped));
     }

@@ -38,8 +38,10 @@ public class NaviPatchTest {
   for(Map.Entry<String,List<Method>> e:byClass.entrySet())classes.add(new ImmutableClassDef(e.getKey(),0x30001,"Ljava/lang/Object;",null,null,null,null,null,e.getValue(),null));
   byte[] bridge=dex(Collections.<ClassDef>singletonList(new ImmutableClassDef(NaviPatcher.BRIDGE,0x11,"Ljava/lang/Object;",null,null,null,null,null,
     Collections.singletonList(stand(NaviPatcher.BRIDGE,"hide")),null)));
-  final List<String> log=new ArrayList<String>();
-  NaviPatcher.Result r=NaviPatcher.rewrite(classes,null,null,bridge,new NaviPatcher.Log(){public void line(String s){log.add(s);}});
+  final List<String> log=new ArrayList<String>();final List<Integer> pct=new ArrayList<Integer>();
+  NaviPatcher.Result r=NaviPatcher.rewrite(classes,null,null,bridge,new NaviPatcher.Log(){public void line(String s){log.add(s);}public void progress(int p){pct.add(p);}});
+  check(!pct.isEmpty()&&pct.get(pct.size()-1)==100,"progress ends at 100: "+pct);
+  for(int i=1;i<pct.size();i++)check(pct.get(i)>=pct.get(i-1),"progress never goes back: "+pct);
   check(r.wrapped.size()==NaviPatcher.WRAPS.size()&&r.deodexedMethods==0,"all eight entry points wrapped, nothing to deodex: "+r.wrapped);
   DexBackedDexFile out=new DexBackedDexFile(Opcodes.forApi(17),r.dex);
   Map<String,Method> ms=new HashMap<String,Method>();boolean bridgeIn=false;
@@ -60,10 +62,10 @@ public class NaviPatchTest {
    check(wrap.getImplementation().getRegisterCount()==w.params.length&&(wrap.getAccessFlags()&0x9)==0x9,"wrapper is public static with its parameters only: "+w.name);
   }
   check(ms.containsKey(NaviPatcher.POPUP+"->requestScreenCapture")&&!ms.containsKey(NaviPatcher.POPUP+"->vnOrigRequestScreenCapture"),"other methods untouched");
-  try{NaviPatcher.rewrite(classes.subList(1,classes.size()),null,null,bridge,new NaviPatcher.Log(){public void line(String s){}});check(false,"a missing class must be refused");}
+  try{NaviPatcher.rewrite(classes.subList(1,classes.size()),null,null,bridge,new NaviPatcher.Log(){public void line(String s){}public void progress(int p){}});check(false,"a missing class must be refused");}
   catch(NaviPatcher.Refused expected){}
   try{List<ClassDef> twice=new ArrayList<ClassDef>(classes);twice.add(new DexBackedDexFile(Opcodes.forApi(17),bridge).getClasses().iterator().next());
-   NaviPatcher.rewrite(twice,null,null,bridge,new NaviPatcher.Log(){public void line(String s){}});check(false,"an already patched navigation must be refused");}
+   NaviPatcher.rewrite(twice,null,null,bridge,new NaviPatcher.Log(){public void line(String s){}public void progress(int p){}});check(false,"an already patched navigation must be refused");}
   catch(NaviPatcher.Refused expected){}
 
   // V1 signature: MANIFEST / SF digests and the PKCS#7 signature, with a throwaway key

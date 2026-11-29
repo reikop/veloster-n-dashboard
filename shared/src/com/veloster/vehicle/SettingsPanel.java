@@ -198,7 +198,9 @@ public final class SettingsPanel {
         public boolean naviOsd=true,naviTurn=true;public int naviAlpha;public Bitmap naviSample;
         /** 내비 패치: state (NAVI_PATCH_STATES), version, the navigation's APK in use, the factory APK, and the install in
          *  progress (step: a UiText key; detail: an error) — set by VehicleDash from NaviPatchStatus / NaviPatchService. */
-        public int naviPatch=1,naviPatchVersion;public String naviPatchPath="",naviFactory="",naviStep="",naviDetail="";public boolean naviBusy,naviError;}
+        public int naviPatch=1,naviPatchVersion;public String naviPatchPath="",naviFactory="",naviStep="",naviDetail="";public boolean naviBusy,naviError;
+        /** 0..100 of the install in progress, -1 unknown. */
+        public int naviPercent=-1;}
 
     public void draw(Canvas c,State s,long now){
         p.setColor(BG);c.drawRect(0,53,800,480,p);
@@ -293,8 +295,14 @@ public final class SettingsPanel {
         chipRow(c,7,new String[]{UiText.t(st==2||st==3?"다시 설치":"내비 패치 설치"),UiText.t("원래대로")},-1);
         float y8=fRow(8)+F_ROW_H/2-2,full=PANE_R-PANE_L-8;
         if(s.naviBusy||s.naviError||s.naviStep.length()>0&&!s.naviBusy&&s.naviDetail.length()>0){
-            fitted(c,UiText.t(s.naviStep)+(s.naviBusy?" …":""),PANE_L+4,y8,13,full,s.naviError?0xffff6a5a:BLUE);
-            if(s.naviDetail.length()>0)fitted(c,s.naviDetail,PANE_L+4,y8+16,11,full,MUTED);
+            int pc=s.naviBusy?Math.max(0,Math.min(100,s.naviPercent)):-1;
+            fitted(c,UiText.t(s.naviStep)+(s.naviBusy?(s.naviPercent>=0?"  "+pc+"%":" …"):""),PANE_L+4,y8,13,full,s.naviError?0xffff6a5a:BLUE);
+            if(s.naviBusy&&s.naviPercent>=0){   // the whole install as a bar under the step
+                float bl=PANE_L+4,bt=y8+8,bw=full,bh=7;
+                p.setStyle(Paint.Style.FILL);p.setColor(OFFCELL);c.drawRect(bl,bt,bl+bw,bt+bh,p);
+                p.setColor(BLUE);c.drawRect(bl,bt,bl+bw*pc/100f,bt+bh,p);
+            }
+            if(s.naviDetail.length()>0)fitted(c,s.naviDetail,PANE_L+4,y8+(s.naviBusy?28:16),11,full,MUTED);
         }else if(st==2||st==3||st==4){
             fitted(c,UiText.t("설치 위치")+": "+s.naviPatchPath,PANE_L+4,y8,12,full,MUTED);
             fitted(c,UiText.t("순정")+" "+s.naviFactory+" "+UiText.t("은 그대로 · 원래대로로 되돌릴 수 있습니다"),PANE_L+4,y8+16,12,full,MUTED);
