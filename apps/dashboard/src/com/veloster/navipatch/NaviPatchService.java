@@ -151,7 +151,9 @@ public final class NaviPatchService extends IntentService {
     /** A shell command as root through the OEM amossu (FontManager.root: the car apps' one place that starts a process). */
     static String root(String command) throws IOException, InterruptedException {
         if (!new File(com.veloster.vehicle.FontManager.AMOSSU).isFile()) throw new IOException("루트 실행 도구(amossu)가 없습니다");
-        return com.veloster.vehicle.FontManager.root("-c", command);
+        // amossu is setuid, so the kernel drops LD_LIBRARY_PATH: without it `pm` (app_process) dies with SIGSEGV and
+        // busybox tar's gzip writes nothing (both seen on the car, 2026-11-29)
+        return com.veloster.vehicle.FontManager.root("-c", "export LD_LIBRARY_PATH=/vendor/lib:/system/lib; " + command);
     }
 
     static byte[] read(InputStream in) throws IOException {
