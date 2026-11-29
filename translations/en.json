@@ -452,7 +452,6 @@
   "저장해 둔 설정으로 되돌리고 계기판을 다시 시작할까요?": "Restore the saved settings and restart the dashboard?",
   "저장해 둔 설정이 없습니다": "No saved settings",
   "정보": "About",
-  "줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 탭 줄을 길게 눌러도 열립니다": "Tap a row to show or hide it, ▲▼ to reorder · a long press on the tabs opens this too",
   "지금 저장": "Save now",
   "지금 화면": "On screen",
   "직접 고르기": "Pick myself",
@@ -722,7 +721,7 @@
   "명조": "serif",
   "내 차": "My Car",
   "3D 모델·램프·핸들 연동": "3D model with live lamps and steering",
-  "80년대 계기판 8종 · 눌러서 바꾸기": "Eight 80s dashes · tap to change",
+  "80년대 계기판 8종 · 좌우를 눌러 바꾸기": "Eight 80s dashes · tap left / right to change",
   "트윈 포드": "Twin pods",
   "그린 아크": "Green arcs",
   "곡선 타코": "Curved tach",
@@ -789,6 +788,10 @@
   "속도: 40~110 km/h에서 바람 소리만큼 키움": "Speed: louder from 40 to 110 km/h, like wind noise",
   "i30 PD 포팅에서 가져옴 · 실차 미확인": "From the i30 PD port · not checked in the car",
   "양보": "Prompts",
+  "줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 즐겨찾기 줄 위 화면이 상단 바에 나옵니다": "Tap a row to show or hide it, ▲▼ to reorder · the screens above the favourites line are on the top bar",
+  "▲ 즐겨찾기 · 상단 바": "▲ Favourites · top bar",
+  "▼ 전체 목록에만": "▼ List only",
+  "즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기": "Favourites = the top bar · choose them with the favourites line in Settings → Screens",
   "눌러서 계기판과 앱 목록 열기": "Tap to open the dashboard and your app list",
   "계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard": "Open the dashboard; hold for My Apps; drag to move",
   "풀림": "LOST",
@@ -834,5 +837,9 @@
   "네온 드라이브는 화면 위쪽 가운데, 다른 화면은 오른쪽 아래 · 누르면 다음 회전까지 숨김": "Top centre on Neon Drive, bottom right elsewhere · tap to hide until the next turn",
   "수정한 순정 내비가 설치된 차에서만 동작합니다": "Works only with the patched factory navigation installed",
   "불투명": "Opaque",
-  "내비 알림과 회전 안내에 함께 적용됩니다": "Applies to the navigation alerts and the turn guidance"
+  "내비 알림과 회전 안내에 함께 적용됩니다": "Applies to the navigation alerts and the turn guidance",
+  "주행 데이터": "Driving data",
+  "스타일": "Style",
+  "기록·택시": "Records · Taxi",
+  "내 차·네온": "My Car · Neon"
 }

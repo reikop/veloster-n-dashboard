@@ -7,7 +7,8 @@ import android.graphics.Typeface;
 import java.util.Calendar;
 
 /**
- * 레트로: eight 1980s-style digital dashboards in one tab, a tap on the body moving to the next one. Original layouts in
+ * 레트로: eight 1980s-style digital dashboards in one tab; a tap on the right half moves to the next one, on the left
+ * half back to the previous. Original layouts in
  * the manner of the period's vacuum-fluorescent, LED and LCD clusters (no maker's design, name or badge is copied):
  * twin pods, green arcs, a curved bar tach, an LED dot matrix with keys, a rainbow concept pod, a perspective road, three
  * amber panels and twin circles. Each style's unlit glass (ghost segments, scales, labels) is drawn once into a bitmap
@@ -22,7 +23,8 @@ final class RetroCluster extends ClusterKit {
     static int validStyle(int s){return s>=0&&s<COUNT?s:0;}
     private long bannerUntil;
 
-    @Override boolean tap(float x,float y){style=(style+1)%COUNT;bannerUntil=now+1800;return true;}
+    /** Right half: the next style; left half: the previous one. */
+    @Override boolean tap(float x,float y){style=(style+(x<400?COUNT-1:1))%COUNT;bannerUntil=now+1800;return true;}
 
     // ---- the cached unlit layer ---------------------------------------------------------------------------------
     private Bitmap glass;
@@ -39,6 +41,7 @@ final class RetroCluster extends ClusterKit {
             switch(style){case 0:pods0(g);break;case 1:arcs0(g);break;case 2:curve0(g);break;case 3:led0(g);break;
                 case 4:rainbow0(g);break;case 5:road0(g);break;case 6:amber0(g);break;default:circles0(g);}
             for(int i=0;i<COUNT;i++)dot(g,400+(i-3.5f)*12,474,2.4f,i==style?0xff8a949a:0xff23282b);
+            bold(g,"‹",344,479,15,0xff3a4247,Paint.Align.CENTER);bold(g,"›",456,479,15,0xff3a4247,Paint.Align.CENTER);   // left half back, right half on
             glassKey=k;
         }
         blit(c,glass,0,0,800,428,0,52,800,480);
@@ -47,7 +50,7 @@ final class RetroCluster extends ClusterKit {
             case 4:rainbow(c);break;case 5:road(c);break;case 6:amber(c);break;default:circles(c);}
         glowing=false;segGlow=0;
         if(now<bannerUntil){
-            String name=t(NAMES[style])+"  "+(style+1)+"/"+COUNT;float w=width(name,18,Typeface.DEFAULT_BOLD)+40;
+            String name="‹  "+t(NAMES[style])+"  "+(style+1)+"/"+COUNT+"  ›";float w=width(name,18,Typeface.DEFAULT_BOLD)+40;
             round(c,400-w/2,60,400+w/2,96,8,0xee101315);outline(c,400-w/2,60,400+w/2,96,8,1.5f,0xff4b5a62);
             bold(c,name,400,85,18,0xffe1edf2,Paint.Align.CENTER);
         }

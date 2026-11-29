@@ -1,34 +1,50 @@
 package com.veloster.vehicle;
 
 /**
- * Stable preference IDs, the screen list (which screens are shown and in what order) and the header tab strip in the
- * dashboard's 800x480 space. The tabs sit in a horizontally scrollable strip between the N / PIT logo and the gear
- * button; `scroll` is the strip offset in pixels (0 = first tab at the left edge). Only shown screens get a tab; the
- * order and hidden set come from 설정 → 화면 (idea from the i30 PD build's screen list, sung9155/i30-pd-dashboard, MIT).
- * No Android: host-tested.
+ * Stable preference IDs, the screen list (which screens are shown and in what order) and the header in the dashboard's
+ * 800x480 space. Header (i30 PD build v1.22, sung9155/i30-pd-dashboard, MIT): the clock at the left end (HeaderClock),
+ * a horizontally scrollable strip of the favourite screens, then language, the list of every screen, the gear and home.
+ * The favourites are the shown screens above the line in 설정 → 화면 (fav entries of the order); the screen on show
+ * rides at the end of the strip when it is not one of them. `scroll` is the strip offset in pixels (0 = first tab at the
+ * left edge). No Android: host-tested.
  */
 public final class DashboardPage {
     public static final int OVERVIEW=0,F1=1,GAUGES=2,GRAPHS=3,PERFORMANCE=4,TAXI=5,RECORDS=6,RACE=7,LAMBDA=8,TACHO=9,NEON=10,
         NIGHT=11,VFD=12,HUD=13,GCIRCLE=14,WARP=15,DRAG=16,CASSETTE=17,SHOW=18,CIRCUIT=19,CAR3D=20,RETRO=21,COUNT=22;
-    /** Strip bounds and tab spacing. */
-    public static final float STRIP_LEFT=138,STRIP_RIGHT=486,GAP=6,TOP=8,BOTTOM=46;
-    /** Gear button (settings) right of the strip. */
-    public static final float GEAR_LEFT=492,GEAR_WIDTH=44;
+    /** Strip bounds and tab spacing. The strip's left edge is where the clock's cell ends: wider on the 12-hour clock
+     *  (clockCell), so it is not a constant. */
+    public static float STRIP_LEFT=92;
+    public static final float STRIP_RIGHT=586,GAP=6,TOP=8,BOTTOM=46;
+    /** The clock's cell runs from the bar's left end to the strip (HeaderClock.cell). */
+    public static void clockCell(float width){STRIP_LEFT=width;}
+    /** Right of the strip, four buttons BTN_W wide: language, the list of every screen, the gear (settings), home (the
+     *  dashboard goes behind; it was the 돌아가기 text button). */
+    public static final float LANG_LEFT=594,LIST_LEFT=642,GEAR_LEFT=690,HOME_LEFT=738,BTN_W=44,GEAR_WIDTH=BTN_W;
+    /** Favourites when none are saved: the first seven shown screens. */
+    public static final int FAV_DEFAULT=7;
+    /** The favourites line's row in 설정 → 화면 (rows). */
+    public static final int LINE=-1;
     /** Each page's tab width, by page id. */
     private static final int[] WIDTH={100,72,84,110,120,84,72,84,84,72,120,84,72,72,72,72,84,84,60,72,72,84};
     /** Korean names (UiText at the call) and the settings list's second line. */
     public static final String[] NAMES={"전체 조망","F1","게이지","그래프","퍼포먼스","택시","기록","레이스","람다","타코","네온 드라이브","나이트","VFD","HUD","G 원","워프","드래그","카세트","쇼","서킷","내 차","레트로"};
     public static final String[] DESC={"모든 값 한눈에","F1 스타일 계기판","고른 값 게이지","시간 그래프","N 퍼포먼스 화면","택시 미터기","가속 측정·최고값","변속 표시·공기압·G볼","Λ RPM·속도계","원형 RPM·다운시프트","도트 드라이브 화면",
-        "밤용 최소 화면","80년대 디지털 계기판","전투기 HUD","마찰원·G 꼬리","우주선 워프","드래그 출발 신호·0-100","카세트 덱·VU 미터","출력 곡선·부스트·G 원","서킷 지도·랩 타임","3D 모델·램프·핸들 연동","80년대 계기판 8종 · 눌러서 바꾸기"};
+        "밤용 최소 화면","80년대 디지털 계기판","전투기 HUD","마찰원·G 꼬리","우주선 워프","드래그 출발 신호·0-100","카세트 덱·VU 미터","출력 곡선·부스트·G 원","서킷 지도·랩 타임","3D 모델·램프·핸들 연동","80년대 계기판 8종 · 좌우를 눌러 바꾸기"};
     private static final int ALL=(1<<COUNT)-1;
     /** Display order and hidden mask in use (VehicleDash sets them from preferences). */
     private static int[] order=naturalOrder();
     private static int hidden;
     private static int[] shown=slots(order,0);
+    private static int fav=FAV_DEFAULT,current=OVERVIEW;
+    private static int[] tabs=tabs(order,0,FAV_DEFAULT,OVERVIEW);
     private DashboardPage(){}
     public static int normalize(int page){return page>=0&&page<COUNT?page:OVERVIEW;}
     public static int width(int page){return WIDTH[normalize(page)];}
-    public static boolean gear(float x,float y){return x>=GEAR_LEFT&&x<=GEAR_LEFT+GEAR_WIDTH&&y>=TOP&&y<=BOTTOM;}
+    private static boolean btn(float l,float x,float y){return x>=l&&x<=l+BTN_W&&y>=TOP&&y<=BOTTOM;}
+    public static boolean language(float x,float y){return btn(LANG_LEFT,x,y);}
+    public static boolean list(float x,float y){return btn(LIST_LEFT,x,y);}
+    public static boolean gear(float x,float y){return btn(GEAR_LEFT,x,y);}
+    public static boolean home(float x,float y){return btn(HOME_LEFT,x,y);}
 
     // ---- screen list ---------------------------------------------------------------------------------------------
     public static int[] naturalOrder(){int[] o=new int[COUNT];for(int i=0;i<COUNT;i++)o[i]=i;return o;}
@@ -42,7 +58,108 @@ public final class DashboardPage {
     }
     /** A saved hidden mask, or 0 (all shown) when out of range or hiding every page. */
     public static int validHidden(int h){return (h&~ALL)!=0||(h&ALL)==ALL?0:h;}
-    public static void configure(int[] newOrder,int newHidden){order=validOrder(newOrder);hidden=validHidden(newHidden);shown=slots(order,hidden);}
+    public static void configure(int[] newOrder,int newHidden){configure(newOrder,newHidden,fav);}
+    public static void configure(int[] newOrder,int newHidden,int newFav){order=validOrder(newOrder);hidden=validHidden(newHidden);fav=validFav(newFav);shown=slots(order,hidden);tabs=tabs(order,hidden,fav,current);}
+    /** The screen on show (VehicleDash.setPage): it gets a tab at the end of the strip when it is not a favourite. */
+    public static void setCurrent(int page){current=normalize(page);tabs=tabs(order,hidden,fav,current);}
+    public static int fav(){return fav;}
+
+    // ---- favourites (i30 PD build v1.22) -------------------------------------------------------------------------
+    /** A saved count of favourites: at least one, at most every screen. */
+    public static int validFav(int f){return Math.max(1,Math.min(COUNT,f));}
+    /** Where the line goes when none is saved (the update that brought it, a new install): under the 7th shown screen,
+     *  so hidden screens do not use up the strip; with fewer shown, under the last of them. */
+    public static int defaultFav(int[] o,int h){
+        o=validOrder(o);h=validHidden(h);int on=0,last=0;
+        for(int i=0;i<COUNT;i++)if((h&(1<<o[i]))==0){last=i;if(++on==FAV_DEFAULT)break;}
+        return validFav(last+1);
+    }
+    /** The header strip's favourites: the shown screens among the first f of the order. */
+    public static int[] bar(int[] o,int h,int f){
+        o=validOrder(o);f=validFav(f);int[] out=new int[f];int n=0;
+        for(int i=0;i<f;i++)if((h&(1<<o[i]))==0)out[n++]=o[i];
+        return java.util.Arrays.copyOf(out,n);
+    }
+    /** The strip's tabs: the bar, and after it the screen on show when it is not one of them (picked from the list, or
+     *  opened by a drive mode), so the strip always shows where you are. */
+    public static int[] tabs(int[] o,int h,int f,int cur){
+        int[] b=bar(o,h,f);if(cur<0||cur>=COUNT||(h&(1<<cur))!=0)return b;
+        for(int p:b)if(p==cur)return b;
+        int[] t=java.util.Arrays.copyOf(b,b.length+1);t[b.length]=cur;return t;
+    }
+    public static int[] tabs(){return tabs.clone();}
+    public static boolean starred(int page){page=normalize(page);for(int i=0;i<fav&&i<order.length;i++)if(order[i]==page)return true;return false;}
+    /** 설정 → 화면 rows (COUNT+1): the order with the favourites line (LINE) after its first f screens. */
+    public static int[] rows(int[] o,int f){
+        o=validOrder(o);f=validFav(f);int[] r=new int[COUNT+1];int n=0;
+        for(int i=0;i<COUNT;i++){if(i==f)r[n++]=LINE;r[n++]=o[i];}
+        if(f>=COUNT)r[n++]=LINE;
+        return r;
+    }
+    public static int[] rows(){return rows(order,fav);}
+    public static int favOf(int[] rows){for(int i=0;i<rows.length;i++)if(rows[i]==LINE)return validFav(i);return FAV_DEFAULT;}
+    public static int[] orderOf(int[] rows){int[] o=new int[COUNT];int k=0;for(int p:rows)if(p>=0&&k<COUNT)o[k++]=p;return validOrder(o);}
+    /** The row at i swapped with its neighbour i+d (d = ±1): a screen crossing the line joins or leaves the favourites;
+     *  the line itself moves the same way. The line never goes above the first screen. Out of range keeps the rows. */
+    public static int[] moveRow(int[] r,int i,int d){
+        int j=i+d;if(i<0||i>=r.length||j<0||j>=r.length)return r;
+        int[] out=r.clone();int t=out[i];out[i]=out[j];out[j]=t;
+        return out[0]==LINE?r:out;
+    }
+
+    // ---- the list of every screen (the header's list button, or a long press on the strip) -------------------------
+    /** Related screens are grouped in the list (from the grouped-tabs draft, 2026-11-28): each group under its name, in
+     *  the 설정 → 화면 order; hidden screens leave their group and a group with none shown is left out. 기록·택시 and
+     *  내 차·네온 share a line. */
+    public static final int G_DRIVE=0,G_RACE=1,G_STYLE=2,G_LOG=3,G_CAR=4,GROUPS=5;
+    public static final String[] GROUP_NAMES={"주행 데이터","레이스","스타일","기록·택시","내 차·네온"};
+    private static final int[] GROUP_OF=new int[COUNT];
+    static{
+        member(G_DRIVE,OVERVIEW,GAUGES,GRAPHS,PERFORMANCE);
+        member(G_RACE,F1,RACE,LAMBDA,TACHO,DRAG,GCIRCLE,SHOW,CIRCUIT);
+        member(G_STYLE,RETRO,VFD,NIGHT,HUD,WARP,CASSETTE);
+        member(G_LOG,RECORDS,TAXI);
+        member(G_CAR,CAR3D,NEON);
+    }
+    private static void member(int g,int... pages){for(int p:pages)GROUP_OF[p]=g;}
+    public static int group(int page){return GROUP_OF[normalize(page)];}
+    private static final int[][] LINES={{G_DRIVE},{G_RACE},{G_STYLE},{G_LOG,G_CAR}};
+    public static final int COLS=6;
+    public static final float GRID_L=17,GRID_T=56,TILE_W=121,TILE_H=58,TILE_GAP=8,LABEL_H=17;
+    /** The screens you go into rather than dashboards (tinted in the list). */
+    public static boolean own(int page){return GROUP_OF[normalize(page)]==G_CAR;}
+    /** The shown screens of a group, in display order. */
+    public static int[] groupPages(int g){int n=0;for(int p:shown)if(GROUP_OF[p]==g)n++;int[] r=new int[n];n=0;for(int p:shown)if(GROUP_OF[p]==g)r[n++]=p;return r;}
+    /** The list laid out: one tile per shown screen (page, left, top) and one name per shown group (group, left, top =
+     *  its text baseline). */
+    public static final class Layout{public int[] page,label;public float[] left,top,labelX,labelY;}
+    public static Layout layout(){
+        Layout o=new Layout();o.page=new int[COUNT];o.left=new float[COUNT];o.top=new float[COUNT];
+        o.label=new int[GROUPS];o.labelX=new float[GROUPS];o.labelY=new float[GROUPS];
+        int n=0,k=0;float y=GRID_T;
+        for(int[] line:LINES){
+            int col=0;boolean any=false;
+            for(int g:line){
+                int[] in=groupPages(g);if(in.length==0)continue;
+                if(col>0)col++;   // a free column between two groups on one line
+                if(col+Math.min(in.length,COLS)>COLS){col=0;y+=TILE_H+TILE_GAP+LABEL_H;}
+                if(!any){y+=LABEL_H;any=true;}
+                o.label[k]=g;o.labelX[k]=GRID_L+col*(TILE_W+TILE_GAP)+2;o.labelY[k]=y-5;k++;
+                for(int p:in){if(col==COLS){col=0;y+=TILE_H+TILE_GAP;}
+                    o.page[n]=p;o.left[n]=GRID_L+col*(TILE_W+TILE_GAP);o.top[n]=y;n++;col++;}
+            }
+            if(any)y+=TILE_H+TILE_GAP;
+        }
+        o.page=java.util.Arrays.copyOf(o.page,n);o.left=java.util.Arrays.copyOf(o.left,n);o.top=java.util.Arrays.copyOf(o.top,n);
+        o.label=java.util.Arrays.copyOf(o.label,k);o.labelX=java.util.Arrays.copyOf(o.labelX,k);o.labelY=java.util.Arrays.copyOf(o.labelY,k);
+        return o;
+    }
+    /** The screen whose list tile is under the point, or -1. */
+    public static int tileAt(float x,float y){
+        Layout o=layout();
+        for(int i=0;i<o.page.length;i++)if(x>=o.left[i]&&x<=o.left[i]+TILE_W&&y>=o.top[i]&&y<=o.top[i]+TILE_H)return o.page[i];
+        return -1;
+    }
     public static int[] order(){return order.clone();}
     public static int hidden(){return hidden;}
     public static boolean isShown(int page){return (hidden&(1<<normalize(page)))==0;}
@@ -67,10 +184,10 @@ public final class DashboardPage {
     /** Left edge of a page's tab inside the strip content (before scrolling); -1 when the page has no tab. */
     static float contentLeft(int page){
         float x=0;
-        for(int p:shown){if(p==normalize(page))return x;x+=WIDTH[p]+GAP;}
+        for(int p:tabs){if(p==normalize(page))return x;x+=WIDTH[p]+GAP;}
         return -1;
     }
-    public static float contentWidth(){float x=-GAP;for(int p:shown)x+=WIDTH[p]+GAP;return Math.max(0,x);}
+    public static float contentWidth(){float x=-GAP;for(int p:tabs)x+=WIDTH[p]+GAP;return Math.max(0,x);}
     public static float maxScroll(){return Math.max(0,contentWidth()-(STRIP_RIGHT-STRIP_LEFT));}
     public static float clampScroll(float scroll){return Math.max(0,Math.min(maxScroll(),scroll));}
     /** Screen left edge of a page's tab at a scroll offset. */
@@ -87,7 +204,7 @@ public final class DashboardPage {
     public static boolean inStrip(float x,float y){return x>=STRIP_LEFT&&x<=STRIP_RIGHT&&y>=TOP&&y<=BOTTOM;}
     public static int hit(float x,float y,float scroll){
         if(!inStrip(x,y))return -1;
-        for(int p:shown){float l=left(p,scroll);if(x>=l&&x<=l+WIDTH[p])return p;}
+        for(int p:tabs){float l=left(p,scroll);if(x>=l&&x<=l+WIDTH[p])return p;}
         return -1;
     }
     public static int hit(float x,float y){return hit(x,y,0);}

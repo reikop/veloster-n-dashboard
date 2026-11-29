@@ -30,7 +30,7 @@
 
 ## 화면
 
-탭 22개를 모두 보여 줍니다. 탭 줄을 길게 누르거나 설정 → 화면에서 보이기·숨기기·순서를 바꿀 수 있습니다. 아래 그림은 **안드로이드 에뮬레이터(800×480)에서 실제 계기판 앱을 실행해 찍은 화면**입니다. 에뮬레이터에는 차 데이터가 없어서, 촬영용 빌드에만 1분짜리 가상 주행 값(합성값)을 넣었습니다. 실차 사진이 아니며, 글꼴은 안드로이드 기본 글꼴이라 차와 다릅니다. 네온 드라이브는 차 신호가 없어 데모 모드로 나오고, 서킷 화면의 GPS 대기 표시는 현재 앱 동작 그대로이며, 내 차 화면의 전조등과 문·후드·트렁크는 화면의 시험 버튼으로 켜고 연 것입니다(문·트렁크 열림은 아직 차 신호와 연결되지 않았습니다). 레트로의 깜빡이 화살표는 에뮬레이터에 차 신호가 없어 꺼져 있습니다. 다시 찍기: `scripts/emulator_screens.py`
+화면 22개를 모두 보여 줍니다. 상단 바에는 즐겨찾기 화면만 탭으로 나오고, 나머지는 전체 목록(점 9개 버튼)에서 고릅니다. 설정 → 화면에서 보이기·숨기기·순서·즐겨찾기를 바꿀 수 있습니다. 아래 그림은 **안드로이드 에뮬레이터(800×480)에서 실제 계기판 앱을 실행해 찍은 화면**입니다. 에뮬레이터에는 차 데이터가 없어서, 촬영용 빌드에만 1분짜리 가상 주행 값(합성값)을 넣었습니다. 실차 사진이 아니며, 글꼴은 안드로이드 기본 글꼴이라 차와 다릅니다. 네온 드라이브는 차 신호가 없어 데모 모드로 나오고, 서킷 화면의 GPS 대기 표시는 현재 앱 동작 그대로이며, 내 차 화면의 전조등과 문·후드·트렁크는 화면의 시험 버튼으로 켜고 연 것입니다(문·트렁크 열림은 아직 차 신호와 연결되지 않았습니다). 레트로의 깜빡이 화살표는 에뮬레이터에 차 신호가 없어 꺼져 있습니다. 다시 찍기: `scripts/emulator_screens.py`
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/01-overview.png" alt="전체 조망" width="100%"><br><b>1. 전체 조망</b> · 모든 값 한눈에</td><td width="50%" valign="top"><img src="docs/images/screens/ko/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · F1 스타일 계기판</td></tr>
@@ -44,7 +44,7 @@
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/17-drag.png" alt="드래그" width="100%"><br><b>17. 드래그</b> · 드래그 출발 신호·0-100</td><td width="50%" valign="top"><img src="docs/images/screens/ko/18-cassette.png" alt="카세트" width="100%"><br><b>18. 카세트</b> · 카세트 덱·VU 미터</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/19-show.png" alt="쇼" width="100%"><br><b>19. 쇼</b> · 출력 곡선·부스트·G 원</td><td width="50%" valign="top"><img src="docs/images/screens/ko/20-circuit.png" alt="서킷" width="100%"><br><b>20. 서킷</b> · 서킷 지도·랩 타임</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d.png" alt="내 차" width="100%"><br><b>21. 내 차</b> · 3D 모델·램프·핸들 연동</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-doors.png" alt="내 차" width="100%"><br><b>21. 내 차</b> · 문·후드 열림(시험 버튼)</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-hatch.png" alt="내 차" width="100%"><br><b>21. 내 차</b> · 오른쪽 문 2개·트렁크 열림(시험 버튼)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-1.png" alt="트윈 포드" width="100%"><br><b>22. 레트로</b> · 트윈 포드 (화면을 누르면 다음 스타일)</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-hatch.png" alt="내 차" width="100%"><br><b>21. 내 차</b> · 오른쪽 문 2개·트렁크 열림(시험 버튼)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-1.png" alt="트윈 포드" width="100%"><br><b>22. 레트로</b> · 트윈 포드 (오른쪽을 누르면 다음, 왼쪽은 이전 스타일)</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-2.png" alt="그린 아크" width="100%"><br><b>22. 레트로</b> · 그린 아크</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-3.png" alt="곡선 타코" width="100%"><br><b>22. 레트로</b> · 곡선 타코</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-4.png" alt="LED 매트릭스" width="100%"><br><b>22. 레트로</b> · LED 매트릭스</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-5.png" alt="레인보우" width="100%"><br><b>22. 레트로</b> · 레인보우</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-6.png" alt="원근 도로" width="100%"><br><b>22. 레트로</b> · 원근 도로</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-7.png" alt="앰버 트리플" width="100%"><br><b>22. 레트로</b> · 앰버 트리플</td></tr>

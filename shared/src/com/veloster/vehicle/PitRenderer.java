@@ -23,8 +23,8 @@ public final class PitRenderer {
         if(shaderTheme==Theme.current())return;shaderTheme=Theme.current();
         background=new LinearGradient(0,0,800,480,T(0xff111315),T(0xff030405),Shader.TileMode.CLAMP);
         int h=T(0xff090b0c)&0xffffff;
-        fadeLeft=new LinearGradient(DashboardPage.STRIP_LEFT,0,DashboardPage.STRIP_LEFT+26,0,0xff000000|h,h,Shader.TileMode.CLAMP);
-        fadeRight=new LinearGradient(DashboardPage.STRIP_RIGHT-26,0,DashboardPage.STRIP_RIGHT,0,h,0xff000000|h,Shader.TileMode.CLAMP);
+        fadeLeft=new LinearGradient(0,0,26,0,0xff000000|h,h,Shader.TileMode.CLAMP);    // drawn translated to the strip's edge (its left one moves with the clock)
+        fadeRight=new LinearGradient(-26,0,0,0,h,0xff000000|h,Shader.TileMode.CLAMP);
     }
     /** Page whose tab is selected (DashboardPage id); records page data. */
     private int page=DashboardPage.OVERVIEW;
@@ -90,13 +90,31 @@ public final class PitRenderer {
     private OverviewLayout overviewLayout=new OverviewLayout();
     private boolean performancePage;
     private final PerformanceRenderer performanceRenderer=new PerformanceRenderer();
-    private final java.text.SimpleDateFormat clockFormat=new java.text.SimpleDateFormat("HH:mm",Locale.US);
+    /** Header clock (HeaderClock): 24-hour "16:52" or 12-hour "4:52 PM"; VehicleDash keeps the choice. */
+    private boolean clock12;
+    public void setClock12(boolean value){clock12=value;}
     private long clockMinute=Long.MIN_VALUE;
-    private String clockText="";
-    private String clock(){
+    private boolean clockForm;
+    private String clockDigits="",clockMark="";
+    private void clock(){
         long now=System.currentTimeMillis(),minute=now/60000;
-        if(minute!=clockMinute){clockMinute=minute;clockFormat.setTimeZone(java.util.TimeZone.getDefault());clockText=clockFormat.format(new java.util.Date(now));}
-        return clockText;
+        if(minute!=clockMinute||clockForm!=clock12){clockMinute=minute;clockForm=clock12;
+            java.util.Calendar cal=java.util.Calendar.getInstance();cal.setTimeInMillis(now);
+            int h=cal.get(java.util.Calendar.HOUR_OF_DAY),m=cal.get(java.util.Calendar.MINUTE);
+            clockDigits=HeaderClock.digits(h,m,clock12);clockMark=HeaderClock.mark(h,clock12);}
+    }
+    /** The clock centred in its cell at the bar's left end, the mark small on the digits' baseline; shrunk when a wide
+     *  font would not fit. */
+    private void drawClock(Canvas c){
+        clock();
+        float cell=HeaderClock.cell(clock12);
+        paint.setTypeface(Typeface.DEFAULT_BOLD);
+        paint.setTextSize(HeaderClock.SIZE);float dw=paint.measureText(clockDigits);
+        paint.setTextSize(HeaderClock.MARK_SIZE);float mw=clockMark.length()==0?0:paint.measureText(clockMark);
+        float k=HeaderClock.fit(dw,mw,cell),size=HeaderClock.SIZE*k,base=HeaderClock.baseline(size);
+        float total=(dw+(mw>0?HeaderClock.GAP+mw:0))*k,x=HeaderClock.cx()-total/2;
+        text(c,clockDigits,x,base,size,WHITE,true);
+        if(mw>0)text(c,clockMark,x+(dw+HeaderClock.GAP)*k,base,HeaderClock.MARK_SIZE*k,MUTED,true);
     }
     public void setPerformancePage(boolean value){performancePage=value;}
     private TaxiMeter taxi;
@@ -135,26 +153,29 @@ public final class PitRenderer {
         for(int y=56;y<480;y+=8)stroke(c,0,y,800,y,0x063f4948,1);
         box(c,0,0,800,52,0xff090b0c);box(c,18,51,782,52,LINE);
         boolean taxiPage=taxi!=null;
-        // N / PIT logo, then the scrollable tab strip.
-        stroke(c,19,16,13,35,RED,4);stroke(c,27,16,21,35,BLUE,4);
-        text(c,"N / PIT",36,33,23,WHITE,true);
+        // Header (i30 PD build v1.22): the clock where the N / PIT logo was, the favourites as tabs (the screen on show
+        // rides at the end when it is not one), then language, the list of every screen, the gear and home.
+        DashboardPage.clockCell(HeaderClock.cell(clock12));
+        drawClock(c);
         int selected=page;
         int saved=c.save();
         c.clipRect(DashboardPage.STRIP_LEFT,0,DashboardPage.STRIP_RIGHT,52);
-        for(int tab:DashboardPage.shown()){
+        for(int tab:DashboardPage.tabs()){
             float l=DashboardPage.left(tab,tabScroll),w=DashboardPage.width(tab);
             if(l>DashboardPage.STRIP_RIGHT||l+w<DashboardPage.STRIP_LEFT)continue;
-            button(c,tabLabel(tab),l,8,w,38,tab==selected&&!settingsOpen,BLUE);
+            button(c,tabLabel(tab),l,8,w,38,tab==selected&&!settingsOpen&&!listOpen,BLUE);
         }
         c.restoreToCount(saved);
         // Edge hints when more tabs are hidden on that side.
         if(tabScroll>0.5f)edgeHint(c,DashboardPage.STRIP_LEFT,true);
         if(tabScroll<DashboardPage.maxScroll()-0.5f)edgeHint(c,DashboardPage.STRIP_RIGHT,false);
-        button(c,"",DashboardPage.GEAR_LEFT,8,DashboardPage.GEAR_WIDTH,38,settingsOpen,BLUE);
-        gearIcon(c,DashboardPage.GEAR_LEFT+DashboardPage.GEAR_WIDTH/2,27,settingsOpen?BLUE:MUTED);
-        button(c,UiText.language().toUpperCase(Locale.US),LANGUAGE_X,8,48,38,false,BLUE);
-        centered(c,clock(),628,33,22,WHITE,true);
-        button(c,UiText.t("돌아가기"),666,8,116,38,false,BLUE);
+        button(c,UiText.language().toUpperCase(Locale.US),DashboardPage.LANG_LEFT,8,DashboardPage.BTN_W,38,false,BLUE);
+        button(c,"",DashboardPage.LIST_LEFT,8,DashboardPage.BTN_W,38,listOpen,BLUE);
+        listIcon(c,DashboardPage.LIST_LEFT+DashboardPage.BTN_W/2,27,listOpen?BLUE:MUTED);
+        button(c,"",DashboardPage.GEAR_LEFT,8,DashboardPage.BTN_W,38,settingsOpen,BLUE);
+        gearIcon(c,DashboardPage.GEAR_LEFT+DashboardPage.BTN_W/2,27,settingsOpen?BLUE:MUTED);
+        button(c,"",DashboardPage.HOME_LEFT,8,DashboardPage.BTN_W,38,false,BLUE);
+        homeIcon(c,DashboardPage.HOME_LEFT+DashboardPage.BTN_W/2,27,MUTED);
         boolean own=page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||page==DashboardPage.NEON||page==DashboardPage.CAR3D||kit(page)!=null||page==DashboardPage.SHOW;   // ported screens with their own media handling
         if(page==DashboardPage.NEON)centered(c,UiText.t("네온 드라이브"),400,270,22,MUTED,true);   // the Neon Drive view covers this while it runs
         else if(page==DashboardPage.CAR3D)centered(c,UiText.t("내 차"),400,270,22,MUTED,true);   // the 3D car view covers this while it runs
@@ -172,10 +193,50 @@ public final class PitRenderer {
         boolean records=page==DashboardPage.RECORDS||own;
         if(!records&&!taxiPage&&!performancePage&&graphLayout==null&&!mediaPage && music!=null && music.notice)drawMedia(c,true);
         if(!records&&!taxiPage&&cluster&&gaugeLayout==null&&graphLayout==null)drawArtworkToggle(c);
+        if(listOpen)drawList(c);
         c.restore();
     }
-    /** Language button left edge (after the tab strip). */
-    public static final int LANGUAGE_X=542;
+    private boolean listOpen;
+    /** The list of every shown screen (the header's list button, or a long press on the strip) over the body. */
+    public void setListOpen(boolean value){listOpen=value;}
+    private static final int STAR=0xffffc83d,OWN_TILE=0xff17141f;   // a favourite's star; the tiles that are not dashboards
+    /** Tiles over a dimmed body, grouped under their names (DashboardPage.layout): the current one outlined, a star on
+     *  the favourites, 내 차·네온 tinted. A tap elsewhere closes it. */
+    private void drawList(Canvas c){
+        box(c,0,52,800,480,0xe6040506);
+        DashboardPage.Layout o=DashboardPage.layout();
+        for(int i=0;i<o.label.length;i++)text(c,UiText.t(DashboardPage.GROUP_NAMES[o.label[i]]),o.labelX[i],o.labelY[i],12,BLUE,true);
+        for(int i=0;i<o.page.length;i++){
+            int s=o.page[i];boolean own=DashboardPage.own(s);
+            float l=o.left[i],t=o.top[i],w=DashboardPage.TILE_W,h=DashboardPage.TILE_H;
+            box(c,l,t,l+w,t+h,s==page?0xff1c303b:own?OWN_TILE:0xff101315);
+            if(DashboardPage.starred(s))star(c,l+w-12,t+12,6.5f,STAR);
+            if(s==page){box(c,l,t,l+w,t+3,BLUE);box(c,l,t+h-3,l+w,t+h,BLUE);box(c,l,t,l+3,t+h,BLUE);box(c,l+w-3,t,l+w,t+h,BLUE);}
+            fittedCentered(c,UiText.t(DashboardPage.NAMES[s]),l+w/2,t+27,19,w-26,s==page?BLUE:WHITE,true);
+            fittedCentered(c,UiText.t(DashboardPage.DESC[s]),l+w/2,t+46,11,w-10,MUTED,false);
+        }
+        star(c,240,461,6,STAR);text(c,UiText.t("즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기"),252,466,12,MUTED,false);
+    }
+    private void fittedCentered(Canvas c,String s,float cx,float y,float size,float width,int color,boolean bold){
+        paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);float m=paint.measureText(s);
+        centered(c,s,cx,y,m>width?size*width/m:size,color,bold);
+    }
+    /** Drawn, not the ★ glyph: the head unit's fonts may lack it. */
+    private void star(Canvas c,float cx,float cy,float r,int color){
+        paint.setStyle(Paint.Style.FILL);paint.setColor(color);shape.reset();
+        for(int i=0;i<10;i++){double a=-Math.PI/2+i*Math.PI/5;float q=i%2==0?r:r*0.42f,x=cx+(float)Math.cos(a)*q,y=cy+(float)Math.sin(a)*q;if(i==0)shape.moveTo(x,y);else shape.lineTo(x,y);}
+        shape.close();c.drawPath(shape.kept(),paint);
+    }
+    /** The list of every screen: nine squares. */
+    private void listIcon(Canvas c,float cx,float cy,int color){
+        for(int i=0;i<9;i++){float l=cx-10+(i%3)*8,t=cy-11+(i/3)*8;box(c,l,t,l+5,t+5,color);}
+    }
+    /** Home: the dashboard goes behind, as the 돌아가기 text button did. A house, not an arrow: it leaves for the stock
+     *  screen, it does not step back inside the app. */
+    private void homeIcon(Canvas c,float cx,float cy,int color){
+        paint.setStyle(Paint.Style.FILL);paint.setColor(color);shape.reset();shape.moveTo(cx,cy-12);shape.lineTo(cx+13,cy);shape.lineTo(cx-13,cy);shape.close();c.drawPath(shape.kept(),paint);
+        box(c,cx-8,cy,cx+8,cy+10,color);box(c,cx-2.5f,cy+3,cx+2.5f,cy+10,0xff111415);
+    }
     private float tabScroll;
     /** Horizontal offset of the header tab strip (see {@link DashboardPage}). */
     public void setTabScroll(float value){tabScroll=DashboardPage.clampScroll(value);}
@@ -206,7 +267,7 @@ public final class PitRenderer {
     }
     /** Fade and a small chevron at a strip edge that has hidden tabs beyond it. */
     private void edgeHint(Canvas c,float x,boolean left){
-        paint.setShader(left?fadeLeft:fadeRight);c.drawRect(left?x:x-26,6,left?x+26:x,48,paint);paint.setShader(null);
+        paint.setShader(left?fadeLeft:fadeRight);c.save();c.translate(x,0);c.drawRect(left?0:-26,6,left?26:0,48,paint);c.restore();paint.setShader(null);
         float cx=left?x+8:x-8;
         stroke(c,cx+(left?4:-4),20,cx+(left?-2:2),27,BLUE,2.5f);stroke(c,cx+(left?-2:2),27,cx+(left?4:-4),34,BLUE,2.5f);
     }

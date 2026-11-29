@@ -44,7 +44,7 @@ public final class UiText {
         EN.put("5도 위로","Up a fifth");
         EN.put("5분","5 min");
         EN.put("80년대","80s");
-        EN.put("80년대 계기판 8종 · 눌러서 바꾸기","Eight 80s dashes · tap to change");
+        EN.put("80년대 계기판 8종 · 좌우를 눌러 바꾸기","Eight 80s dashes · tap left / right to change");
         EN.put("80년대 디지털 계기판","80s digital dash");
         EN.put("8비트","8-bit");
         EN.put("AE86 킨콘","AE86 ding-dong");
@@ -116,6 +116,8 @@ public final class UiText {
         EN.put("−2분30초","-2m30s");
         EN.put("−30초","-30 s");
         EN.put("−5분","-5 min");
+        EN.put("▲ 즐겨찾기 · 상단 바","▲ Favourites · top bar");
+        EN.put("▼ 전체 목록에만","▼ List only");
         EN.put("☆ 버튼 → 계기판","☆ button → dashboard");
         EN.put("☆ 버튼 설정 실패: ","☆ setting failed: ");
         EN.put("☆ 버튼 설정이 적용되지 않았습니다. 이 내비는 지원하지 않을 수 있습니다.","The ☆ setting did not apply. This head unit may not support it.");
@@ -189,6 +191,7 @@ public final class UiText {
         EN.put("기기 페어링 상태를 확인할 수 없습니다.","The pairing state could not be verified.");
         EN.put("기록","Records");
         EN.put("기록 지우기","Clear records");
+        EN.put("기록·택시","Records · Taxi");
         EN.put("기록실","Records");
         EN.put("기록실 크게 보기","Open records room");
         EN.put("기본","Default");
@@ -230,6 +233,7 @@ public final class UiText {
         EN.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","Open My Apps; drag to move");
         EN.put("내 앱에 표시할 앱","Apps to show in My Apps");
         EN.put("내 차","My Car");
+        EN.put("내 차·네온","My Car · Neon");
         EN.put("내비","Navigation");
         EN.put("내비 시스템 공간이 부족합니다","Not enough system space on the head unit");
         EN.put("내비 알림","Navigation alerts");
@@ -467,6 +471,7 @@ public final class UiText {
         EN.put("스로틀","Throttle");
         EN.put("스로틀 %","Throttle %");
         EN.put("스로틀 개도","Throttle position");
+        EN.put("스타일","Style");
         EN.put("스튜디오","Studio");
         EN.put("스포츠 머플러","Sport muffler");
         EN.put("승차","Pick-up");
@@ -679,14 +684,16 @@ public final class UiText {
         EN.put("주행","Hired");
         EN.put("주행 0.1 km","distance 0.1 km");
         EN.put("주행 가능","Range");
+        EN.put("주행 데이터","Driving data");
         EN.put("주행 모드","Drive mode");
         EN.put("주행 시간","Trip time");
         EN.put("주행·자세","Motion");
         EN.put("주행가능거리","Range");
         EN.put("주행거리","Odometer");
-        EN.put("줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 탭 줄을 길게 눌러도 열립니다","Tap a row to show or hide it, ▲▼ to reorder · a long press on the tabs opens this too");
+        EN.put("줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 즐겨찾기 줄 위 화면이 상단 바에 나옵니다","Tap a row to show or hide it, ▲▼ to reorder · the screens above the favourites line are on the top bar");
         EN.put("중 (+6 dB)","Medium (+6 dB)");
         EN.put("중통 제거","Resonator delete");
+        EN.put("즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기","Favourites = the top bar · choose them with the favourites line in Settings → Screens");
         EN.put("지금","Now");
         EN.put("지금 모드","Mode now");
         EN.put("지금 설치","Install now");
