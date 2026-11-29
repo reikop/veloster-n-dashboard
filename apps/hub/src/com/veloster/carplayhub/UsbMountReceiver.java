@@ -26,9 +26,19 @@ public final class UsbMountReceiver extends BroadcastReceiver {
             com.veloster.diagnostics.ErrorLog.record("usb_open_my_apps", e);
         }
     }
+    /** The mounted volume's directory: only a MEDIA_MOUNTED file: URI whose canonical path is a storage mount point
+     *  (under /mnt or /storage, no ".."); anything else is ignored. */
+    static String mountRoot(Intent intent) {
+        if (intent == null || !Intent.ACTION_MEDIA_MOUNTED.equals(intent.getAction())) return null;
+        Uri data = intent.getData();
+        if (data == null || !"file".equals(data.getScheme()) || data.getPath() == null) return null;
+        String path = data.getPath();
+        if (path.contains("..")) return null;
+        try { path = new File(path).getCanonicalPath(); } catch (java.io.IOException e) { return null; }
+        return path.startsWith("/mnt/") || path.startsWith("/storage/") ? path : null;
+    }
     @Override public void onReceive(final Context context, Intent intent) {
-        Uri data = intent == null ? null : intent.getData();
-        final String root = data == null ? null : data.getPath();
+        final String root = mountRoot(intent);
         if (root == null) return;
         if (!new File(root, "vn-update/manifest.txt").isFile()) {
             if (new File(root, OPEN_FOLDER).isDirectory()) openMyApps(context);
