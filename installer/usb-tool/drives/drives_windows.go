@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os/exec"
 	"strconv"
@@ -19,9 +20,14 @@ const createNoWindow = 0x08000000
 // its UTF-8 output. The tool runs elevated (main relaunches itself), which Get-Disk, Format-Volume and chkdsk need.
 func powershell(script string) ([]byte, error) { return powershellLines(script, nil) }
 
+// psErrMarker starts the line a failed script prints its error on. PowerShell writes errors to a redirected stderr as
+// CLIXML, which hides the message, so the script catches the error and prints it as plain text on stdout instead.
+const psErrMarker = "VNERROR "
+
 // powershellLines is powershell handing each output line to line as it comes (nil: just collect).
 func powershellLines(script string, line func(string)) ([]byte, error) {
-	script = "$ErrorActionPreference='Stop'\n[Console]::OutputEncoding=[Text.Encoding]::UTF8\n" + script
+	script = "$ErrorActionPreference='Stop'\n$ProgressPreference='SilentlyContinue'\n[Console]::OutputEncoding=[Text.Encoding]::UTF8\n" +
+		"try {\n" + script + "\n} catch { Write-Output ('" + psErrMarker + "' + ($_.Exception.Message -replace '\\s+', ' ')); exit 1 }\n"
 	u := utf16.Encode([]rune(script))
 	b := make([]byte, 2*len(u))
 	for i, r := range u {
@@ -41,7 +47,12 @@ func powershellLines(script string, line func(string)) ([]byte, error) {
 	}
 	sc := bufio.NewScanner(pipe)
 	sc.Buffer(make([]byte, 64<<10), 4<<20)
+	var psErr string
 	for sc.Scan() {
+		if t := strings.TrimPrefix(sc.Text(), "\xef\xbb\xbf"); strings.HasPrefix(t, psErrMarker) {
+			psErr = strings.TrimSpace(strings.TrimPrefix(t, psErrMarker))
+			continue
+		}
 		out.Write(sc.Bytes())
 		out.WriteByte('\n')
 		if line != nil {
@@ -49,6 +60,9 @@ func powershellLines(script string, line func(string)) ([]byte, error) {
 		}
 	}
 	if err := c.Wait(); err != nil {
+		if psErr != "" {
+			return out.Bytes(), errors.New(psErr)
+		}
 		return out.Bytes(), fmt.Errorf("%v: %s", err, cleanPSError(errb.String()))
 	}
 	return out.Bytes(), nil
@@ -149,7 +163,11 @@ if ($d.IsReadOnly) { Set-Disk -Number NUM -IsReadOnly $false }
 Write-Output 'VNSTEP clear'
 if ([string]$d.PartitionStyle -ne 'RAW') { Clear-Disk -Number NUM -RemoveData -RemoveOEM -Confirm:$false }
 Write-Output 'VNSTEP init'
-Initialize-Disk -Number NUM -PartitionStyle MBR
+# Clear-Disk leaves a removable stick MBR (Windows cannot make removable media RAW) and Initialize-Disk refuses a disk
+# that is already initialized, so look again: initialize a RAW disk, convert a GPT one, keep an (empty) MBR one.
+$style = [string](Get-Disk -Number NUM).PartitionStyle
+if ($style -eq 'RAW') { Initialize-Disk -Number NUM -PartitionStyle MBR }
+elseif ($style -ne 'MBR') { Set-Disk -Number NUM -PartitionStyle MBR }
 Write-Output 'VNSTEP partition'
 if ([int64]$d.Size -gt 32000MB) { $p = New-Partition -DiskNumber NUM -Size 32000MB -MbrType FAT32 }
 else { $p = New-Partition -DiskNumber NUM -UseMaximumSize -MbrType FAT32 }
