@@ -870,5 +870,7 @@
   "원래대로 되돌렸습니다": "Factory navigation restored",
   "설치하지 못했습니다": "Could not install",
   "되돌리지 못했습니다": "Could not restore",
-  "순정 내비 고치는 중 (1~2분)": "Patching the factory navigation (1–2 min)"
+  "순정 내비 고치는 중 (1~2분)": "Patching the factory navigation (1–2 min)",
+  "알림 (OSD)": "Alerts (OSD)",
+  "회전 (HUD)": "Turns (HUD)"
 }

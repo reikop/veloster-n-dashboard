@@ -26,5 +26,13 @@ public class NaviTurnTest {
   check(!NaviTurn.fromInts(new int[]{0,0,0,300,0,0,15,15}).active(),"type 0: no guidance");
   check(!NaviTurn.fromInts(new int[]{0x43,0,0,0xffff,0,0,15,15}).active(),"invalid distance: no card");
   check(NaviTurn.fromIl(new byte[3])==null&&NaviTurn.fromInts(new int[2])==null,"short messages ignored");
+  // values from the car's drive log (2026-11-29, sendClusterData type 0)
+  NaviTurn left=NaviTurn.fromInts(new int[]{13,4128,39,220,0,0,6,0});
+  check(left.active()&&left.kind==NaviTurn.TURN&&left.angle==-67.5f&&left.distanceText().equals("220 m")&&left.bar==6,"car: direction-drawn left turn 220 m");
+  check(!NaviTurn.fromInts(new int[]{2,0,42,0,0,0,15,0}).active()&&!NaviTurn.fromInts(new int[]{8,0,30,0,0,0,15,0}).active(),"car: heading after the turn shows no card (the 0 m that stayed)");
+  check(!NaviTurn.fromInts(new int[]{9,65535,0,65535,15,15,15,15}).active(),"car: guidance off");
+  NaviTurn station=NaviTurn.fromInts(new int[]{70,0,255,600,0,0,15,0});
+  check(station.active()&&station.angle==-90&&station.distanceText().equals("600 m"),"car: icon code 0x46 with no direction");
+  check(NaviTurn.fromInts(new int[]{0x99,0,255,300,0,0,15,15}).angle==0,"an unknown code without a direction points ahead");
  }
 }

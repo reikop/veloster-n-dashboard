@@ -520,6 +520,7 @@ public final class UiText {
         EN.put("안드로이드 기본앱","Android utilities");
         EN.put("안드로이드 블루투스 어댑터가 없습니다.","No Android Bluetooth adapter is available.");
         EN.put("안드로이드 설정","Android settings");
+        EN.put("알림 (OSD)","Alerts (OSD)");
         EN.put("알림 바로가기를 만들지 못했습니다. 서비스가 중지되었습니다.","Could not create the shortcut notification. The service has stopped.");
         EN.put("알림 볼륨","Beep volume");
         EN.put("알림 소리","Beep sound");
@@ -873,6 +874,7 @@ public final class UiText {
         EN.put("확인 불가","Unknown");
         EN.put("확인 중…","Checking…");
         EN.put("활성 시험 백업이 없습니다. 기존 핫스팟 접속정보는 차량 설정에서 확인하세요.","No active test backup. Check existing hotspot credentials in the vehicle settings.");
+        EN.put("회전 (HUD)","Turns (HUD)");
         EN.put("회전 안내","Turn guidance");
         EN.put("횡가속","Lateral G");
         EN.put("효과음 볼륨","Effects volume");

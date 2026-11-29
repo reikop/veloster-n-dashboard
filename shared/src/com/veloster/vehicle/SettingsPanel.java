@@ -277,10 +277,10 @@ public final class SettingsPanel {
     private void navi(Canvas c,State s){
         String[] onOff={UiText.t("켜기"),UiText.t("끄기")};
         float w=F_CTRL_R-PANE_L-8;
-        label(c,0,UiText.t("내비 알림"));chipRow(c,0,onOff,s.naviOsd?0:1);
+        label(c,0,UiText.t("알림 (OSD)"));chipRow(c,0,onOff,s.naviOsd?0:1);
         fitted(c,UiText.t("과속카메라 등 내비 알림을 계기판 화면 모양으로 보여 줍니다"),PANE_L+4,fRow(1)+F_ROW_H/2-2,12,w,MUTED);
         fitted(c,UiText.t("끄면 내비가 원래대로 화면 위에 알림을 띄웁니다"),PANE_L+4,fRow(1)+F_ROW_H/2+14,12,w,MUTED);
-        label(c,2,UiText.t("회전 안내"));chipRow(c,2,onOff,s.naviTurn?0:1);
+        label(c,2,UiText.t("회전 (HUD)"));chipRow(c,2,onOff,s.naviTurn?0:1);
         fitted(c,UiText.t("길 안내 중 다음 회전과 남은 거리를 보여 줍니다"),PANE_L+4,fRow(3)+F_ROW_H/2-2,12,w,MUTED);
         fitted(c,UiText.t("네온 드라이브는 화면 위쪽 가운데, 다른 화면은 오른쪽 아래 · 누르면 다음 회전까지 숨김"),PANE_L+4,fRow(3)+F_ROW_H/2+14,12,w,MUTED);
         label(c,4,UiText.t("투명도"));
