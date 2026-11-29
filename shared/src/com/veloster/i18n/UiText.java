@@ -111,6 +111,8 @@ public final class UiText {
         EN.put("−2분30초","-2m30s");
         EN.put("−30초","-30 s");
         EN.put("−5분","-5 min");
+        EN.put("▲ 즐겨찾기 · 상단 바","▲ Favourites · top bar");
+        EN.put("▼ 전체 목록에만","▼ List only");
         EN.put("☆ 버튼 → 계기판","☆ button → dashboard");
         EN.put("☆ 버튼 설정 실패: ","☆ setting failed: ");
         EN.put("☆ 버튼 설정이 적용되지 않았습니다. 이 내비는 지원하지 않을 수 있습니다.","The ☆ setting did not apply. This head unit may not support it.");
@@ -643,9 +645,10 @@ public final class UiText {
         EN.put("주행·자세","Motion");
         EN.put("주행가능거리","Range");
         EN.put("주행거리","Odometer");
-        EN.put("줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 탭 줄을 길게 눌러도 열립니다","Tap a row to show or hide it, ▲▼ to reorder · a long press on the tabs opens this too");
+        EN.put("줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 즐겨찾기 줄 위 화면이 상단 바에 나옵니다","Tap a row to show or hide it, ▲▼ to reorder · the screens above the favourites line are on the top bar");
         EN.put("중 (+6 dB)","Medium (+6 dB)");
         EN.put("중통 제거","Resonator delete");
+        EN.put("즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기","Favourites = the top bar · choose them with the favourites line in Settings → Screens");
         EN.put("지금","Now");
         EN.put("지금 모드","Mode now");
         EN.put("지금 재부팅","Reboot now");

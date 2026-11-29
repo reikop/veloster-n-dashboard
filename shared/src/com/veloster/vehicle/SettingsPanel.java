@@ -41,7 +41,7 @@ public final class SettingsPanel {
     static final float CAT_L=18,CAT_R=166,CAT_T=60,CAT_H=36,CAT_STEP=40,PANE_L=180,PANE_R=782,TOP=60,BOTTOM=472;
     static final float DONE_T=420,DONE_B=468;
     static final float ROW_T=60,ROW_H=42,ROW_STEP=46,ARROW_W=34,COL_W=(PANE_R-PANE_L-2*10)/3;
-    /** The screen list in three columns of eight (22 screens). */
+    /** The screen list in three columns of eight (22 screens and the favourites line). */
     static final int ROWS=8;
     static float rowL(int i){return PANE_L+(i/ROWS)*(COL_W+10);}
     static float upL(int i){return rowL(i)+COL_W-2*ARROW_W-6;}
@@ -76,7 +76,7 @@ public final class SettingsPanel {
         if(x<PANE_L)return NONE;
         switch(cat){
             case SCREENS:{
-                int[] o=DashboardPage.order();
+                int[] o=DashboardPage.rows();
                 for(int i=0;i<o.length;i++){float t=rowTop(i),b=t+ROW_H;
                     if(in(x,y,upL(i),t,upL(i)+ARROW_W,b))return SCREEN_UP+i;
                     if(in(x,y,downL(i),t,downL(i)+ARROW_W,b))return SCREEN_DOWN+i;
@@ -183,17 +183,36 @@ public final class SettingsPanel {
         }
     }
     private void screens(Canvas c,State s){
-        int[] o=DashboardPage.order();
+        int[] o=DashboardPage.rows();
         for(int i=0;i<o.length;i++){
-            int page=o[i];boolean on=DashboardPage.isShown(page);float t=rowTop(i),l=rowL(i),r=upL(i)-6;
+            int page=o[i];float t=rowTop(i),l=rowL(i),r=upL(i)-6;
+            if(page==DashboardPage.LINE){favLine(c,l,t,r);button(c,"▲",upL(i),t,ARROW_W,ROW_H,false,14);button(c,"▼",downL(i),t,ARROW_W,ROW_H,false,14);continue;}
+            boolean on=DashboardPage.isShown(page),fav=i<DashboardPage.fav();
             panel(c,l,t,r-l,ROW_H,on?PANEL:OFFCELL,on?LINE:0xff252a2c);
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(on?BLUE:MUTED);c.drawRect(l+8,t+11,l+28,t+31,p);p.setStyle(Paint.Style.FILL);
             if(on){p.setStrokeWidth(3);c.drawLine(l+12,t+21,l+17,t+26,p);c.drawLine(l+17,t+26,l+25,t+15,p);}
-            fitted(c,UiText.t(DashboardPage.NAMES[page]),l+36,t+19,14,r-l-42,on?WHITE:MUTED);
+            if(fav)star(c,r-10,t+10,5.5f,on?STAR:0xff5a5330);   // above the line: on the header strip (dim when hidden)
+            fitted(c,UiText.t(DashboardPage.NAMES[page]),l+36,t+19,14,r-l-42-(fav?12:0),on?WHITE:MUTED);
             fitted(c,(page==s.page?UiText.t("지금 화면")+" · ":"")+UiText.t(DashboardPage.DESC[page]),l+36,t+35,10,r-l-42,page==s.page?BLUE:MUTED);
             button(c,"▲",upL(i),t,ARROW_W,ROW_H,false,14);button(c,"▼",downL(i),t,ARROW_W,ROW_H,false,14);
         }
-        text(c,UiText.t("줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 탭 줄을 길게 눌러도 열립니다"),PANE_R,470,12,MUTED,false,Paint.Align.RIGHT);
+        text(c,UiText.t("줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 즐겨찾기 줄 위 화면이 상단 바에 나옵니다"),PANE_R,470,12,MUTED,false,Paint.Align.RIGHT);
+    }
+    private static final int STAR=0xffffc83d;
+    /** The favourites line (i30 PD build v1.22): above it the header strip's screens, below it the ones only the list
+     *  shows. Moved with ▲▼ like a screen. */
+    private void favLine(Canvas c,float l,float t,float r){
+        float m=t+ROW_H/2;
+        p.setColor(STAR);c.drawRect(l,m-1,r,m+1,p);
+        star(c,l+10,t+8,5.5f,STAR);fitted(c,UiText.t("▲ 즐겨찾기 · 상단 바"),l+20,t+13,11,r-l-24,STAR);
+        fitted(c,UiText.t("▼ 전체 목록에만"),l+6,t+37,11,r-l-10,MUTED);
+    }
+    /** Drawn, not the ★ glyph: the head unit's fonts may lack it. */
+    private final android.graphics.Path starPath=new android.graphics.Path();
+    private void star(Canvas c,float cx,float cy,float rad,int color){
+        p.setStyle(Paint.Style.FILL);p.setColor(color);starPath.reset();
+        for(int i=0;i<10;i++){double a=-Math.PI/2+i*Math.PI/5;float q=i%2==0?rad:rad*0.42f,x=cx+(float)Math.cos(a)*q,y=cy+(float)Math.sin(a)*q;if(i==0)starPath.moveTo(x,y);else starPath.lineTo(x,y);}
+        starPath.close();c.drawPath(starPath,p);
     }
     private void volRow(Canvas c,int row,String name,int v){label(c,row,name);chipRow(c,row,new String[]{"−",v+"%","+"},-1);}
     private void sound(Canvas c,State s){

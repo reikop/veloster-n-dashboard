@@ -2,7 +2,7 @@ import com.veloster.vehicle.DashboardPage;
 public class DashboardPageTest {
  static void check(boolean v,String message){if(!v)throw new AssertionError(message);}
  public static void main(String[] args){
-  DashboardPage.configure(null,0);
+  DashboardPage.configure(null,0,DashboardPage.COUNT);   // every screen a favourite: every one has a tab
   for(int i=0;i<DashboardPage.COUNT;i++){
    float scroll=DashboardPage.reveal(i,0),center=DashboardPage.left(i,scroll)+DashboardPage.width(i)/2;
    check(DashboardPage.tap(center,20,center,21,scroll)==i,"tap selects every page once revealed: "+i);
@@ -11,9 +11,13 @@ public class DashboardPageTest {
   }
   check(DashboardPage.maxScroll()>0,"seven tabs overflow the strip, so it scrolls");
   check(DashboardPage.clampScroll(-50)==0&&DashboardPage.clampScroll(9999)==DashboardPage.maxScroll(),"scroll is clamped");
-  check(DashboardPage.hit(60,20,0)==-1,"the logo is not a tab");
-  check(DashboardPage.hit(514,20,0)==-1&&DashboardPage.gear(514,20),"the gear is not a tab");
-  check(DashboardPage.hit(560,20,0)==-1&&DashboardPage.hit(628,20,0)==-1&&DashboardPage.hit(700,20,0)==-1,"language, clock and back are not tabs");
+  check(DashboardPage.hit(40,20,0)==-1,"the clock is not a tab");
+  check(DashboardPage.hit(616,20,0)==-1&&DashboardPage.language(616,20),"language is not a tab");
+  check(DashboardPage.hit(664,20,0)==-1&&DashboardPage.list(664,20),"the list is not a tab");
+  check(DashboardPage.hit(712,20,0)==-1&&DashboardPage.gear(712,20),"the gear is not a tab");
+  check(DashboardPage.hit(760,20,0)==-1&&DashboardPage.home(760,20),"home is not a tab");
+  check(DashboardPage.LANG_LEFT>=DashboardPage.STRIP_RIGHT&&DashboardPage.LIST_LEFT>=DashboardPage.LANG_LEFT+DashboardPage.BTN_W&&DashboardPage.GEAR_LEFT>=DashboardPage.LIST_LEFT+DashboardPage.BTN_W
+   &&DashboardPage.HOME_LEFT>=DashboardPage.GEAR_LEFT+DashboardPage.BTN_W&&DashboardPage.HOME_LEFT+DashboardPage.BTN_W<=782,"the four buttons do not overlap the strip or each other");
   check(DashboardPage.tap(150,20,260,20,0)==-1,"drag between tabs rejected");
   check(DashboardPage.normalize(-1)==DashboardPage.OVERVIEW&&DashboardPage.normalize(99)==DashboardPage.OVERVIEW,"invalid stored page returns overview");
   // screen list: hide, order, last shown stays
@@ -32,7 +36,34 @@ public class DashboardPageTest {
   check(DashboardPage.validOrder(new int[]{0,0,1})[1]==1,"a corrupt order falls back to natural");
   check(java.util.Arrays.equals(DashboardPage.parse(DashboardPage.csv(o)),o),"order round-trips through its preference text");
   DashboardPage.configure(o,0);check(DashboardPage.shown()[0]==DashboardPage.F1,"tabs follow the order");
-  DashboardPage.configure(null,0);
-  System.out.println("PASS: seven scrollable dashboard tabs, screen list order/hide, reveal, clamp and drag rejection");
+  // favourites: the first shown screens above the line are the strip; the screen on show rides at its end
+  DashboardPage.configure(null,0,7);DashboardPage.setCurrent(DashboardPage.OVERVIEW);
+  check(DashboardPage.tabs().length==7&&DashboardPage.tabs()[6]==DashboardPage.RECORDS,"seven favourites by default");
+  DashboardPage.setCurrent(DashboardPage.CIRCUIT);
+  check(DashboardPage.tabs().length==8&&DashboardPage.tabs()[7]==DashboardPage.CIRCUIT,"a screen picked from the list rides at the end");
+  check(DashboardPage.reveal(DashboardPage.CIRCUIT,0)>0||DashboardPage.left(DashboardPage.CIRCUIT,0)+DashboardPage.width(DashboardPage.CIRCUIT)<=DashboardPage.STRIP_RIGHT,"and can be revealed");
+  DashboardPage.setCurrent(DashboardPage.F1);
+  check(DashboardPage.tabs().length==7,"a favourite on show adds nothing");
+  check(DashboardPage.starred(DashboardPage.F1)&&!DashboardPage.starred(DashboardPage.CIRCUIT),"starred = above the line");
+  int hidTaxi=DashboardPage.toggle(0,DashboardPage.TAXI);
+  check(DashboardPage.defaultFav(null,hidTaxi)==8,"a hidden screen does not use up the default seven");
+  check(DashboardPage.bar(null,hidTaxi,8).length==7,"and the bar skips it");
+  int[] rows=DashboardPage.rows(null,7);
+  check(rows.length==DashboardPage.COUNT+1&&rows[7]==DashboardPage.LINE&&DashboardPage.favOf(rows)==7,"the line sits under the seventh screen");
+  int[] down=DashboardPage.moveRow(rows,7,1);
+  check(DashboardPage.favOf(down)==8&&DashboardPage.orderOf(down)[7]==DashboardPage.RACE,"the line moved down takes one more favourite");
+  int[] up=DashboardPage.moveRow(rows,8,-1);
+  check(DashboardPage.favOf(up)==8&&DashboardPage.orderOf(up)[7]==DashboardPage.RACE&&DashboardPage.rows(DashboardPage.orderOf(up),8)[7]==DashboardPage.RACE,"a screen moved up across the line joins the favourites");
+  int[] r1=DashboardPage.rows(null,1);
+  check(DashboardPage.moveRow(r1,1,-1)==r1,"the line never goes above the first screen");
+  check(DashboardPage.rows(null,DashboardPage.COUNT)[DashboardPage.COUNT]==DashboardPage.LINE,"every screen a favourite: the line is last");
+  // the list: dashboards first, the two screens you go into on a row of their own
+  DashboardPage.configure(null,0,7);
+  int[] g=DashboardPage.grid();
+  check(g[0]==DashboardPage.OVERVIEW&&g[24]==DashboardPage.NEON&&g[25]==DashboardPage.CAR3D&&g[20]==-1,"the list grid");
+  check(DashboardPage.tileAt(DashboardPage.tileLeft(25)+5,DashboardPage.tileTop(25)+5)==25&&DashboardPage.tileAt(5,5)==-1,"tile hit test");
+  check(DashboardPage.tileTop(DashboardPage.SLOTS-1)+DashboardPage.TILE_H<=480&&DashboardPage.tileLeft(DashboardPage.COLS-1)+DashboardPage.TILE_W<=800,"the grid fits the screen");
+  DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);DashboardPage.setCurrent(DashboardPage.OVERVIEW);
+  System.out.println("PASS: header tabs (favourites + the screen on show), header buttons, screen list order/hide/favourites line, list grid, reveal, clamp and drag rejection");
  }
 }

@@ -452,7 +452,6 @@
   "저장해 둔 설정으로 되돌리고 계기판을 다시 시작할까요?": "Restore the saved settings and restart the dashboard?",
   "저장해 둔 설정이 없습니다": "No saved settings",
   "정보": "About",
-  "줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 탭 줄을 길게 눌러도 열립니다": "Tap a row to show or hide it, ▲▼ to reorder · a long press on the tabs opens this too",
   "지금 저장": "Save now",
   "지금 화면": "On screen",
   "직접 고르기": "Pick myself",
@@ -788,5 +787,9 @@
   "양보: 내비 안내 때 줄이거나 멈춤, 통화 때 멈춤": "Prompts: lower or stop for guidance, stop for calls",
   "속도: 40~110 km/h에서 바람 소리만큼 키움": "Speed: louder from 40 to 110 km/h, like wind noise",
   "i30 PD 포팅에서 가져옴 · 실차 미확인": "From the i30 PD port · not checked in the car",
-  "양보": "Prompts"
+  "양보": "Prompts",
+  "줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 즐겨찾기 줄 위 화면이 상단 바에 나옵니다": "Tap a row to show or hide it, ▲▼ to reorder · the screens above the favourites line are on the top bar",
+  "▲ 즐겨찾기 · 상단 바": "▲ Favourites · top bar",
+  "▼ 전체 목록에만": "▼ List only",
+  "즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기": "Favourites = the top bar · choose them with the favourites line in Settings → Screens"
 }
