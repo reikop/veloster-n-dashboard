@@ -77,7 +77,10 @@ def build(args, out):
     for app, name in APPS:
         subprocess.run([sys.executable, str(ROOT / "scripts/build.py"), app, "--android-jar", str(tools / "android.jar"),
                         "--r8-jar", str(tools / "r8.jar"), "--aapt2", str(args.aapt2), "--java", args.java,
-                        "--out", str(out / ("build-" + app))], check=True, stdout=subprocess.DEVNULL)
+                        "--out", str(out / ("build-" + app)),
+                        # as scripts/build_release.sh: the dashboard carries the platform test key for 설정 → 내비 → 내비 패치
+                        "--platform-key", str(tools / "platform.pk8"), "--platform-cert", str(tools / "platform.x509.pem")],
+                       check=True, stdout=subprocess.DEVNULL)
         signed = out / name
         subprocess.run([sys.executable, str(ROOT / "scripts/sign_apk_v1_legacy.py"), "--key", str(tools / "platform.pk8"),
                         "--cert", str(tools / "platform.x509.pem"), str(out / ("build-" + app) / (app + "-UNSIGNED.apk")),
