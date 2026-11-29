@@ -66,9 +66,9 @@ public final class OsdArt {
     public static Bitmap draw(OsdSkin s, Bitmap image, String[] lines, int style, int maxWidth) {
         int max = Math.max(120, maxWidth);
         switch (s.kind) {
-            // Neon Drive at half its first size (user request): the navigation's image at half size in 1 px pixels (blocks
-            // of 2 would break the words in it), text drawn 1:1 and enlarged 1.5 x (half of the first 3 x)
-            case OsdSkin.PIXEL: return image != null ? blocks(s, image, lines, style, max, 1, false, 2) : half(blocks(s, image, lines, style, max * 2 / 3, 1, false, 1));
+            // Neon Drive (car test 11/29: half was too small): the navigation's image at 3/4 in 1 px pixels (blocks of 2 would
+            // break the words in it), text in blocks of 2, 2/3 of the first 3 x
+            case OsdSkin.PIXEL: return image != null ? blocks(s, image, lines, style, max, 1, false, 0.75f) : blocks(s, image, lines, style, max, 2, false, 1);
             case OsdSkin.DOTS: return blocks(s, image, lines, style, max, image != null ? DOT : textCell(lines, style, max), true, 1);
             default: return smooth(s, image, lines, style, max);
         }
@@ -260,14 +260,14 @@ public final class OsdArt {
      * Drawn at 1/cell size without anti-aliasing, then each low-resolution pixel becomes a cell x cell block
      * (Neon Drive) or a round lit dot over an unlit one (LED matrix).
      */
-    /** shrink: the image drawn 1 / shrink of its size (in cells of 1 px when cell is 1). */
-    private static Bitmap blocks(OsdSkin s, Bitmap image, String[] lines, int style, int max, int cell, boolean dots, int shrink) {
+    /** scale: the image drawn at that fraction of its size (in cells of 1 px when cell is 1). */
+    private static Bitmap blocks(OsdSkin s, Bitmap image, String[] lines, int style, int max, int cell, boolean dots, float scale) {
         int lmax = max / cell;
         Paint p = new Paint();   // no anti-aliasing: hard pixel edges
         int lw, lh, pad = 4, line = blockLine(cell);
         Bitmap small = null;
         if (image != null) {
-            int iw = Math.min(image.getWidth() / (cell * shrink), lmax - 2 * pad);
+            int iw = Math.min((int) (image.getWidth() * scale / cell), lmax - 2 * pad);
             int ih = Math.max(1, image.getHeight() * iw / Math.max(1, image.getWidth()));
             small = Bitmap.createScaledBitmap(image, Math.max(1, iw), ih, true);
             small = dots ? lit(small, s) : quantize(small, OsdSkin.NEON_PALETTE);
@@ -337,13 +337,6 @@ public final class OsdArt {
         p.setColor(mark);
         c.drawRect(x + 5, cy - 2, x + 6, cy + 2, p);
         c.drawRect(x + 5, cy + 3, x + 6, cy + 4, p);
-    }
-
-    /** Neon Drive text at half its first size: the 12 px font drawn 1:1, then 1.5 x without filtering (18 px). */
-    private static Bitmap half(Bitmap one) {
-        Bitmap out = Bitmap.createScaledBitmap(one, Math.max(1, one.getWidth() * 3 / 2), Math.max(1, one.getHeight() * 3 / 2), false);
-        if (out != one) one.recycle();
-        return out;
     }
 
     private static Bitmap enlarge(Bitmap low, int cell) {
