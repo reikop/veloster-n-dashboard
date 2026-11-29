@@ -12,6 +12,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"; cd "$REPO"
 VERSION="${VERSION:-$(python3 scripts/check_versions.py)}"
 OUT="${OUT:-$REPO/build/usb-tool}"; GO="${GO:-go}"
+case "$OUT" in /*) ;; *) OUT="$REPO/$OUT" ;; esac   # the Go builds run inside installer/usb-tool: a relative OUT would land there
 SRC="$REPO/installer/usb-tool"; W="$OUT/work"
 rm -rf "$OUT"; mkdir -p "$W"
 LD="-s -w -buildid= -X main.version=$VERSION"
