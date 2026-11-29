@@ -551,21 +551,41 @@ public final class VehicleDash extends View implements Runnable {
     public static volatile int naviAlpha;
     /** The alerts' and the turn card's paint alpha (0..255). */
     public static int naviAlphaValue(){return SettingsPanel.NAVI_ALPHAS[Math.max(0,Math.min(SettingsPanel.NAVI_ALPHAS.length-1,naviAlpha))];}
+    /** 내비 패치: the navigation's patch state and the install in progress, for 설정 → 내비. */
+    private void syncPatchState(){
+        if(activity==null)return;
+        SettingsPanel.State st=settingsState;
+        com.veloster.navipatch.NaviPatchStatus p=com.veloster.navipatch.NaviPatchStatus.read(activity);
+        st.naviPatch=p.state;st.naviPatchVersion=p.version;st.naviPatchPath=p.path==null?"":p.path;st.naviFactory=com.veloster.navipatch.NaviPatchStatus.FACTORY_APK;
+        st.naviBusy=com.veloster.navipatch.NaviPatchService.busy(activity);st.naviError=com.veloster.navipatch.NaviPatchService.failed(activity);
+        st.naviStep=com.veloster.navipatch.NaviPatchService.step(activity);st.naviDetail=com.veloster.navipatch.NaviPatchService.detail(activity);
+    }
+    private android.content.BroadcastReceiver patchReceiver;
+    private void watchPatch(boolean on){
+        if(activity==null)return;
+        if(on&&patchReceiver==null){
+            patchReceiver=new android.content.BroadcastReceiver(){public void onReceive(android.content.Context c,android.content.Intent i){syncPatchState();invalidate();}};
+            activity.registerReceiver(patchReceiver,new android.content.IntentFilter(com.veloster.navipatch.NaviPatchService.ACTION_STATUS));
+        }else if(!on&&patchReceiver!=null){
+            try{activity.unregisterReceiver(patchReceiver);}catch(RuntimeException ignored){}
+            patchReceiver=null;
+        }
+    }
     private void syncNaviState(){settingsState.naviOsd=naviOsd;settingsState.naviTurn=naviTurn;settingsState.naviAlpha=naviAlpha;
         if(settingsState.naviSample==null)try{settingsState.naviSample=OsdArt.turn(OsdSkin.of(DashboardPage.OVERVIEW,0,Theme.current()),NaviTurn.fromInts(new int[]{0x43,0,0,300,0,0,15,15}),null,190);}catch(RuntimeException e){settingsState.naviSample=null;}}
     private void syncModeState(){settingsState.modeColor=modeColor;settingsState.modeScreen=modeScreen;System.arraycopy(modeTargets,0,settingsState.modeTargets,0,modeTargets.length);
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());settingsState.modeNow=m.valid?(int)m.value:-1;}
     private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;
         st.engine=soundEngine;st.exhaust=soundExhaust;st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
-    private void openSettings(int cat){syncModeState();syncSoundState();syncNaviState();settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;gaugeEditor.dismiss();graphEditor.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
-    private void closeSettings(){settings=false;cellPicker.dismiss();invalidate();}
+    private void openSettings(int cat){syncModeState();syncSoundState();syncNaviState();syncPatchState();watchPatch(true);settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;gaugeEditor.dismiss();graphEditor.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
+    private void closeSettings(){watchPatch(false);settings=false;cellPicker.dismiss();invalidate();}
     /** The back key: true when it closed the open settings. */
     public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a||!d.settings)return false;d.closeSettings();return true;}
     private android.content.SharedPreferences ui(){return activity.getSharedPreferences("pit_vehicle_ui",0);}
     private void saveScreens(){ui().edit().putString("dashboard_order",DashboardPage.csv(DashboardPage.order())).putInt("dashboard_hidden",DashboardPage.hidden()).apply();}
     private void settingsAction(int a){
         if(a==SettingsPanel.DONE){closeSettings();return;}
-        if(a>=SettingsPanel.CAT&&a<SettingsPanel.CAT+SettingsPanel.CATS){settingsState.cat=a-SettingsPanel.CAT;cellPicker.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();return;}
+        if(a>=SettingsPanel.CAT&&a<SettingsPanel.CAT+SettingsPanel.CATS){settingsState.cat=a-SettingsPanel.CAT;cellPicker.dismiss();if(settingsState.cat==SettingsPanel.NAVI)syncPatchState();refreshBackupTime();refreshUsb();fontFirstScan();return;}
         if(a>=SettingsPanel.SCREEN_TOGGLE&&a<SettingsPanel.SCREEN_TOGGLE+DashboardPage.COUNT){
             int[] o=DashboardPage.order();int pg=o[a-SettingsPanel.SCREEN_TOGGLE];int h=DashboardPage.toggle(DashboardPage.hidden(),pg);
             if(h==DashboardPage.hidden()){Toast.makeText(activity,UiText.t("화면을 하나 이상 남겨야 합니다"),Toast.LENGTH_SHORT).show();return;}
@@ -577,6 +597,17 @@ public final class VehicleDash extends View implements Runnable {
         if(a>=1100&&a<1200){soundAction(a);saveSound(ui());syncSoundState();return;}
         if(a==SettingsPanel.N_OSD_ON||a==SettingsPanel.N_OSD_OFF){naviOsd=a==SettingsPanel.N_OSD_ON;ui().edit().putBoolean("navi_osd",naviOsd).apply();syncNaviState();return;}
         if(a>=SettingsPanel.N_ALPHA&&a<SettingsPanel.N_ALPHA+SettingsPanel.NAVI_ALPHAS.length){naviAlpha=a-SettingsPanel.N_ALPHA;ui().edit().putInt("navi_alpha",naviAlpha).apply();syncNaviState();return;}
+        if(a==SettingsPanel.N_PATCH_INSTALL||a==SettingsPanel.N_PATCH_REMOVE){
+            final boolean install=a==SettingsPanel.N_PATCH_INSTALL;
+            if(com.veloster.navipatch.NaviPatchService.busy(activity)){Toast.makeText(activity,UiText.t("내비 패치 작업이 진행 중입니다"),Toast.LENGTH_SHORT).show();return;}
+            if(!install&&settingsState.naviPatch==com.veloster.navipatch.NaviPatchStatus.NOT_PATCHED){Toast.makeText(activity,UiText.t("이미 순정 내비입니다"),Toast.LENGTH_SHORT).show();return;}
+            new android.app.AlertDialog.Builder(activity).setMessage(UiText.t(install
+                    ?"이 차의 순정 내비를 고쳐 설치합니다. 내비 데이터를 먼저 백업하고, 설치하는 동안 내비가 잠시 다시 시작됩니다. 원래대로로 되돌릴 수 있습니다."
+                    :"순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다."))
+                .setPositiveButton(UiText.t(install?"설치":"되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+                    com.veloster.navipatch.NaviPatchService.start(activity,install);syncPatchState();invalidate();}})
+                .setNegativeButton(UiText.t("취소"),null).show();
+            return;}
         if(a==SettingsPanel.N_TURN_ON||a==SettingsPanel.N_TURN_OFF){naviTurn=a==SettingsPanel.N_TURN_ON;ui().edit().putBoolean("navi_turn",naviTurn).apply();syncNaviState();return;}
         if(a==SettingsPanel.D_COLOR_ON||a==SettingsPanel.D_COLOR_OFF){modeColor=a==SettingsPanel.D_COLOR_ON;ui().edit().putBoolean("mode_color",modeColor).apply();syncModeState();return;}
         if(a==SettingsPanel.D_SCREEN_ON||a==SettingsPanel.D_SCREEN_OFF){modeScreen=a==SettingsPanel.D_SCREEN_ON;modeBack=-1;ui().edit().putBoolean("mode_screen",modeScreen).apply();syncModeState();return;}

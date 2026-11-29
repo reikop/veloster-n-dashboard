@@ -42,15 +42,18 @@ def main():
     sources += [ROOT / "apps/dashboard/src/com/veloster/car3d" / (name + ".java") for name in ("CarModel", "CarState", "CarScene", "PlateText")]
     # USB 업데이트: the signed bundle manifest and the APK checks My Apps runs before installing.
     sources += [ROOT / "apps/hub/src/com/veloster/carplayhub/usb/UsbBundle.java"]
+    # 내비 패치: the patch maker and the V1 signer, with dexlib2 (third_party/dexlib2)
+    sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "ApkV1Signer")]
+    libs = os.pathsep.join(str(ROOT / "third_party/dexlib2" / n) for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar"))
     sources += tests
     with tempfile.TemporaryDirectory(prefix="vn-public-tests-") as temporary:
-        subprocess.run([str(javac), "-encoding", "UTF-8", "-d", temporary,
+        subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary,
                         *map(str, sources)], check=True)
         for test in tests:
             head = test.read_text(encoding="utf-8").lstrip()
             pkg = head.split(";", 1)[0].split()[1] + "." if head.startswith("package ") else ""
             cls = pkg + test.stem
-            subprocess.run([str(java), "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary, cls], check=True)
+            subprocess.run([str(java), "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls], check=True)
     print("PASS: " + str(len(tests)) + " synthetic host test programs. Vehicle operation is outside this scope.")
 
 

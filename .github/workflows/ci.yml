@@ -30,7 +30,8 @@ jobs:
           bash scripts/ci_tools.sh build/ci-tools
           for app in dashboard hub; do
             python3 scripts/build.py "$app" --android-jar build/ci-tools/android.jar --r8-jar build/ci-tools/r8.jar \
-              --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --java "$JAVA_HOME/bin/java" --out "build/ci-$app"
+              --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --java "$JAVA_HOME/bin/java" --out "build/ci-$app" \
+              --platform-key build/ci-tools/platform.pk8 --platform-cert build/ci-tools/platform.x509.pem
           done
       - uses: actions/upload-artifact@v4
         with:

@@ -1,0 +1,179 @@
+package com.veloster.navipatch;
+
+import android.app.IntentService;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Environment;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.security.KeyFactory;
+import java.security.PrivateKey;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.text.SimpleDateFormat;
+import java.util.Collections;
+import java.util.Date;
+import java.util.Enumeration;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * 설정 → 내비 → 내비 패치 설치 / 원래대로, in its own process (:navipatch, large heap: the head unit's framework odex
+ * files are read whole). Install: root (the OEM amossu) → back up the navigation's data to the USB-visible storage →
+ * NaviPatcher on the head unit's own files → V1 sign with the platform test key the factory navigation carries →
+ * `pm install -r` (a system-app update in /data/app; /system stays as it is) → read back. Remove: `pm uninstall`
+ * drops only the update, and Android keeps the data (same versionCode).
+ * Progress goes to the shared preferences PREFS (multi-process) and the STATUS broadcast.
+ */
+public final class NaviPatchService extends IntentService {
+    public static final String ACTION_INSTALL = "com.veloster.dashboard.NAVI_PATCH_INSTALL";
+    public static final String ACTION_REMOVE = "com.veloster.dashboard.NAVI_PATCH_REMOVE";
+    public static final String ACTION_STATUS = "com.veloster.dashboard.NAVI_PATCH_STATUS";
+    public static final String PREFS = "navi_patch", KEY_STEP = "step", KEY_DETAIL = "detail", KEY_BUSY = "busy", KEY_ERROR = "error";
+    /** The progress lines, the Korean UiText keys the settings pane translates. */
+    public static final String[] STEPS = {"시작합니다", "루트 권한 확인", "내비 데이터 백업", "순정 내비 고치는 중 (1분 정도)", "서명",
+        "설치 (내비가 잠시 다시 시작됩니다)", "설치했습니다", "원래대로 되돌리는 중", "원래대로 되돌렸습니다", "설치하지 못했습니다", "되돌리지 못했습니다"};
+    static final String AMOSSU = "/system/bin/amossu", STAGED = "/data/local/tmp/vn-navi-osd.apk";
+    static final String ASSETS = "navipatch/";
+
+    public NaviPatchService() { super("navipatch"); }
+
+    public static void start(Context c, boolean install) {
+        Intent i = new Intent(c, NaviPatchService.class);
+        i.setAction(install ? ACTION_INSTALL : ACTION_REMOVE);
+        c.startService(i);
+    }
+
+    @SuppressWarnings("deprecation")
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_MULTI_PROCESS); }
+
+    public static boolean busy(Context c) { return prefs(c).getBoolean(KEY_BUSY, false); }
+    public static String step(Context c) { return prefs(c).getString(KEY_STEP, ""); }
+    public static String detail(Context c) { return prefs(c).getString(KEY_DETAIL, ""); }
+    public static boolean failed(Context c) { return prefs(c).getBoolean(KEY_ERROR, false); }
+
+    @Override protected void onHandleIntent(Intent intent) {
+        boolean install = intent != null && ACTION_INSTALL.equals(intent.getAction());
+        try {
+            report("시작합니다", true, false);
+            if (install) install(); else remove();
+            report(install ? "설치했습니다" : "원래대로 되돌렸습니다", false, false);
+        } catch (Throwable t) {
+            android.util.Log.e("NaviPatch", "failed", t);
+            String m = t.getMessage();
+            report(install ? "설치하지 못했습니다" : "되돌리지 못했습니다", m == null ? t.getClass().getSimpleName() : m, false, true);
+        }
+    }
+
+    private void install() throws Exception {
+        File apk = new File(NaviPatchStatus.FACTORY_APK), odex = new File(NaviPatchStatus.FACTORY_ODEX);
+        if (!apk.isFile() || !odex.isFile()) throw new IOException("순정 내비 파일이 없습니다 (" + NaviPatchStatus.FACTORY_APK + ")");
+        report("루트 권한 확인", true, false);
+        if (!root("id").contains("uid=0(")) throw new IOException("루트 실행 도구(amossu)가 동작하지 않습니다");
+        byte[] bridge = asset("bridge.dex"), key = asset("platform.pk8"), cert = asset("platform.x509.pem");
+        if (bridge == null || key == null || cert == null) throw new IOException("이 계기판 빌드에는 내비 패치 파일이 없습니다");
+
+        report("내비 데이터 백업", true, false);
+        File dir = new File(Environment.getExternalStorageDirectory(), "vndashboard");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("백업 폴더를 만들지 못했습니다: " + dir);
+        File backup = new File(dir, "navi-data-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".tgz");
+        String out = root("busybox tar -czf " + backup.getPath() + " -C /data/data " + NaviPatchStatus.PACKAGE + " && echo VN_OK");
+        if (!out.contains("VN_OK") || backup.length() < 64) throw new IOException("내비 데이터를 백업하지 못했습니다");
+
+        report("순정 내비 고치는 중 (1분 정도)", true, false);
+        NaviPatcher.Result r = NaviPatcher.patch(odex, Collections.singletonList("/system/framework"), bridge, new NaviPatcher.Log() {
+            public void line(String s) { android.util.Log.i("NaviPatch", s); }
+        });
+
+        report("서명", true, false);
+        LinkedHashMap<String, ApkV1Signer.Entry> entries = new LinkedHashMap<String, ApkV1Signer.Entry>();
+        ZipFile z = new ZipFile(apk);
+        try {
+            for (Enumeration<? extends ZipEntry> it = z.entries(); it.hasMoreElements(); ) {
+                ZipEntry e = it.nextElement();
+                if (e.isDirectory() || e.getName().startsWith("META-INF/") || e.getName().equals("classes.dex")) continue;
+                entries.put(e.getName(), new ApkV1Signer.Entry(read(z.getInputStream(e)), e.getMethod() == ZipEntry.STORED ? ZipEntry.STORED : ZipEntry.DEFLATED));
+            }
+        } finally {
+            z.close();
+        }
+        entries.put("classes.dex", new ApkV1Signer.Entry(r.dex, ZipEntry.DEFLATED));
+        String marker = "version=" + NaviPatcher.VERSION + "\nsource_apk_sha256=" + NaviPatchStatus.sha256(apk)
+                + "\nsource_odex_sha256=" + NaviPatchStatus.sha256(odex) + "\nmade_by=com.veloster.dashboard\n";
+        entries.put(NaviPatchStatus.MARKER, new ApkV1Signer.Entry(marker.getBytes("UTF-8"), ZipEntry.DEFLATED));
+        PrivateKey pk = KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(key));
+        X509Certificate x = (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(new java.io.ByteArrayInputStream(cert));
+        File signed = new File(getFilesDir(), "navi-osd.apk");
+        OutputStream o = new FileOutputStream(signed);
+        try { ApkV1Signer.sign(entries, pk, x, o); } finally { o.close(); }
+
+        report("설치 (내비가 잠시 다시 시작됩니다)", true, false);
+        out = root("busybox cp " + signed.getPath() + " " + STAGED + " && chmod 644 " + STAGED + " && pm install -r " + STAGED + "; rm " + STAGED);
+        signed.delete();
+        if (!out.contains("Success")) throw new IOException("pm install: " + tail(out));
+        NaviPatchStatus s = NaviPatchStatus.read(this);
+        if (s.state != NaviPatchStatus.PATCHED) throw new IOException("설치 뒤 확인 실패 (" + s.path + ")");
+    }
+
+    private void remove() throws Exception {
+        report("원래대로 되돌리는 중", true, false);
+        if (!root("id").contains("uid=0(")) throw new IOException("루트 실행 도구(amossu)가 동작하지 않습니다");
+        String out = root("pm uninstall " + NaviPatchStatus.PACKAGE);
+        NaviPatchStatus s = NaviPatchStatus.read(this);
+        if (s.state != NaviPatchStatus.NOT_PATCHED) throw new IOException("pm uninstall: " + tail(out));
+    }
+
+    private void report(String step, boolean busy, boolean error) { report(step, "", busy, error); }
+
+    private void report(String step, String detail, boolean busy, boolean error) {
+        prefs(this).edit().putString(KEY_STEP, step).putString(KEY_DETAIL, detail).putBoolean(KEY_BUSY, busy).putBoolean(KEY_ERROR, error).commit();
+        Intent i = new Intent(ACTION_STATUS);
+        i.setPackage(getPackageName());
+        sendBroadcast(i);
+    }
+
+    private byte[] asset(String name) {
+        try {
+            return read(getAssets().open(ASSETS + name));
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** A shell command as root through the OEM amossu; stdout and stderr together. */
+    static String root(String command) throws IOException, InterruptedException {
+        Process p = new ProcessBuilder(AMOSSU, "-c", command).redirectErrorStream(true).start();
+        try {
+            p.getOutputStream().close();
+            String out = new String(read(p.getInputStream()), "UTF-8");
+            int code = p.waitFor();
+            return out + (code == 0 ? "" : "\nexit " + code);
+        } finally {
+            p.destroy();
+        }
+    }
+
+    static byte[] read(InputStream in) throws IOException {
+        try {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] b = new byte[65536];
+            for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+            return o.toByteArray();
+        } finally {
+            in.close();
+        }
+    }
+
+    private static String tail(String s) {
+        s = s.trim();
+        return s.length() > 160 ? "…" + s.substring(s.length() - 160) : s;
+    }
+}

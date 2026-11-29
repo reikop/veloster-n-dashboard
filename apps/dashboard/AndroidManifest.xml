@@ -10,12 +10,14 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- 설정 → 글꼴: the reboot a system font change needs (the same request as My Apps → 강제 재시작) -->
     <uses-permission android:name="android.permission.REBOOT" />
-    <application android:name="com.veloster.diagnostics.DiagnosticApplication" android:label="@string/app_name" android:allowBackup="false" android:debuggable="true" android:theme="@android:style/Theme.Holo.NoActionBar">
+    <application android:name="com.veloster.diagnostics.DiagnosticApplication" android:label="@string/app_name" android:allowBackup="false" android:debuggable="true" android:theme="@android:style/Theme.Holo.NoActionBar" android:largeHeap="true">
         <uses-library android:name="automotive" android:required="true" />
         <activity android:name="com.veloster.dashboard.DashboardActivity" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTop">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
         <service android:name="com.veloster.dashboard.FloatService" android:exported="false" />
+        <!-- 설정 → 내비 → 내비 패치: rewrites the head unit's own navigation in its own process (framework odex files read whole) -->
+        <service android:name="com.veloster.navipatch.NaviPatchService" android:exported="false" android:process=":navipatch" />
         <receiver android:name="com.veloster.dashboard.BootReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="com.veloster.dashboard.FLOAT_START" /></intent-filter>
         </receiver>

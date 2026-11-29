@@ -17,7 +17,9 @@ JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 bash scripts/ci_tools.sh "$TOOLS"
 rm -rf "$OUT"; mkdir -p "$OUT/apks" "$OUT/assets"
 for app in dashboard hub; do
-  python3 scripts/build.py "$app" --android-jar "$TOOLS/android.jar" --r8-jar "$TOOLS/r8.jar" --aapt2 "$AAPT2" --java "$JAVA" --out "$OUT/build-$app"
+  # the dashboard carries the platform test key for 설정 → 내비 → 내비 패치 (it signs the car's own patched navigation)
+  python3 scripts/build.py "$app" --android-jar "$TOOLS/android.jar" --r8-jar "$TOOLS/r8.jar" --aapt2 "$AAPT2" --java "$JAVA" --out "$OUT/build-$app" \
+    --platform-key "$TOOLS/platform.pk8" --platform-cert "$TOOLS/platform.x509.pem"
 done
 python3 scripts/sign_apk_v1_legacy.py --key "$TOOLS/platform.pk8" --cert "$TOOLS/platform.x509.pem" "$OUT/build-dashboard/dashboard-UNSIGNED.apk" "$OUT/apks/N-Dashboard-API17.apk"
 python3 scripts/sign_apk_v1_legacy.py --key "$TOOLS/platform.pk8" --cert "$TOOLS/platform.x509.pem" "$OUT/build-hub/hub-UNSIGNED.apk" "$OUT/apks/My-Apps-API17.apk"
