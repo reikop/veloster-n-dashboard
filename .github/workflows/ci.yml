@@ -64,7 +64,8 @@ jobs:
       - name: Format, vet, unit tests
         working-directory: installer/usb-tool
         run: |
-          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          # gofmt only where checkout keeps LF (Windows' Git turns line ends into CRLF)
+          if [ "$RUNNER_OS" != Windows ]; then test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }; fi
           for os in darwin windows linux; do GOOS=$os go vet ./...; done
           go test ./...
       - name: Real release bundle for the end-to-end test
