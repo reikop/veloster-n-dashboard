@@ -14,6 +14,7 @@
 | `vn-installer-mac.zip` | 맥 | `N 계기판 설치.app` (창 설치기), 콘솔은 `설치.command` |
 | `vn-installer-linux.zip` | 리눅스·라즈베리파이 | `bash install.sh` (콘솔) |
 | `vn-installer-android.apk` | 안드로이드 폰 8.0+ | 앱 **N 계기판 설치** |
+| `vn-usb-tool-windows.zip` / `vn-usb-tool-mac.zip` | Windows / 맥 | [USB 도구](usb-tool/README.md): USB 업데이트용 메모리 준비 |
 | `SHA256SUMS.txt` | | 위 파일들의 SHA-256 |
 
 테스트 버전(실차 검증 전)은 `test` 사전 배포에 있는 다른 설치기입니다. 설치기는 안에 든 버전만 설치합니다.
