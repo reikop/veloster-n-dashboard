@@ -18,6 +18,8 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 안드로이드 휴대폰 설치 앱(`installer/android/`: `Adb`·`Flow`·`MainActivity`·`DiagProvider`, 가짜 adbd 시험)도 같은 포크의 `i30pd_port/installer/android/`(MIT)에서 가져와 벨로스터 N(`jsn_kr`·검증 빌드·이 저장소 릴리스)에 맞게 고쳤습니다. 주행 기록과 ☆ 버튼 변경은 넣지 않았습니다.
 
+'내 앱'의 화면 모양(`Look`, `HubActivity` 2단 카드 배치), 가장자리 버튼 얼굴(`DashBadge`), 아이콘(`ic_launcher.png`), USB 업데이트 화면(`UsbUpdateActivity`)과 진행 표시·1회 표시·사본 정리(`UsbInstaller`·`UsbUpdateDone`)도 같은 포크(MIT, 2026-11-29 `0cfc806`)에서 가져와 `vn-update`·versionCode 비교에 맞게 고쳤습니다.
+
 나이트·VFD·HUD·G 원·워프·드래그·카세트·쇼·서킷 화면(`NightCluster`·`VfdCluster`·`HudCluster`·`GCircleCluster`·`WarpCluster`·`DragCluster`·`CassetteCluster`·`ShowRenderer`·`CircuitCluster`·`Circuits`·`CircuitLap`·`LapTimer`·`TrackPath`, `scripts/circuits.py`)도 같은 포크 v1.17.7(MIT)에서 그대로 가져왔습니다.
 
 서킷 화면의 국내 서킷 6곳(인제 스피디움, 코리아 인터내셔널 서킷 풀코스·상설, 태백 스피드웨이, AMG 스피드웨이, 포천 레이스웨이) 트랙 선은 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 자료이며 ODbL 1.0을 따릅니다. 이 자료로 만든 `shared/src/com/veloster/vehicle/CircuitData.java`(`scripts/circuits.py`로 생성, i30 PD 포크에서 가져옴)는 이 저장소의 다른 파일과 달리 ODbL로 배포합니다. 출발선 위치는 포크의 기록대로 인제·태백·AMG는 공식 서킷맵, KIC 풀코스는 OSM 결승선, 나머지는 피트 옆 직선 가운데로 추정한 것입니다. GPS 위치는 화면의 지도와 랩 계산에만 쓰고 앱 밖으로 보내지 않습니다.
@@ -27,6 +29,8 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 플로팅 창 글자는 Chakra Petch(Medium·Bold)로 그립니다. Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch), SIL Open Font License 1.1. 글꼴 파일은 고치지 않고 `apps/dashboard/res/raw/`에 넣었고, 라이선스 전문은 [`third_party/chakra-petch/OFL.txt`](third_party/chakra-petch/OFL.txt)에 있습니다.
 
 설정 → 글꼴의 앱 포함 글꼴(`apps/dashboard/assets/fonts/`, 글꼴 데이터는 고치지 않음): SIL Open Font License 1.1(전문은 같은 폴더의 `OFL-*.txt`) — Asta Sans, Copyright 2024 The Asta Sans Project Authors([42dot/Asta-Sans](https://github.com/42dot/Asta-Sans) `fonts/ttf/`, 커밋 `69ecccd`); 프리텐다드, Copyright (c) 2021 Kil Hyung-jin, Reserved Font Name Pretendard([orioncactus/pretendard](https://github.com/orioncactus/pretendard), npm 1.3.9); 나눔스퀘어 네오, Copyright 2022 NAVER Corp.([네이버 글꼴 모음](https://hangeul.naver.com/font) 배포 zip); 나눔손글씨 펜·붓, Copyright (c) 2010 NHN Corporation, Reserved Font Name Nanum 외([google/fonts](https://github.com/google/fonts) `ofl/`); 서툰이야기(Poor Story), Copyright (c) YoonDesign Inc.(google/fonts `ofl/poorstory`). 그 밖의 조건(원문은 `LICENSE-*.txt`) — 부산단디고딕·명조·손글씨, Copyright © Busan Metropolitan City([부산시 누리집](https://www.busan.go.kr/bhbusan), 부산시 전용서체 조건: 무료 사용, 판매·배포 대가 청구 금지); 이서윤체, Copyright (c) 2021 Heungkuk Life Insurance Co., Ltd.([산돌구름](https://www.sandollcloud.com/free-font/17229/LeeSeoyun), 무료·상업 사용 가능, 판매·수정 재배포 금지). 이 두 조건은 앱에 함께 넣는 무료 배포를 명시적으로 다루지 않으며, 파일은 이름만 영문으로 바꿨습니다.
+
+내비 알림의 네온 드라이브·LED 매트릭스 모양 글자는 갈무리(Galmuri11 Bold 2.40.3)로 그립니다. Copyright © 2019–2025 Lee Minseo ([quiple/galmuri](https://github.com/quiple/galmuri), npm `galmuri`), SIL Open Font License 1.1. 글꼴 파일은 고치지 않고 `apps/dashboard/assets/pixel/`에 넣었으며 전문은 같은 폴더의 `OFL-Galmuri.txt`입니다.
 
 `내 차` 화면의 일부 방식도 같은 i30 PD 포크(MIT)를 참고했습니다: 3D 반사 계산의 다항식 근사와 꺼진 램프 빛 생략(포크 v1.20 이후 커밋 9fe1a37·3a16154와 같은 방식), 번호판(포크 v1.20의 `CarPlate`; 한국 번호판 색 5종·태극 띠는 이 저장소에서 추가).
 

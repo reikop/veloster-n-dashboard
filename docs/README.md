@@ -15,7 +15,7 @@ Start with compatibility, connect ADB, install, then verify a visible shortcut. 
 | 05 · Choose a display language | [Languages](LANGUAGES.md) | [언어](LANGUAGES.md#한국어) |
 | Optional · Exact-build OEM menu entry | [Menu entry](MENU_ENTRY.md) | [OEM 메뉴](MENU_ENTRY_ko.md) |
 
-[Detailed limitations / 상세 한계](LIMITATIONS.md) · [Release history / 배포 기록](RELEASE.md) · [Signing and dependencies / 서명·의존성](../NOTICE.md)
+[Detailed limitations / 상세 한계](LIMITATIONS.md) · [Security & verification / 보안·검증](../SECURITY.md) · [Release history / 배포 기록](RELEASE.md) · [Signing and dependencies / 서명·의존성](../NOTICE.md)
 
 ## Development and research
 

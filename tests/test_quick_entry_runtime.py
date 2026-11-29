@@ -34,7 +34,9 @@ public final class MemoryPreferences implements SharedPreferences, SharedPrefere
 "android/content/Intent.java": '''package android.content;
 public class Intent {
  public static final String ACTION_SCREEN_OFF="android.intent.action.SCREEN_OFF",ACTION_SCREEN_ON="android.intent.action.SCREEN_ON",ACTION_USER_PRESENT="android.intent.action.USER_PRESENT",ACTION_BOOT_COMPLETED="android.intent.action.BOOT_COMPLETED";
+ public static final String ACTION_MAIN="android.intent.action.MAIN";
  public static final int FLAG_ACTIVITY_NEW_TASK=0x10000000,FLAG_ACTIVITY_CLEAR_TOP=0x4000000,FLAG_ACTIVITY_SINGLE_TOP=0x20000000;
+ public String packageName,className;public Intent setClassName(String p,String c){packageName=p;className=c;return this;}
  private String action;public Class<?> component;public int flags;
  public Intent(){} public Intent(String a){action=a;}public Intent(Context c,Class<?> cls){component=cls;}
  public Intent setAction(String a){action=a;return this;}public String getAction(){return action;}
@@ -96,6 +98,14 @@ public class PendingIntent {public static final int FLAG_UPDATE_CURRENT=0x800000
  public static PendingIntent getService(Context c,int r,Intent i,int f){return new PendingIntent();}
 }''',
 "android/content/res/Configuration.java": '''package android.content.res;public class Configuration {}''',
+"android/graphics/Canvas.java": '''package android.graphics;public class Canvas {
+ public void drawCircle(float x,float y,float r,Paint p){}public void drawArc(RectF o,float a,float b,boolean c,Paint p){}public void drawLine(float a,float b,float c,float d,Paint p){}
+}''',
+"android/graphics/Paint.java": '''package android.graphics;public class Paint {
+ public enum Style {FILL,STROKE}public enum Cap {BUTT,ROUND}
+ public Paint(int flags){}public void setStyle(Style s){}public void setStrokeCap(Cap c){}public void setStrokeWidth(float w){}public void setColor(int c){}
+}''',
+"android/graphics/RectF.java": '''package android.graphics;public class RectF {public void set(float a,float b,float c,float d){}}''',
 "android/graphics/PixelFormat.java": '''package android.graphics;public class PixelFormat {public static final int TRANSLUCENT=-3;}''',
 "android/os/Build.java": '''package android.os;public class Build {public static class VERSION {public static int SDK_INT=17;}}''',
 "android/os/IBinder.java": '''package android.os;public interface IBinder {}''',
@@ -112,7 +122,12 @@ public class PendingIntent {public static final int FLAG_UPDATE_CURRENT=0x800000
  public interface OnClickListener {void onClick(View v);}public interface OnTouchListener {boolean onTouch(View v,MotionEvent e);}
  public OnClickListener click;public OnTouchListener touch;public void setOnClickListener(OnClickListener l){click=l;}
  public void setOnTouchListener(OnTouchListener l){touch=l;}public boolean performClick(){if(click!=null)click.onClick(this);return true;}
- public void setContentDescription(CharSequence s){}
+ public String description;public void setContentDescription(CharSequence s){description=s.toString();}
+ public View(){} public View(android.content.Context c){}
+ public final java.util.List<Runnable> posted=new java.util.ArrayList<Runnable>();public float alpha=1;public boolean pressed;
+ public boolean postDelayed(Runnable r,long d){posted.add(r);return true;}public boolean removeCallbacks(Runnable r){posted.remove(r);return true;}
+ public void setAlpha(float a){alpha=a;}public void setPressed(boolean p){pressed=p;}public boolean isPressed(){return pressed;}public void invalidate(){}
+ public int getWidth(){return 48;}public int getHeight(){return 48;}protected void onDraw(android.graphics.Canvas c){}
 }''',
 "android/view/ViewConfiguration.java": '''package android.view;import android.content.Context;public class ViewConfiguration {public static ViewConfiguration get(Context c){return new ViewConfiguration();}public int getScaledTouchSlop(){return 8;}}''',
 "android/view/WindowManager.java": '''package android.view;import android.util.DisplayMetrics;
@@ -167,6 +182,7 @@ public final class QuickEntryRuntimeHarness {
   check(Context.env.activities==0,"starting service never opens screen");
   check((Context.env.windows.last.flags&WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)!=0,"overlay cannot take keyboard focus");
   Context.env.windows.view.performClick();check(Context.env.activities==1,"explicit click opens app");
+  check("com.veloster.dashboard".equals(Context.env.lastActivity.packageName),"edge button tap opens the dashboard");
   broadcast(Intent.ACTION_SCREEN_OFF);check(Context.env.windows.view==null,"screen-off immediately removes overlay");
   Context.env.power.on=false;broadcast(Intent.ACTION_SCREEN_ON);check(Context.env.windows.view==null,"power state remains off");
   Context.env.power.on=true;Context.env.keyguard.locked=true;broadcast(Intent.ACTION_SCREEN_ON);check(Context.env.windows.view==null,"locked screen stays hidden");
@@ -237,16 +253,31 @@ public final class QuickEntryRuntimeHarness {
   Context.env.prefs.values.put("language",Integer.valueOf(3));com.veloster.i18n.LanguageSettings.init(c);
   check("ko".equals(com.veloster.i18n.UiText.language()),"wrong preference type falls back safely");
  }
+ static final String KO="계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경",EN="Open the dashboard; hold for My Apps; drag to move";
+ static void holdAndFade(){
+  reset();QuickEntryService s=start(2);View v=Context.env.windows.view;
+  check(v.posted.size()==1,"a fade is scheduled when the button appears");v.posted.remove(0).run();check(v.alpha<1f&&v.alpha>0.1f,"idle button fades but stays findable");
+  v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_DOWN,790,240));check(v.alpha==1f&&v.pressed,"touch brings the button back");
+  check(v.posted.size()==1,"hold timer armed");v.posted.remove(0).run();
+  check(Context.env.activities==1&&Context.env.lastActivity.component==HubActivity.class,"hold opens My Apps");
+  v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_UP,790,240));check(Context.env.activities==1,"release after a hold does not also open the dashboard");
+  check(!v.pressed&&v.posted.size()==1,"release schedules the fade again");
+  v.posted.clear();v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_DOWN,790,240));v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_UP,790,240));
+  check(Context.env.activities==2&&"com.veloster.dashboard".equals(Context.env.lastActivity.packageName),"short tap opens the dashboard");
+  v.posted.clear();v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_DOWN,790,240));v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_MOVE,790,100));
+  check(v.posted.isEmpty(),"dragging cancels the hold");v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_UP,790,100));check(Context.env.activities==2,"drag opens nothing");
+  s.onDestroy();
+ }
  static void languageRefresh(){
   Context c=reset();QuickEntryService s=start(2);
-  check("앱".equals(((android.widget.Button)Context.env.windows.view).label),"Korean overlay");
+  check(KO.equals(Context.env.windows.view.description),"Korean overlay");
   com.veloster.i18n.LanguageSettings.save(c,"en");s.onStartCommand(null,0,2);
-  check("Apps".equals(((android.widget.Button)Context.env.windows.view).label),"existing overlay rebuilt in English");
+  check(EN.equals(Context.env.windows.view.description),"existing overlay rebuilt in English");
   Context.env.prefs.edit().putString("error","바로가기 서비스 종료 요청에 실패했습니다.").commit();
   check(QuickEntryService.status(c).contains("Could not request"),"persisted error key translated at display");
   check(Context.env.windows.adds-Context.env.windows.removes==1,"language refresh leaves exactly one overlay");
   com.veloster.i18n.LanguageSettings.save(c,"ko");s.onStartCommand(null,0,3);
-  check("앱".equals(((android.widget.Button)Context.env.windows.view).label),"Korean switch back");s.onDestroy();
+  check(KO.equals(Context.env.windows.view.description),"Korean switch back");s.onDestroy();
  }
  static final String OEM_OFF="com.mobis.intent.action.SCREEN_OFF",OEM_ON="com.mobis.intent.action.SCREEN_ON",QUICKBOOT="android.intent.action.QUICKBOOT_POWERON";
  static void oemScreenLifecycle(){
@@ -285,7 +316,7 @@ public final class QuickEntryRuntimeHarness {
   Context c=reset();QuickEntryService s=start(2);broadcast(OEM_OFF);
   com.veloster.i18n.LanguageSettings.save(c,"en");s.onStartCommand(null,0,2);
   check(Context.env.windows.view==null,"language refresh does not show sleeping overlay");
-  broadcast(OEM_ON);check("Apps".equals(((android.widget.Button)Context.env.windows.view).label),"wake uses latest language");s.onDestroy();
+  broadcast(OEM_ON);check(EN.equals(Context.env.windows.view.description),"wake uses latest language");s.onDestroy();
  }
  static void notificationModeStaysNotification(){
   reset();QuickEntryService s=start(1);broadcast(OEM_OFF);broadcast(OEM_ON);
@@ -304,10 +335,10 @@ public final class QuickEntryRuntimeHarness {
   optedOutBoot();enabledBoot();unknownStartCannotEnable();floatingAndScreenLifecycle();modeChangeAndOff();deniedOverlayFallsBack();
   missingWindowServiceFallsBack();receiverFailureFallsBack();notificationFailureStops();offActionAndStickyRestart();rotationAndDrag();
   updateFailureRemovesOverlay();modernReflectionPath();deniedServiceStart();
-  languagePreferences();languageRefresh();
+  languagePreferences();languageRefresh();holdAndFade();
   oemScreenLifecycle();screenSourcesRemainIndependent();duplicateWakeEvents();oemWakeRespectsVisibility();
   sleepingLanguageRefresh();notificationModeStaysNotification();quickBootIsOptIn();
-  System.out.println("PASS: 23 actual service/receiver lifecycle scenarios under host Android stubs (not device runtime)");
+  System.out.println("PASS: 24 actual service/receiver lifecycle scenarios under host Android stubs (not device runtime)");
  }
 }
 '''
@@ -342,7 +373,7 @@ class QuickEntryRuntimeTests(unittest.TestCase):
             sources.append(harness)
             production = ROOT / "apps/hub/src/com/veloster/carplayhub"
             sources.extend((ROOT / "shared/src/com/veloster/i18n" / (name + ".java")) for name in ("UiText", "LanguageSettings"))
-            sources.extend(production / (name + ".java") for name in ("QuickEntryPolicy", "QuickEntryService", "QuickEntryReceiver"))
+            sources.extend(production / (name + ".java") for name in ("QuickEntryPolicy", "QuickEntryService", "QuickEntryReceiver", "DashBadge"))
             classes = base / "classes"
             classes.mkdir()
             compiled = subprocess.run([javac, "-encoding", "UTF-8", "-source", "7", "-target", "7", "-d", str(classes),
@@ -351,7 +382,7 @@ class QuickEntryRuntimeTests(unittest.TestCase):
             ran = subprocess.run([java, "-cp", str(classes), "com.veloster.carplayhub.QuickEntryRuntimeHarness"],
                                  capture_output=True, text=True)
             self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
-            self.assertIn("PASS: 23", ran.stdout)
+            self.assertIn("PASS: 24", ran.stdout)
 
     def test_manifest_keeps_controls_private_and_boot_scoped(self):
         manifest = ET.parse(ROOT / "apps/hub/AndroidManifest.xml").getroot()

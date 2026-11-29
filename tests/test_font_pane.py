@@ -56,8 +56,12 @@ public class FontPanePreview {
   check(SettingsPanel.hit(SettingsPanel.FONT,200,385)==SettingsPanel.FONT_UP&&SettingsPanel.hit(SettingsPanel.FONT,270,385)==SettingsPanel.FONT_DOWN&&SettingsPanel.hit(SettingsPanel.FONT,400,385)==SettingsPanel.FONT_SCAN,"list buttons");
   check(SettingsPanel.hit(SettingsPanel.FONT,560,436)==SettingsPanel.FONT_APPLY&&SettingsPanel.hit(SettingsPanel.FONT,700,436)==SettingsPanel.FONT_REBOOT,"apply and reboot");
   check(SettingsPanel.hit(SettingsPanel.FONT,600,150)==SettingsPanel.NONE,"preview is not a button");
-  for(int i=0;i<SettingsPanel.CATS;i++)check(SettingsPanel.hit(SettingsPanel.FONT,90,60+i*40+18)==100+i,"category "+i);
-  check(SettingsPanel.hit(SettingsPanel.FONT,90,444)==SettingsPanel.DONE,"done below the nine categories");
+  float step=44;   // ten categories: the 40 px minimum + 4 px gap
+  for(int i=0;i<SettingsPanel.CATS&&60+i*step+step<=468;i++)check(SettingsPanel.hit(SettingsPanel.FONT,90,60+i*step+20)==100+i,"category "+i);
+  // no 완료 (every change saves at once): ten categories no longer fit at 40 px, so the column scrolls
+  check(SettingsPanel.catMaxScroll()>0,"ten categories scroll");
+  float sc=SettingsPanel.revealCat(SettingsPanel.CATS-1,0);
+  check(sc>0&&SettingsPanel.hit(SettingsPanel.FONT,sc,90,60+(SettingsPanel.CATS-1)*step-sc+20)==100+SettingsPanel.CATS-1,"the last category is revealed by scrolling and hit where it is drawn");
   System.out.println("PASS "+rendered+" font pane renders and hit tests");
  }
 }'''

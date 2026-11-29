@@ -124,6 +124,8 @@ public final class VehicleDash extends View implements Runnable {
     /** Header tab strip scroll (px) and its drag state. */
     private float tabScroll, tabDownScroll;
     private boolean tabDrag;
+    /** 설정: a drag on the category column (only once it scrolls) and the scroll it started from. */
+    private boolean catDrag;private float catDownScroll;
     /** Taxi meter: process-wide so a ride survives the view being recreated; advanced from received speed. */
     private static final TaxiMeter TAXI=new TaxiMeter();
     private long taxiTick=-1;
@@ -162,6 +164,7 @@ public final class VehicleDash extends View implements Runnable {
             clock12=p.getBoolean("clock_12h",false);
             loadFloat(p);loadSound(a,p);
             modeColor=p.getBoolean("mode_color",false);modeScreen=p.getBoolean("mode_screen",false);
+            naviOsd=p.getBoolean("navi_osd",true);naviTurn=p.getBoolean("navi_turn",true);naviAlpha=Math.max(0,Math.min(SettingsPanel.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=DriveModes.validTarget(p.getInt(modeKey(k),DriveModes.DEFAULT[k]));
             for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)Tiles.picked[l][i]=p.getInt(Tiles.key(l,i),-1);}
         catch(ClassCastException e){Theme.select("n");DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);}
@@ -285,6 +288,10 @@ public final class VehicleDash extends View implements Runnable {
         dash.introStart=SystemClock.elapsedRealtime();   // the welcome sweep on each start of the dashboard
         dash.backupOffer();
     }
+    /** 설정 is open (the turn card steps aside). */
+    public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&d.settings;}
+    /** The page on screen (-1 none), for overlays that take its look (navigation OSD, OsdSkin). */
+    public static int shownPage(){VehicleDash d=current.get();return d==null||d.getVisibility()!=VISIBLE?-1:d.page;}
     public static void resumeStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.resumed=true;d.artwork.open();d.mediaReceiver.start(a.getApplicationContext());
@@ -469,6 +476,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!blocked&&HeaderClock.hit(x,y))postDelayed(clockHold,600);
             tabDrag=DashboardPage.inStrip(x,y)&&DashboardPage.maxScroll()>0;tabDownScroll=tabScroll;
             if(!blocked&&DashboardPage.inStrip(x,y))postDelayed(stripHold,700);
+            catDrag=settings&&SettingsPanel.inCats(x,y)&&SettingsPanel.catMaxScroll()>0;catDownScroll=settingsState.catScroll;
             if((settings||listOpen)&&y>52){taxiPressed=-1;overviewDown=-1;return true;}
             taxiPressed=taxiPage&&!blocked&&!taxiReceipt?TaxiRenderer.slot(x,y,TAXI.region()):-1;if(taxiPressed>=0)invalidate();
             overviewDown=page==DashboardPage.OVERVIEW&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
@@ -476,14 +484,18 @@ public final class VehicleDash extends View implements Runnable {
             if(!blocked&&!settings&&tileLayout()>=0&&Tiles.hit(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
             return true;
         }
+        if(event.getAction()==MotionEvent.ACTION_MOVE&&catDrag){   // 설정: the category column, once it no longer fits
+            float next=SettingsPanel.clampCatScroll(catDownScroll-(y-downY));
+            if(next!=settingsState.catScroll){settingsState.catScroll=next;invalidate();}
+        }
         if(event.getAction()==MotionEvent.ACTION_MOVE&&tabDrag){
             float next=DashboardPage.clampScroll(tabDownScroll-(x-downX));
             if(next!=tabScroll){tabScroll=next;invalidate();}
         }
         if(event.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16){touching=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}}return true;}
-        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=false;tabDrag=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}return true; }
+        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=false;tabDrag=false;catDrag=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}return true; }
         if(event.getAction()!=MotionEvent.ACTION_UP)return true;
-        removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);tabDrag=false;
+        removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);tabDrag=false;catDrag=false;
         boolean tap=touching && Math.abs(x-downX)<16 && Math.abs(y-downY)<16;
         touching=false;
         if(listOpen&&y>52){   // a tile picks that screen, any other tap closes the list
@@ -494,8 +506,8 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(tap&&!blocked&&DashboardPage.list(x,y)&&DashboardPage.list(downX,downY)){if(listOpen)closeList();else openList();return true;}   // again to close it
         if(settings&&tap&&!blocked&&y>52&&downY>52){
-            int a=SettingsPanel.hit(settingsState.cat,x,y);
-            if(a!=SettingsPanel.NONE&&a==SettingsPanel.hit(settingsState.cat,downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);settingsAction(a);invalidate();}
+            float cs=settingsState.catScroll;int a=SettingsPanel.hit(settingsState.cat,cs,x,y);
+            if(a!=SettingsPanel.NONE&&a==SettingsPanel.hit(settingsState.cat,cs,downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);settingsAction(a);invalidate();}
             return true;
         }
         if(settings&&y>52)return true;
@@ -562,11 +574,19 @@ public final class VehicleDash extends View implements Runnable {
     }
 
     // ---- 설정 (gear) ----------------------------------------------------------------------------------------------
+    /** 설정 → 내비: the navigation's OSDs and the turn card on the dashboard (read by NaviOsd / NaviTurnCard). */
+    public static volatile boolean naviOsd=true,naviTurn=true;
+    /** 설정 → 내비 → 투명도: an index into SettingsPanel.NAVI_ALPHAS. */
+    public static volatile int naviAlpha;
+    /** The alerts' and the turn card's paint alpha (0..255). */
+    public static int naviAlphaValue(){return SettingsPanel.NAVI_ALPHAS[Math.max(0,Math.min(SettingsPanel.NAVI_ALPHAS.length-1,naviAlpha))];}
+    private void syncNaviState(){settingsState.naviOsd=naviOsd;settingsState.naviTurn=naviTurn;settingsState.naviAlpha=naviAlpha;
+        if(settingsState.naviSample==null)try{settingsState.naviSample=OsdArt.turn(OsdSkin.of(DashboardPage.OVERVIEW,0,Theme.current()),NaviTurn.fromInts(new int[]{0x43,0,0,300,0,0,15,15}),null,190);}catch(RuntimeException e){settingsState.naviSample=null;}}
     private void syncModeState(){settingsState.modeColor=modeColor;settingsState.modeScreen=modeScreen;System.arraycopy(modeTargets,0,settingsState.modeTargets,0,modeTargets.length);
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());settingsState.modeNow=m.valid?(int)m.value:-1;}
     private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;
         st.engine=soundEngine;st.exhaust=soundExhaust;st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
-    private void openSettings(int cat){syncModeState();syncSoundState();settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;gaugeEditor.dismiss();graphEditor.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
+    private void openSettings(int cat){syncModeState();syncSoundState();syncNaviState();settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;settingsState.catScroll=SettingsPanel.revealCat(settingsState.cat,settingsState.catScroll);gaugeEditor.dismiss();graphEditor.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
     private void closeSettings(){settings=false;cellPicker.dismiss();invalidate();}
     /** The back key: true when it closed the open settings. */
     public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
@@ -581,7 +601,6 @@ public final class VehicleDash extends View implements Runnable {
         DashboardPage.setCurrent(page);tabScroll=DashboardPage.reveal(page,tabScroll);
     }
     private void settingsAction(int a){
-        if(a==SettingsPanel.DONE){closeSettings();return;}
         if(a>=SettingsPanel.CAT&&a<SettingsPanel.CAT+SettingsPanel.CATS){settingsState.cat=a-SettingsPanel.CAT;cellPicker.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();return;}
         // 설정 → 화면 rows: the screens with the favourites line among them (DashboardPage.rows)
         if(a>=SettingsPanel.SCREEN_TOGGLE&&a<=SettingsPanel.SCREEN_TOGGLE+DashboardPage.COUNT){
@@ -594,6 +613,9 @@ public final class VehicleDash extends View implements Runnable {
         if(a>=SettingsPanel.THEME_PICK&&a<SettingsPanel.THEME_PICK+Theme.IDS.length){Theme.select(Theme.IDS[a-SettingsPanel.THEME_PICK]);ui().edit().putString("theme",Theme.current().id).apply();return;}
         if(a>=700&&a<800){floatAction(a);android.content.SharedPreferences.Editor e=ui().edit();saveFloat(e);e.apply();return;}
         if(a>=1100&&a<1200){soundAction(a);saveSound(ui());syncSoundState();return;}
+        if(a==SettingsPanel.N_OSD_ON||a==SettingsPanel.N_OSD_OFF){naviOsd=a==SettingsPanel.N_OSD_ON;ui().edit().putBoolean("navi_osd",naviOsd).apply();syncNaviState();return;}
+        if(a>=SettingsPanel.N_ALPHA&&a<SettingsPanel.N_ALPHA+SettingsPanel.NAVI_ALPHAS.length){naviAlpha=a-SettingsPanel.N_ALPHA;ui().edit().putInt("navi_alpha",naviAlpha).apply();syncNaviState();return;}
+        if(a==SettingsPanel.N_TURN_ON||a==SettingsPanel.N_TURN_OFF){naviTurn=a==SettingsPanel.N_TURN_ON;ui().edit().putBoolean("navi_turn",naviTurn).apply();syncNaviState();return;}
         if(a==SettingsPanel.D_COLOR_ON||a==SettingsPanel.D_COLOR_OFF){modeColor=a==SettingsPanel.D_COLOR_ON;ui().edit().putBoolean("mode_color",modeColor).apply();syncModeState();return;}
         if(a==SettingsPanel.D_SCREEN_ON||a==SettingsPanel.D_SCREEN_OFF){modeScreen=a==SettingsPanel.D_SCREEN_ON;modeBack=-1;ui().edit().putBoolean("mode_screen",modeScreen).apply();syncModeState();return;}
         if(a>=SettingsPanel.D_TARGET&&a<SettingsPanel.D_TARGET+DriveModes.NAMES.length){

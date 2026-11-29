@@ -12,7 +12,9 @@ public final class UiText {
     private static volatile String language=resolve("auto",Locale.getDefault().getLanguage());
     static {
         EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
+        EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
         EN.put("\n\n이 기기와 페어링할까요?","\n\nPair with this device?");
+        EN.put("\n\n켜면 ☆(사용자 버튼)을 짧게 눌러 계기판을 엽니다. 끄면 원래 기능으로 되돌립니다.\n☆를 길게 눌러 순정 설정 화면을 열기만 해도 연결이 풀립니다. 그때는 바로가기 버튼(길게 누르기)으로 내 앱을 열어 여기서 다시 켜세요.\n'내 앱'을 지우기 전에는 여기서 끄세요.","\n\nWhen on, a short press of ☆ (user button) opens the dashboard. Turning it off restores the previous function.\nJust opening the stock button settings with a long press of ☆ unlinks it. Then open My Apps by holding the shortcut button and turn it on here again.\nTurn it off here before removing My Apps.");
         EN.put("\n\n켜면 ☆(사용자 버튼)을 짧게 눌러 계기판을 엽니다. 끄면 원래 기능으로 되돌립니다.\n☆를 길게 눌러 순정 설정 화면을 열면 연결이 풀립니다. 그때는 여기서 다시 켜세요.\n'내 앱'을 지우기 전에는 여기서 끄세요.","\n\nWhen on, a short press of ☆ (user button) opens the dashboard. Turning it off restores the previous function.\nOpening the stock button settings with a long press of ☆ unlinks it; turn it on here again.\nTurn it off here before removing My Apps.");
         EN.put("\nON: PC 연결용 USB 디버깅 모드\nOFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.\n개발자 설정의 일반 USB 토글과는 별개입니다.","\nON: USB debugging mode for a PC connection\nOFF: normal USB mode; the PC connection may disconnect.\nThis is separate from the standard Android developer toggle.");
         EN.put("\n비밀번호: ","\nPassword: ");
@@ -91,11 +93,14 @@ public final class UiText {
         EN.put("RPM 막대","RPM bar");
         EN.put("USB 디버깅","USB debugging");
         EN.put("USB 디버깅 ","USB debugging ");
+        EN.put("USB 메모리 맨 위에 vn-update 폴더를 넣고 다시 꽂으세요.","Put the vn-update folder at the top level of the USB stick and plug it in again.");
         EN.put("USB 메모리를 확인하는 중…","Checking USB sticks…");
         EN.put("USB 모드 전환 실패: ","USB mode request failed: ");
         EN.put("USB 모드 전환 요청이 거부되었습니다.","The USB mode request was denied.");
         EN.put("USB 업데이트","USB update");
         EN.put("USB 업데이트 파일을 쓸 수 없습니다.","The USB update files cannot be used.");
+        EN.put("USB에 든 버전","Version on the stick");
+        EN.put("USB에서 vn-update 폴더를 찾지 못했습니다","No vn-update folder found on the USB stick");
         EN.put("V6 트윈터보","V6 twin-turbo");
         EN.put("V8 크로스플레인","V8 cross-plane");
         EN.put("V8 플랫플레인","V8 flat-plane");
@@ -118,6 +123,7 @@ public final class UiText {
         EN.put("☆ 버튼 설정이 적용되지 않았습니다. 이 내비는 지원하지 않을 수 있습니다.","The ☆ setting did not apply. This head unit may not support it.");
         EN.put("☆ 버튼: ","☆ button: ");
         EN.put("☆ 버튼을 원래 기능으로 되돌렸습니다.","☆ restored to its previous function.");
+        EN.put("☆를 길게 눌러 순정 설정을 열어서 풀렸습니다. 눌러서 다시 켜세요.","Unlinked by opening the stock settings with a long press of ☆. Tap to turn it on again.");
         EN.put("가로 띠","Bar");
         EN.put("가로 막대","Row bars");
         EN.put("가변","variable");
@@ -152,6 +158,8 @@ public final class UiText {
         EN.put("계기 + 목록","Dial + list");
         EN.put("계기 묶음","Dials");
         EN.put("계기판 따라","Follow the screen");
+        EN.put("계기판 열기","Open the dashboard");
+        EN.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","Open the dashboard; hold for My Apps; drag to move");
         EN.put("계기판이 화면에서 사라질 때 자동 저장되고, 새로 설치하면 되돌릴지 한 번 묻습니다.","Saved whenever the dashboard leaves the screen; a fresh install asks once whether to restore it.");
         EN.put("고딕","sans");
         EN.put("고른 값 게이지","Your chosen gauges");
@@ -160,6 +168,7 @@ public final class UiText {
         EN.put("공장 출고 설정","Factory setting");
         EN.put("공회전 시간","Idle time");
         EN.put("과속 차임","Speed chime");
+        EN.put("과속카메라 등 내비 알림을 계기판 화면 모양으로 보여 줍니다","Shows speed cameras and other navigation alerts in the dashboard's style");
         EN.put("관성","Inertia");
         EN.put("광주","Gwangju");
         EN.put("그라파이트","Graphite");
@@ -187,6 +196,7 @@ public final class UiText {
         EN.put("기본","Default");
         EN.put("기본 배치로 복원","Reset layout");
         EN.put("기본값으로 되돌리기","Back to the default");
+        EN.put("기본앱","System");
         EN.put("기본요금","Base fare");
         EN.put("기어","Gear");
         EN.put("기존 AP 설정 복원 요청 실패. 백업 보존.","Could not request restoration of the original AP settings. Backup retained.");
@@ -200,9 +210,12 @@ public final class UiText {
         EN.put("기존 핫스팟 설정을 읽지 못했습니다. 백업 불가로 변경하지 않았습니다.","Could not read the existing hotspot configuration. No backup or changes were made.");
         EN.put("기존 핫스팟이 이미 켜져 있습니다. 설정을 변경하지 않았습니다.","The existing hotspot is already on. No settings were changed.");
         EN.put("긴 비프","Long beep");
+        EN.put("길 안내 중 다음 회전과 남은 거리를 보여 줍니다","Shows the next turn and its distance during route guidance");
         EN.put("꺼짐","Off");
         EN.put("끄기","Disable");
+        EN.put("끄면 내비가 원래대로 화면 위에 알림을 띄웁니다","Off: the navigation shows its own alerts over the screen as before");
         EN.put("끔","Off");
+        EN.put("끝날 때까지 시동을 끄거나 USB를 빼지 마세요.","Keep the ignition on and the USB stick in until it finishes.");
         EN.put("나눔손글씨 붓","Nanum Brush Script");
         EN.put("나눔손글씨 펜","Nanum Pen Script");
         EN.put("나눔스퀘어 네오","NanumSquare Neo");
@@ -219,7 +232,10 @@ public final class UiText {
         EN.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","Open My Apps; drag to move");
         EN.put("내 앱에 표시할 앱","Apps to show in My Apps");
         EN.put("내 차","My Car");
+        EN.put("내비","Navigation");
         EN.put("내비 시스템 공간이 부족합니다","Not enough system space on the head unit");
+        EN.put("내비 알림","Navigation alerts");
+        EN.put("내비 알림과 회전 안내에 함께 적용됩니다","Applies to the navigation alerts and the turn guidance");
         EN.put("내비게이션 시스템을 재시작합니다. 화면·음악·PC 연결이 잠시 끊깁니다. 정차 중에 사용하세요.","Restart the head unit. The display, music and PC connection will be interrupted briefly. Use while parked.");
         EN.put("내비게이션 재시작","Restart head unit");
         EN.put("내비게이션 재시작 요청을 전달했습니다.","Head-unit restart requested.");
@@ -229,18 +245,24 @@ public final class UiText {
         EN.put("냉각수 과열","Coolant overheat");
         EN.put("냉각수 온도","Coolant temperature");
         EN.put("네온 드라이브","Neon Drive");
+        EN.put("네온 드라이브는 화면 위쪽 가운데, 다른 화면은 오른쪽 아래 · 누르면 다음 회전까지 숨김","Top centre on Neon Drive, bottom right elsewhere · tap to hide until the next turn");
         EN.put("네이비","Navy");
         EN.put("노을","Sunset");
         EN.put("녹색 (구형)","Green (old)");
         EN.put("눌러서 N 계기판과 앱 목록 열기","Tap to open N Dashboard and your app list");
+        EN.put("눌러서 계기판과 앱 목록 열기","Tap to open the dashboard and your app list");
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
+        EN.put("다시 확인","Check again");
         EN.put("다음","Next");
         EN.put("다음 100원까지 %.0f m","Next 100 KRW in %.0f m");
         EN.put("단 = 워프 단계","gear = warp stage");
         EN.put("단수 중심","Gear centre");
         EN.put("닫기","Close");
         EN.put("대구","Daegu");
+        EN.put("대기","Waiting");
+        EN.put("대시보드 열기","Open the dashboard");
         EN.put("대전","Daejeon");
+        EN.put("도구","Tools");
         EN.put("도트 드라이브 화면","Pixel-art drive screen");
         EN.put("돌아가기","Back");
         EN.put("두 번 · 길고 짧게","Long then short");
@@ -298,6 +320,9 @@ public final class UiText {
         EN.put("미리보기","Preview");
         EN.put("미리보기 · 화면을 누르면 시험 버튼","Preview · tap for test buttons");
         EN.put("바로가기 끄기","Turn shortcut off");
+        EN.put("바로가기 버튼","Shortcut button");
+        EN.put("바로가기 버튼 켜기","Turn on the shortcut button");
+        EN.put("바로가기 버튼은 화면 가장자리에 늘 떠 있는 작은 계기판 모양 버튼입니다. 짧게 누르면 계기판, 길게 누르면 내 앱이 열리고 부팅 뒤에도 다시 나타납니다. 순정 홈에는 이 앱들이 나오지 않으니 꼭 켜 두세요.\n\n☆ 버튼만 쓰면 ☆를 길게 눌러 순정 설정을 연 순간 연결이 풀리고, 내 앱을 다시 열 길이 없어집니다. 그때는 USB 메모리 맨 위에 vn-myapps 폴더를 만들어 꽂거나, 설치기를 다시 실행하면 내 앱이 열립니다.","The shortcut button is a small gauge-shaped button that stays on the screen edge. Tap it for the dashboard, hold it for My Apps; it comes back after a reboot. The stock home does not list these apps, so keep it on.\n\nWith only ☆, opening the stock settings with a long press of ☆ unlinks it and leaves no way back to My Apps. Then plug in a USB stick with a vn-myapps folder at its top level, or run the installer again, and My Apps opens.");
         EN.put("바로가기 서비스 종료 요청에 실패했습니다.","Could not request shortcut service shutdown.");
         EN.put("바로가기 시작 실패. 내 앱을 다시 열어 설정을 확인하세요.","Shortcut could not start. Reopen My Apps and check its settings.");
         EN.put("바로가기 시작 실패. 설정 상태와 시스템 권한을 확인하세요.","Shortcut could not start. Check its settings and system permissions.");
@@ -317,6 +342,7 @@ public final class UiText {
         EN.put("백업","Backup");
         EN.put("백업 저장 실패. 무선 설정을 변경하지 않았습니다.","Backup could not be saved. Wireless settings were not changed.");
         EN.put("백업에서 되돌리기","Restore from backup");
+        EN.put("버튼 + 알림","Button + notification");
         EN.put("버튼 위치를 갱신하지 못해 알림만 유지합니다.","Could not update the button position. Only the notification remains.");
         EN.put("번 · "," - ");
         EN.put("번 칸"," cell");
@@ -345,11 +371,13 @@ public final class UiText {
         EN.put("부정 출발","Red light");
         EN.put("부하","Load");
         EN.put("불러오는 중…","Loading…");
+        EN.put("불투명","Opaque");
         EN.put("브레이크","Brake");
         EN.put("브레이크 스위치","Brake switch");
         EN.put("브레이크 압력","Brake pressure");
         EN.put("브레이크 압력 bar","Brake pressure bar");
         EN.put("브레이크·안전","Brakes · safety");
+        EN.put("블루투스","Bluetooth");
         EN.put("블루투스 기기 검색·페어링","Bluetooth discovery and pairing");
         EN.put("블루투스 꺼짐 · 차량 설정에서 먼저 켜주세요.","Bluetooth is off. Turn it on in the vehicle settings first.");
         EN.put("블루투스 연결 설정","Bluetooth settings");
@@ -379,11 +407,13 @@ public final class UiText {
         EN.put("상향등","High beam");
         EN.put("새 기기","New device");
         EN.put("새 업데이트가 있는 USB 메모리가 없습니다.\nUSB 메모리 맨 위에 vn-update 폴더를 넣고 다시 꽂으세요.","No USB stick with a newer update.\nPut the vn-update folder at the top of a USB stick and plug it in again.");
+        EN.put("새 업데이트가 있습니다","A new update is ready");
         EN.put("새로 시작","Start fresh");
         EN.put("새로고침","Refresh");
         EN.put("새로고침을 누르면 글꼴을 찾습니다","Press Refresh to look for fonts");
         EN.put("색감","Look");
         EN.put("샴페인","Champagne");
+        EN.put("서명이 맞지 않습니다. 배포 파일을 다시 받아 USB에 넣으세요.","The signature does not match. Download the release files onto the stick again.");
         EN.put("서울","Seoul");
         EN.put("서울 요금","Seoul fares");
         EN.put("서킷","Circuit");
@@ -395,6 +425,7 @@ public final class UiText {
         EN.put("선택","Select");
         EN.put("선택한 글꼴 적용","Apply selected font");
         EN.put("설명 / Help","Help");
+        EN.put("설정","Settings");
         EN.put("설정 되돌리기","Restore settings");
         EN.put("설정 백업","Settings backup");
         EN.put("설정 복원 확인. 백업 표시 삭제 실패로 다음 실행 때 재확인 필요.","Settings restoration verified, but the backup marker could not be cleared. Check again next time.");
@@ -405,8 +436,11 @@ public final class UiText {
         EN.put("설정된 글꼴","Set font");
         EN.put("설정으로 / Back","Back");
         EN.put("설치","Install");
+        EN.put("설치 중…","Installing…");
         EN.put("설치 화면에서 [설치]를 누르세요.","Tap Install on the installer screen.");
+        EN.put("설치가 끝나지 않았습니다. 다시 확인을 눌러 보세요.","The install did not finish. Tap Check again.");
         EN.put("설치된 기본 앱 중 외부 실행이 허용된 앱만 표시합니다.","Only installed system apps that allow external launch are shown.");
+        EN.put("설치된 앱과 서명이 다릅니다. 설치기로 다시 설치하세요.","The installed app is signed differently. Reinstall it with the installer.");
         EN.put("설치하는 동안 계기판과 내 앱이 잠시 닫힙니다.","The dashboard and My Apps close for a moment while installing.");
         EN.put("설치하는 중…","Installing…");
         EN.put("세로 단수","Gear column");
@@ -423,6 +457,7 @@ public final class UiText {
         EN.put("속도: 40~110 km/h에서 바람 소리만큼 키움","Speed: louder from 40 to 110 km/h, like wind noise");
         EN.put("손글씨","handwriting");
         EN.put("쇼","Show");
+        EN.put("수정한 순정 내비가 설치된 차에서만 동작합니다","Works only with the patched factory navigation installed");
         EN.put("순간 연료소모","Fuel rate");
         EN.put("순정","Stock");
         EN.put("순정 N 모드 서비스의 주행 모드 알림을 읽기만 합니다","Only reads the stock N-mode service's drive-mode notices");
@@ -491,10 +526,13 @@ public final class UiText {
         EN.put("언어 설정을 저장하지 못했습니다.","Could not save the language setting.");
         EN.put("업데이트","Update");
         EN.put("업데이트 완료","Update complete");
+        EN.put("업데이트 파일이 손상됐습니다. 다시 받아 USB에 넣으세요.","The update files are damaged. Download them onto the stick again.");
         EN.put("업데이트를 설치할까요?","Install the update?");
+        EN.put("업데이트하지 못했습니다","The update failed");
         EN.put("업데이트하지 못했습니다.","The update failed.");
         EN.put("없음","None");
         EN.put("에메랄드","Emerald");
+        EN.put("엔지니어링","Engineering");
         EN.put("엔지니어링 모드","Engineering mode");
         EN.put("엔진","Engine");
         EN.put("엔진 RPM","Engine RPM");
@@ -556,6 +594,7 @@ public final class UiText {
         EN.put("음악 위에 섞여 들리고, 소리를 낼 때","It mixes over the music; while it plays");
         EN.put("음악 제어 요청을 보낼 수 없습니다","Could not send the playback command");
         EN.put("음악이 잠깐 작아질 수 있습니다","the music may dip briefly");
+        EN.put("이 USB 업데이트는 쓸 수 없습니다","This USB update cannot be used");
         EN.put("이 글꼴은 적용할 수 없습니다","This font cannot be applied");
         EN.put("이 글꼴은 한글이 모자라 빠진 글자는 기존 대체 글꼴로 보입니다.","This font lacks some Korean characters; those show in the existing fallback font.");
         EN.put("이 글꼴을 미리보기로 열지 못했습니다","This font could not be opened for the preview");
@@ -563,11 +602,13 @@ public final class UiText {
         EN.put("이 기기는 페어링을 진행 중입니다.","This device is already pairing.");
         EN.put("이 기기에서 재시작 기능을 사용할 수 없습니다.","Restart is unavailable on this device.");
         EN.put("이 시스템에서 바로가기 서비스를 시작할 수 없습니다.","This system cannot start the shortcut service.");
+        EN.put("이 헤드유닛용 업데이트가 아닙니다. 벨로스터 N용 파일을 받으세요.","This update is not for this head unit. Get the Veloster N file.");
         EN.put("이 화면에서 시작한 검색을 종료했습니다.","Stopped discovery started from this screen.");
         EN.put("이름 없는 기기","Unnamed device");
         EN.put("이미 기기를 검색 중입니다.","Discovery is already running.");
         EN.put("이미 내비게이션 재시작을 요청했습니다.","A head-unit restart has already been requested.");
         EN.put("이미 설정된 글꼴입니다","This font is already set");
+        EN.put("이미 최신 버전입니다","Already up to date");
         EN.put("이미 페어링된 기기입니다. 실제 연결은 해당 앱에서 진행하세요.","Already paired. Use the relevant app to connect.");
         EN.put("이미 페어링된 기기입니다. 프로필 연결은 해당 앱에서 진행하세요.","Already paired. Connect the required profile from the relevant app.");
         EN.put("이번","This run");
@@ -651,6 +692,7 @@ public final class UiText {
         EN.put("즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기","Favourites = the top bar · choose them with the favourites line in Settings → Screens");
         EN.put("지금","Now");
         EN.put("지금 모드","Mode now");
+        EN.put("지금 설치","Install now");
         EN.put("지금 재부팅","Reboot now");
         EN.put("지금 저장","Save now");
         EN.put("지금 화면","On screen");
@@ -713,6 +755,7 @@ public final class UiText {
         EN.put("캡슐","Pill");
         EN.put("켜기","Enable");
         EN.put("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Drag the edge button to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again.","When enabled, reboot restores only the shortcut, not the full app screen. Drag the edge button to move it.\n\nIf overlays are denied, the notification remains. If the factory UI also hides notifications, use another entry point. Force-stop may prevent restoration until My Apps is opened again.");
+        EN.put("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 짧게 누르면 계기판, 길게 누르면 내 앱을 열고, 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Tap the edge button for the dashboard, hold it for My Apps, drag it to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again.","When enabled, reboot restores only the shortcut, not the full app screen. Tap the edge button for the dashboard, hold it for My Apps, drag it to move it.\n\nIf overlays are denied, the notification remains. If the factory UI also hides notifications, a separate menu entry is needed. Force-stop may block restoration until My Apps is opened again.");
         EN.put("켜짐 (짧게 누르면 계기판)","On (short press opens the dashboard)");
         EN.put("코리아 인터내셔널 서킷","Korea International Circuit");
         EN.put("코퍼","Copper");
@@ -762,6 +805,7 @@ public final class UiText {
         EN.put("표시 항목","Signal");
         EN.put("표시할 설치 앱이 없습니다. 앱 설치 뒤 다시 열거나 목록 편집에서 선택하세요.","No installed apps to show. Reopen after installing an app or select one in Edit app list.");
         EN.put("풀 배기 · 팝앤뱅","Straight pipe · pops");
+        EN.put("풀림","LOST");
         EN.put("프리텐다드 (Pretendard)","Pretendard");
         EN.put("플로팅","Floating");
         EN.put("플로팅 중","While floating");
@@ -794,7 +838,9 @@ public final class UiText {
         EN.put("화이트","White");
         EN.put("확인","OK");
         EN.put("확인 불가","Unknown");
+        EN.put("확인 중…","Checking…");
         EN.put("활성 시험 백업이 없습니다. 기존 핫스팟 접속정보는 차량 설정에서 확인하세요.","No active test backup. Check existing hotspot credentials in the vehicle settings.");
+        EN.put("회전 안내","Turn guidance");
         EN.put("횡가속","Lateral G");
         EN.put("효과음 볼륨","Effects volume");
         EN.put("후드","Hood");
@@ -805,6 +851,7 @@ public final class UiText {
         EN.put("흡기 온도","Intake temperature");
         EN.put("흰색","White");
         KO.put("가장자리 버튼 + 알림 / Floating + notification","가장자리 버튼 + 알림");
+        KO.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경");
         KO.put("기어","기어");
         KO.put("내 앱 / My Apps","내 앱");
         KO.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","내 앱 열기 · 끌어서 위치 변경");
@@ -826,6 +873,7 @@ public final class UiText {
         KO.put("취소","취소");
         KO.put("취소 / Cancel","취소");
         KO.put("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Drag the edge button to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again.","켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.");
+        KO.put("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 짧게 누르면 계기판, 길게 누르면 내 앱을 열고, 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Tap the edge button for the dashboard, hold it for My Apps, drag it to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again.","켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 짧게 누르면 계기판, 길게 누르면 내 앱을 열고, 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.");
         KO.put("퍼포먼스","퍼포먼스");
     }
     private UiText() {}

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N 계기판 USB</title>
+<style>
+:root{--bg:#f4f4f6;--card:#fff;--fg:#1b1b1f;--mute:#6b6b75;--line:#e2e2e8;--accent:#0b6bcb;--ok:#14804a;--warn:#a36200;--fail:#c4262e;--btn:#eef0f4}
+@media (prefers-color-scheme:dark){:root{--bg:#141417;--card:#1d1d22;--fg:#ececf1;--mute:#9a9aa6;--line:#2e2e36;--accent:#4c9bf0;--ok:#3fbf7f;--warn:#e0a03a;--fail:#ef5a62;--btn:#2a2a31}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:22px;margin:0}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+button{font:inherit;border:1px solid var(--line);background:var(--btn);color:var(--fg);border-radius:8px;padding:8px 14px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:var(--fail)}
+button:disabled{opacity:.45;cursor:default}
+.drive{cursor:pointer}
+.drive.sel{outline:2px solid var(--accent)}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.fail{color:var(--fail)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:12px 0}
+dt{color:var(--mute)}dd{margin:0}
+ul.find{list-style:none;padding:0;margin:8px 0}
+ul.find li{padding:6px 0;border-top:1px solid var(--line);display:flex;gap:10px}
+ul.find li b{min-width:92px;font-weight:600}
+pre{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:10px;margin:8px 0 0;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:260px;overflow:auto}
+progress{width:100%;height:10px;accent-color:var(--accent)}
+.prog{margin:10px 0 4px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);max-width:440px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+input{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+</style>
+</head>
+<body>
+<main>
+<header><h1>N 계기판 USB 업데이트</h1><span class="mute small" id="ver"></span><span class="spacer"></span><button id="quit">종료</button></header>
+<div class="card small" id="top"></div>
+<div id="err" class="card fail" hidden></div>
+<div id="drives"></div>
+<div id="detail" class="card" hidden></div>
+<div id="jobcard" class="card" hidden></div>
+<p class="mute small">USB를 꽂으면 목록에 나타납니다. 내장 디스크는 보이지 않습니다. 업데이트 파일은 GitHub 릴리스에서 받아 서명·해시를 확인한 뒤에만 USB에 씁니다.</p>
+</main>
+<dialog id="fmt">
+<h3 style="margin-top:0">FAT32로 포맷</h3>
+<p id="fmtwho"></p>
+<p class="fail">USB의 <b>모든 파일이 지워집니다.</b> 계속하려면 아래에 <b>포맷</b>이라고 입력하세요.</p>
+<input id="fmtin" autocomplete="off">
+<div class="row" style="margin-top:14px"><span class="spacer"></span><button id="fmtno">취소</button><button id="fmtyes" class="primary" disabled>포맷</button></div>
+</dialog>
+<script>
+"use strict";
+const base = location.pathname.replace(/\/?$/, "/");
+let state = null, sel = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const gb = n => n >= 1<<30 ? (n/(1<<30)).toFixed(1)+" GB" : (n/(1<<20)).toFixed(1)+" MB";
+async function post(path, body) {
+  const r = await fetch(base + "api/" + path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body||{})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function cmp(a, b) { const p = v => (v||"").split(".").map(Number); const x = p(a), y = p(b); for (let i=0;i<3;i++) if ((x[i]||0)!==(y[i]||0)) return (x[i]||0)<(y[i]||0)?-1:1; return 0; }
+function stickText(d) {
+  const s = d.stick || {};
+  if (s.state === "ok") return `<span class="ok">${esc(s.release)}</span>`;
+  if (s.state === "bad") return `<span class="fail">손상</span>`;
+  if (s.state === "busy") return `<span class="mute">작업 중</span>`;
+  return `<span class="mute">없음</span>`;
+}
+function render() {
+  if (!state) return;
+  $("ver").textContent = "도구 " + state.version;
+  const L = state.latest || {};
+  let top = L.checking ? "최신 릴리스 확인 중…" : L.error ? `<span class="warn">최신 릴리스를 확인하지 못했습니다: ${esc(L.error)}</span> <button id="relretry">다시 확인</button>`
+    : `최신 릴리스 <b>${esc(L.version)}</b>` + (L.hasBundle ? "" : ` <span class="warn">(USB 업데이트 파일 없음)</span>`);
+  if (state.update) top += `<br><span class="mute">${esc(state.update)}</span>`;
+  $("top").innerHTML = top;
+  const rr = $("relretry"); if (rr) rr.onclick = () => post("latest").then(refresh);
+  $("err").hidden = !state.error; $("err").textContent = state.error || "";
+  const ds = state.drives || [];
+  if (sel && !ds.find(d => d.id === sel)) sel = null;
+  if (!sel && ds.length === 1) sel = ds[0].id;
+  $("drives").innerHTML = ds.length ? ds.map(d => `
+    <div class="card drive ${d.id===sel?"sel":""}" data-id="${esc(d.id)}">
+      <div class="row"><b>${esc(d.name || d.model || "USB")}</b><span class="mute small">${esc(d.mount || "마운트 안 됨")}</span><span class="spacer"></span>
+      <span class="badge ${d.fs==="FAT32"?"ok":"warn"}">${esc(d.fs || "파일 시스템 없음")}</span></div>
+      <div class="mute small">${esc(d.model)} · ${gb(d.size)}${d.image?" · 시험용 이미지":""} · 업데이트 파일: ${stickText(d)}</div>
+    </div>`).join("") : `<div class="card mute">USB를 꽂아 주세요…</div>`;
+  for (const el of document.querySelectorAll(".drive")) el.onclick = () => { sel = el.dataset.id; render(); };
+  renderDetail(ds.find(d => d.id === sel));
+  renderJob();
+}
+function renderDetail(d) {
+  const box = $("detail");
+  if (!d) { box.hidden = true; return; }
+  box.hidden = false;
+  const busy = state.job && state.job.running;
+  const L = state.latest || {}, s = d.stick || {};
+  let verdict = "";
+  if (s.state === "ok" && L.version) verdict = cmp(s.release, L.version) >= 0 ? `<span class="ok">USB가 최신입니다</span>` : `<span class="warn">USB(${esc(s.release)})보다 새 버전 ${esc(L.version)}이 있습니다</span>`;
+  else if (s.state === "bad") verdict = `<span class="fail">USB의 업데이트 파일이 올바르지 않습니다: ${esc(s.problem)}</span>`;
+  else if (s.state === "none") verdict = `<span class="mute">USB에 업데이트 파일이 없습니다</span>`;
+  const apps = s.manifest ? s.manifest.apps.map(a => (a.package.endsWith("dashboard") ? "계기판" : "내 앱") + " " + a.versionCode).join(", ") : "-";
+  box.innerHTML = `
+    <div class="row"><b>${esc(d.name || d.model)}</b><span class="spacer"></span>${verdict}</div>
+    <dl>
+      <dt>파일 시스템</dt><dd>${esc(d.fs || "없음")} · ${esc(d.scheme)} · 파티션 ${d.partitions}개</dd>
+      <dt>용량</dt><dd>${gb(d.volSize || d.size)} 중 ${gb(d.free)} 남음</dd>
+      <dt>USB의 버전</dt><dd>${s.state==="ok" ? esc(s.release) + " (" + esc(apps) + ")" : "-"}</dd>
+      <dt>최신 릴리스</dt><dd>${esc(L.version || "-")}</dd>
+    </dl>
+    <div class="row">
+      <button class="primary" id="bwrite" ${busy || d.fs!=="FAT32" || !L.hasBundle ? "disabled" : ""}>최신 버전 USB에 넣기</button>
+      <button id="bcheck" ${busy?"disabled":""}>검사</button>
+      <button id="bdeep" ${busy || !d.mount?"disabled":""}>디스크 오류 검사</button>
+      <span class="spacer"></span>
+      <button id="beject" ${busy || !d.mount?"disabled":""}>꺼내기</button>
+      <button class="danger" id="bformat" ${busy || d.noFormat?"disabled":""}>FAT32 포맷</button>
+    </div>
+    ${d.noFormat ? `<p class="warn small">${esc(d.noFormat)}</p>` : ""}
+    ${d.fs!=="FAT32" ? `<p class="warn small">FAT32가 아니어서 쓸 수 없습니다. 먼저 [FAT32 포맷]을 하세요.</p>` : ""}`;
+  $("bwrite").onclick = () => run("write", {id:d.id});
+  $("bcheck").onclick = () => run("check", {id:d.id});
+  $("bdeep").onclick = () => run("check", {id:d.id, deep:true});
+  $("beject").onclick = () => run("eject", {id:d.id});
+  $("bformat").onclick = () => askFormat(d);
+}
+function renderJob() {
+  const j = state.job, box = $("jobcard");
+  if (!j) { box.hidden = true; return; }
+  box.hidden = false;
+  const name = {write:"USB에 넣기", check:"검사", format:"포맷", eject:"꺼내기"}[j.kind] || j.kind;
+  const head = j.running ? `<b>${name} 진행 중…</b>` : j.error ? `<b class="fail">${name} 실패</b>` : `<b class="ok">${name} 완료</b>`;
+  const find = (j.findings||[]).map(f => `<li><b>${esc(f.item)}</b><span class="${f.status}">${{ok:"정상",warn:"주의",fail:"문제"}[f.status]}</span><span>${esc(f.message)}</span></li>`).join("");
+  const secs = Math.max(0, Math.round((Date.now() - new Date(j.started)) / 1000));
+  const bar = !j.running ? "" : `<div class="prog"><progress ${j.progress > 0 ? `value="${j.progress}"` : ""}></progress>
+    <div class="row small"><span>${esc(j.step || "진행 중")}</span><span class="spacer"></span>
+    <span class="mute">${j.progress > 0 ? Math.round(j.progress * 100) + "% · " : ""}${secs}초</span></div></div>`;
+  box.innerHTML = head + bar
+    + (find ? `<ul class="find">${find}</ul>` : "")
+    + (j.error ? `<p class="fail">${esc(j.error)}</p>` : "")
+    + (j.log && j.log.length ? `<pre>${esc(j.log.join("\n"))}</pre>` : "");
+}
+async function run(kind, body) {
+  try { await post(kind, body); } catch (e) { alertBox(e.message); }
+  refresh();
+}
+function alertBox(msg) { $("err").hidden = false; $("err").textContent = msg; }
+function askFormat(d) {
+  const dlg = $("fmt");
+  $("fmtwho").innerHTML = `<b>${esc(d.name || d.model)}</b> · ${esc(d.model)} · ${gb(d.size)}` + (d.size > 32000*1048576 ? `<br><span class="mute small">32 GB보다 큰 USB입니다. Windows에서는 앞쪽 32 GB만 FAT32로 만듭니다(업데이트에는 충분합니다).</span>` : "");
+  $("fmtin").value = ""; $("fmtyes").disabled = true;
+  $("fmtin").oninput = () => { $("fmtyes").disabled = $("fmtin").value.trim() !== "포맷"; };
+  $("fmtno").onclick = () => dlg.close();
+  $("fmtyes").onclick = () => { dlg.close(); run("format", {id:d.id, size:d.size, confirm:"포맷"}); };
+  dlg.showModal(); $("fmtin").focus();
+}
+async function refresh() {
+  try {
+    const r = await fetch(base + "api/state", {cache:"no-store"});
+    state = await r.json();
+    render();
+  } catch (e) {
+    $("top").innerHTML = `<span class="fail">도구가 종료됐습니다. 이 창을 닫아도 됩니다.</span>`;
+  }
+}
+$("quit").onclick = async () => {
+  try { await post("quit"); document.body.innerHTML = `<main><h1>종료했습니다</h1><p class="mute">이 창을 닫아도 됩니다.</p></main>`; clearTimeout(timer); timer = -1; }
+  catch (e) { alertBox(e.message); }
+};
+let timer = 0;
+function schedule() { if (timer === -1) return; clearTimeout(timer); timer = setTimeout(async () => { await refresh(); if (timer !== -1) schedule(); }, state && state.job && state.job.running ? 500 : 2000); }
+schedule();
+setInterval(() => { post("ping").catch(() => {}); }, 10000);
+refresh();
+</script>
+</body>
+</html>

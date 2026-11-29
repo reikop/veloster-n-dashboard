@@ -22,7 +22,9 @@ def main():
     hub = ROOT / "apps/hub/src/com/veloster/carplayhub"
     sources = [ROOT / "shared/src/com/veloster/vehicle/Telemetry.java", ROOT / "shared/src/com/veloster/vehicle/Fmt.java",
                ROOT / "shared/src/com/veloster/i18n/UiText.java",
-               ROOT / "apps/dashboard/src/com/veloster/dashboard/HscanFrameDecoder.java"]
+               ROOT / "apps/dashboard/src/com/veloster/dashboard/HscanFrameDecoder.java",
+               ROOT / "apps/dashboard/src/com/veloster/dashboard/NaviOsdRequest.java",
+               ROOT / "shared/src/com/veloster/vehicle/OsdSkin.java", ROOT / "shared/src/com/veloster/vehicle/NaviTurn.java"]
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
     sources += [neon / (name + ".java") for name in ("DriveSignals", "DriveModel", "HscanFrames", "CarPaint", "Theme", "SolarClock", "PixelFont")]
     sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "RebootRequest", "QuickEntryPolicy")]

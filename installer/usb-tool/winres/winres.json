@@ -1,0 +1,18 @@
+{
+  "RT_GROUP_ICON": {
+    "#1": { "0000": "../../icon/installer.png" }
+  },
+  "RT_MANIFEST": {
+    "#1": {
+      "0409": {
+        "identity": { "name": "com.veloster.usbtool", "version": "1.0.0.0" },
+        "description": "N 계기판 USB",
+        "minimum-os": "win10",
+        "execution-level": "requireAdministrator",
+        "dpi-awareness": "per monitor v2",
+        "long-path-aware": true,
+        "use-common-controls-v6": true
+      }
+    }
+  }
+}

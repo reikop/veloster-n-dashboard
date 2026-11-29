@@ -1,6 +1,7 @@
 package com.veloster.vehicle;
 
 import com.veloster.i18n.UiText;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -15,19 +16,23 @@ import java.util.Locale;
  * (the navigation's system font: FontManager) and 정보 (version, credits and the USB debugging switch from My Apps). The features follow the i30 PD build's settings (sung9155/i30-pd-dashboard, MIT); the layout is this build's.
  */
 public final class SettingsPanel {
-    public static final int SCREENS=0,THEME=1,FLOAT=2,DRIVE=3,SOUND=4,RECORDS=5,BACKUP=6,FONT=7,INFO=8,CATS=9;
-    public static final String[] CAT_NAMES={"화면","테마","플로팅","주행 모드","사운드","기록","백업","글꼴","정보"};
+    public static final int SCREENS=0,THEME=1,FLOAT=2,DRIVE=3,SOUND=4,RECORDS=5,BACKUP=6,FONT=7,NAVI=8,INFO=9,CATS=10;
+    public static final String[] CAT_NAMES={"화면","테마","플로팅","주행 모드","사운드","기록","백업","글꼴","내비","정보"};
     public static final String[] THEME_NAMES={"N","레드","와인","코퍼","앰버","샴페인","네이비","람보","그린","세이지","에메랄드","틸","아이스","그라파이트","BMW","나이트","퍼플","마젠타","로즈","모노"};
     public static final String[] PRESET_NAMES={"기본","레이스","미니","음악"};
     public static final String[] DN_NAMES={"자동","낮","밤"};
     // Action codes returned by hit().
-    public static final int NONE=-1,DONE=1,CAT=100,SCREEN_TOGGLE=200,SCREEN_UP=300,SCREEN_DOWN=400,THEME_PICK=600,
+    public static final int NONE=-1,CAT=100,SCREEN_TOGGLE=200,SCREEN_UP=300,SCREEN_DOWN=400,THEME_PICK=600,
         F_ON=700,F_OFF=701,F_SHAPE=702,F_PRESET=710,F_COUNT=720,F_SIZE=730,F_ALPHA=740,F_FOLLOW=750,F_OWN=751,F_DN=760,
         F_SKIN_DAY=770,F_SKIN_NIGHT=771,F_CELLS=772,F_MUSIC=780,F_HIDE=781,R_LIST=800,R_CLEAR=801,B_SAVE=900,B_RESTORE=901,
         D_COLOR_ON=1000,D_COLOR_OFF=1001,D_SCREEN_ON=1002,D_SCREEN_OFF=1003,D_TARGET=1010,
         S_ENGINE_ON=1100,S_ENGINE_OFF=1101,S_ENGINE=1102,S_EXHAUST=1103,S_VOL=1110,S_BEEP_ON=1120,S_BEEP_OFF=1121,S_BEEP_SOUND=1122,S_BEEP_VOL=1130,
         S_CHIME_KMH=1140,S_CHIME_SOUND=1141,S_FX_VOL=1150,S_FLOAT_ENGINE=1160,S_FLOAT_BEEP=1161,S_TEST_BEEP=1170,S_TEST_CHIME=1171,S_YIELD=1172,S_BOOST=1173,
-        U_ON=1200,U_OFF=1201,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310;
+        U_ON=1200,U_OFF=1201,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310,
+        N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_ALPHA=1410;
+    /** 내비 → 투명도: the alerts' and the turn card's opacity (VehicleDash.naviAlpha), opaque first: they are safety notices. */
+    public static final String[] NAVI_ALPHA_NAMES={"불투명","진하게","보통","연하게"};
+    public static final int[] NAVI_ALPHAS={255,217,178,128};
     /** Engine sound voices (EngineSynth.ENGINES / EXHAUSTS order) and shift beeps (ShiftBeep.SOUNDS order), from the i30 PD build. */
     public static final String[] SOUND_ENGINES={"직렬 4기통 터보","직렬 6기통 터보","V6 트윈터보","V8 크로스플레인","V8 플랫플레인",
         "4기통 · 2.0 터보 핫해치","4기통 · 고회전 캠 전환","4기통 · 수평대향 터보","4기통 · 랠리 안티랙","4기통 · 경량 자연흡기","4기통 · 디젤 터보"};
@@ -38,8 +43,11 @@ public final class SettingsPanel {
         "삐빅 · 3번","삐빅 · 4번 빠르게","연타 · 5번","삐빅 · 낮게","삐빅 · 높게","두 번 · 길고 짧게","상승 2음","하강 2음","하강 3음","빠른 상승 4음","5도 위로","옥타브 위로","맑은 차임","두 음 차임","낮은 차임","유리 톡","디지털 3틱","짧은 펄스 · 낮게","긴 비프","낮은 톤"};
 
     // ---- geometry (800 x 480) ------------------------------------------------------------------------------------
-    static final float CAT_L=18,CAT_R=166,CAT_T=60,CAT_H=36,CAT_STEP=40,PANE_L=180,PANE_R=782,TOP=60,BOTTOM=472;
-    static final float DONE_T=420,DONE_B=468;
+    static final float PANE_L=180,PANE_R=782,TOP=60,BOTTOM=472;
+    /** The category column: every change saves at once, so there is no 완료 (the header gear, a tab or the back key
+     *  closes 설정). The buttons share the column, between 40 and 52 px each; past what fits at 40 the column scrolls. */
+    static final float CAT_L=18,CAT_R=166,CAT_T=60,CAT_B=468,CAT_GAP=4,CAT_MIN_H=40,CAT_MAX_H=52;
+    static final float CAT_STEP=(float)Math.floor(Math.max(CAT_MIN_H+CAT_GAP,Math.min(CAT_MAX_H+CAT_GAP,(CAT_B-CAT_T+CAT_GAP)/CATS))),CAT_H=CAT_STEP-CAT_GAP;
     static final float ROW_T=60,ROW_H=42,ROW_STEP=46,ARROW_W=34,COL_W=(PANE_R-PANE_L-2*10)/3;
     /** The screen list in three columns of eight (22 screens and the favourites line). */
     static final int ROWS=8;
@@ -61,6 +69,16 @@ public final class SettingsPanel {
 
     static boolean in(float x,float y,float l,float t,float r,float b){return x>=l&&x<=r&&y>=t&&y<=b;}
     static float catTop(int i){return CAT_T+i*CAT_STEP;}
+    /** How far the category column scrolls (0 while every category fits). */
+    public static float catMaxScroll(){return Math.max(0,CATS*CAT_STEP-CAT_GAP-(CAT_B-CAT_T));}
+    public static float clampCatScroll(float v){return Math.max(0,Math.min(catMaxScroll(),v));}
+    /** True on the category column (a drag there scrolls it). */
+    public static boolean inCats(float x,float y){return x<PANE_L-6&&y>=CAT_T&&y<=CAT_B;}
+    /** The scroll that shows category i whole, starting from scroll. */
+    public static float revealCat(int i,float scroll){
+        float t=catTop(i)-CAT_T,b=t+CAT_H;
+        if(t<scroll)scroll=t;else if(b>scroll+CAT_B-CAT_T)scroll=b-(CAT_B-CAT_T);
+        return clampCatScroll(scroll);}
     static float rowTop(int i){return ROW_T+(i%ROWS)*ROW_STEP;}
     static float tileL(int i){return PANE_L+(i%THEME_COLS)*(TILE_W+8);}
     static float tileT(int i){return TOP+2+(i/THEME_COLS)*(TILE_H+8);}
@@ -70,9 +88,10 @@ public final class SettingsPanel {
     static float chipW(int n){return (F_CTRL_R-F_CTRL_L-(n-1)*6)/n;}
 
     /** The action under (x, y) for the open category, or NONE. */
-    public static int hit(int cat,float x,float y){
-        for(int i=0;i<CATS;i++)if(in(x,y,CAT_L,catTop(i),CAT_R,catTop(i)+CAT_H))return CAT+i;
-        if(in(x,y,CAT_L,DONE_T,CAT_R,DONE_B))return DONE;
+    public static int hit(int cat,float x,float y){return hit(cat,0,x,y);}
+    /** The same with the category column scrolled by catScroll. */
+    public static int hit(int cat,float catScroll,float x,float y){
+        if(y>=CAT_T&&y<=CAT_B)for(int i=0;i<CATS;i++){float t=catTop(i)-catScroll;if(in(x,y,CAT_L,t,CAT_R,t+CAT_H))return CAT+i;}
         if(x<PANE_L)return NONE;
         switch(cat){
             case SCREENS:{
@@ -122,6 +141,11 @@ public final class SettingsPanel {
                 if(in(x,y,FP_L,FA_T,FA_SPLIT-4,FA_T+FA_H))return FONT_APPLY;
                 if(in(x,y,FA_SPLIT+4,FA_T,PANE_R,FA_T+FA_H))return FONT_REBOOT;
                 return NONE;
+            case NAVI:{int a;
+                if((a=chips(x,y,0,2,N_OSD_ON))!=NONE)return a;
+                if((a=chips(x,y,2,2,N_TURN_ON))!=NONE)return a;
+                if((a=chips(x,y,4,NAVI_ALPHA_NAMES.length,N_ALPHA))!=NONE)return a;
+                return NONE;}
             case INFO:
                 if(in(x,y,USB_ON_L,USB_T,USB_ON_L+USB_W,USB_T+USB_H))return U_ON;
                 if(in(x,y,USB_OFF_L,USB_T,USB_OFF_L+USB_W,USB_T+USB_H))return U_OFF;
@@ -157,18 +181,22 @@ public final class SettingsPanel {
     private final Path path=new Path();
     private final RectF rect=new RectF();
     /** What the panes show that the dashboard keeps: the page on screen, the backup file, the app version. */
-    public static final class State{public int cat,page;public String backupPath="",backupTime="",version="",usbStatus="";
+    public static final class State{public int cat,page;
+        /** How far the category column is scrolled (px; stays 0 while every category fits). */
+        public float catScroll;
+        public String backupPath="",backupTime="",version="",usbStatus="";
         /** 주행 모드: accent follows the mode, the mode opens its screen, the screen per mode (-1 원래 화면), the mode now (-1 none). */
         public boolean modeColor,modeScreen;
         /** 사운드: switches, voices and volumes (percent). */
         public boolean engineOn,beepOn,floatEngine,floatBeep;public int engine,exhaust,yield,boost,engineVol=70,beep,beepVol=70,chimeKmh,chime,fxVol=70;public int[] modeTargets=new int[DriveModes.NAMES.length];public int modeNow=-1;
         /** 글꼴: the last scan (null before the first one ends), the row picked, the first row shown, and work in progress. */
-        public FontManager.Snapshot fonts;public int fontPick=-1,fontTop;public boolean fontBusy;}
+        public FontManager.Snapshot fonts;public int fontPick=-1,fontTop;public boolean fontBusy;
+        /** 내비: the navigation's OSDs on the dashboard, and the turn card (both need the patched navigation). */
+        public boolean naviOsd=true,naviTurn=true;public int naviAlpha;public Bitmap naviSample;}
 
     public void draw(Canvas c,State s,long now){
         p.setColor(BG);c.drawRect(0,53,800,480,p);
-        for(int i=0;i<CATS;i++)button(c,UiText.t(CAT_NAMES[i]),CAT_L,catTop(i),CAT_R-CAT_L,CAT_H,i==s.cat,16);
-        button(c,UiText.t("완료"),CAT_L,DONE_T,CAT_R-CAT_L,DONE_B-DONE_T,false,16);
+        cats(c,s);
         p.setColor(LINE);c.drawRect(PANE_L-7,TOP,PANE_L-6,BOTTOM,p);
         switch(s.cat){
             case SCREENS:screens(c,s);break;
@@ -179,6 +207,7 @@ public final class SettingsPanel {
             case RECORDS:records(c);break;
             case BACKUP:backup(c,s);break;
             case FONT:fonts(c,s);break;
+            case NAVI:navi(c,s);break;
             default:info(c,s);
         }
     }
@@ -236,6 +265,35 @@ public final class SettingsPanel {
         float y=pt+22;for(String n:notes){fitted(c,n,PREVIEW_L+10,y,12,PANE_R-PREVIEW_L-20,MUTED);y+=24;}
         button(c,UiText.t("변속음 미리 듣기"),PREVIEW_L,TOGGLE_T1,PANE_R-PREVIEW_L,TOGGLE_H,false,14);
         button(c,UiText.t("차임 미리 듣기"),PREVIEW_L,TOGGLE_T2,PANE_R-PREVIEW_L,TOGGLE_H,false,14);
+    }
+    private void navi(Canvas c,State s){
+        String[] onOff={UiText.t("켜기"),UiText.t("끄기")};
+        float w=F_CTRL_R-PANE_L-8;
+        label(c,0,UiText.t("내비 알림"));chipRow(c,0,onOff,s.naviOsd?0:1);
+        fitted(c,UiText.t("과속카메라 등 내비 알림을 계기판 화면 모양으로 보여 줍니다"),PANE_L+4,fRow(1)+F_ROW_H/2-2,12,w,MUTED);
+        fitted(c,UiText.t("끄면 내비가 원래대로 화면 위에 알림을 띄웁니다"),PANE_L+4,fRow(1)+F_ROW_H/2+14,12,w,MUTED);
+        label(c,2,UiText.t("회전 안내"));chipRow(c,2,onOff,s.naviTurn?0:1);
+        fitted(c,UiText.t("길 안내 중 다음 회전과 남은 거리를 보여 줍니다"),PANE_L+4,fRow(3)+F_ROW_H/2-2,12,w,MUTED);
+        fitted(c,UiText.t("네온 드라이브는 화면 위쪽 가운데, 다른 화면은 오른쪽 아래 · 누르면 다음 회전까지 숨김"),PANE_L+4,fRow(3)+F_ROW_H/2+14,12,w,MUTED);
+        label(c,4,UiText.t("투명도"));
+        String[] alphas=new String[NAVI_ALPHA_NAMES.length];for(int i=0;i<alphas.length;i++)alphas[i]=UiText.t(NAVI_ALPHA_NAMES[i]);
+        chipRow(c,4,alphas,Math.max(0,Math.min(alphas.length-1,s.naviAlpha)));
+        fitted(c,UiText.t("내비 알림과 회전 안내에 함께 적용됩니다"),PANE_L+4,fRow(5)+F_ROW_H/2-2,12,w,MUTED);
+        fitted(c,UiText.t("수정한 순정 내비가 설치된 차에서만 동작합니다"),PANE_L+4,fRow(7)+F_ROW_H/2,12,PANE_R-PANE_L-8,MUTED);
+        naviPreview(c,s);
+    }
+    /** The turn card over a gauge value at the chosen opacity (State.naviSample, drawn by VehicleDash with OsdArt). */
+    private void naviPreview(Canvas c,State s){
+        float l=PREVIEW_L,t=PREVIEW_T,r=PANE_R,b=PREVIEW_T+170;
+        panel(c,l,t,r-l,b-t,0xff0b0f12,LINE);
+        text(c,UiText.t("미리보기"),l+12,t+22,12,MUTED,true,Paint.Align.LEFT);
+        text(c,"103",l+(r-l)/2,t+112,64,WHITE,true,Paint.Align.CENTER);
+        text(c,"km/h",l+(r-l)/2,t+136,13,MUTED,false,Paint.Align.CENTER);
+        Bitmap sample=s.naviSample;
+        if(sample!=null){
+            Paint q=new Paint();q.setAlpha(NAVI_ALPHAS[Math.max(0,Math.min(NAVI_ALPHAS.length-1,s.naviAlpha))]);
+            c.drawBitmap(sample,r-8-sample.getWidth(),b-8-sample.getHeight(),q);
+        }
     }
     private void drive(Canvas c,State s){
         label(c,0,UiText.t("모드 색"));chipRow(c,0,new String[]{UiText.t("켜기"),UiText.t("끄기")},s.modeColor?0:1);
@@ -410,6 +468,22 @@ public final class SettingsPanel {
         panel(c,l,t,PANE_R-l,TOGGLE_H,on?DIM:OFFCELL,on?BLUE:LINE);
         fitted(c,s,l+12,t+TOGGLE_H/2+5,13,PANE_R-l-80,on?WHITE:MUTED);
         text(c,on?"ON":"OFF",PANE_R-12,t+TOGGLE_H/2+5,13,on?BLUE:MUTED,true,Paint.Align.RIGHT);
+    }
+    /** The category column; when it scrolls, clipped to its band with a small arrow where more is hidden. */
+    private void cats(Canvas c,State s){
+        float max=catMaxScroll(),sc=max>0?clampCatScroll(s.catScroll):0;
+        if(max>0){c.save();c.clipRect(0,CAT_T,PANE_L-7,CAT_B);}
+        for(int i=0;i<CATS;i++){float t=catTop(i)-sc;if(t+CAT_H<CAT_T||t>CAT_B)continue;
+            button(c,UiText.t(CAT_NAMES[i]),CAT_L,t,CAT_R-CAT_L,CAT_H,i==s.cat,16);}
+        if(max>0){c.restore();
+            if(sc>0.5f)catArrow(c,CAT_T+2,true);
+            if(sc<max-0.5f)catArrow(c,CAT_B-2,false);}
+    }
+    private void catArrow(Canvas c,float y,boolean up){
+        float cx=(CAT_L+CAT_R)/2,d=up?7:-7;
+        p.setColor(BG);c.drawRect(CAT_L,up?y-2:y-12,CAT_R,up?y+12:y+2,p);
+        path.reset();path.moveTo(cx-10,y+d+(up?3:-3));path.lineTo(cx,y+(up?3:-3));path.lineTo(cx+10,y+d+(up?3:-3));
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(BLUE);c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
     }
     private void button(Canvas c,String s,float x,float y,float w,float h,boolean on,float size){
         panel(c,x,y,w,h,on?DIM:OFFCELL,on?BLUE:LINE);
