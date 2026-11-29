@@ -46,3 +46,40 @@ jobs:
       - name: Windows installer
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File installer\test\windows.ps1
+  usb-tool:
+    # installer/usb-tool (Go): unit tests on all three OSes, then end to end on a disk image (macOS) and a VHD (Windows)
+    # with the real v1.15.0 USB bundle; never a real disk.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: installer/usb-tool/go.mod, cache: false }
+      - name: Format, vet, unit tests
+        working-directory: installer/usb-tool
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          for os in darwin windows linux; do GOOS=$os go vet ./...; done
+          go test ./...
+      - name: Real release bundle for the end-to-end test
+        if: runner.os != 'Linux'
+        run: curl -fsSL --retry 3 -o "$RUNNER_TEMP/vn-usb-update.zip" https://github.com/reikop/veloster-n-dashboard/releases/download/v1.15.0/vn-usb-update.zip
+      - name: End to end on a disk image, release ZIPs (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          (cd installer/usb-tool && go build -o "$RUNNER_TEMP/vt" .)
+          bash installer/usb-tool/test/mac.sh "$RUNNER_TEMP/vt" "$RUNNER_TEMP/vn-usb-update.zip"
+          VERSION=0.0.0 bash scripts/build_usb_tool.sh
+      - name: End to end on a VHD (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Push-Location installer/usb-tool; go build -o "$env:RUNNER_TEMP\vt.exe" .; Pop-Location
+          ./installer/usb-tool/test/windows.ps1 -Tool "$env:RUNNER_TEMP\vt.exe" -Zip "$env:RUNNER_TEMP\vn-usb-update.zip"
+

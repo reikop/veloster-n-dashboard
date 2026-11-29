@@ -4,8 +4,10 @@
 
 컴퓨터나 폰 없이 USB 메모리로 N 계기판과 '내 앱'을 업데이트합니다. **이 기능이 들어간 버전을 처음 한 번은 설치기(ADB)로 설치해야** 하고, 그다음 버전부터 USB로 됩니다.
 
-1. [릴리스](https://github.com/reikop/veloster-n-dashboard/releases/latest)에서 `vn-usb-update.zip`을 받습니다.
-2. 압축을 풀어 나온 **`vn-update` 폴더를 USB 메모리 맨 위**에 넣습니다(FAT32/exFAT). 폴더 안에는 `manifest.txt`, `manifest.sig`, `dashboard.apk`, `hub.apk`가 있어야 합니다.
+1. USB 메모리를 준비합니다. 둘 중 하나로 하면 됩니다.
+   - **USB 도구(권장)**: [릴리스](https://github.com/reikop/veloster-n-dashboard/releases/latest)의 `vn-usb-tool-windows.zip` 또는 `vn-usb-tool-mac.zip`을 받아 실행하고 USB를 고른 뒤 **[최신 버전 USB에 넣기]**를 누릅니다. FAT32 검사·포맷과 USB에 든 버전 비교도 해 줍니다([USB 도구](../installer/usb-tool/README.md)).
+   - **직접**: 릴리스에서 `vn-usb-update.zip`을 받아 압축을 풉니다. 나온 **`vn-update` 폴더를 USB 메모리 맨 위**에 넣습니다(FAT32, MBR). 폴더 안에는 `manifest.txt`, `manifest.sig`, `dashboard.apk`, `hub.apk`가 있어야 합니다.
+2. USB를 안전하게 꺼냅니다.
 3. 시동을 켠 차에 USB 메모리를 꽂습니다. 설치된 것보다 새 버전이면 **USB 업데이트** 창이 뜹니다. 뜨지 않으면 **'내 앱' → USB 업데이트**를 누릅니다.
 4. **[설치]** → 확인. 계기판이 먼저, '내 앱'이 나중에 바뀝니다. 그동안 두 앱이 잠시 닫히고, 끝나면 "업데이트 완료" 알림이 뜹니다. 계기판은 다시 열면 됩니다.
 
@@ -21,8 +23,8 @@
 
 Update the N Dashboard and My Apps from a USB stick, without a computer or phone. **The first version with this feature goes in with an installer (ADB) once**; later versions can come by USB.
 
-1. Get `vn-usb-update.zip` from the [release](https://github.com/reikop/veloster-n-dashboard/releases/latest).
-2. Unzip it and put the **`vn-update` folder at the top of a USB stick** (FAT32/exFAT): `manifest.txt`, `manifest.sig`, `dashboard.apk`, `hub.apk`.
+1. Prepare the stick with the **USB tool** (`vn-usb-tool-windows.zip` / `vn-usb-tool-mac.zip` from the [release](https://github.com/reikop/veloster-n-dashboard/releases/latest): pick the stick, **최신 버전 USB에 넣기**; it also checks/formats FAT32 and compares the version on the stick, [USB tool](../installer/usb-tool/README.md)), or by hand: unzip `vn-usb-update.zip` and put the **`vn-update` folder at the top of a USB stick** (FAT32, MBR): `manifest.txt`, `manifest.sig`, `dashboard.apk`, `hub.apk`.
+2. Eject the stick safely.
 3. Plug the stick into the car with the ignition on. When it holds newer versions than installed, **USB update** opens; otherwise use **My Apps → USB update**.
 4. **Install** → confirm. The dashboard is replaced first, My Apps last; both close for a moment and "Update complete" shows at the end.
 
