@@ -88,7 +88,9 @@ def main():
         raise SystemExit("Multidex output is not supported by this build")
     resources = []
     if (app / "res").is_dir():
-        run("resources", [aapt2, "compile", "--dir", app / "res", "-o", out / "resources.zip"])
+        # --no-crunch: PNGs go in as they are. aapt2's PNG re-encoding differs between its macOS and Linux builds (v1.16.0:
+        # My Apps' icon made the Linux rebuild differ from the macOS release), so a re-encoded PNG is not reproducible.
+        run("resources", [aapt2, "compile", "--no-crunch", "--dir", app / "res", "-o", out / "resources.zip"])
         resources = ["--auto-add-overlay", "-R", out / "resources.zip"]
     if (app / "assets").is_dir():   # dashboard: the fonts offered in 설정 → 글꼴 (BundledFonts)
         resources += ["-A", app / "assets"]
