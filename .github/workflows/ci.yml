@@ -32,6 +32,13 @@ jobs:
             python3 scripts/build.py "$app" --android-jar build/ci-tools/android.jar --r8-jar build/ci-tools/r8.jar \
               --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --java "$JAVA_HOME/bin/java" --out "build/ci-$app"
           done
+      - name: Reproducible car APKs (two signed builds, two time zones, identical bytes; SECURITY.md)
+        run: |
+          AAPT2="$ANDROID_HOME/build-tools/34.0.0/aapt2"
+          TZ=Asia/Seoul python3 scripts/reproduce.py --aapt2 "$AAPT2" --tools build/ci-tools | tee build/repro-kst.txt
+          TZ=UTC python3 scripts/reproduce.py --aapt2 "$AAPT2" --tools build/ci-tools | tee build/repro-utc.txt
+          cmp build/repro-kst.txt build/repro-utc.txt
+          { echo '### Reproducible car APKs (SHA-256)'; echo '```'; cat build/repro-utc.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: unsigned-apks

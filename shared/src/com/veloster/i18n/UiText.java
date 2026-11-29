@@ -158,6 +158,7 @@ public final class UiText {
         EN.put("공장 출고 설정","Factory setting");
         EN.put("공회전 시간","Idle time");
         EN.put("과속 차임","Speed chime");
+        EN.put("과속카메라 등 내비 알림을 계기판 화면 모양으로 보여 줍니다","Shows speed cameras and other navigation alerts in the dashboard's style");
         EN.put("관성","Inertia");
         EN.put("광주","Gwangju");
         EN.put("그라파이트","Graphite");
@@ -198,8 +199,10 @@ public final class UiText {
         EN.put("기존 핫스팟 설정을 읽지 못했습니다. 백업 불가로 변경하지 않았습니다.","Could not read the existing hotspot configuration. No backup or changes were made.");
         EN.put("기존 핫스팟이 이미 켜져 있습니다. 설정을 변경하지 않았습니다.","The existing hotspot is already on. No settings were changed.");
         EN.put("긴 비프","Long beep");
+        EN.put("길 안내 중 다음 회전과 남은 거리를 보여 줍니다","Shows the next turn and its distance during route guidance");
         EN.put("꺼짐","Off");
         EN.put("끄기","Disable");
+        EN.put("끄면 내비가 원래대로 화면 위에 알림을 띄웁니다","Off: the navigation shows its own alerts over the screen as before");
         EN.put("끔","Off");
         EN.put("나눔손글씨 붓","Nanum Brush Script");
         EN.put("나눔손글씨 펜","Nanum Pen Script");
@@ -217,7 +220,10 @@ public final class UiText {
         EN.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","Open My Apps; drag to move");
         EN.put("내 앱에 표시할 앱","Apps to show in My Apps");
         EN.put("내 차","My Car");
+        EN.put("내비","Navigation");
         EN.put("내비 시스템 공간이 부족합니다","Not enough system space on the head unit");
+        EN.put("내비 알림","Navigation alerts");
+        EN.put("내비 알림과 회전 안내에 함께 적용됩니다","Applies to the navigation alerts and the turn guidance");
         EN.put("내비게이션 시스템을 재시작합니다. 화면·음악·PC 연결이 잠시 끊깁니다. 정차 중에 사용하세요.","Restart the head unit. The display, music and PC connection will be interrupted briefly. Use while parked.");
         EN.put("내비게이션 재시작","Restart head unit");
         EN.put("내비게이션 재시작 요청을 전달했습니다.","Head-unit restart requested.");
@@ -227,6 +233,7 @@ public final class UiText {
         EN.put("냉각수 과열","Coolant overheat");
         EN.put("냉각수 온도","Coolant temperature");
         EN.put("네온 드라이브","Neon Drive");
+        EN.put("네온 드라이브는 화면 위쪽 가운데, 다른 화면은 오른쪽 아래 · 누르면 다음 회전까지 숨김","Top centre on Neon Drive, bottom right elsewhere · tap to hide until the next turn");
         EN.put("네이비","Navy");
         EN.put("노을","Sunset");
         EN.put("녹색 (구형)","Green (old)");
@@ -343,6 +350,7 @@ public final class UiText {
         EN.put("부정 출발","Red light");
         EN.put("부하","Load");
         EN.put("불러오는 중…","Loading…");
+        EN.put("불투명","Opaque");
         EN.put("브레이크","Brake");
         EN.put("브레이크 스위치","Brake switch");
         EN.put("브레이크 압력","Brake pressure");
@@ -421,6 +429,7 @@ public final class UiText {
         EN.put("속도: 40~110 km/h에서 바람 소리만큼 키움","Speed: louder from 40 to 110 km/h, like wind noise");
         EN.put("손글씨","handwriting");
         EN.put("쇼","Show");
+        EN.put("수정한 순정 내비가 설치된 차에서만 동작합니다","Works only with the patched factory navigation installed");
         EN.put("순간 연료소모","Fuel rate");
         EN.put("순정","Stock");
         EN.put("순정 N 모드 서비스의 주행 모드 알림을 읽기만 합니다","Only reads the stock N-mode service's drive-mode notices");
@@ -792,6 +801,7 @@ public final class UiText {
         EN.put("확인","OK");
         EN.put("확인 불가","Unknown");
         EN.put("활성 시험 백업이 없습니다. 기존 핫스팟 접속정보는 차량 설정에서 확인하세요.","No active test backup. Check existing hotspot credentials in the vehicle settings.");
+        EN.put("회전 안내","Turn guidance");
         EN.put("횡가속","Lateral G");
         EN.put("효과음 볼륨","Effects volume");
         EN.put("후드","Hood");

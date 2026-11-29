@@ -10,6 +10,8 @@ import subprocess
 import sys
 import zipfile
 
+FIXED_ZIP_TIME = (1980, 1, 1, 0, 0, 0)
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -22,7 +24,7 @@ def executable(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("app", choices=("dashboard", "hub", "neondrive"))
+    parser.add_argument("app", choices=("dashboard", "hub"))
     parser.add_argument("--android-jar", required=True, type=Path)
     parser.add_argument("--r8-jar", required=True, type=Path)
     parser.add_argument("--aapt2", required=True)
@@ -55,21 +57,16 @@ def main():
     shared = ROOT / "shared" / "src"
     sources = sorted((app / "src").rglob("*.java"))
     classpath = str(sdk)
-    if args.app in ("dashboard", "neondrive"):
+    if args.app == "dashboard":
         abi = out / "compile-only-abi"
         abi.mkdir()
         stubs = sorted((ROOT / "compile-stubs" / "src").rglob("*.java"))
         run("compile-abi", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
                             "-classpath", sdk, "-d", abi, *stubs])
         classpath = os.pathsep.join((str(sdk), str(abi)))
-        if args.app == "dashboard":
-            sources += sorted(shared.rglob("*.java"))   # with UsbDebugControl: 설정 → 정보 → USB 디버깅
-            # Neon Drive runs as a dashboard page too (NeonDrivePage); its standalone activity stays in its own app.
-            sources += sorted(p for p in (ROOT / "apps/neondrive/src").rglob("*.java") if p.name != "NeonDriveActivity.java")
-        else:
-            # neondrive: passive hscand socket, compile-only OEM listener ABI (gear) and the shared
-            # now-playing receiver (OEM media widget broadcasts) with its artwork decoder.
-            sources += [shared / "com/veloster/vehicle" / (n + ".java") for n in ("MediaState", "MediaReceiver", "ArtworkLoader")]
+        sources += sorted(shared.rglob("*.java"))   # with UsbDebugControl: 설정 → 정보 → USB 디버깅
+        # Neon Drive is a dashboard page (NeonDrivePage); apps/neondrive holds its sources only, no app of its own.
+        sources += sorted((ROOT / "apps/neondrive/src").rglob("*.java"))
     else:
         sources.append(shared / "com/veloster/vehicle/UsbDebugControl.java")
         sources += sorted((shared / "com/veloster/i18n").rglob("*.java"))
@@ -98,12 +95,19 @@ def main():
     run("manifest", [aapt2, "link", "-I", sdk, "--manifest", app / "AndroidManifest.xml", *resources,
                      "--min-sdk-version", "17", "--target-sdk-version", "17", "-o", out / "base.apk"])
     target = out / (args.app + "-UNSIGNED.apk")
+    # Reproducible output: every entry gets one fixed timestamp. aapt2 stamps entries in the local time zone and a
+    # plain write() would stamp classes.dex with the build time, so the same sources gave different APK bytes on a
+    # KST Mac and the UTC release runner (SECURITY.md).
+    def entry(name, compress_type, external_attr=0o100644 << 16):
+        info = zipfile.ZipInfo(name, date_time=FIXED_ZIP_TIME)
+        info.compress_type, info.external_attr = compress_type, external_attr
+        return info
     with zipfile.ZipFile(out / "base.apk") as source, zipfile.ZipFile(target, "w") as archive:
-        for entry in source.infolist():
-            archive.writestr(entry, source.read(entry))
-        archive.write(dex, "classes.dex", compress_type=zipfile.ZIP_DEFLATED)
+        for item in source.infolist():
+            archive.writestr(entry(item.filename, item.compress_type, item.external_attr), source.read(item))
+        archive.writestr(entry("classes.dex", zipfile.ZIP_DEFLATED), dex.read_bytes())
         for name,data in native_assets.items():
-            archive.writestr(name,data,compress_type=zipfile.ZIP_DEFLATED)
+            archive.writestr(entry(name, zipfile.ZIP_DEFLATED), data)
     for name, digest in source_hashes.items():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest:
             raise SystemExit('Source changed during build: ' + name)

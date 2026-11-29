@@ -788,5 +788,15 @@
   "양보: 내비 안내 때 줄이거나 멈춤, 통화 때 멈춤": "Prompts: lower or stop for guidance, stop for calls",
   "속도: 40~110 km/h에서 바람 소리만큼 키움": "Speed: louder from 40 to 110 km/h, like wind noise",
   "i30 PD 포팅에서 가져옴 · 실차 미확인": "From the i30 PD port · not checked in the car",
-  "양보": "Prompts"
+  "양보": "Prompts",
+  "내비": "Navigation",
+  "내비 알림": "Navigation alerts",
+  "회전 안내": "Turn guidance",
+  "과속카메라 등 내비 알림을 계기판 화면 모양으로 보여 줍니다": "Shows speed cameras and other navigation alerts in the dashboard's style",
+  "끄면 내비가 원래대로 화면 위에 알림을 띄웁니다": "Off: the navigation shows its own alerts over the screen as before",
+  "길 안내 중 다음 회전과 남은 거리를 보여 줍니다": "Shows the next turn and its distance during route guidance",
+  "네온 드라이브는 화면 위쪽 가운데, 다른 화면은 오른쪽 아래 · 누르면 다음 회전까지 숨김": "Top centre on Neon Drive, bottom right elsewhere · tap to hide until the next turn",
+  "수정한 순정 내비가 설치된 차에서만 동작합니다": "Works only with the patched factory navigation installed",
+  "불투명": "Opaque",
+  "내비 알림과 회전 안내에 함께 적용됩니다": "Applies to the navigation alerts and the turn guidance"
 }
