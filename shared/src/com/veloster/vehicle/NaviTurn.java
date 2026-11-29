@@ -1,0 +1,112 @@
+package com.veloster.vehicle;
+
+/**
+ * The next turn of the navigation's route guidance, as the OEM navigation sends it to the instrument cluster
+ * (patched navigation: VnOsdBridge forwards it). No Android imports: host-tested (tests/NaviTurnTest).
+ *
+ * Both engine paths carry the same eight values: display type (the cluster icon code), side streets, direction
+ * (x 7.5 deg), distance integer part (0xffff invalid), unit (0 m, 1 km, 2 mi, 3 ft), combined side streets, bar graph
+ * level (15 none) and the distance's first decimal (15 invalid). Byte path 0x4E: b0, b2b1, b3, b5b4, b6 hi / lo,
+ * b7 hi / lo. Int path (sendClusterData type 0): ints[0..7] in that order.
+ *
+ * Icon codes: the cluster's code space as the OEM projection apps (V039 HKMC_DiPO RouteGuidanceAnalyzer) map
+ * maneuvers to it, documented by github.com/Chunwol/gen5w-kr (ClusterIcon; facts only, no code taken). Codes outside
+ * that table (merges, junctions) are drawn from the direction value until the car shows what they are.
+ */
+public final class NaviTurn {
+    public static final int UNKNOWN = 0, STRAIGHT = 1, TURN = 2, UTURN = 3, ROUNDABOUT = 4, ARRIVE = 5, RAMP_IN = 6,
+        RAMP_OUT = 7, HIGHWAY = 8, FERRY = 9, TOLL = 10, REST = 11, OVERPASS = 12, UNDERPASS = 13;
+    public static final int M = 0, KM = 1, MI = 2, FT = 3;
+
+    public final int code, kind, sideStreets, unit, bar;
+    /** Turn angle in degrees, 0 ahead, positive to the right, +-180 back. */
+    public final float angle;
+    public final int distanceInt, distanceDecimal;
+
+    private NaviTurn(int code, int sideStreets, int direction, int distanceInt, int unit, int bar, int decimal) {
+        this.code = code & 0xff;
+        this.sideStreets = sideStreets;
+        this.unit = unit;
+        this.bar = bar;
+        this.distanceInt = distanceInt;
+        this.distanceDecimal = decimal;
+        this.kind = kindOf(this.code);
+        float a = angleOf(this.code);
+        if (Float.isNaN(a)) {   // not in the table: the engine's direction value, read as a turn angle
+            float d = direction * 7.5f;
+            a = d > 180 ? d - 360 : d;
+        }
+        this.angle = a;
+    }
+
+    /** Byte path, message 0x4E. Null when too short. */
+    public static NaviTurn fromIl(byte[] d) {
+        if (d == null || d.length < 8) return null;
+        return new NaviTurn(d[0] & 0xff, (d[2] & 0xff) << 8 | (d[1] & 0xff), d[3] & 0xff, (d[5] & 0xff) << 8 | (d[4] & 0xff),
+                (d[6] >> 4) & 15, (d[7] >> 4) & 15, d[7] & 15);
+    }
+
+    /** Int path, sendClusterData type 0. Null when too short. */
+    public static NaviTurn fromInts(int[] w) {
+        if (w == null || w.length < 8) return null;
+        return new NaviTurn(w[0], w[1], w[2], w[3], w[4], w[6], w[7]);
+    }
+
+    /** A turn to show: a known or unknown icon code with a valid distance. */
+    public boolean active() { return code != 0 && distanceInt != 0xffff && unit <= FT; }
+
+    /** "300 m", "1.2 km"; empty when invalid. */
+    public String distanceText() {
+        if (!active()) return "";
+        String u = unit == KM ? "km" : unit == MI ? "mi" : unit == FT ? "ft" : "m";
+        boolean dec = distanceDecimal >= 0 && distanceDecimal <= 9 && unit != M && unit != FT;
+        return (dec ? distanceInt + "." + distanceDecimal : String.valueOf(distanceInt)) + " " + u;
+    }
+
+    /** Ramp, arrive, grade and highway icons: -1 left, 0 centre, 1 right. */
+    public int side() {
+        switch (code) {
+            case 0xa1: case 0xa4: case 0x71: case 0xad: case 0x51: case 0x54: case 0x57: case 0x5a: return 1;
+            case 0xa2: case 0xa5: case 0x72: case 0xae: case 0x52: case 0x55: return -1;
+            default: return 0;
+        }
+    }
+
+    /** Over / underpass side road (as opposed to its entry). */
+    public boolean sideRoad() { return code == 0x51 || code == 0x52 || code == 0x54 || code == 0x55; }
+
+    static int kindOf(int c) {
+        if (c == 0x41 || c == 0xac) return STRAIGHT;
+        if (c >= 0x42 && c <= 0x47 || c == 0x90 || c == 0x91) return TURN;
+        if (c == 0x48 || c == 0x49) return UTURN;
+        if (c >= 0x60 && c <= 0x69 || c >= 0xc0 && c <= 0xcb) return ROUNDABOUT;
+        if (c >= 0x70 && c <= 0x72) return ARRIVE;
+        if (c >= 0xa0 && c <= 0xa2) return RAMP_IN;
+        if (c >= 0xa3 && c <= 0xa5) return RAMP_OUT;
+        if (c == 0xad || c == 0xae) return HIGHWAY;
+        if (c == 0xb0) return FERRY;
+        if (c == 0xb2) return TOLL;
+        if (c == 0xb7) return REST;
+        if (c == 0x51 || c == 0x52 || c == 0x57 || c == 0x58) return OVERPASS;
+        if (c == 0x54 || c == 0x55 || c == 0x5a || c == 0x5b) return UNDERPASS;
+        return UNKNOWN;
+    }
+
+    /** The arrow's angle for a code; NaN when the table has none. */
+    static float angleOf(int c) {
+        switch (c) {
+            case 0x41: case 0xac: case 0x58: case 0x5b: case 0xa0: case 0xa3: case 0x70: case 0xb0: case 0xb2: case 0xb7: return 0;
+            case 0x42: return 45; case 0x43: return 90; case 0x44: return 135;
+            case 0x45: return -135; case 0x46: return -90; case 0x47: return -45;
+            case 0x90: return 30; case 0x91: return -30;
+            case 0x48: case 0x49: return 180;
+            // roundabout exits (right-hand traffic 0x60..0x69, left-hand 0xc0..0xcb)
+            case 0x60: return 45; case 0x61: case 0xc0: case 0xc1: return 0; case 0x62: return 45; case 0x63: case 0xc3: return 90;
+            case 0x64: case 0xc4: return 135; case 0x65: return 160; case 0x66: case 0xc6: return 180; case 0x67: return -160;
+            case 0x68: case 0xc8: return -135; case 0x69: case 0xc9: return -90; case 0xcb: return -30;
+            case 0xa1: case 0xa4: case 0x71: case 0xad: case 0x51: case 0x54: case 0x57: case 0x5a: return 30;
+            case 0xa2: case 0xa5: case 0x72: case 0xae: case 0x52: case 0x55: return -30;
+            default: return Float.NaN;
+        }
+    }
+}
