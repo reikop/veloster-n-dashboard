@@ -25,6 +25,8 @@ The installer checks the live product, SDK and incremental build. A generic firm
 | My Apps 1.11.0 (versionCode 12) | v10 installed 2026-10-27 with readback hash match; owner confirmed HOME edge-button reopening. v11 installed 2026-11-25 (tablet over OTG); the owner confirmed ☆ → dashboard | 1.11.0 on the car (version name only) |
 | Vehicle signals | RPM, temperatures, TPMS, NAdd gear/pedal/brake/steering, drive mode | Active ABS/TCS/ESC transitions, exhaust temperature, e-LSD; JSN has no clutch signal |
 
+1.17.0 adds the navigation on the dashboard: the factory navigation's alerts (OSD) and its next turn (HUD) in each page's look, and 설정 → 내비 → 내비 패치, which patches and installs the car's own factory navigation on the car (no PC; about 3.5 minutes; 원래대로 removes it). Car: the patch installed and was read back on the owner's car, and turn guidance was seen while driving; speed-camera alerts drawn by the dashboard and 원래대로 on the car are not verified yet.
+
 1.16.2 fixes formatting in the Windows USB tool: Clear-Disk leaves a removable stick MBR and Initialize-Disk refused it, so formatting stopped at the partition table; the tool now also shows the real PowerShell error. Checked on Windows 11 with a 128 GB stick (elevated), not in the car; the car apps are unchanged apart from the version.
 
 1.16.1 is 1.16.0 with the car APKs reproducible on Linux as well as macOS (PNGs are no longer re-encoded; the 1.16.0 Linux rebuild of My Apps differed).
