@@ -18,6 +18,8 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 안드로이드 휴대폰 설치 앱(`installer/android/`: `Adb`·`Flow`·`MainActivity`·`DiagProvider`, 가짜 adbd 시험)도 같은 포크의 `i30pd_port/installer/android/`(MIT)에서 가져와 벨로스터 N(`jsn_kr`·검증 빌드·이 저장소 릴리스)에 맞게 고쳤습니다. 주행 기록과 ☆ 버튼 변경은 넣지 않았습니다.
 
+'내 앱'의 화면 모양(`Look`, `HubActivity` 2단 카드 배치), 가장자리 버튼 얼굴(`DashBadge`), 아이콘(`ic_launcher.png`), USB 업데이트 화면(`UsbUpdateActivity`)과 진행 표시·1회 표시·사본 정리(`UsbInstaller`·`UsbUpdateDone`)도 같은 포크(MIT, 2026-11-29 `0cfc806`)에서 가져와 `vn-update`·versionCode 비교에 맞게 고쳤습니다.
+
 나이트·VFD·HUD·G 원·워프·드래그·카세트·쇼·서킷 화면(`NightCluster`·`VfdCluster`·`HudCluster`·`GCircleCluster`·`WarpCluster`·`DragCluster`·`CassetteCluster`·`ShowRenderer`·`CircuitCluster`·`Circuits`·`CircuitLap`·`LapTimer`·`TrackPath`, `scripts/circuits.py`)도 같은 포크 v1.17.7(MIT)에서 그대로 가져왔습니다.
 
 서킷 화면의 국내 서킷 6곳(인제 스피디움, 코리아 인터내셔널 서킷 풀코스·상설, 태백 스피드웨이, AMG 스피드웨이, 포천 레이스웨이) 트랙 선은 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 자료이며 ODbL 1.0을 따릅니다. 이 자료로 만든 `shared/src/com/veloster/vehicle/CircuitData.java`(`scripts/circuits.py`로 생성, i30 PD 포크에서 가져옴)는 이 저장소의 다른 파일과 달리 ODbL로 배포합니다. 출발선 위치는 포크의 기록대로 인제·태백·AMG는 공식 서킷맵, KIC 풀코스는 OSM 결승선, 나머지는 피트 옆 직선 가운데로 추정한 것입니다. GPS 위치는 화면의 지도와 랩 계산에만 쓰고 앱 밖으로 보내지 않습니다.

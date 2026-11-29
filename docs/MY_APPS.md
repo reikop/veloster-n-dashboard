@@ -22,9 +22,9 @@ See [Language settings](LANGUAGES.md) for Korean/English selection. Button label
 
 | Label in the app | Function |
 | --- | --- |
-| **실행 바로가기 — Quick entry** | Choose floating button + notification, notification only, or OFF. OFF is the default; only an explicitly enabled shortcut is restored at boot. |
+| **바로가기 버튼 — Shortcut button** | Choose button + notification, notification only, or off. The edge button (a small gauge) opens the dashboard on a tap and My Apps on a hold. OFF is the default; only an explicitly enabled shortcut is restored at boot. |
 | **내 앱 — My Apps** | Returns to the shortcut and app-list page. |
-| **☆ 버튼 → 계기판 — ☆ button → dashboard** | When on, a short press of the ☆ (user) button opens N Dashboard; turning it off restores the previous function. Opening the stock button settings with a long press unlinks it. Turn it off before removing My Apps. Not yet verified in the vehicle. |
+| **☆ 버튼 → 계기판 — ☆ button → dashboard** | When on, a short press of the ☆ (user) button opens N Dashboard; turning it off restores the previous function. Opening the stock button settings with a long press unlinks it (shown in red as 풀림/LOST); reopen My Apps by holding the shortcut button and turn it on again ([recovery](../INSTALL.md#star-unlinked)). Turn it off before removing My Apps. Not yet verified in the vehicle. |
 | **N 계기판 — N Dashboard** | Opens the separately installed `com.veloster.dashboard` app. It does not depend on the old button inside the factory N Mode app. |
 | **USB 디버깅 — USB debugging** | Displays the requested OEM USB mode and offers ON/OFF. ON requests debug mode; OFF requests normal USB mode and can disconnect ADB. This differs from the generic Android developer-setting toggle. |
 | **엔지니어링 모드 — Engineering mode** | Opens the existing OEM engineering screen if it is installed and accessible. It does not add missing OEM menus. |

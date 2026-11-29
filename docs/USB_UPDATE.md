@@ -7,7 +7,11 @@
 1. [릴리스](https://github.com/reikop/veloster-n-dashboard/releases/latest)에서 `vn-usb-update.zip`을 받습니다.
 2. 압축을 풀어 나온 **`vn-update` 폴더를 USB 메모리 맨 위**에 넣습니다(FAT32/exFAT). 폴더 안에는 `manifest.txt`, `manifest.sig`, `dashboard.apk`, `hub.apk`가 있어야 합니다.
 3. 시동을 켠 차에 USB 메모리를 꽂습니다. 설치된 것보다 새 버전이면 **USB 업데이트** 창이 뜹니다. 뜨지 않으면 **'내 앱' → USB 업데이트**를 누릅니다.
-4. **[설치]** → 확인. 계기판이 먼저, '내 앱'이 나중에 바뀝니다. 그동안 두 앱이 잠시 닫히고, 끝나면 "업데이트 완료" 알림이 뜹니다. 계기판은 다시 열면 됩니다.
+4. **[설치]** → **[지금 설치]**. 계기판이 먼저, '내 앱'이 나중에 바뀝니다. 그동안 두 앱이 잠시 닫히고, 앱별 진행 상태와 진행 바가 나온 뒤 "업데이트 완료" 화면에서 계기판이나 '내 앱'을 엽니다.
+
+같은 번들은 꽂을 때 한 번만 저절로 뜹니다(꽂아 둔 채 시동을 걸 때마다 뜨지 않게). 다시 보려면 '내 앱' → USB 업데이트.
+
+**'내 앱' 열기용 메모리:** 맨 위에 빈 `vn-myapps` 폴더가 있는 메모리를 꽂으면 '내 앱'이 열립니다. ☆ 연결이 풀렸는데 바로가기 버튼도 꺼 둔 경우의 복구 경로입니다.
 
 안전장치
 - 두 앱은 누구나 구할 수 있는 AOSP 플랫폼 시험 키로 서명되어 있어, APK 서명만으로는 우리 파일인지 알 수 없습니다. 그래서 `manifest.txt`는 별도의 **업데이트 키**(RSA 2048)로 서명하고, '내 앱'은 이 서명과 각 APK의 크기·SHA-256·서명자·패키지·버전을 모두 확인한 뒤에만 설치합니다. 하나라도 다르면 설치하지 않습니다.
@@ -24,7 +28,9 @@ Update the N Dashboard and My Apps from a USB stick, without a computer or phone
 1. Get `vn-usb-update.zip` from the [release](https://github.com/reikop/veloster-n-dashboard/releases/latest).
 2. Unzip it and put the **`vn-update` folder at the top of a USB stick** (FAT32/exFAT): `manifest.txt`, `manifest.sig`, `dashboard.apk`, `hub.apk`.
 3. Plug the stick into the car with the ignition on. When it holds newer versions than installed, **USB update** opens; otherwise use **My Apps → USB update**.
-4. **Install** → confirm. The dashboard is replaced first, My Apps last; both close for a moment and "Update complete" shows at the end.
+4. **Install** → **Install now**. The dashboard is replaced first, My Apps last; both close for a moment, each app's step and a progress bar show, and the done screen opens the dashboard or My Apps.
+
+A bundle opens the screen by itself once per stick contents. A stick with an empty `vn-myapps` folder at its top level opens My Apps (the way back when ☆ was unlinked and the shortcut button is off).
 
 Safeguards: `manifest.txt` is signed with a separate **update key** (the APKs carry the public AOSP platform test key, which proves nothing); My Apps checks that signature and every APK's size, SHA-256, signer, package and version, only for this head unit (`jsn_kr`, API 17), only newer versions of the two apps, and only after the tap. Without `INSTALL_PACKAGES` it falls back to the system installer screen, one per app.
 

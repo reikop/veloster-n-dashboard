@@ -15,7 +15,7 @@
     <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
-    <application android:name="com.veloster.diagnostics.DiagnosticApplication" android:label="@string/app_name" android:allowBackup="false" android:debuggable="true" android:theme="@android:style/Theme.Holo.NoActionBar">
+    <application android:name="com.veloster.diagnostics.DiagnosticApplication" android:label="@string/app_name" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:debuggable="true" android:theme="@android:style/Theme.Holo.NoActionBar">
         <activity android:name="com.veloster.carplayhub.HubActivity" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTop">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
@@ -28,7 +28,7 @@
             </intent-filter>
         </receiver>
         <activity android:name="com.veloster.carplayhub.UsbUpdateActivity" android:exported="false" android:screenOrientation="landscape" android:launchMode="singleTask" />
-        <!-- A USB stick mounted: offer its vn-update bundle when it is newer than the installed apps (UsbMountReceiver) -->
+        <!-- A USB stick mounted: offer its vn-update bundle when it is newer than the installed apps, or open My Apps for a vn-myapps folder (UsbMountReceiver) -->
         <receiver android:name="com.veloster.carplayhub.UsbMountReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MEDIA_MOUNTED" /><data android:scheme="file" /></intent-filter>
         </receiver>
