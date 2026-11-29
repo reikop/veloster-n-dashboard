@@ -1,16 +1,17 @@
 // Command vn-usb-tool prepares a USB stick for the N Dashboard's USB update (My Apps → USB 업데이트).
 //
-// Run without arguments it opens its window in the browser: it lists USB sticks, reads the update files on them and
+// Run without arguments it opens its own window (macOS WKWebView, Windows WebView2): it lists USB sticks, reads the update files on them and
 // compares their version with the latest GitHub release, checks the stick for the head unit (FAT32, MBR, room,
 // write/read), formats it FAT32 and writes the latest bundle after checking its signature and hashes. At start it
 // updates itself from the latest release (--no-update skips that).
 //
-//	vn-usb-tool [--no-update] [--no-browser]
+//	vn-usb-tool [--no-update] [--browser | --no-browser]
 //	vn-usb-tool list | check ID | write ID [--zip FILE] | format ID --yes | eject ID | version
 package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -40,7 +41,8 @@ func main() {
 func run(args []string) error {
 	fs := flag.NewFlagSet("vn-usb-tool", flag.ContinueOnError)
 	noUpdate := fs.Bool("no-update", false, "시작할 때 자기 업데이트를 하지 않음")
-	noBrowser := fs.Bool("no-browser", false, "브라우저를 열지 않고 주소만 출력")
+	browser := fs.Bool("browser", false, "자체 창 대신 기본 브라우저에서 열기")
+	noBrowser := fs.Bool("no-browser", false, "창도 브라우저도 열지 않고 주소만 출력")
 	zipFile := fs.String("zip", "", "write: 받아 둔 vn-usb-update.zip을 사용")
 	yes := fs.Bool("yes", false, "format: 확인 없이 포맷")
 	cmd := ""
@@ -148,8 +150,25 @@ func run(args []string) error {
 	if *noBrowser {
 		open = nil
 	}
-	return ui.New(ui.Options{Version: version, Update: note, Open: open}).Serve()
+	srv := ui.New(ui.Options{Version: version, Update: note, Open: open})
+	if *browser || *noBrowser || !hasWindow {
+		return srv.Serve()
+	}
+	url, err := srv.Start()
+	if err != nil {
+		return err
+	}
+	go func() { <-srv.Quit(); closeWindow() }()
+	if err := runWindow(url, "N 계기판 USB 업데이트", func() bool { return !srv.Busy() }); err == errNoWindow {
+		return srv.Browse(url) // Windows without the WebView2 runtime
+	} else if err != nil {
+		return err
+	}
+	srv.Close()
+	return nil
 }
+
+var errNoWindow = errors.New("이 컴퓨터에서는 자체 창을 열 수 없습니다 (WebView2 런타임 없음)")
 
 // selfUpdate replaces the program with a newer release build; restart says to start the new one.
 func selfUpdate(exe string) (string, bool) {

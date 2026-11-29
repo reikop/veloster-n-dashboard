@@ -88,9 +88,11 @@ type Server struct {
 	sticks   map[stickKey]job.OnStick
 	quit     chan struct{}
 
-	listAt  time.Time // the page polls every 2 s; Windows lists through PowerShell, so a listing is reused briefly
-	listed  []drives.Drive
-	listErr error
+	srv      *http.Server
+	quitOnce sync.Once
+	listAt   time.Time // the page polls every 2 s; Windows lists through PowerShell, so a listing is reused briefly
+	listed   []drives.Drive
+	listErr  error
 }
 
 // cachedList is the drive list for the page (at most 2.5 s old). Destructive steps use find, which always lists anew.
@@ -137,17 +139,52 @@ func New(opt Options) *Server {
 	return &Server{opt: opt, token: hex.EncodeToString(b), sticks: map[stickKey]job.OnStick{}, quit: make(chan struct{}), lastPing: time.Now()}
 }
 
-// Serve listens on 127.0.0.1 (a free port), opens the page and returns when the page is gone.
-func (s *Server) Serve() error {
+// Start listens on 127.0.0.1 (a free port) and returns the page's address. The program's own window shows it.
+func (s *Server) Start() (string, error) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return "", err
+	}
+	host := ln.Addr().String()
+	s.srv = &http.Server{Handler: s.Handler(host), ReadHeaderTimeout: 10 * time.Second}
+	go s.srv.Serve(ln)
+	go s.refreshLatest()
+	return "http://" + host + "/" + s.token + "/", nil
+}
+
+// Busy says a job (format, write, check) is running; the window may not close then.
+func (s *Server) Busy() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.job != nil && s.job.Running
+}
+
+// Quit is closed when the page's [종료] is pressed.
+func (s *Server) Quit() <-chan struct{} { return s.quit }
+
+// Close waits for a running job and stops the server.
+func (s *Server) Close() {
+	for s.Busy() {
+		time.Sleep(200 * time.Millisecond)
+	}
+	if s.srv != nil {
+		s.srv.Close()
+	}
+}
+
+// Serve is the browser fallback (--browser, or no window support): open the page in the default browser and return
+// when [종료] is pressed or the page stops sending heartbeats (tab closed).
+func (s *Server) Serve() error {
+	url, err := s.Start()
 	if err != nil {
 		return err
 	}
-	host := ln.Addr().String()
-	url := "http://" + host + "/" + s.token + "/"
-	srv := &http.Server{Handler: s.Handler(host), ReadHeaderTimeout: 10 * time.Second}
-	go srv.Serve(ln)
-	go s.refreshLatest()
+	return s.Browse(url)
+}
+
+// Browse opens an already started page in the browser and waits like Serve.
+func (s *Server) Browse(url string) error {
+	s.ping()
 	fmt.Println("N 계기판 USB 도구:", url)
 	if s.opt.Open != nil {
 		if err := s.opt.Open(url); err != nil {
@@ -159,14 +196,14 @@ func (s *Server) Serve() error {
 	for {
 		select {
 		case <-s.quit:
-			srv.Close()
+			s.Close()
 			return nil
 		case <-tick.C:
 			s.mu.Lock()
 			idle := time.Since(s.lastPing) > s.opt.Idle && (s.job == nil || !s.job.Running)
 			s.mu.Unlock()
 			if idle {
-				srv.Close()
+				s.Close()
 				return nil
 			}
 		}
@@ -193,7 +230,7 @@ func (s *Server) Handler(host string) http.Handler {
 			return
 		}
 		reply(w, nil, nil)
-		go func() { time.Sleep(200 * time.Millisecond); close(s.quit) }()
+		go func() { time.Sleep(200 * time.Millisecond); s.quitOnce.Do(func() { close(s.quit) }) }()
 	})
 	mux.HandleFunc("POST "+p+"api/latest", func(w http.ResponseWriter, r *http.Request) { go s.refreshLatest(); reply(w, nil, nil) })
 	mux.HandleFunc("POST "+p+"api/{action}", s.action)
