@@ -25,6 +25,8 @@ The installer checks the live product, SDK and incremental build. A generic firm
 | My Apps 1.11.0 (versionCode 12) | v10 installed 2026-10-27 with readback hash match; owner confirmed HOME edge-button reopening. v11 installed 2026-11-25 (tablet over OTG); the owner confirmed ☆ → dashboard | 1.11.0 on the car (version name only) |
 | Vehicle signals | RPM, temperatures, TPMS, NAdd gear/pedal/brake/steering, drive mode | Active ABS/TCS/ESC transitions, exhaust temperature, e-LSD; JSN has no clutch signal |
 
+1.16.2 fixes formatting in the Windows USB tool: Clear-Disk leaves a removable stick MBR and Initialize-Disk refused it, so formatting stopped at the partition table; the tool now also shows the real PowerShell error. Checked on Windows 11 with a 128 GB stick (elevated), not in the car; the car apps are unchanged apart from the version.
+
 1.16.1 is 1.16.0 with the car APKs reproducible on Linux as well as macOS (PNGs are no longer re-encoded; the 1.16.0 Linux rebuild of My Apps differed).
 
 1.16.0 brings a new header from the i30 PD build v1.22 (the clock at the left end, 12 / 24 hours on a hold; the favourite screens as tabs, picked with a line in 설정 → 화면; a grouped list of every screen; home as an icon), settings without 완료, navigation alerts and turn guidance on the dashboard (needs a separately patched stock navigation app), Retro stepping back on a left tap, My Apps in the i30 PD look with a USB-folder way back when ☆ is unlinked, the Windows / macOS USB tool and build provenance with reproducible car APKs. Checked on hosts and an emulator, not in the car.
