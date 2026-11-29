@@ -56,11 +56,12 @@ public class FontPanePreview {
   check(SettingsPanel.hit(SettingsPanel.FONT,200,385)==SettingsPanel.FONT_UP&&SettingsPanel.hit(SettingsPanel.FONT,270,385)==SettingsPanel.FONT_DOWN&&SettingsPanel.hit(SettingsPanel.FONT,400,385)==SettingsPanel.FONT_SCAN,"list buttons");
   check(SettingsPanel.hit(SettingsPanel.FONT,560,436)==SettingsPanel.FONT_APPLY&&SettingsPanel.hit(SettingsPanel.FONT,700,436)==SettingsPanel.FONT_REBOOT,"apply and reboot");
   check(SettingsPanel.hit(SettingsPanel.FONT,600,150)==SettingsPanel.NONE,"preview is not a button");
-  for(int i=0;i<SettingsPanel.CATS;i++)check(SettingsPanel.hit(SettingsPanel.FONT,90,60+i*45+20)==100+i,"category "+i);
-  // no 완료 (every change saves at once): nine categories fill the column at 41 px and nothing scrolls
-  check(SettingsPanel.catMaxScroll()==0&&SettingsPanel.hit(SettingsPanel.FONT,90,466)==SettingsPanel.NONE,"nine categories fit, nothing under them");
-  check(SettingsPanel.hit(SettingsPanel.FONT,45,90,80)==101&&SettingsPanel.hit(SettingsPanel.FONT,45,90,40)==SettingsPanel.NONE,"a scrolled column hit-tests where it is drawn, not above its band");
-  check(SettingsPanel.revealCat(8,0)==0,"the last category is in view without scrolling");
+  float step=44;   // ten categories: the 40 px minimum + 4 px gap
+  for(int i=0;i<SettingsPanel.CATS&&60+i*step+step<=468;i++)check(SettingsPanel.hit(SettingsPanel.FONT,90,60+i*step+20)==100+i,"category "+i);
+  // no 완료 (every change saves at once): ten categories no longer fit at 40 px, so the column scrolls
+  check(SettingsPanel.catMaxScroll()>0,"ten categories scroll");
+  float sc=SettingsPanel.revealCat(SettingsPanel.CATS-1,0);
+  check(sc>0&&SettingsPanel.hit(SettingsPanel.FONT,sc,90,60+(SettingsPanel.CATS-1)*step-sc+20)==100+SettingsPanel.CATS-1,"the last category is revealed by scrolling and hit where it is drawn");
   System.out.println("PASS "+rendered+" font pane renders and hit tests");
  }
 }'''
@@ -89,7 +90,7 @@ def render(folder):
         p.write_text(HARNESS)
         sources.append(p)
         sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in
-                    ('SettingsPanel', 'DashboardPage', 'Theme', 'ThemedPaint', 'ThemeShapes', 'KeyPath', 'DriveModes', 'SpeedChime', 'Records', 'DriveStats', 'VehicleProfile', 'ShiftGuide', 'Telemetry', 'GearRatios', 'ShiftCoach', 'RevMatch')]
+                    ('SettingsPanel', 'DashboardPage', 'Theme', 'ThemedPaint', 'ThemeShapes', 'KeyPath', 'Fmt', 'DriveModes', 'SpeedChime', 'Records', 'DriveStats', 'VehicleProfile', 'ShiftGuide', 'Telemetry', 'GearRatios', 'ShiftCoach', 'RevMatch')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(root), *map(str, sources)], capture_output=True, text=True)
         if result.returncode:

@@ -4,7 +4,11 @@
 
 벨로스터 N 순정 내비게이션용 독립 계기판과 앱 실행 도우미 **‘내 앱’**입니다. 한국어·영어를 지원하며 순정 N 모드와 별도로 설치합니다.
 
-[설치](#설치) · [호환성·확인 범위](docs/STATUS.md#한국어) · [문서](docs/README.md)
+[설치](#설치) · [호환성·확인 범위](docs/STATUS.md#한국어) · [문서](docs/README.md) · [보안·검증](SECURITY_ko.md)
+
+[![CI](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml) [![CodeQL](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml)
+
+차량 앱에는 인터넷 권한이 없습니다. 릴리스 파일은 GitHub Actions가 서명된 출처 증명과 함께 빌드하고, 차량용 APK는 이 소스로 다시 빌드하면 바이트까지 같게 나옵니다. [확인 방법](SECURITY_ko.md)
 
 <img src="docs/images/dashboard-overview-in-car.jpg" alt="국내 벨로스터 N 순정 내비에서 실행한 N 계기판 전체조망" width="480">
 
@@ -14,7 +18,7 @@
 
 | N 계기판 | 내 앱 |
 | --- | --- |
-| 화면 21개: 전체 조망·F1·게이지·그래프·퍼포먼스·택시 미터기·기록·레이스·람다·타코·네온 드라이브·나이트·VFD·HUD·G 원·워프·드래그·카세트·쇼·서킷(국내 6곳 랩 타이머)·내 차(깜빡이·라이트·핸들을 따라 움직이는 3D 벨로스터 N) | 계기판·설치 앱 실행 |
+| 화면 22개: 전체 조망·F1·게이지·그래프·퍼포먼스·택시 미터기·기록·레이스·람다·타코·네온 드라이브·나이트·VFD·HUD·G 원·워프·드래그·카세트·쇼·서킷(국내 6곳 랩 타이머)·내 차(깜빡이·라이트·핸들을 따라 움직이는 3D 벨로스터 N, 문·후드·트렁크 열림과 미러 접힘, 한국 번호판 5종)·레트로(80년대 디지털 계기판 8종) | 계기판·설치 앱 실행 |
 | 화면 목록(보이기·숨기기·순서)·테마 20종·길게 눌러 칸 바꾸기·주행 모드 색/화면 | 선택형 가장자리 버튼·알림 바로가기 |
 | 다른 앱 위 플로팅 창·설정 백업·기록실(가속 측정 상위 기록 보관)·[내비 글꼴 바꾸기](docs/FONTS.md) | 엔지니어링 모드·USB 디버깅·Android 도구 |
 | GPS로 고르는 17개 시·도 택시 요금·엔진 사운드·변속 알림음·과속 차임 | Bluetooth 페어링·확인창을 거치는 재시작 |
@@ -26,7 +30,7 @@
 
 ## 화면
 
-탭 21개를 모두 보여 줍니다. 탭 줄을 길게 누르거나 설정 → 화면에서 보이기·숨기기·순서를 바꿀 수 있습니다. 아래 그림은 **안드로이드 에뮬레이터(800×480)에서 실제 계기판 앱을 실행해 찍은 화면**입니다. 에뮬레이터에는 차 데이터가 없어서, 촬영용 빌드에만 1분짜리 가상 주행 값(합성값)을 넣었습니다. 실차 사진이 아니며, 글꼴은 안드로이드 기본 글꼴이라 차와 다릅니다. 네온 드라이브는 차 신호가 없어 데모 모드로 나오고, 서킷 화면의 GPS 대기 표시는 현재 앱 동작 그대로이며, 내 차 화면의 전조등은 화면의 시험 버튼으로 켠 것입니다. 다시 찍기: `scripts/emulator_screens.py`
+탭 22개를 모두 보여 줍니다. 탭 줄을 길게 누르거나 설정 → 화면에서 보이기·숨기기·순서를 바꿀 수 있습니다. 아래 그림은 **안드로이드 에뮬레이터(800×480)에서 실제 계기판 앱을 실행해 찍은 화면**입니다. 에뮬레이터에는 차 데이터가 없어서, 촬영용 빌드에만 1분짜리 가상 주행 값(합성값)을 넣었습니다. 실차 사진이 아니며, 글꼴은 안드로이드 기본 글꼴이라 차와 다릅니다. 네온 드라이브는 차 신호가 없어 데모 모드로 나오고, 서킷 화면의 GPS 대기 표시는 현재 앱 동작 그대로이며, 내 차 화면의 전조등과 문·후드·트렁크는 화면의 시험 버튼으로 켜고 연 것입니다(문·트렁크 열림은 아직 차 신호와 연결되지 않았습니다). 레트로의 깜빡이 화살표는 에뮬레이터에 차 신호가 없어 꺼져 있습니다. 다시 찍기: `scripts/emulator_screens.py`
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/01-overview.png" alt="전체 조망" width="100%"><br><b>1. 전체 조망</b> · 모든 값 한눈에</td><td width="50%" valign="top"><img src="docs/images/screens/ko/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · F1 스타일 계기판</td></tr>
@@ -39,7 +43,12 @@
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/15-gcircle.png" alt="G 원" width="100%"><br><b>15. G 원</b> · 마찰원·G 꼬리</td><td width="50%" valign="top"><img src="docs/images/screens/ko/16-warp.png" alt="워프" width="100%"><br><b>16. 워프</b> · 우주선 워프</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/17-drag.png" alt="드래그" width="100%"><br><b>17. 드래그</b> · 드래그 출발 신호·0-100</td><td width="50%" valign="top"><img src="docs/images/screens/ko/18-cassette.png" alt="카세트" width="100%"><br><b>18. 카세트</b> · 카세트 덱·VU 미터</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/19-show.png" alt="쇼" width="100%"><br><b>19. 쇼</b> · 출력 곡선·부스트·G 원</td><td width="50%" valign="top"><img src="docs/images/screens/ko/20-circuit.png" alt="서킷" width="100%"><br><b>20. 서킷</b> · 서킷 지도·랩 타임</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d.png" alt="내 차" width="100%"><br><b>21. 내 차</b> · 3D 모델·램프·핸들 연동</td><td width="50%" valign="top"></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d.png" alt="내 차" width="100%"><br><b>21. 내 차</b> · 3D 모델·램프·핸들 연동</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-doors.png" alt="내 차" width="100%"><br><b>21. 내 차</b> · 문·후드 열림(시험 버튼)</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-hatch.png" alt="내 차" width="100%"><br><b>21. 내 차</b> · 오른쪽 문 2개·트렁크 열림(시험 버튼)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-1.png" alt="트윈 포드" width="100%"><br><b>22. 레트로</b> · 트윈 포드 (화면을 누르면 다음 스타일)</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-2.png" alt="그린 아크" width="100%"><br><b>22. 레트로</b> · 그린 아크</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-3.png" alt="곡선 타코" width="100%"><br><b>22. 레트로</b> · 곡선 타코</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-4.png" alt="LED 매트릭스" width="100%"><br><b>22. 레트로</b> · LED 매트릭스</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-5.png" alt="레인보우" width="100%"><br><b>22. 레트로</b> · 레인보우</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-6.png" alt="원근 도로" width="100%"><br><b>22. 레트로</b> · 원근 도로</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-7.png" alt="앰버 트리플" width="100%"><br><b>22. 레트로</b> · 앰버 트리플</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-8.png" alt="트윈 서클" width="100%"><br><b>22. 레트로</b> · 트윈 서클</td><td width="50%" valign="top"></td></tr>
 </table>
 
 ## 호환성
@@ -58,7 +67,7 @@
    | --- | --- | --- |
    | Windows | `vn-installer-windows.zip` | 압축을 풀고 `N계기판설치.cmd` 더블클릭 → 창에서 **[설치]** |
    | 맥 | `vn-installer-mac.zip` | 압축을 풀고 `N 계기판 설치.app` 실행(처음 한 번: 시스템 설정 → 개인정보 보호 및 보안 → [그래도 열기]) |
-   | 안드로이드 폰·태블릿 | `vn-installer-android.apk` | 설치 후 OTG 어댑터(USB-C → USB-A 암) + A-A 케이블로 차에 연결, **[설치]** |
+   | 안드로이드 폰·태블릿 | `vn-installer-android.apk` | 설치 후 OTG 어댑터(USB-C → USB-A 암) + A-A 케이블로 차에 연결(차 – A to C 젠더 – C to A 케이블 – A to C 젠더 – 폰 구성으로도 연결된 사례가 있음), **[설치]** |
    | 리눅스·라즈베리파이 | `vn-installer-linux.zip` | `unzip vn-installer-linux.zip -d vn && cd vn && bash install.sh` |
 
 2. 차에서 **엔지니어링 모드**: 설정 → **SW 정보/업데이트**에서 업데이트 버튼 줄의 왼쪽 숨은 영역을 **5번**, 오른쪽 숨은 영역을 **1번**, 10초 안에 누릅니다. 암호는 2026년 `0567`, 2027년 `1278`입니다.
@@ -74,7 +83,7 @@
 4. 차 USB 포트와 컴퓨터를 **연결**하고(충전 전용이 아닌 데이터 케이블) 설치를 시작합니다. 설치기가 `jsn_kr`·API 17인지 확인한 뒤(빌드 번호가 다르면 경고만 함) 두 앱을 설치하고 차 화면에 '내 앱'을 엽니다.
 5. **USB 디버깅은 시동을 껐다 켜면 저절로 꺼집니다.**
 
-**업데이트:** 설치기를 다시 실행하면 됩니다. 같은 버전이 깔린 앱은 건너뜁니다. 새 릴리스가 나오면 Windows·맥 창 설치기에 **[업데이트]** 단추가 떠서 새 설치기를 받아(해시 확인) 열어 주고, 폰 설치 앱은 업데이트 띠를, 콘솔 설치기는 받을지 묻습니다.
+**업데이트:** 설치기를 다시 실행하면 됩니다. 1.15.0부터는 USB 메모리로도 됩니다([USB 업데이트](docs/USB_UPDATE.md)). 같은 버전이 깔린 앱은 건너뜁니다. 새 릴리스가 나오면 Windows·맥 창 설치기에 **[업데이트]** 단추가 떠서 새 설치기를 받아(해시 확인) 열어 주고, 폰 설치 앱은 업데이트 띠를, 콘솔 설치기는 받을지 묻습니다.
 
 지우기, 진단 기록, 안 될 때: [차주용 설치 안내](INSTALL.md) · [ADB 연결](docs/ADB.md) · [설치기 자세히](installer/README.md)
 

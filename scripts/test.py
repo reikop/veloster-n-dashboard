@@ -20,9 +20,11 @@ def main():
     java = Path(found).resolve()
     javac = java.with_name("javac.exe" if os.name == "nt" else "javac")
     hub = ROOT / "apps/hub/src/com/veloster/carplayhub"
-    sources = [ROOT / "shared/src/com/veloster/vehicle/Telemetry.java",
+    sources = [ROOT / "shared/src/com/veloster/vehicle/Telemetry.java", ROOT / "shared/src/com/veloster/vehicle/Fmt.java",
                ROOT / "shared/src/com/veloster/i18n/UiText.java",
-               ROOT / "apps/dashboard/src/com/veloster/dashboard/HscanFrameDecoder.java"]
+               ROOT / "apps/dashboard/src/com/veloster/dashboard/HscanFrameDecoder.java",
+               ROOT / "apps/dashboard/src/com/veloster/dashboard/NaviOsdRequest.java",
+               ROOT / "shared/src/com/veloster/vehicle/OsdSkin.java", ROOT / "shared/src/com/veloster/vehicle/NaviTurn.java"]
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
     sources += [neon / (name + ".java") for name in ("DriveSignals", "DriveModel", "HscanFrames", "CarPaint", "Theme", "SolarClock", "PixelFont")]
     sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "RebootRequest", "QuickEntryPolicy")]
@@ -37,7 +39,9 @@ def main():
     # Circuit screen: the circuits (OpenStreetMap, ODbL), lap detection and the lap clock (i30 PD build v1.17.7).
     sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in ("Circuits", "CircuitData", "CircuitLap", "LapTimer", "TrackPath")]
     # 내 차 (3D car): the mesh reader and the lamp / steering state.
-    sources += [ROOT / "apps/dashboard/src/com/veloster/car3d" / (name + ".java") for name in ("CarModel", "CarState", "CarScene")]
+    sources += [ROOT / "apps/dashboard/src/com/veloster/car3d" / (name + ".java") for name in ("CarModel", "CarState", "CarScene", "PlateText")]
+    # USB 업데이트: the signed bundle manifest and the APK checks My Apps runs before installing.
+    sources += [ROOT / "apps/hub/src/com/veloster/carplayhub/usb/UsbBundle.java"]
     sources += tests
     with tempfile.TemporaryDirectory(prefix="vn-public-tests-") as temporary:
         subprocess.run([str(javac), "-encoding", "UTF-8", "-d", temporary,

@@ -42,6 +42,7 @@ public final class UiText {
         EN.put("5도 위로","Up a fifth");
         EN.put("5분","5 min");
         EN.put("80년대","80s");
+        EN.put("80년대 계기판 8종 · 눌러서 바꾸기","Eight 80s dashes · tap to change");
         EN.put("80년대 디지털 계기판","80s digital dash");
         EN.put("8비트","8-bit");
         EN.put("AE86 킨콘","AE86 ding-dong");
@@ -80,6 +81,7 @@ public final class UiText {
         EN.put("GR86 삐삐삐","GR86 beep-beep-beep");
         EN.put("KIC 상설 서킷","KIC Permanent Circuit");
         EN.put("L · 가속 페달","L · accelerator");
+        EN.put("LED 매트릭스","LED matrix");
         EN.put("N 계기판","N Dashboard");
         EN.put("N 퍼포먼스 화면","N Performance screen");
         EN.put("OFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.","OFF: returns to normal USB mode and can drop the PC connection.");
@@ -89,8 +91,11 @@ public final class UiText {
         EN.put("RPM 막대","RPM bar");
         EN.put("USB 디버깅","USB debugging");
         EN.put("USB 디버깅 ","USB debugging ");
+        EN.put("USB 메모리를 확인하는 중…","Checking USB sticks…");
         EN.put("USB 모드 전환 실패: ","USB mode request failed: ");
         EN.put("USB 모드 전환 요청이 거부되었습니다.","The USB mode request was denied.");
+        EN.put("USB 업데이트","USB update");
+        EN.put("USB 업데이트 파일을 쓸 수 없습니다.","The USB update files cannot be used.");
         EN.put("V6 트윈터보","V6 twin-turbo");
         EN.put("V8 크로스플레인","V8 cross-plane");
         EN.put("V8 플랫플레인","V8 flat-plane");
@@ -148,10 +153,12 @@ public final class UiText {
         EN.put("계기판이 화면에서 사라질 때 자동 저장되고, 새로 설치하면 되돌릴지 한 번 묻습니다.","Saved whenever the dashboard leaves the screen; a fresh install asks once whether to restore it.");
         EN.put("고딕","sans");
         EN.put("고른 값 게이지","Your chosen gauges");
+        EN.put("곡선 타코","Curved tach");
         EN.put("곧 출발","Get ready");
         EN.put("공장 출고 설정","Factory setting");
         EN.put("공회전 시간","Idle time");
         EN.put("과속 차임","Speed chime");
+        EN.put("과속카메라 등 내비 알림을 계기판 화면 모양으로 보여 줍니다","Shows speed cameras and other navigation alerts in the dashboard's style");
         EN.put("관성","Inertia");
         EN.put("광주","Gwangju");
         EN.put("그라파이트","Graphite");
@@ -159,6 +166,7 @@ public final class UiText {
         EN.put("그래프 ","Graph ");
         EN.put("그래프를 길게 눌러 항목 변경","Hold a graph to change its signal");
         EN.put("그린","Green");
+        EN.put("그린 아크","Green arcs");
         EN.put("글꼴","Fonts");
         EN.put("글꼴 목록을 읽지 못했습니다","Could not read the font list");
         EN.put("글꼴 설정을 다시 읽어 보니 다릅니다","The font settings read back differently");
@@ -191,8 +199,10 @@ public final class UiText {
         EN.put("기존 핫스팟 설정을 읽지 못했습니다. 백업 불가로 변경하지 않았습니다.","Could not read the existing hotspot configuration. No backup or changes were made.");
         EN.put("기존 핫스팟이 이미 켜져 있습니다. 설정을 변경하지 않았습니다.","The existing hotspot is already on. No settings were changed.");
         EN.put("긴 비프","Long beep");
+        EN.put("길 안내 중 다음 회전과 남은 거리를 보여 줍니다","Shows the next turn and its distance during route guidance");
         EN.put("꺼짐","Off");
         EN.put("끄기","Disable");
+        EN.put("끄면 내비가 원래대로 화면 위에 알림을 띄웁니다","Off: the navigation shows its own alerts over the screen as before");
         EN.put("끔","Off");
         EN.put("나눔손글씨 붓","Nanum Brush Script");
         EN.put("나눔손글씨 펜","Nanum Pen Script");
@@ -210,7 +220,10 @@ public final class UiText {
         EN.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","Open My Apps; drag to move");
         EN.put("내 앱에 표시할 앱","Apps to show in My Apps");
         EN.put("내 차","My Car");
+        EN.put("내비","Navigation");
         EN.put("내비 시스템 공간이 부족합니다","Not enough system space on the head unit");
+        EN.put("내비 알림","Navigation alerts");
+        EN.put("내비 알림과 회전 안내에 함께 적용됩니다","Applies to the navigation alerts and the turn guidance");
         EN.put("내비게이션 시스템을 재시작합니다. 화면·음악·PC 연결이 잠시 끊깁니다. 정차 중에 사용하세요.","Restart the head unit. The display, music and PC connection will be interrupted briefly. Use while parked.");
         EN.put("내비게이션 재시작","Restart head unit");
         EN.put("내비게이션 재시작 요청을 전달했습니다.","Head-unit restart requested.");
@@ -220,8 +233,10 @@ public final class UiText {
         EN.put("냉각수 과열","Coolant overheat");
         EN.put("냉각수 온도","Coolant temperature");
         EN.put("네온 드라이브","Neon Drive");
+        EN.put("네온 드라이브는 화면 위쪽 가운데, 다른 화면은 오른쪽 아래 · 누르면 다음 회전까지 숨김","Top centre on Neon Drive, bottom right elsewhere · tap to hide until the next turn");
         EN.put("네이비","Navy");
         EN.put("노을","Sunset");
+        EN.put("녹색 (구형)","Green (old)");
         EN.put("눌러서 N 계기판과 앱 목록 열기","Tap to open N Dashboard and your app list");
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
         EN.put("다음","Next");
@@ -245,6 +260,7 @@ public final class UiText {
         EN.put("뒤 왼쪽 타이어 온도","Rear-left tyre temperature");
         EN.put("뒤 왼쪽 휠","Rear-left wheel");
         EN.put("뒤로","Back");
+        EN.put("뒷문","Rear door");
         EN.put("드래그","Drag");
         EN.put("드래그 출발 신호·0-100","Drag tree · 0-100");
         EN.put("디젤 DPF","Diesel DPF");
@@ -255,6 +271,7 @@ public final class UiText {
         EN.put("레드","Red");
         EN.put("레이스","Race");
         EN.put("레이스 버저","Race buzzer");
+        EN.put("레인보우","Rainbow");
         EN.put("레트로","Retro");
         EN.put("로즈","Rose");
         EN.put("루트 권한으로 시스템 글꼴 설정(/system/etc/system_fonts.xml)을 바꾸며, 재부팅해야 반영됩니다. 처음 바꾸기 전 설정은 /data/local/tmp/vn-fonts에 보관됩니다.","This changes the system font settings (/system/etc/system_fonts.xml) as root and shows after a reboot. The settings from before the first change are kept in /data/local/tmp/vn-fonts.");
@@ -282,6 +299,7 @@ public final class UiText {
         EN.put("문 열림","Door open");
         EN.put("미니","Mini");
         EN.put("미등","Position lamps");
+        EN.put("미러 접기","Fold mirrors");
         EN.put("미리보기","Preview");
         EN.put("미리보기 · 화면을 누르면 시험 버튼","Preview · tap for test buttons");
         EN.put("바로가기 끄기","Turn shortcut off");
@@ -289,6 +307,7 @@ public final class UiText {
         EN.put("바로가기 시작 실패. 내 앱을 다시 열어 설정을 확인하세요.","Shortcut could not start. Reopen My Apps and check its settings.");
         EN.put("바로가기 시작 실패. 설정 상태와 시스템 권한을 확인하세요.","Shortcut could not start. Check its settings and system permissions.");
         EN.put("바로가기: ","Shortcut: ");
+        EN.put("반사필름 (2020~)","Reflective film (2020-)");
         EN.put("반응 시간","Reaction");
         EN.put("받은 RPM·페달·부스트로 만든 소리","Made from the received rpm, pedal and boost");
         EN.put("받지 못함","Not received");
@@ -306,6 +325,7 @@ public final class UiText {
         EN.put("버튼 위치를 갱신하지 못해 알림만 유지합니다.","Could not update the button position. Only the notification remains.");
         EN.put("번 · "," - ");
         EN.put("번 칸"," cell");
+        EN.put("번호판","Plate");
         EN.put("변속 권장","Shift hint");
         EN.put("변속 레버","Shift lever");
         EN.put("변속 알림","Shift beep");
@@ -330,6 +350,7 @@ public final class UiText {
         EN.put("부정 출발","Red light");
         EN.put("부하","Load");
         EN.put("불러오는 중…","Loading…");
+        EN.put("불투명","Opaque");
         EN.put("브레이크","Brake");
         EN.put("브레이크 스위치","Brake switch");
         EN.put("브레이크 압력","Brake pressure");
@@ -363,6 +384,7 @@ public final class UiText {
         EN.put("상태 확인 실패: ","Status check failed: ");
         EN.put("상향등","High beam");
         EN.put("새 기기","New device");
+        EN.put("새 업데이트가 있는 USB 메모리가 없습니다.\nUSB 메모리 맨 위에 vn-update 폴더를 넣고 다시 꽂으세요.","No USB stick with a newer update.\nPut the vn-update folder at the top of a USB stick and plug it in again.");
         EN.put("새로 시작","Start fresh");
         EN.put("새로고침","Refresh");
         EN.put("새로고침을 누르면 글꼴을 찾습니다","Press Refresh to look for fonts");
@@ -388,7 +410,11 @@ public final class UiText {
         EN.put("설정: ON","Setting: ON");
         EN.put("설정된 글꼴","Set font");
         EN.put("설정으로 / Back","Back");
+        EN.put("설치","Install");
+        EN.put("설치 화면에서 [설치]를 누르세요.","Tap Install on the installer screen.");
         EN.put("설치된 기본 앱 중 외부 실행이 허용된 앱만 표시합니다.","Only installed system apps that allow external launch are shown.");
+        EN.put("설치하는 동안 계기판과 내 앱이 잠시 닫힙니다.","The dashboard and My Apps close for a moment while installing.");
+        EN.put("설치하는 중…","Installing…");
         EN.put("세로 단수","Gear column");
         EN.put("세로 띠","Column");
         EN.put("세로 띠 + RPM","Column + RPM");
@@ -403,6 +429,7 @@ public final class UiText {
         EN.put("속도: 40~110 km/h에서 바람 소리만큼 키움","Speed: louder from 40 to 110 km/h, like wind noise");
         EN.put("손글씨","handwriting");
         EN.put("쇼","Show");
+        EN.put("수정한 순정 내비가 설치된 차에서만 동작합니다","Works only with the patched factory navigation installed");
         EN.put("순간 연료소모","Fuel rate");
         EN.put("순정","Stock");
         EN.put("순정 N 모드 서비스의 주행 모드 알림을 읽기만 합니다","Only reads the stock N-mode service's drive-mode notices");
@@ -455,6 +482,7 @@ public final class UiText {
         EN.put("앞 왼쪽 휠","Front-left wheel");
         EN.put("앞바퀴","Front wheels");
         EN.put("앰버","Amber");
+        EN.put("앰버 트리플","Amber triple");
         EN.put("앱","Apps");
         EN.put("앱 관리","Manage apps");
         EN.put("앱 화면을 열지 못했습니다. 알림에서 다시 시도하세요.","Could not open My Apps. Try the notification.");
@@ -468,6 +496,10 @@ public final class UiText {
         EN.put("양보","Prompts");
         EN.put("양보: 내비 안내 때 줄이거나 멈춤, 통화 때 멈춤","Prompts: lower or stop for guidance, stop for calls");
         EN.put("언어 설정을 저장하지 못했습니다.","Could not save the language setting.");
+        EN.put("업데이트","Update");
+        EN.put("업데이트 완료","Update complete");
+        EN.put("업데이트를 설치할까요?","Install the update?");
+        EN.put("업데이트하지 못했습니다.","The update failed.");
         EN.put("없음","None");
         EN.put("에메랄드","Emerald");
         EN.put("엔지니어링 모드","Engineering mode");
@@ -488,6 +520,7 @@ public final class UiText {
         EN.put("연타 · 5번","Rapid · 5 taps");
         EN.put("연하게","Light");
         EN.put("영수증","RECEIPT");
+        EN.put("영업용","Commercial");
         EN.put("옆","Side");
         EN.put("예상","PREDICTED");
         EN.put("오류가 나면 앱 내부 진단 기록에 남습니다 (차량 값·음원 정보 제외).","Errors go to the app's private diagnostic record (no vehicle values or track info).");
@@ -514,6 +547,7 @@ public final class UiText {
         EN.put("울산","Ulsan");
         EN.put("워프","Warp");
         EN.put("원","KRW");
+        EN.put("원근 도로","Perspective road");
         EN.put("원래 화면","Previous screen");
         EN.put("원작: reikop/veloster-n-dashboard (MIT)","Original: reikop/veloster-n-dashboard (MIT)");
         EN.put("원형","Dial");
@@ -578,6 +612,7 @@ public final class UiText {
         EN.put("적용","Apply");
         EN.put("적용하면 재부팅 뒤에 화면에 반영됩니다","A font you apply shows after a reboot");
         EN.put("전기·차체","Electrics · body");
+        EN.put("전기차","Electric car");
         EN.put("전남","Jeonnam");
         EN.put("전북","Jeonbuk");
         EN.put("전에 쓰던 화면 배치 · 테마 · 플로팅 창 설정입니다. %s 저장","Earlier screens, theme, floating window. Saved %s");
@@ -712,6 +747,8 @@ public final class UiText {
         EN.put("트랙·서킷 전용 · 속도 곡선 0~12초","Track use only · speed 0-12 s");
         EN.put("트렁크","Trunk");
         EN.put("트렁크 열림","Trunk open");
+        EN.put("트윈 서클","Twin circles");
+        EN.put("트윈 포드","Twin pods");
         EN.put("틱틱","Double tick");
         EN.put("틸","Teal");
         EN.put("파일","File");
@@ -764,6 +801,7 @@ public final class UiText {
         EN.put("확인","OK");
         EN.put("확인 불가","Unknown");
         EN.put("활성 시험 백업이 없습니다. 기존 핫스팟 접속정보는 차량 설정에서 확인하세요.","No active test backup. Check existing hotspot credentials in the vehicle settings.");
+        EN.put("회전 안내","Turn guidance");
         EN.put("횡가속","Lateral G");
         EN.put("효과음 볼륨","Effects volume");
         EN.put("후드","Hood");
@@ -772,6 +810,7 @@ public final class UiText {
         EN.put("후진 중이거나 RPM이 없으면 조용합니다","Silent in reverse or without rpm");
         EN.put("흡기","Intake");
         EN.put("흡기 온도","Intake temperature");
+        EN.put("흰색","White");
         KO.put("가장자리 버튼 + 알림 / Floating + notification","가장자리 버튼 + 알림");
         KO.put("기어","기어");
         KO.put("내 앱 / My Apps","내 앱");

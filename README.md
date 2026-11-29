@@ -4,7 +4,11 @@
 
 A standalone dashboard for the Veloster N factory head unit, with **My Apps** for opening your dashboard and installed apps. Korean and English included. Installs alongside factory N Mode.
 
-[Install](#install) · [Compatibility & status](docs/STATUS.md) · [Documentation](docs/README.md)
+[Install](#install) · [Compatibility & status](docs/STATUS.md) · [Documentation](docs/README.md) · [Security & verification](SECURITY.md)
+
+[![CI](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml) [![CodeQL](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml)
+
+The car apps have no internet permission. Release files are built by GitHub Actions with signed provenance, and the car APKs rebuild byte-for-byte from these sources. [How to check](SECURITY.md)
 
 <img src="docs/images/dashboard-overview-in-car.jpg" alt="N Dashboard overview on the Korean Veloster N factory head unit" width="480">
 
@@ -14,7 +18,7 @@ Owner-provided in-car photo. Missing readings display a dash. Location/camera me
 
 | N Dashboard | My Apps |
 | --- | --- |
-| 21 screens: overview, F1, gauges, graphs, performance, taxi meter, records, race, Λ, tacho, Neon Drive, night, VFD, HUD, G circle, warp, drag, cassette, show, circuit (lap timer at six Korean tracks), My Car (3D Veloster N with live lamps and steering) | Dashboard and installed-app launcher |
+| 22 screens: overview, F1, gauges, graphs, performance, taxi meter, records, race, Λ, tacho, Neon Drive, night, VFD, HUD, G circle, warp, drag, cassette, show, circuit (lap timer at six Korean tracks), My Car (3D Veloster N with live lamps and steering; its doors, bonnet and hatch open and the mirrors fold; Korean number plates in five styles), Retro (eight 80s digital dashes) | Dashboard and installed-app launcher |
 | Screen list (show/hide/order), 20 themes, hold-to-change tiles, drive-mode colours and screens | Opt-in edge button and notification shortcut |
 | Floating window over other apps, settings backup, records room (best runs kept), [system font changer](docs/FONTS.md) | Engineering mode, USB debugging and Android utilities |
 | Taxi meter with 17 regional fares picked from GPS; engine sound, shift beep, speed chime | Bluetooth pairing and restart confirmation |
@@ -26,7 +30,7 @@ Vehicle telemetry uses existing receive paths without adding ECU diagnostic requ
 
 ## Screens
 
-All 21 tabs. Show, hide or reorder them by holding the tab strip or in Settings → Screens. These are **screenshots of the real dashboard app on an Android emulator (800×480)**. The emulator has no car data, so a screenshot-only build replays one minute of synthetic driving. They are not photos of the car, and the text uses Android's default font rather than the head unit's. Neon Drive runs its demo without car signals, the circuit screen's GPS wait is how the current app behaves, and My Car's headlamps were switched on with its test buttons. Retake with `scripts/emulator_screens.py`.
+All 22 tabs. Show, hide or reorder them by holding the tab strip or in Settings → Screens. These are **screenshots of the real dashboard app on an Android emulator (800×480)**. The emulator has no car data, so a screenshot-only build replays one minute of synthetic driving. They are not photos of the car, and the text uses Android's default font rather than the head unit's. Neon Drive runs its demo without car signals, the circuit screen's GPS wait is how the current app behaves, My Car's headlamps, doors, bonnet and hatch were switched on and opened with its test buttons (the doors and hatch are not yet linked to car signals), and Retro's turn arrows stay dark because the emulator has no car feed. Retake with `scripts/emulator_screens.py`.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · F1-style cluster</td></tr>
@@ -39,7 +43,12 @@ All 21 tabs. Show, hide or reorder them by holding the tab strip or in Settings 
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/15-gcircle.png" alt="G circle" width="100%"><br><b>15. G circle</b> · Friction circle · G trail</td><td width="50%" valign="top"><img src="docs/images/screens/en/16-warp.png" alt="Warp" width="100%"><br><b>16. Warp</b> · Starship warp</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/17-drag.png" alt="Drag" width="100%"><br><b>17. Drag</b> · Drag tree · 0-100</td><td width="50%" valign="top"><img src="docs/images/screens/en/18-cassette.png" alt="Cassette" width="100%"><br><b>18. Cassette</b> · Cassette deck · VU meters</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/19-show.png" alt="Show" width="100%"><br><b>19. Show</b> · Powerband · boost · G circle</td><td width="50%" valign="top"><img src="docs/images/screens/en/20-circuit.png" alt="Circuit" width="100%"><br><b>20. Circuit</b> · Circuit map · lap times</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d.png" alt="My Car" width="100%"><br><b>21. My Car</b> · 3D model with live lamps and steering</td><td width="50%" valign="top"></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d.png" alt="My Car" width="100%"><br><b>21. My Car</b> · 3D model with live lamps and steering</td><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d-doors.png" alt="My Car" width="100%"><br><b>21. My Car</b> · doors and bonnet open (test buttons)</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d-hatch.png" alt="My Car" width="100%"><br><b>21. My Car</b> · right doors and hatch open (test buttons)</td><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-1.png" alt="Twin pods" width="100%"><br><b>22. Retro</b> · Twin pods (tap for the next style)</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-2.png" alt="Green arcs" width="100%"><br><b>22. Retro</b> · Green arcs</td><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-3.png" alt="Curved tach" width="100%"><br><b>22. Retro</b> · Curved tach</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-4.png" alt="LED matrix" width="100%"><br><b>22. Retro</b> · LED matrix</td><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-5.png" alt="Rainbow" width="100%"><br><b>22. Retro</b> · Rainbow</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-6.png" alt="Perspective road" width="100%"><br><b>22. Retro</b> · Perspective road</td><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-7.png" alt="Amber triple" width="100%"><br><b>22. Retro</b> · Amber triple</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-8.png" alt="Twin circles" width="100%"><br><b>22. Retro</b> · Twin circles</td><td width="50%" valign="top"></td></tr>
 </table>
 
 ## Compatibility
@@ -58,7 +67,7 @@ You need the car parked with the engine running, and one of: a Windows or macOS 
    | --- | --- | --- |
    | Windows | `vn-installer-windows.zip` | unzip, double-click `N계기판설치.cmd`, then **[설치]** in the window |
    | macOS | `vn-installer-mac.zip` | unzip, open `N 계기판 설치.app` (first time: System Settings → Privacy & Security → Open Anyway) |
-   | Android phone or tablet | `vn-installer-android.apk` | install it, connect with a USB-C → USB-A OTG adapter and an A-A cable, tap **[설치]** |
+   | Android phone or tablet | `vn-installer-android.apk` | install it, connect with a USB-C → USB-A OTG adapter and an A-A cable (car – A-to-C adapter – C-to-A cable – A-to-C adapter – phone has also worked), tap **[설치]** |
    | Linux / Raspberry Pi | `vn-installer-linux.zip` | `unzip vn-installer-linux.zip -d vn && cd vn && bash install.sh` |
 
 2. **Engineering mode** on the car: Settings → **SW 정보/업데이트**, tap the hidden area left of the update buttons **5 times**, then the right one **once**, within 10 seconds. Password: `0567` in 2026, `1278` in 2027.
@@ -74,7 +83,7 @@ You need the car parked with the engine running, and one of: a Windows or macOS 
 4. **Connect** the car's USB port to the computer (a data cable, not a charge-only one) and start the install. The installer checks it is a `jsn_kr` head unit on API 17 (another build number only shows a warning), installs both apps and opens My Apps on the car screen.
 5. **USB debugging turns off** by itself when you restart the engine.
 
-**Updates:** run the installer again; an app already at the same version is skipped. When a newer release is out, the Windows and macOS installers show an **[업데이트]** button that fetches the new installer (hash-checked) and opens it, the phone installer shows an update band, and the console installers ask.
+**Updates:** run the installer again; an app already at the same version is skipped. From 1.15.0 a USB stick works too ([USB update](docs/USB_UPDATE.md)). When a newer release is out, the Windows and macOS installers show an **[업데이트]** button that fetches the new installer (hash-checked) and opens it, the phone installer shows an update band, and the console installers ask.
 
 Removing, diagnostics files and troubleshooting: [owner install guide (Korean)](INSTALL.md) · [ADB connection](docs/ADB_EN.md) · [installer details](installer/README.md)
 
