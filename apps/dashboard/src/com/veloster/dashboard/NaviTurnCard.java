@@ -44,6 +44,10 @@ final class NaviTurnCard extends View {
     private String name;
     private int dismissedCode = -1;
     private long lastUpdate;
+    /** When the distance reached 0 (the turn is here or passed): the card goes after ZERO_HOLD_MS, since the navigation
+     *  may send nothing more until the next turn (car test 11/29: "0 m" stayed on every page). */
+    private long zeroSince;
+    private static final long ZERO_HOLD_MS = 3000;
     private Bitmap art;
     /** 설정 → 내비 → 투명도, applied when the banner is drawn. */
     private final android.graphics.Paint fade = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
@@ -90,6 +94,7 @@ final class NaviTurnCard extends View {
 
     /** One guidance message from the navigation. */
     void take(Intent in) {
+        record(in);
         NaviTurn t = null;
         if (in.hasExtra("fn")) {
             if (in.getIntExtra("fn", 0) == 0x4e) t = NaviTurn.fromIl(in.getByteArrayExtra("data"));
@@ -112,10 +117,45 @@ final class NaviTurnCard extends View {
         }
         turn = t;
         lastUpdate = SystemClock.elapsedRealtime();
+        boolean zero = t.distanceInt == 0 && (t.distanceDecimal == 0 || t.distanceDecimal == 15);
+        if (!zero) zeroSince = 0;
+        else if (zeroSince == 0) zeroSince = lastUpdate;
         refresh();
     }
 
+    /**
+     * Every guidance message, raw, to vndashboard/navi-cluster.log on the head unit's storage (512 KB, then .1): what the
+     * engine actually sends while driving (turn codes such as merges are not all known), for the next code table.
+     * Turn point names are places; the file never leaves the car.
+     */
+    private void record(Intent in) {
+        try {
+            java.io.File dir = new java.io.File(android.os.Environment.getExternalStorageDirectory(), "vndashboard");
+            if (!dir.isDirectory() && !dir.mkdirs()) return;
+            java.io.File f = new java.io.File(dir, "navi-cluster.log");
+            if (f.length() > 512 * 1024) f.renameTo(new java.io.File(dir, "navi-cluster.log.1"));
+            StringBuilder b = new StringBuilder(new java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date()));
+            if (in.hasExtra("fn")) {
+                b.append(" IL 0x").append(Integer.toHexString(in.getIntExtra("fn", 0))).append(' ');
+                byte[] d = in.getByteArrayExtra("data");
+                if (d != null) for (byte x : d) b.append(Character.forDigit(x >> 4 & 15, 16)).append(Character.forDigit(x & 15, 16));
+            } else {
+                b.append(" CD ").append(in.getIntExtra("type", -1)).append(' ').append(java.util.Arrays.toString(in.getIntArrayExtra("ints")));
+                double[] dd = in.getDoubleArrayExtra("doubles");
+                if (dd != null) b.append(" d=").append(java.util.Arrays.toString(dd));
+                String n = in.getStringExtra("name");
+                if (n != null) b.append(" name=").append(n);
+            }
+            b.append('\n');
+            java.io.FileOutputStream o = new java.io.FileOutputStream(f, true);
+            try { o.write(b.toString().getBytes("UTF-8")); } finally { o.close(); }
+        } catch (Exception ignored) {
+            // a record is a convenience
+        }
+    }
+
     private boolean wanted() {
+        if (zeroSince > 0 && SystemClock.elapsedRealtime() - zeroSince > ZERO_HOLD_MS) return false;
         return VehicleDash.naviTurn && !VehicleDash.settingsOpen() && turn != null && turn.active() && turn.code != dismissedCode
                 && SystemClock.elapsedRealtime() - lastUpdate < STALE_MS;
     }

@@ -10,10 +10,15 @@ package com.veloster.vehicle;
  * b7 hi / lo. Int path (sendClusterData type 0): ints[0..7] in that order.
  *
  * Icon codes: the cluster's code space as the OEM projection apps (V039 HKMC_DiPO RouteGuidanceAnalyzer) map
- * maneuvers to it, documented by github.com/Chunwol/gen5w-kr (ClusterIcon; facts only, no code taken). Codes outside
- * that table (merges, junctions) are drawn from the direction value until the car shows what they are.
+ * maneuvers to it, documented by github.com/Chunwol/gen5w-kr (ClusterIcon; facts only, no code taken), e.g. 0x43 right
+ * and 0x46 left with the direction invalid (255). The factory navigation on this car (drive log 2026-11-29) also sends
+ * small display types: 13 a turn drawn from its direction and side streets (the name is the turn point or "좌회전"),
+ * 2 and 8 no turn ahead (distance 0, the direction follows the heading: after a turn until the next one), 9 guidance
+ * off (all invalid). Other codes outside the table are drawn from the direction value.
  */
 public final class NaviTurn {
+    /** This navigation's direction-drawn turn and its no-turn / off display types (drive log 2026-11-29). */
+    public static final int CODE_DIRECTION_TURN = 13, CODE_HEADING = 2, CODE_HEADING_2 = 8, CODE_OFF = 9;
     public static final int UNKNOWN = 0, STRAIGHT = 1, TURN = 2, UTURN = 3, ROUNDABOUT = 4, ARRIVE = 5, RAMP_IN = 6,
         RAMP_OUT = 7, HIGHWAY = 8, FERRY = 9, TOLL = 10, REST = 11, OVERPASS = 12, UNDERPASS = 13;
     public static final int M = 0, KM = 1, MI = 2, FT = 3;
@@ -33,7 +38,7 @@ public final class NaviTurn {
         this.kind = kindOf(this.code);
         float a = angleOf(this.code);
         if (Float.isNaN(a)) {   // not in the table: the engine's direction value, read as a turn angle
-            float d = direction * 7.5f;
+            float d = direction >= 0 && direction < 48 ? direction * 7.5f : 0;   // 255: no direction
             a = d > 180 ? d - 360 : d;
         }
         this.angle = a;
@@ -53,7 +58,9 @@ public final class NaviTurn {
     }
 
     /** A turn to show: a known or unknown icon code with a valid distance. */
-    public boolean active() { return code != 0 && distanceInt != 0xffff && unit <= FT; }
+    public boolean active() {
+        return code != 0 && code != CODE_HEADING && code != CODE_HEADING_2 && code != CODE_OFF && distanceInt != 0xffff && unit <= FT;
+    }
 
     /** "300 m", "1.2 km"; empty when invalid. */
     public String distanceText() {
@@ -76,6 +83,7 @@ public final class NaviTurn {
     public boolean sideRoad() { return code == 0x51 || code == 0x52 || code == 0x54 || code == 0x55; }
 
     static int kindOf(int c) {
+        if (c == CODE_DIRECTION_TURN) return TURN;
         if (c == 0x41 || c == 0xac) return STRAIGHT;
         if (c >= 0x42 && c <= 0x47 || c == 0x90 || c == 0x91) return TURN;
         if (c == 0x48 || c == 0x49) return UTURN;

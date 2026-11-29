@@ -32,6 +32,8 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 내비 알림의 네온 드라이브·LED 매트릭스 모양 글자는 갈무리(Galmuri11 Bold 2.40.3)로 그립니다. Copyright © 2019–2025 Lee Minseo ([quiple/galmuri](https://github.com/quiple/galmuri), npm `galmuri`), SIL Open Font License 1.1. 글꼴 파일은 고치지 않고 `apps/dashboard/assets/pixel/`에 넣었으며 전문은 같은 폴더의 `OFL-Galmuri.txt`입니다.
 
+설정 → 내비 → 내비 패치는 차 안에서 순정 내비를 고칠 때 dexlib2 2.5.2(smali 프로젝트, Copyright (c) 2010 Ben Gruver 외, BSD 3-Clause, `third_party/dexlib2/LICENSE-smali.txt`)와 Guava 27.1-android·failureaccess 1.0.1(Copyright Google, Apache License 2.0, `third_party/dexlib2/LICENSE-apache-2.0.txt`)을 씁니다. jar는 고치지 않고 `third_party/dexlib2/`에 넣었으며, 빌드가 쓰는 부분만 계기판에 들어갑니다. 순정 내비 코드는 배포물에 들어가지 않고, 차에 있는 파일로 차 안에서 만듭니다.
+
 `내 차` 화면의 일부 방식도 같은 i30 PD 포크(MIT)를 참고했습니다: 3D 반사 계산의 다항식 근사와 꺼진 램프 빛 생략(포크 v1.20 이후 커밋 9fe1a37·3a16154와 같은 방식), 번호판(포크 v1.20의 `CarPlate`; 한국 번호판 색 5종·태극 띠는 이 저장소에서 추가).
 
 ## 내 차 화면의 3D 모델 (CC BY-NC-SA 4.0)

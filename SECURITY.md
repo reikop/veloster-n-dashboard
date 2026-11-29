@@ -60,7 +60,9 @@ CI fails if these permissions change or network code enters the car apps ([`test
 
 **Signing**: the car apps carry the public AOSP platform test key, the only one the head unit accepts. Anyone can get that key, so a signature alone does not show a file is from this repository. Download from this repository's releases and check as above.
 
-**Root**: only Settings → Fonts runs root commands, through the factory `amossu`, and only when you tap Apply.
+**Root**: root commands run through the factory `amossu` in two places: Settings → Fonts when you tap Apply, and Settings → Navigation when you confirm Install navigation patch or Restore factory. The navigation patch backs up the navigation's data and installs a patch made from the car's own factory navigation with `pm install -r` (`/system` is not changed). Restoring uses `pm uninstall`. The code that runs them is in one place (`FontManager.root`).
+
+**Navigation patch signing**: the dashboard carries the public platform test key above. The factory navigation is signed with it, so the dashboard uses it to sign the patch it makes on the car. The key is public, not a secret.
 
 ## 4. Not covered
 - The PC installers have no paid code signing, so Windows SmartScreen and macOS Gatekeeper warn.

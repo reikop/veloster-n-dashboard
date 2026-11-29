@@ -27,7 +27,8 @@ FORBIDDEN = re.compile(
     r"java\.net\.(URL|URLConnection|HttpURLConnection|Socket\b|ServerSocket|DatagramSocket|URI)|javax\.net|"
     r"org\.apache\.http|android\.net\.http|WebView|DownloadManager|DexClassLoader|PathClassLoader|"
     r"InMemoryDexClassLoader|System\.load(Library)?\(|Runtime\.getRuntime\(\)\.exec")
-# The only process the car apps start: the OEM setuid helper for 설정 → 글꼴, one place in the source.
+# The only process the car apps start: the OEM setuid helper, one place in the source (FontManager.root), for
+# 설정 → 글꼴 and 설정 → 내비 → 내비 패치.
 ROOT_USE = ("shared/src/com/veloster/vehicle/FontManager.java",)
 
 

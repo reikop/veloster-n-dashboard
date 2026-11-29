@@ -29,7 +29,9 @@ public final class SettingsPanel {
         S_ENGINE_ON=1100,S_ENGINE_OFF=1101,S_ENGINE=1102,S_EXHAUST=1103,S_VOL=1110,S_BEEP_ON=1120,S_BEEP_OFF=1121,S_BEEP_SOUND=1122,S_BEEP_VOL=1130,
         S_CHIME_KMH=1140,S_CHIME_SOUND=1141,S_FX_VOL=1150,S_FLOAT_ENGINE=1160,S_FLOAT_BEEP=1161,S_TEST_BEEP=1170,S_TEST_CHIME=1171,S_YIELD=1172,S_BOOST=1173,
         U_ON=1200,U_OFF=1201,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310,
-        N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_ALPHA=1410;
+        N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_ALPHA=1410,N_PATCH_INSTALL=1420,N_PATCH_REMOVE=1421;
+    /** 내비 → 내비 패치 states (NaviPatchStatus order): no navigation, not installed, installed, older, another update. */
+    public static final String[] NAVI_PATCH_STATES={"순정 내비를 찾지 못했습니다","설치 안 됨","설치됨","새 버전 있음 · 다시 설치하세요","다른 업데이트가 설치되어 있습니다"};
     /** 내비 → 투명도: the alerts' and the turn card's opacity (VehicleDash.naviAlpha), opaque first: they are safety notices. */
     public static final String[] NAVI_ALPHA_NAMES={"불투명","진하게","보통","연하게"};
     public static final int[] NAVI_ALPHAS={255,217,178,128};
@@ -145,6 +147,7 @@ public final class SettingsPanel {
                 if((a=chips(x,y,0,2,N_OSD_ON))!=NONE)return a;
                 if((a=chips(x,y,2,2,N_TURN_ON))!=NONE)return a;
                 if((a=chips(x,y,4,NAVI_ALPHA_NAMES.length,N_ALPHA))!=NONE)return a;
+                if((a=chips(x,y,7,2,N_PATCH_INSTALL))!=NONE)return a;
                 return NONE;}
             case INFO:
                 if(in(x,y,USB_ON_L,USB_T,USB_ON_L+USB_W,USB_T+USB_H))return U_ON;
@@ -192,7 +195,12 @@ public final class SettingsPanel {
         /** 글꼴: the last scan (null before the first one ends), the row picked, the first row shown, and work in progress. */
         public FontManager.Snapshot fonts;public int fontPick=-1,fontTop;public boolean fontBusy;
         /** 내비: the navigation's OSDs on the dashboard, and the turn card (both need the patched navigation). */
-        public boolean naviOsd=true,naviTurn=true;public int naviAlpha;public Bitmap naviSample;}
+        public boolean naviOsd=true,naviTurn=true;public int naviAlpha;public Bitmap naviSample;
+        /** 내비 패치: state (NAVI_PATCH_STATES), version, the navigation's APK in use, the factory APK, and the install in
+         *  progress (step: a UiText key; detail: an error) — set by VehicleDash from NaviPatchStatus / NaviPatchService. */
+        public int naviPatch=1,naviPatchVersion;public String naviPatchPath="",naviFactory="",naviStep="",naviDetail="";public boolean naviBusy,naviError;
+        /** 0..100 of the install in progress, -1 unknown. */
+        public int naviPercent=-1;}
 
     public void draw(Canvas c,State s,long now){
         p.setColor(BG);c.drawRect(0,53,800,480,p);
@@ -269,17 +277,39 @@ public final class SettingsPanel {
     private void navi(Canvas c,State s){
         String[] onOff={UiText.t("켜기"),UiText.t("끄기")};
         float w=F_CTRL_R-PANE_L-8;
-        label(c,0,UiText.t("내비 알림"));chipRow(c,0,onOff,s.naviOsd?0:1);
+        label(c,0,UiText.t("알림 (OSD)"));chipRow(c,0,onOff,s.naviOsd?0:1);
         fitted(c,UiText.t("과속카메라 등 내비 알림을 계기판 화면 모양으로 보여 줍니다"),PANE_L+4,fRow(1)+F_ROW_H/2-2,12,w,MUTED);
         fitted(c,UiText.t("끄면 내비가 원래대로 화면 위에 알림을 띄웁니다"),PANE_L+4,fRow(1)+F_ROW_H/2+14,12,w,MUTED);
-        label(c,2,UiText.t("회전 안내"));chipRow(c,2,onOff,s.naviTurn?0:1);
+        label(c,2,UiText.t("회전 (HUD)"));chipRow(c,2,onOff,s.naviTurn?0:1);
         fitted(c,UiText.t("길 안내 중 다음 회전과 남은 거리를 보여 줍니다"),PANE_L+4,fRow(3)+F_ROW_H/2-2,12,w,MUTED);
         fitted(c,UiText.t("네온 드라이브는 화면 위쪽 가운데, 다른 화면은 오른쪽 아래 · 누르면 다음 회전까지 숨김"),PANE_L+4,fRow(3)+F_ROW_H/2+14,12,w,MUTED);
         label(c,4,UiText.t("투명도"));
         String[] alphas=new String[NAVI_ALPHA_NAMES.length];for(int i=0;i<alphas.length;i++)alphas[i]=UiText.t(NAVI_ALPHA_NAMES[i]);
         chipRow(c,4,alphas,Math.max(0,Math.min(alphas.length-1,s.naviAlpha)));
         fitted(c,UiText.t("내비 알림과 회전 안내에 함께 적용됩니다"),PANE_L+4,fRow(5)+F_ROW_H/2-2,12,w,MUTED);
-        fitted(c,UiText.t("수정한 순정 내비가 설치된 차에서만 동작합니다"),PANE_L+4,fRow(7)+F_ROW_H/2,12,PANE_R-PANE_L-8,MUTED);
+        // 내비 패치: needed for all of the above; made and installed on the car from its own factory navigation
+        label(c,6,UiText.t("내비 패치"));
+        int st=Math.max(0,Math.min(NAVI_PATCH_STATES.length-1,s.naviPatch));
+        String state=UiText.t(NAVI_PATCH_STATES[st])+(st==2&&s.naviPatchVersion>0?" · v"+s.naviPatchVersion:"");
+        fitted(c,state,F_CTRL_L,fRow(6)+F_ROW_H/2+5,15,PANE_R-F_CTRL_L,st==2?BLUE:st==1||st==3?0xffffc21a:MUTED);
+        chipRow(c,7,new String[]{UiText.t(st==2||st==3?"다시 설치":"내비 패치 설치"),UiText.t("원래대로")},-1);
+        float y8=fRow(8)+F_ROW_H/2-2,full=PANE_R-PANE_L-8;
+        if(s.naviBusy||s.naviError||s.naviStep.length()>0&&!s.naviBusy&&s.naviDetail.length()>0){
+            int pc=s.naviBusy?Math.max(0,Math.min(100,s.naviPercent)):-1;
+            fitted(c,UiText.t(s.naviStep)+(s.naviBusy?(s.naviPercent>=0?"  "+pc+"%":" …"):""),PANE_L+4,y8,13,full,s.naviError?0xffff6a5a:BLUE);
+            if(s.naviBusy&&s.naviPercent>=0){   // the whole install as a bar under the step
+                float bl=PANE_L+4,bt=y8+8,bw=full,bh=7;
+                p.setStyle(Paint.Style.FILL);p.setColor(OFFCELL);c.drawRect(bl,bt,bl+bw,bt+bh,p);
+                p.setColor(BLUE);c.drawRect(bl,bt,bl+bw*pc/100f,bt+bh,p);
+            }
+            if(s.naviDetail.length()>0)fitted(c,s.naviDetail,PANE_L+4,y8+(s.naviBusy?28:16),11,full,MUTED);
+        }else if(st==2||st==3||st==4){
+            fitted(c,UiText.t("설치 위치")+": "+s.naviPatchPath,PANE_L+4,y8,12,full,MUTED);
+            fitted(c,UiText.t("순정")+" "+s.naviFactory+" "+UiText.t("은 그대로 · 원래대로로 되돌릴 수 있습니다"),PANE_L+4,y8+16,12,full,MUTED);
+        }else{
+            fitted(c,UiText.t("설치: 위 단추를 누르면 차 안에서 순정 내비를 고쳐 설치합니다 (PC 불필요, 1~2분)"),PANE_L+4,y8,12,full,MUTED);
+            fitted(c,UiText.t("순정 내비 데이터는 먼저 저장소의 vndashboard 폴더에 백업합니다"),PANE_L+4,y8+16,12,full,MUTED);
+        }
         naviPreview(c,s);
     }
     /** The turn card over a gauge value at the chosen opacity (State.naviSample, drawn by VehicleDash with OsdArt). */

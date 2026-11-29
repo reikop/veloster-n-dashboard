@@ -207,8 +207,9 @@ public final class FontManager {
     private static void delete(File f){File[] l=f.listFiles();if(l!=null)for(File x:l)delete(x);if(f.exists()&&!f.delete())android.util.Log.w("VehicleDash","not deleted "+f);}
     private static String tail(String s){s=s.trim();return s.length()>200?"…"+s.substring(s.length()-200):s;}
 
-    /** Runs a script through amossu and returns stdout and stderr together. */
-    static String root(String... args)throws IOException,InterruptedException{
+    /** Runs a script through amossu and returns stdout and stderr together. The car apps' only process start (also
+     *  used by 설정 → 내비 → 내비 패치, tests/test_security_policy.py). */
+    public static String root(String... args)throws IOException,InterruptedException{
         String[] cmd=new String[args.length+1];cmd[0]=AMOSSU;System.arraycopy(args,0,cmd,1,args.length);
         Process p=new ProcessBuilder(cmd).redirectErrorStream(true).start();
         try{p.getOutputStream().close();String out=new String(readAll(p.getInputStream()),"UTF-8");int code=p.waitFor();
