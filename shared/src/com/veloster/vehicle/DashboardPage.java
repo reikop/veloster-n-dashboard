@@ -108,23 +108,56 @@ public final class DashboardPage {
     }
 
     // ---- the list of every screen (the header's list button, or a long press on the strip) -------------------------
-    public static final int COLS=6,SLOTS=30;
-    public static final float GRID_L=17,GRID_T=64,TILE_W=121,TILE_H=62,TILE_GAP=8;
-    /** Not dashboards: the two screens you go into. The list keeps them on a row of their own. */
-    public static boolean own(int page){return page==NEON||page==CAR3D;}
-    /** The list's tiles (SLOTS, -1 = empty): the shown dashboards in order; then, from the next row, the own kind. */
-    public static int[] grid(){
-        int[] g=new int[SLOTS];java.util.Arrays.fill(g,-1);int n=0;
-        for(int p:shown)if(!own(p)&&n<SLOTS)g[n++]=p;
-        n=(n+COLS-1)/COLS*COLS;
-        for(int p:shown)if(own(p)&&n<SLOTS)g[n++]=p;
-        return g;
+    /** Related screens are grouped in the list (from the grouped-tabs draft, 2026-11-28): each group under its name, in
+     *  the 설정 → 화면 order; hidden screens leave their group and a group with none shown is left out. 기록·택시 and
+     *  내 차·네온 share a line. */
+    public static final int G_DRIVE=0,G_RACE=1,G_STYLE=2,G_LOG=3,G_CAR=4,GROUPS=5;
+    public static final String[] GROUP_NAMES={"주행 데이터","레이스","스타일","기록·택시","내 차·네온"};
+    private static final int[] GROUP_OF=new int[COUNT];
+    static{
+        member(G_DRIVE,OVERVIEW,GAUGES,GRAPHS,PERFORMANCE);
+        member(G_RACE,F1,RACE,LAMBDA,TACHO,DRAG,GCIRCLE,SHOW,CIRCUIT);
+        member(G_STYLE,RETRO,VFD,NIGHT,HUD,WARP,CASSETTE);
+        member(G_LOG,RECORDS,TAXI);
+        member(G_CAR,CAR3D,NEON);
     }
-    public static float tileLeft(int i){return GRID_L+(i%COLS)*(TILE_W+TILE_GAP);}
-    public static float tileTop(int i){return GRID_T+(i/COLS)*(TILE_H+TILE_GAP);}
-    /** Tile slot under the point, or -1. */
+    private static void member(int g,int... pages){for(int p:pages)GROUP_OF[p]=g;}
+    public static int group(int page){return GROUP_OF[normalize(page)];}
+    private static final int[][] LINES={{G_DRIVE},{G_RACE},{G_STYLE},{G_LOG,G_CAR}};
+    public static final int COLS=6;
+    public static final float GRID_L=17,GRID_T=56,TILE_W=121,TILE_H=58,TILE_GAP=8,LABEL_H=17;
+    /** The screens you go into rather than dashboards (tinted in the list). */
+    public static boolean own(int page){return GROUP_OF[normalize(page)]==G_CAR;}
+    /** The shown screens of a group, in display order. */
+    public static int[] groupPages(int g){int n=0;for(int p:shown)if(GROUP_OF[p]==g)n++;int[] r=new int[n];n=0;for(int p:shown)if(GROUP_OF[p]==g)r[n++]=p;return r;}
+    /** The list laid out: one tile per shown screen (page, left, top) and one name per shown group (group, left, top =
+     *  its text baseline). */
+    public static final class Layout{public int[] page,label;public float[] left,top,labelX,labelY;}
+    public static Layout layout(){
+        Layout o=new Layout();o.page=new int[COUNT];o.left=new float[COUNT];o.top=new float[COUNT];
+        o.label=new int[GROUPS];o.labelX=new float[GROUPS];o.labelY=new float[GROUPS];
+        int n=0,k=0;float y=GRID_T;
+        for(int[] line:LINES){
+            int col=0;boolean any=false;
+            for(int g:line){
+                int[] in=groupPages(g);if(in.length==0)continue;
+                if(col>0)col++;   // a free column between two groups on one line
+                if(col+Math.min(in.length,COLS)>COLS){col=0;y+=TILE_H+TILE_GAP+LABEL_H;}
+                if(!any){y+=LABEL_H;any=true;}
+                o.label[k]=g;o.labelX[k]=GRID_L+col*(TILE_W+TILE_GAP)+2;o.labelY[k]=y-5;k++;
+                for(int p:in){if(col==COLS){col=0;y+=TILE_H+TILE_GAP;}
+                    o.page[n]=p;o.left[n]=GRID_L+col*(TILE_W+TILE_GAP);o.top[n]=y;n++;col++;}
+            }
+            if(any)y+=TILE_H+TILE_GAP;
+        }
+        o.page=java.util.Arrays.copyOf(o.page,n);o.left=java.util.Arrays.copyOf(o.left,n);o.top=java.util.Arrays.copyOf(o.top,n);
+        o.label=java.util.Arrays.copyOf(o.label,k);o.labelX=java.util.Arrays.copyOf(o.labelX,k);o.labelY=java.util.Arrays.copyOf(o.labelY,k);
+        return o;
+    }
+    /** The screen whose list tile is under the point, or -1. */
     public static int tileAt(float x,float y){
-        for(int i=0;i<SLOTS;i++){float l=tileLeft(i),t=tileTop(i);if(x>=l&&x<=l+TILE_W&&y>=t&&y<=t+TILE_H)return i;}
+        Layout o=layout();
+        for(int i=0;i<o.page.length;i++)if(x>=o.left[i]&&x<=o.left[i]+TILE_W&&y>=o.top[i]&&y<=o.top[i]+TILE_H)return o.page[i];
         return -1;
     }
     public static int[] order(){return order.clone();}

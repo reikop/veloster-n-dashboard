@@ -191,6 +191,7 @@ public final class UiText {
         EN.put("기기 페어링 상태를 확인할 수 없습니다.","The pairing state could not be verified.");
         EN.put("기록","Records");
         EN.put("기록 지우기","Clear records");
+        EN.put("기록·택시","Records · Taxi");
         EN.put("기록실","Records");
         EN.put("기록실 크게 보기","Open records room");
         EN.put("기본","Default");
@@ -232,6 +233,7 @@ public final class UiText {
         EN.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","Open My Apps; drag to move");
         EN.put("내 앱에 표시할 앱","Apps to show in My Apps");
         EN.put("내 차","My Car");
+        EN.put("내 차·네온","My Car · Neon");
         EN.put("내비","Navigation");
         EN.put("내비 시스템 공간이 부족합니다","Not enough system space on the head unit");
         EN.put("내비 알림","Navigation alerts");
@@ -469,6 +471,7 @@ public final class UiText {
         EN.put("스로틀","Throttle");
         EN.put("스로틀 %","Throttle %");
         EN.put("스로틀 개도","Throttle position");
+        EN.put("스타일","Style");
         EN.put("스튜디오","Studio");
         EN.put("스포츠 머플러","Sport muffler");
         EN.put("승차","Pick-up");
@@ -681,6 +684,7 @@ public final class UiText {
         EN.put("주행","Hired");
         EN.put("주행 0.1 km","distance 0.1 km");
         EN.put("주행 가능","Range");
+        EN.put("주행 데이터","Driving data");
         EN.put("주행 모드","Drive mode");
         EN.put("주행 시간","Trip time");
         EN.put("주행·자세","Motion");

@@ -200,19 +200,20 @@ public final class PitRenderer {
     /** The list of every shown screen (the header's list button, or a long press on the strip) over the body. */
     public void setListOpen(boolean value){listOpen=value;}
     private static final int STAR=0xffffc83d,OWN_TILE=0xff17141f;   // a favourite's star; the tiles that are not dashboards
-    /** 6 columns of tiles over a dimmed body: the current one outlined, a star on the favourites; 네온 드라이브 and 내 차
-     *  on a row of their own (DashboardPage.grid). A tap elsewhere closes it. */
+    /** Tiles over a dimmed body, grouped under their names (DashboardPage.layout): the current one outlined, a star on
+     *  the favourites, 내 차·네온 tinted. A tap elsewhere closes it. */
     private void drawList(Canvas c){
         box(c,0,52,800,480,0xe6040506);
-        int[] list=DashboardPage.grid();
-        for(int i=0;i<list.length;i++){
-            int s=list[i];if(s<0)continue;boolean own=DashboardPage.own(s);
-            float l=DashboardPage.tileLeft(i),t=DashboardPage.tileTop(i),w=DashboardPage.TILE_W,h=DashboardPage.TILE_H;
+        DashboardPage.Layout o=DashboardPage.layout();
+        for(int i=0;i<o.label.length;i++)text(c,UiText.t(DashboardPage.GROUP_NAMES[o.label[i]]),o.labelX[i],o.labelY[i],12,BLUE,true);
+        for(int i=0;i<o.page.length;i++){
+            int s=o.page[i];boolean own=DashboardPage.own(s);
+            float l=o.left[i],t=o.top[i],w=DashboardPage.TILE_W,h=DashboardPage.TILE_H;
             box(c,l,t,l+w,t+h,s==page?0xff1c303b:own?OWN_TILE:0xff101315);
             if(DashboardPage.starred(s))star(c,l+w-12,t+12,6.5f,STAR);
             if(s==page){box(c,l,t,l+w,t+3,BLUE);box(c,l,t+h-3,l+w,t+h,BLUE);box(c,l,t,l+3,t+h,BLUE);box(c,l+w-3,t,l+w,t+h,BLUE);}
-            fittedCentered(c,UiText.t(DashboardPage.NAMES[s]),l+w/2,t+29,19,w-26,s==page?BLUE:WHITE,true);
-            fittedCentered(c,UiText.t(DashboardPage.DESC[s]),l+w/2,t+49,11,w-10,MUTED,false);
+            fittedCentered(c,UiText.t(DashboardPage.NAMES[s]),l+w/2,t+27,19,w-26,s==page?BLUE:WHITE,true);
+            fittedCentered(c,UiText.t(DashboardPage.DESC[s]),l+w/2,t+46,11,w-10,MUTED,false);
         }
         star(c,240,461,6,STAR);text(c,UiText.t("즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기"),252,466,12,MUTED,false);
     }

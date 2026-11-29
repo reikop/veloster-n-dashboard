@@ -500,8 +500,8 @@ public final class VehicleDash extends View implements Runnable {
         touching=false;
         if(listOpen&&y>52){   // a tile picks that screen, any other tap closes the list
             if(!tap||blocked)return true;
-            int i=DashboardPage.tileAt(x,y),slot=i==DashboardPage.tileAt(downX,downY)?i:-1;int[] list=DashboardPage.grid();
-            if(slot>=0&&list[slot]>=0){playSoundEffect(android.view.SoundEffectConstants.CLICK);setPage(list[slot],true);}
+            int pick=DashboardPage.tileAt(x,y);
+            if(pick>=0&&pick==DashboardPage.tileAt(downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);setPage(pick,true);}
             closeList();return true;
         }
         if(tap&&!blocked&&DashboardPage.list(x,y)&&DashboardPage.list(downX,downY)){if(listOpen)closeList();else openList();return true;}   // again to close it

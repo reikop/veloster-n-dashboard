@@ -57,12 +57,18 @@ public class DashboardPageTest {
   int[] r1=DashboardPage.rows(null,1);
   check(DashboardPage.moveRow(r1,1,-1)==r1,"the line never goes above the first screen");
   check(DashboardPage.rows(null,DashboardPage.COUNT)[DashboardPage.COUNT]==DashboardPage.LINE,"every screen a favourite: the line is last");
-  // the list: dashboards first, the two screens you go into on a row of their own
+  // the list: grouped, every shown screen once, on the screen
   DashboardPage.configure(null,0,7);
-  int[] g=DashboardPage.grid();
-  check(g[0]==DashboardPage.OVERVIEW&&g[24]==DashboardPage.NEON&&g[25]==DashboardPage.CAR3D&&g[20]==-1,"the list grid");
-  check(DashboardPage.tileAt(DashboardPage.tileLeft(25)+5,DashboardPage.tileTop(25)+5)==25&&DashboardPage.tileAt(5,5)==-1,"tile hit test");
-  check(DashboardPage.tileTop(DashboardPage.SLOTS-1)+DashboardPage.TILE_H<=480&&DashboardPage.tileLeft(DashboardPage.COLS-1)+DashboardPage.TILE_W<=800,"the grid fits the screen");
+  DashboardPage.Layout lay=DashboardPage.layout();
+  check(lay.page.length==DashboardPage.COUNT&&lay.label.length==DashboardPage.GROUPS,"every screen and group in the list");
+  check(lay.page[0]==DashboardPage.OVERVIEW&&DashboardPage.group(lay.page[4])==DashboardPage.G_RACE,"주행 데이터 first, then 레이스");
+  for(int i=0;i<lay.page.length;i++){
+   check(lay.left[i]+DashboardPage.TILE_W<=800&&lay.top[i]+DashboardPage.TILE_H<=452&&lay.top[i]>=52,"tile on the screen above the hint: "+lay.page[i]);
+   check(DashboardPage.tileAt(lay.left[i]+5,lay.top[i]+5)==lay.page[i],"tile hit: "+lay.page[i]);
+   for(int j=0;j<i;j++)check(lay.left[i]!=lay.left[j]||lay.top[i]!=lay.top[j],"no two tiles in one place");}
+  check(DashboardPage.tileAt(5,5)==-1,"the header is no tile");
+  DashboardPage.configure(null,DashboardPage.toggle(DashboardPage.toggle(0,DashboardPage.TAXI),DashboardPage.RECORDS),7);
+  check(DashboardPage.layout().label.length==DashboardPage.GROUPS-1&&DashboardPage.layout().page.length==DashboardPage.COUNT-2,"a group with none shown is left out");
   DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);DashboardPage.setCurrent(DashboardPage.OVERVIEW);
   System.out.println("PASS: header tabs (favourites + the screen on show), header buttons, screen list order/hide/favourites line, list grid, reveal, clamp and drag rejection");
  }
