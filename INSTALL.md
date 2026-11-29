@@ -12,7 +12,7 @@
 ## 준비물
 
 - Windows 노트북, 맥, 리눅스(라즈베리파이 포함), 또는 안드로이드 폰(8.0 이상)
-- 차 USB 포트와 노트북을 잇는 데이터 케이블. 케이블을 바꿔서 연결된 사례가 있습니다. 폰은 OTG 어댑터(USB-C 수 → USB-A 암) + USB A–A 케이블.
+- 차 USB 포트와 노트북을 잇는 데이터 케이블. 케이블을 바꿔서 연결된 사례가 있습니다. 폰은 OTG 어댑터(USB-C 수 → USB-A 암) + USB A–A 케이블. **차 – A to C 젠더 – C to A 케이블 – A to C 젠더 – 폰** 구성으로 연결된 사례도 있습니다.
 - [Releases](https://github.com/reikop/veloster-n-dashboard/releases/latest)에서 **내 기기에 맞는 설치기 하나만** 받습니다. 두 앱(N 계기판 · '내 앱')은 설치기 안에 들어 있어 따로 받을 것이 없고, 차 옆에서 인터넷이 없어도 됩니다.
   - `vn-installer-windows.zip` (Windows), `vn-installer-mac.zip` (맥), `vn-installer-linux.zip` (리눅스), `vn-installer-android.apk` (안드로이드 폰)
   - 릴리스의 `SHA256SUMS.txt`와 받은 파일이 같은지 확인할 수 있습니다: Windows `certutil -hashfile 파일 SHA256`, 맥·리눅스 `shasum -a 256 파일`
@@ -61,6 +61,7 @@ unzip vn-installer-linux.zip -d vn && cd vn && bash install.sh
 노트북 없이 안드로이드 폰(8.0 이상)으로 설치·삭제합니다. 노트북 설치기와 같은 순서·같은 조건(`jsn_kr` · API 17)으로 하고, 다른 기기에는 설치하지 않습니다. 빌드 번호가 `eng.vmadmin.20250902.081552`와 다르면 경고만 하고 설치합니다. 삭제는 빌드와 상관없이 됩니다.
 
 - 준비물: OTG 어댑터(USB-C 수 → USB-A 암) + USB A–A 케이블. 폰 설정에 OTG 켜기가 있으면 켜 둡니다.
+  - 다른 연결 구성: **차 – A to C 젠더 – C to A 케이블 – A to C 젠더 – 폰**. 이 구성으로도 연결에 성공한 사례가 있습니다.
 - [Releases](https://github.com/reikop/veloster-n-dashboard/releases/latest)에서 `vn-installer-android.apk`를 받아 폰에 설치합니다("출처를 알 수 없는 앱" 허용이 필요합니다). 앱 이름은 **N 계기판 설치**입니다. 두 앱은 이 APK 안에 들어 있습니다.
 - 앱 위쪽에 `이 설치기에 든 버전`이 나옵니다. [설치] 또는 [삭제]를 누르고, 화면 안내대로 **1단계**·**2단계**를 한 다음 케이블을 연결합니다.
 - 폰에 USB 접근 허용 창이 뜨면 [확인], 차에 "USB 디버깅 허용" 창이 뜨면 [항상 허용]을 누릅니다.
