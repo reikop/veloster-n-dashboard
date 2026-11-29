@@ -43,8 +43,9 @@ func ReadStick(mount string) OnStick {
 //
 // The ZIP is checked first (signature, APK hashes) so a bad download never touches the stick. The files go into
 // vn-update.part/ (APKs first, manifest last), the old vn-update/ is removed, the new folder renamed in, and the
-// result checked again from the stick itself. log gets one Korean line per step.
-func Write(zipPath, mount string, log func(string)) (*bundle.Manifest, error) {
+// result checked again from the stick itself. log gets one Korean line per step, progress (may be nil) the fraction of
+// bytes copied.
+func Write(zipPath, mount string, log func(string), progress func(float64)) (*bundle.Manifest, error) {
 	z, err := bundle.OpenZip(zipPath)
 	if err != nil {
 		return nil, err
@@ -63,8 +64,18 @@ func Write(zipPath, mount string, log func(string)) (*bundle.Manifest, error) {
 	if err := os.Mkdir(part, 0o755); err != nil {
 		return nil, fmt.Errorf("USB에 폴더를 만들 수 없습니다: %w", err)
 	}
+	var total, done int64
+	for _, a := range m.Apps {
+		total += a.Bytes
+	}
+	report := func(n int64) {
+		done += n
+		if progress != nil && total > 0 {
+			progress(float64(done) / float64(total))
+		}
+	}
 	for _, name := range m.Files() {
-		if err := copyOut(z, name, filepath.Join(part, name)); err != nil {
+		if err := copyOut(z, name, filepath.Join(part, name), report); err != nil {
 			os.RemoveAll(part)
 			return nil, fmt.Errorf("USB에 %s를 쓰지 못했습니다: %w", name, err)
 		}
@@ -85,7 +96,7 @@ func Write(zipPath, mount string, log func(string)) (*bundle.Manifest, error) {
 	return m, nil
 }
 
-func copyOut(z *bundle.Zip, name, dst string) error {
+func copyOut(z *bundle.Zip, name, dst string, report func(int64)) error {
 	src, err := z.Open(name)
 	if err != nil {
 		return err
@@ -95,9 +106,25 @@ func copyOut(z *bundle.Zip, name, dst string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := io.Copy(f, src); err != nil {
-		f.Close()
-		return err
+	buf := make([]byte, 1<<20)
+	for {
+		n, rerr := src.Read(buf)
+		if n > 0 {
+			if _, err := f.Write(buf[:n]); err != nil {
+				f.Close()
+				return err
+			}
+			if strings.HasSuffix(name, ".apk") {
+				report(int64(n))
+			}
+		}
+		if rerr == io.EOF {
+			break
+		}
+		if rerr != nil {
+			f.Close()
+			return rerr
+		}
 	}
 	if err := f.Sync(); err != nil {
 		f.Close()

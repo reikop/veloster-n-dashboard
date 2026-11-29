@@ -6,7 +6,7 @@
 // updates itself from the latest release (--no-update skips that).
 //
 //	vn-usb-tool [--no-update] [--browser | --no-browser]
-//	vn-usb-tool list | check ID | write ID [--zip FILE] | format ID --yes | eject ID | version
+//	vn-usb-tool list | check ID | write ID [--zip FILE] | format ID --size BYTES --yes | eject ID | version
 package main
 
 import (
@@ -45,6 +45,7 @@ func run(args []string) error {
 	noBrowser := fs.Bool("no-browser", false, "창도 브라우저도 열지 않고 주소만 출력")
 	zipFile := fs.String("zip", "", "write: 받아 둔 vn-usb-update.zip을 사용")
 	yes := fs.Bool("yes", false, "format: 확인 없이 포맷")
+	size := fs.Int64("size", 0, "format: list가 보여 준 그 디스크의 바이트 크기 (디스크 번호는 다시 꽂으면 다른 USB에 붙을 수 있음)")
 	cmd := ""
 	if len(args) > 0 && args[0] != "" && args[0][0] != '-' {
 		cmd, args = args[0], args[1:]
@@ -67,7 +68,7 @@ func run(args []string) error {
 		}
 		for _, d := range list {
 			st := job.ReadStick(d.Mount)
-			fmt.Printf("%s\t%s\t%s\t%s\t%s\tUSB의 업데이트: %s %s\n", d.ID, d.Mount, d.FS, drives.Bytes(d.Size), d.Model, st.State, st.Release+st.Problem)
+			fmt.Printf("%s\t%s\t%s\t%s\t%s\tUSB의 업데이트: %s %s\tsize=%d\n", d.ID, d.Mount, d.FS, drives.Bytes(d.Size), d.Model, st.State, st.Release+st.Problem, d.Size)
 		}
 		return nil
 	case "check":
@@ -106,17 +107,19 @@ func run(args []string) error {
 				return err
 			}
 		}
-		_, err = job.Write(z, d.Mount, func(s string) { fmt.Println(s) })
+		_, err = job.Write(z, d.Mount, func(s string) { fmt.Println(s) }, nil)
 		return err
 	case "format":
-		if !*yes {
-			return fmt.Errorf("포맷은 USB의 모든 파일을 지웁니다. 계속하려면 --yes를 붙이세요")
+		if !*yes || *size <= 0 {
+			return fmt.Errorf("포맷은 USB의 모든 파일을 지웁니다. list로 디스크를 확인하고 그 크기를 --size로, 그리고 --yes를 붙이세요")
 		}
 		d, err := drives.Find(id)
 		if err != nil {
 			return err
 		}
-		if err := drives.FormatChecked(d.ID, d.Size); err != nil {
+		fmt.Printf("포맷: %s %s %s (%s)\n", d.ID, d.Model, d.Name, drives.Bytes(d.Size))
+		// FormatWithProgress refuses unless the disk still has the size the caller saw (a re-plugged stick can take the id)
+		if err := drives.FormatWithProgress(d.ID, *size, func(_ float64, step string) { fmt.Println(step) }); err != nil {
 			return err
 		}
 		fmt.Println("FAT32 포맷 완료:", d.ID)

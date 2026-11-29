@@ -14,8 +14,11 @@ try {
   $o = Run @('list'); if ($o -match "^$($disk.Number)\s") { Fail 'VHD listed without VN_USB_TOOL_ALLOW_IMAGE' }
   $env:VN_USB_TOOL_ALLOW_IMAGE = "$($disk.Number)"
   $o = Run @('list'); if ($o -notmatch "(?m)^$($disk.Number)\t") { Fail "list: $o" }
+  $size = "$([int64]$disk.Size)"
   $o = Run @('format', "$($disk.Number)"); if ($code -eq 0) { Fail 'formatted without --yes' }
-  $o = Run @('format', "$($disk.Number)", '--yes'); if ($code -ne 0) { Fail "format: $o" }
+  $o = Run @('format', "$($disk.Number)", '--yes'); if ($code -eq 0) { Fail 'formatted without --size' }
+  $o = Run @('format', "$($disk.Number)", '--yes', '--size', '12345'); if ($code -eq 0) { Fail 'formatted with a wrong size' }
+  $o = Run @('format', "$($disk.Number)", '--yes', '--size', $size); if ($code -ne 0) { Fail "format: $o" }
   $o = Run @('list'); if ($o -notmatch "(?m)^$($disk.Number)\t[A-Z]:\\\tFAT32\t") { Fail "after format: $o" }
   $o = Run @('write', "$($disk.Number)", '--zip', $Zip); if ($code -ne 0) { Fail "write: $o" }
   $o = Run @('check', "$($disk.Number)"); if ($code -ne 0) { Fail "check: $o" }

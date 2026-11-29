@@ -12,8 +12,11 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 export VN_USB_TOOL_ALLOW_IMAGE="$D"
 "$TOOL" list | grep -q "^$D	.*	FAT16	" || fail "list: $("$TOOL" list)"
 if "$TOOL" write "$D" --zip "$ZIP"; then fail "wrote to FAT16"; fi
+SIZE="$("$TOOL" list | awk -F'\t' -v d="$D" '$1==d{sub("size=","",$7); print $7}')"
 if "$TOOL" format "$D"; then fail "formatted without --yes"; fi
-"$TOOL" format "$D" --yes
+if "$TOOL" format "$D" --yes; then fail "formatted without --size"; fi
+if "$TOOL" format "$D" --yes --size 12345; then fail "formatted with a wrong size"; fi
+"$TOOL" format "$D" --yes --size "$SIZE"
 "$TOOL" list | grep -q "^$D	/Volumes/VNUPDATE	FAT32	" || fail "after format: $("$TOOL" list)"
 "$TOOL" write "$D" --zip "$ZIP"
 "$TOOL" check "$D"

@@ -141,8 +141,49 @@ func Formattable(d Drive) string {
 	return ""
 }
 
+// Progress gets a fraction (0..1) and a Korean line for the step a long operation is on.
+type Progress func(fraction float64, step string)
+
+// formatSteps maps what the system formatter prints to how far along it is. diskutil and Format-Volume report steps,
+// not percentages, so the bar moves by step.
+var formatSteps = []struct {
+	marker   string
+	fraction float64
+	step     string
+}{
+	{"Started erase", 0.05, "포맷 시작"},
+	{"Unmounting", 0.15, "USB 연결 해제"},
+	{"Creating the partition map", 0.30, "MBR 파티션 표 만드는 중"},
+	{"Waiting for partitions", 0.45, "파티션 준비 중"},
+	{"Formatting", 0.60, "FAT32로 포맷하는 중"},
+	{"Mounting", 0.90, "다시 연결하는 중"},
+	{"Finished erase", 1, "포맷 완료"},
+	{"VNSTEP clear", 0.10, "기존 파티션 지우는 중"},
+	{"VNSTEP init", 0.25, "MBR 파티션 표 만드는 중"},
+	{"VNSTEP partition", 0.40, "파티션 만드는 중"},
+	{"VNSTEP format", 0.55, "FAT32로 포맷하는 중"},
+	{"VNSTEP letter", 0.90, "드라이브 문자 붙이는 중"},
+	{"VNSTEP done", 1, "포맷 완료"},
+}
+
+// formatLine reports the step a formatter output line marks, if any.
+func formatLine(line string, p Progress) {
+	if p == nil {
+		return
+	}
+	for _, f := range formatSteps {
+		if strings.Contains(line, f.marker) {
+			p(f.fraction, f.step)
+			return
+		}
+	}
+}
+
 // FormatChecked formats the stick id after checking it is still the same USB disk (same size) the user confirmed.
-func FormatChecked(id string, size int64) error {
+func FormatChecked(id string, size int64) error { return FormatWithProgress(id, size, nil) }
+
+// FormatWithProgress is FormatChecked reporting each step.
+func FormatWithProgress(id string, size int64, p Progress) error {
 	d, err := Find(id)
 	if err != nil {
 		return err
@@ -153,7 +194,7 @@ func FormatChecked(id string, size int64) error {
 	if why := Formattable(d); why != "" {
 		return errors.New(why)
 	}
-	return format(d)
+	return format(d, p)
 }
 
 // Bytes formats a size for people.

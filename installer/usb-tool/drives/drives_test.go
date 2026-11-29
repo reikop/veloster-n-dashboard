@@ -67,3 +67,24 @@ func TestCheck(t *testing.T) {
 		t.Errorf("%+v", ro)
 	}
 }
+
+func TestFormatSteps(t *testing.T) {
+	// diskutil eraseDisk output (macOS 26) and the Windows script's markers
+	out := []string{"Started erase on disk5", "Unmounting disk", "Creating the partition map", "Waiting for partitions to activate",
+		"Formatting disk5s1 as MS-DOS (FAT32) with name VNUPDATE", "512 bytes per physical sector", "Mounting disk", "Finished erase on disk5",
+		"VNSTEP clear", "VNSTEP init", "VNSTEP partition", "VNSTEP format", "VNSTEP letter", "VNSTEP done"}
+	var got []float64
+	var steps []string
+	for _, l := range out {
+		formatLine(l, func(f float64, s string) { got = append(got, f); steps = append(steps, s) })
+	}
+	if len(got) != 13 || got[6] != 1 || got[12] != 1 || steps[4] != "FAT32로 포맷하는 중" || steps[5] != "다시 연결하는 중" {
+		t.Fatal(got, steps)
+	}
+	for i := 1; i < 7; i++ {
+		if got[i] <= got[i-1] {
+			t.Fatal("macOS steps must only move forward", got)
+		}
+	}
+	formatLine("Formatting", nil) // no callback: no panic
+}

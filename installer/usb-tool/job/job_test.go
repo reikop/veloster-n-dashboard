@@ -22,7 +22,8 @@ func TestWriteReplacesOldBundle(t *testing.T) {
 	}
 	zip := testbundle.WriteZip(t.TempDir(), testbundle.Files("1.16.0", 36, 22))
 	var log []string
-	m, err := Write(zip, mount, func(s string) { log = append(log, s) })
+	var last float64
+	m, err := Write(zip, mount, func(s string) { log = append(log, s) }, func(f float64) { last = f })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,6 +42,9 @@ func TestWriteReplacesOldBundle(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(mount, "keep.mp3")); string(b) != "music" {
 		t.Fatal("other files touched")
 	}
+	if last != 1 {
+		t.Fatalf("copy progress ended at %v", last)
+	}
 	if !strings.Contains(strings.Join(log, "\n"), "다시 읽어 확인") {
 		t.Fatal(log)
 	}
@@ -52,7 +56,7 @@ func TestWriteRefusesBadZipWithoutTouchingStick(t *testing.T) {
 	files := testbundle.Files("1.16.0", 36, 22)
 	files["dashboard.apk"] = append(files["dashboard.apk"], 'x')
 	zip := testbundle.WriteZip(t.TempDir(), files)
-	if _, err := Write(zip, mount, func(string) {}); err == nil || !strings.Contains(err.Error(), "쓰지 않았습니다") {
+	if _, err := Write(zip, mount, func(string) {}, nil); err == nil || !strings.Contains(err.Error(), "쓰지 않았습니다") {
 		t.Fatal(err)
 	}
 	if st := ReadStick(mount); st.Release != "1.15.0" {

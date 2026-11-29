@@ -32,7 +32,7 @@
 vn-usb-tool list                     USB 목록 (ID, 마운트, 파일 시스템, 크기, USB의 업데이트 상태)
 vn-usb-tool check ID                 검사
 vn-usb-tool write ID [--zip FILE]    최신 릴리스(또는 받아 둔 ZIP)를 USB에 넣기
-vn-usb-tool format ID --yes          FAT32 포맷 (모든 파일 삭제)
+vn-usb-tool format ID --size N --yes FAT32 포맷 (모든 파일 삭제; N은 list의 size=, 다른 USB면 거부)
 vn-usb-tool eject ID                 꺼내기
 vn-usb-tool [--no-update]            자체 창 열기 (--browser: 기본 브라우저로, --no-browser: 주소만 출력)
 ```

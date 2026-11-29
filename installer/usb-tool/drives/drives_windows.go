@@ -1,6 +1,7 @@
 package drives
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
@@ -16,7 +17,10 @@ const createNoWindow = 0x08000000
 
 // powershell runs a script (Windows PowerShell 5.1, every Windows 10/11 has it) without a console window and returns
 // its UTF-8 output. The tool runs elevated (main relaunches itself), which Get-Disk, Format-Volume and chkdsk need.
-func powershell(script string) ([]byte, error) {
+func powershell(script string) ([]byte, error) { return powershellLines(script, nil) }
+
+// powershellLines is powershell handing each output line to line as it comes (nil: just collect).
+func powershellLines(script string, line func(string)) ([]byte, error) {
 	script = "$ErrorActionPreference='Stop'\n[Console]::OutputEncoding=[Text.Encoding]::UTF8\n" + script
 	u := utf16.Encode([]rune(script))
 	b := make([]byte, 2*len(u))
@@ -27,8 +31,24 @@ func powershell(script string) ([]byte, error) {
 		"-EncodedCommand", base64.StdEncoding.EncodeToString(b))
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	var out, errb bytes.Buffer
-	c.Stdout, c.Stderr = &out, &errb
-	if err := c.Run(); err != nil {
+	c.Stderr = &errb
+	pipe, err := c.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := c.Start(); err != nil {
+		return nil, err
+	}
+	sc := bufio.NewScanner(pipe)
+	sc.Buffer(make([]byte, 64<<10), 4<<20)
+	for sc.Scan() {
+		out.Write(sc.Bytes())
+		out.WriteByte('\n')
+		if line != nil {
+			line(sc.Text())
+		}
+	}
+	if err := c.Wait(); err != nil {
 		return out.Bytes(), fmt.Errorf("%v: %s", err, cleanPSError(errb.String()))
 	}
 	return out.Bytes(), nil
@@ -126,17 +146,23 @@ if (-not ($d | Where-Object { FILTER })) { throw 'USB 디스크가 아닙니다'
 if ([int64]$d.Size -ne SIZE) { throw '디스크가 바뀌었습니다' }
 if ($d.IsOffline) { Set-Disk -Number NUM -IsOffline $false }
 if ($d.IsReadOnly) { Set-Disk -Number NUM -IsReadOnly $false }
+Write-Output 'VNSTEP clear'
 if ([string]$d.PartitionStyle -ne 'RAW') { Clear-Disk -Number NUM -RemoveData -RemoveOEM -Confirm:$false }
+Write-Output 'VNSTEP init'
 Initialize-Disk -Number NUM -PartitionStyle MBR
+Write-Output 'VNSTEP partition'
 if ([int64]$d.Size -gt 32000MB) { $p = New-Partition -DiskNumber NUM -Size 32000MB -MbrType FAT32 }
 else { $p = New-Partition -DiskNumber NUM -UseMaximumSize -MbrType FAT32 }
+Write-Output 'VNSTEP format'
 Format-Volume -Partition $p -FileSystem FAT32 -NewFileSystemLabel 'LABEL' -Confirm:$false -Force | Out-Null
+Write-Output 'VNSTEP letter'
 $p | Add-PartitionAccessPath -AssignDriveLetter
+Write-Output 'VNSTEP done'
 `
 
-func format(d Drive) error {
+func format(d Drive, p Progress) error {
 	s := strings.NewReplacer("NUM", d.ID, "SIZE", strconv.FormatInt(d.Size, 10), "LABEL", Label, "FILTER", usbFilter()).Replace(formatScript)
-	_, err := powershell(s)
+	_, err := powershellLines(s, func(line string) { formatLine(line, p) })
 	return err
 }
 

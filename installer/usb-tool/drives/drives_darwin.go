@@ -1,6 +1,7 @@
 package drives
 
 import (
+	"bufio"
 	"bytes"
 	"fmt"
 	"os/exec"
@@ -108,9 +109,28 @@ func List() ([]Drive, error) {
 }
 
 // format erases the whole stick: one MBR partition, FAT32, label VNUPDATE (newfs_msdos through diskutil; any size).
-func format(d Drive) error {
-	_, err := diskutil("eraseDisk", "FAT32", Label, "MBRFormat", "/dev/"+d.ID)
-	return err
+// diskutil's output lines are read as they come and reported as steps.
+func format(d Drive, p Progress) error {
+	c := exec.Command("/usr/sbin/diskutil", "eraseDisk", "FAT32", Label, "MBRFormat", "/dev/"+d.ID)
+	var errb bytes.Buffer
+	c.Stderr = &errb
+	out, err := c.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := c.Start(); err != nil {
+		return err
+	}
+	var all strings.Builder
+	sc := bufio.NewScanner(out)
+	for sc.Scan() {
+		all.WriteString(sc.Text() + " ")
+		formatLine(sc.Text(), p)
+	}
+	if err := c.Wait(); err != nil {
+		return fmt.Errorf("diskutil eraseDisk: %v %s", err, strings.TrimSpace(errb.String()+" "+all.String()))
+	}
+	return nil
 }
 
 // Eject unmounts every volume of the stick and ejects it.

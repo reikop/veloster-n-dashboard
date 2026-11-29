@@ -71,7 +71,11 @@ func newFixture(t *testing.T) *fixture {
 			}
 			return r, nil
 		},
-		Format: func(id string, size int64) error { f.formats = append(f.formats, id); return nil },
+		Format: func(id string, size int64, p drives.Progress) error {
+			p(0.6, "FAT32로 포맷하는 중")
+			f.formats = append(f.formats, id)
+			return nil
+		},
 		Eject:  func(drives.Drive) error { return nil },
 		Verify: func(drives.Drive) (string, error) { return "ok", nil },
 	})
@@ -136,8 +140,8 @@ func TestGuards(t *testing.T) {
 	if w := f.do("POST", f.api("format"), fmt.Sprintf(`{"id":"disk9","size":%d,"confirm":"포맷"}`, int64(8<<30)), nil); w.Code != 200 {
 		t.Fatal(w.Code)
 	}
-	if j := f.wait(); j.Error != "" || len(f.formats) != 1 {
-		t.Fatal("format", j.Error, f.formats)
+	if j := f.wait(); j.Error != "" || len(f.formats) != 1 || j.Progress != 1 || !strings.Contains(strings.Join(j.Log, "\n"), "FAT32로 포맷하는 중") {
+		t.Fatal("format", j.Error, f.formats, j.Progress, j.Log)
 	}
 	// A 1 TB USB disk is listed but never formatted.
 	f.s.opt.List = func() ([]drives.Drive, error) { return []drives.Drive{{ID: "disk9", Size: 1 << 40, FS: "APFS"}}, nil }

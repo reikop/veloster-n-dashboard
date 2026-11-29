@@ -31,7 +31,8 @@ ul.find{list-style:none;padding:0;margin:8px 0}
 ul.find li{padding:6px 0;border-top:1px solid var(--line);display:flex;gap:10px}
 ul.find li b{min-width:92px;font-weight:600}
 pre{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:10px;margin:8px 0 0;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:260px;overflow:auto}
-progress{width:100%;height:8px}
+progress{width:100%;height:10px;accent-color:var(--accent)}
+.prog{margin:10px 0 4px}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);max-width:440px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 input{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
@@ -140,7 +141,11 @@ function renderJob() {
   const name = {write:"USB에 넣기", check:"검사", format:"포맷", eject:"꺼내기"}[j.kind] || j.kind;
   const head = j.running ? `<b>${name} 진행 중…</b>` : j.error ? `<b class="fail">${name} 실패</b>` : `<b class="ok">${name} 완료</b>`;
   const find = (j.findings||[]).map(f => `<li><b>${esc(f.item)}</b><span class="${f.status}">${{ok:"정상",warn:"주의",fail:"문제"}[f.status]}</span><span>${esc(f.message)}</span></li>`).join("");
-  box.innerHTML = head + (j.running && j.kind==="write" && j.progress>0 && j.progress<1 ? `<progress value="${j.progress}"></progress>` : "")
+  const secs = Math.max(0, Math.round((Date.now() - new Date(j.started)) / 1000));
+  const bar = !j.running ? "" : `<div class="prog"><progress ${j.progress > 0 ? `value="${j.progress}"` : ""}></progress>
+    <div class="row small"><span>${esc(j.step || "진행 중")}</span><span class="spacer"></span>
+    <span class="mute">${j.progress > 0 ? Math.round(j.progress * 100) + "% · " : ""}${secs}초</span></div></div>`;
+  box.innerHTML = head + bar
     + (find ? `<ul class="find">${find}</ul>` : "")
     + (j.error ? `<p class="fail">${esc(j.error)}</p>` : "")
     + (j.log && j.log.length ? `<pre>${esc(j.log.join("\n"))}</pre>` : "");
@@ -169,10 +174,12 @@ async function refresh() {
   }
 }
 $("quit").onclick = async () => {
-  try { await post("quit"); document.body.innerHTML = `<main><h1>종료했습니다</h1><p class="mute">이 창을 닫아도 됩니다.</p></main>`; clearInterval(timer); }
+  try { await post("quit"); document.body.innerHTML = `<main><h1>종료했습니다</h1><p class="mute">이 창을 닫아도 됩니다.</p></main>`; clearTimeout(timer); timer = -1; }
   catch (e) { alertBox(e.message); }
 };
-const timer = setInterval(() => { refresh(); }, 2000);
+let timer = 0;
+function schedule() { if (timer === -1) return; clearTimeout(timer); timer = setTimeout(async () => { await refresh(); if (timer !== -1) schedule(); }, state && state.job && state.job.running ? 500 : 2000); }
+schedule();
 setInterval(() => { post("ping").catch(() => {}); }, 10000);
 refresh();
 </script>

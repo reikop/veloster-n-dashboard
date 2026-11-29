@@ -37,7 +37,7 @@ type Options struct {
 	Open    func(url string) error         // opens the browser; nil prints the URL only
 	List    func() ([]drives.Drive, error) // drives.List (tests swap it)
 	Latest  func(context.Context) (*release.Release, error)
-	Format  func(id string, size int64) error // drives.FormatChecked
+	Format  func(id string, size int64, p drives.Progress) error // drives.FormatWithProgress
 	Eject   func(drives.Drive) error
 	Verify  func(drives.Drive) (string, error)
 	Cache   string // where downloads go
@@ -52,7 +52,8 @@ type Job struct {
 	Log      []string         `json:"log"`
 	Error    string           `json:"error,omitempty"`
 	Findings []drives.Finding `json:"findings,omitempty"`
-	Progress float64          `json:"progress"`
+	Progress float64          `json:"progress"` // 0..1 of the current step; 0 = no measure (the page shows a moving bar)
+	Step     string           `json:"step,omitempty"`
 	Started  time.Time        `json:"started"`
 	mu       *sync.Mutex
 }
@@ -122,7 +123,7 @@ func New(opt Options) *Server {
 		opt.Latest = release.Latest
 	}
 	if opt.Format == nil {
-		opt.Format = drives.FormatChecked
+		opt.Format = drives.FormatWithProgress
 	}
 	if opt.Eject == nil {
 		opt.Eject = drives.Eject
@@ -459,6 +460,7 @@ func (s *Server) check(j *Job, d drives.Drive, deep bool) error {
 	s.mu.Unlock()
 	if deep && d.Mount != "" {
 		j.add("디스크 오류 검사 중… (몇 분 걸릴 수 있습니다)")
+		j.set(0, "디스크 오류 검사 중")
 		out, err := s.opt.Verify(d)
 		if out != "" {
 			j.add(tail(out, 12))
@@ -500,7 +502,7 @@ func (s *Server) write(j *Job, d drives.Drive) error {
 	zip, err := rel.Fetch(ctx, "vn-usb-update.zip", filepath.Join(s.opt.Cache, rel.Version), func(done, total int64) {
 		if total > 0 {
 			s.mu.Lock()
-			j.Progress = float64(done) / float64(total)
+			j.Progress, j.Step = float64(done)/float64(total), "받는 중"
 			s.mu.Unlock()
 		}
 	})
@@ -508,7 +510,8 @@ func (s *Server) write(j *Job, d drives.Drive) error {
 		return err
 	}
 	j.add("SHA256SUMS.txt와 일치")
-	m, err := job.Write(zip, d.Mount, j.add)
+	j.set(0, "USB에 쓰는 중")
+	m, err := job.Write(zip, d.Mount, j.add, func(f float64) { j.set(f, "USB에 쓰는 중") })
 	if err != nil {
 		return err
 	}
@@ -524,11 +527,13 @@ func (s *Server) format(j *Job, d drives.Drive, size int64) error {
 		return errors.New(why)
 	}
 	j.add("포맷 중… USB의 모든 파일이 지워집니다")
-	if err := s.opt.Format(d.ID, size); err != nil {
+	j.set(0, "포맷 준비")
+	if err := s.opt.Format(d.ID, size, func(f float64, step string) { j.set(f, step); j.add(step) }); err != nil {
 		return fmt.Errorf("포맷 실패: %v", err)
 	}
 	j.add("FAT32(MBR) 포맷 완료, 이름 " + drives.Label)
 	// The new volume mounts a moment later.
+	j.set(1, "새 볼륨 확인")
 	for i := 0; i < 20; i++ {
 		if nd, err := s.find(d.ID); err == nil && nd.Mount != "" {
 			j.add("마운트됨: " + nd.Mount)
@@ -538,6 +543,13 @@ func (s *Server) format(j *Job, d drives.Drive, size int64) error {
 	}
 	j.add("새 볼륨이 아직 보이지 않습니다. 잠시 뒤 목록을 확인하세요.")
 	return nil
+}
+
+// set updates the progress bar (safe while the page reads the job).
+func (j *Job) set(fraction float64, step string) {
+	j.mu.Lock()
+	j.Progress, j.Step = fraction, step
+	j.mu.Unlock()
 }
 
 // add appends a log line (safe while the page reads the job).
