@@ -420,7 +420,6 @@ public final class UiText {
         EN.put("상태 확인 실패: ","Status check failed: ");
         EN.put("상향등","High beam");
         EN.put("새 기기","New device");
-        EN.put("새 버전 있음 · 다시 설치하세요","Newer version · install again");
         EN.put("새 업데이트가 있는 USB 메모리가 없습니다.\nUSB 메모리 맨 위에 vn-update 폴더를 넣고 다시 꽂으세요.","No USB stick with a newer update.\nPut the vn-update folder at the top of a USB stick and plug it in again.");
         EN.put("새 업데이트가 있습니다","A new update is ready");
         EN.put("새로 시작","Start fresh");
@@ -489,6 +488,8 @@ public final class UiText {
         EN.put("순정 글꼴 파일이 없습니다: ","Factory font files are missing: ");
         EN.put("순정 내비 고치는 중 (1~2분)","Patching the factory navigation (1–2 min)");
         EN.put("순정 내비 데이터는 먼저 저장소의 vndashboard 폴더에 백업합니다","The navigation's data is backed up to the vndashboard folder on the storage first");
+        EN.put("순정 내비가 바뀌었습니다 · 다시 설치하세요","The stock navigation changed · install again");
+        EN.put("순정 내비가 업데이트되어 패치가 맞지 않습니다 · 다시 설치하면 새 순정 내비로 패치합니다","The stock navigation was updated and the patch no longer matches · install again to patch the new one");
         EN.put("순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다.","Go back to the factory navigation? Only the patch is removed; the navigation's data stays.");
         EN.put("순정 내비를 찾지 못했습니다","Factory navigation not found");
         EN.put("순정 알림","Factory alerts");
@@ -744,6 +745,7 @@ public final class UiText {
         EN.put("지금 설치","Install now");
         EN.put("지금 재부팅","Reboot now");
         EN.put("지금 저장","Save now");
+        EN.put("지금 패치로 알림·회전 안내는 그대로 동작합니다 · 업데이트하면 새 기능(앞길 지도 등)이 켜집니다","Alerts and turn guidance keep working on this patch · update it for the newer parts (road-ahead map and more)");
         EN.put("지금 화면","On screen");
         EN.put("지금 화면의 글꼴과 같습니다","Same as the font on screen now");
         EN.put("지불","Pay");
@@ -838,6 +840,8 @@ public final class UiText {
         EN.put("틱틱","Double tick");
         EN.put("틸","Teal");
         EN.put("파일","File");
+        EN.put("패치 업데이트","Update patch");
+        EN.put("패치됨 · 업데이트 필요","Patched · update available");
         EN.put("퍼포먼스","Performance");
         EN.put("퍼플","Purple");
         EN.put("페달","Pedal");

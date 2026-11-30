@@ -845,7 +845,6 @@
   "순정 내비를 찾지 못했습니다": "Factory navigation not found",
   "설치 안 됨": "Not installed",
   "설치됨": "Installed",
-  "새 버전 있음 · 다시 설치하세요": "Newer version · install again",
   "다른 업데이트가 설치되어 있습니다": "Another update is installed",
   "다시 설치": "Install again",
   "내비 패치 설치": "Install navigation patch",
@@ -887,5 +886,10 @@
   "도로에 표시": "On the road",
   "순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음 · 네온 화면은 도로에 표시": "Factory alerts: other navigation alerts · may repeat the factory camera alert · Neon Drive shows it on the road",
   "앞길 지도": "Road map",
-  "안내 카드: 다음 회전·차선 · 앞길 지도: 카드 왼쪽의 앞쪽 길 모양(패치 v2) · 제한속도·카메라: 표지·거리·커브·합류": "Guidance card: next turn and lanes · Road map: the road ahead on the card's left (patch v2) · Limits & cameras: sign, distance, curves, merges"
+  "안내 카드: 다음 회전·차선 · 앞길 지도: 카드 왼쪽의 앞쪽 길 모양(패치 v2) · 제한속도·카메라: 표지·거리·커브·합류": "Guidance card: next turn and lanes · Road map: the road ahead on the card's left (patch v2) · Limits & cameras: sign, distance, curves, merges",
+  "패치됨 · 업데이트 필요": "Patched · update available",
+  "순정 내비가 바뀌었습니다 · 다시 설치하세요": "The stock navigation changed · install again",
+  "패치 업데이트": "Update patch",
+  "지금 패치로 알림·회전 안내는 그대로 동작합니다 · 업데이트하면 새 기능(앞길 지도 등)이 켜집니다": "Alerts and turn guidance keep working on this patch · update it for the newer parts (road-ahead map and more)",
+  "순정 내비가 업데이트되어 패치가 맞지 않습니다 · 다시 설치하면 새 순정 내비로 패치합니다": "The stock navigation was updated and the patch no longer matches · install again to patch the new one"
 }

@@ -30,8 +30,11 @@ public final class SettingsPanel {
         S_CHIME_KMH=1140,S_CHIME_SOUND=1141,S_FX_VOL=1150,S_FLOAT_ENGINE=1160,S_FLOAT_BEEP=1161,S_TEST_BEEP=1170,S_TEST_CHIME=1171,S_YIELD=1172,S_BOOST=1173,
         U_ON=1200,U_OFF=1201,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310,
         N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_MINI_ON=1404,N_MINI_OFF=1405,N_SAFE_ON=1430,N_SAFE_OFF=1431,N_NEON_ON=1432,N_NEON_OFF=1433,N_ALPHA=1410,N_PATCH_INSTALL=1420,N_PATCH_REMOVE=1421;
-    /** 내비 → 내비 패치 states (NaviPatchStatus order): no navigation, not installed, installed, older, another update. */
-    public static final String[] NAVI_PATCH_STATES={"순정 내비를 찾지 못했습니다","설치 안 됨","설치됨","새 버전 있음 · 다시 설치하세요","다른 업데이트가 설치되어 있습니다"};
+    /** 내비 → 내비 패치 states (NaviPatchStatus order): no navigation, not installed, installed, older patch (still
+     *  working, update offered), another update, factory navigation changed (must patch again). */
+    public static final String[] NAVI_PATCH_STATES={"순정 내비를 찾지 못했습니다","설치 안 됨","설치됨","패치됨 · 업데이트 필요","다른 업데이트가 설치되어 있습니다","순정 내비가 바뀌었습니다 · 다시 설치하세요"};
+    /** The patch version this dashboard installs (NaviPatcher.VERSION, set by VehicleDash). */
+    public static volatile int naviPatchLatest;
     /** 내비 → 투명도: the alerts' and the turn card's opacity (VehicleDash.naviAlpha), opaque first: they are safety notices. */
     public static final String[] NAVI_ALPHA_NAMES={"불투명","진하게","보통","연하게"};
     public static final int[] NAVI_ALPHAS={255,217,178,128};
@@ -295,9 +298,10 @@ public final class SettingsPanel {
         // 내비 패치: needed for all of the above; made and installed on the car from its own factory navigation
         label(c,7,UiText.t("내비 패치"));
         int st=Math.max(0,Math.min(NAVI_PATCH_STATES.length-1,s.naviPatch));
-        String state=UiText.t(NAVI_PATCH_STATES[st])+(st==2&&s.naviPatchVersion>0?" · v"+s.naviPatchVersion:"");
-        fitted(c,state,F_CTRL_L,fRow(7)+F_ROW_H/2+5,15,PANE_R-F_CTRL_L,st==2?BLUE:st==1||st==3?0xffffc21a:MUTED);
-        chipRow(c,8,new String[]{UiText.t(st==2||st==3?"다시 설치":"내비 패치 설치"),UiText.t("원래대로")},-1);
+        String state=UiText.t(NAVI_PATCH_STATES[st])+((st==2||st==3)&&s.naviPatchVersion>0?" · v"+s.naviPatchVersion:"")
+                +(st==3&&naviPatchLatest>0?" → v"+naviPatchLatest:"");
+        fitted(c,state,F_CTRL_L,fRow(7)+F_ROW_H/2+5,15,PANE_R-F_CTRL_L,st==2?BLUE:st==1||st==3||st==5?0xffffc21a:MUTED);
+        chipRow(c,8,new String[]{UiText.t(st==3?"패치 업데이트":st==2||st==5?"다시 설치":"내비 패치 설치"),UiText.t("원래대로")},-1);
         float y8=fRow(9)+F_ROW_H/2-8,full=PANE_R-PANE_L-8;
         if(s.naviBusy||s.naviError||s.naviStep.length()>0&&!s.naviBusy&&s.naviDetail.length()>0){
             int pc=s.naviBusy?Math.max(0,Math.min(100,s.naviPercent)):-1;
@@ -308,7 +312,13 @@ public final class SettingsPanel {
                 p.setColor(BLUE);c.drawRect(bl,bt,bl+bw*pc/100f,bt+bh,p);
             }
             if(s.naviDetail.length()>0)fitted(c,s.naviDetail,PANE_L+4,y8+(s.naviBusy?28:16),11,full,MUTED);
-        }else if(st==2||st==3||st==4){
+        }else if(st==3){   // still patched and working: the update only adds the newer patch's parts
+            fitted(c,UiText.t("지금 패치로 알림·회전 안내는 그대로 동작합니다 · 업데이트하면 새 기능(앞길 지도 등)이 켜집니다"),PANE_L+4,y8,12,full,MUTED);
+            fitted(c,UiText.t("설치 위치")+": "+s.naviPatchPath,PANE_L+4,y8+16,12,full,MUTED);
+        }else if(st==5){
+            fitted(c,UiText.t("순정 내비가 업데이트되어 패치가 맞지 않습니다 · 다시 설치하면 새 순정 내비로 패치합니다"),PANE_L+4,y8,12,full,MUTED);
+            fitted(c,UiText.t("설치 위치")+": "+s.naviPatchPath,PANE_L+4,y8+16,12,full,MUTED);
+        }else if(st==2||st==4){
             fitted(c,UiText.t("설치 위치")+": "+s.naviPatchPath,PANE_L+4,y8,12,full,MUTED);
             fitted(c,UiText.t("순정")+" "+s.naviFactory+" "+UiText.t("은 그대로 · 원래대로로 되돌릴 수 있습니다"),PANE_L+4,y8+16,12,full,MUTED);
         }else{

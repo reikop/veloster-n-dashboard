@@ -587,7 +587,7 @@ public final class VehicleDash extends View implements Runnable {
         if(activity==null)return;
         SettingsPanel.State st=settingsState;
         com.veloster.navipatch.NaviPatchStatus p=com.veloster.navipatch.NaviPatchStatus.read(activity);
-        st.naviPatch=p.state;st.naviPatchVersion=p.version;st.naviPatchPath=p.path==null?"":p.path;st.naviFactory=com.veloster.navipatch.NaviPatchStatus.FACTORY_APK;
+        st.naviPatch=p.state;st.naviPatchVersion=p.version;st.naviPatchPath=p.path==null?"":p.path;st.naviFactory=com.veloster.navipatch.NaviPatchStatus.FACTORY_APK;SettingsPanel.naviPatchLatest=com.veloster.navipatch.NaviPatcher.VERSION;
         st.naviBusy=com.veloster.navipatch.NaviPatchService.busy(activity);st.naviError=com.veloster.navipatch.NaviPatchService.failed(activity);
         st.naviStep=com.veloster.navipatch.NaviPatchService.step(activity);st.naviDetail=com.veloster.navipatch.NaviPatchService.detail(activity);
         st.naviPercent=com.veloster.navipatch.NaviPatchService.percent(activity);
