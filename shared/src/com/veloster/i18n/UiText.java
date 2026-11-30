@@ -160,6 +160,7 @@ public final class UiText {
         EN.put("계기판 따라","Follow the screen");
         EN.put("계기판 열기","Open the dashboard");
         EN.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","Open the dashboard; hold for My Apps; drag to move");
+        EN.put("계기판에 표시","On the dashboard");
         EN.put("계기판이 화면에서 사라질 때 자동 저장되고, 새로 설치하면 되돌릴지 한 번 묻습니다.","Saved whenever the dashboard leaves the screen; a fresh install asks once whether to restore it.");
         EN.put("고딕","sans");
         EN.put("고른 값 게이지","Your chosen gauges");
@@ -246,6 +247,7 @@ public final class UiText {
         EN.put("내비게이션 재시작","Restart head unit");
         EN.put("내비게이션 재시작 요청을 전달했습니다.","Head-unit restart requested.");
         EN.put("내비를 재부팅할까요? 화면·음악·PC 연결이 잠시 끊깁니다.","Reboot the head unit? The screen, music and PC connection stop for a while.");
+        EN.put("내비에 맡기기","Leave to navigation");
         EN.put("내비에 설치됨","Installed");
         EN.put("냉각수","Coolant");
         EN.put("냉각수 과열","Coolant overheat");
@@ -271,6 +273,7 @@ public final class UiText {
         EN.put("대시보드 열기","Open the dashboard");
         EN.put("대전","Daejeon");
         EN.put("도구","Tools");
+        EN.put("도로에 표시","On the road");
         EN.put("도트 드라이브 화면","Pixel-art drive screen");
         EN.put("돌아가기","Back");
         EN.put("되돌리기","Restore");
@@ -488,6 +491,8 @@ public final class UiText {
         EN.put("순정 내비 데이터는 먼저 저장소의 vndashboard 폴더에 백업합니다","The navigation's data is backed up to the vndashboard folder on the storage first");
         EN.put("순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다.","Go back to the factory navigation? Only the patch is removed; the navigation's data stays.");
         EN.put("순정 내비를 찾지 못했습니다","Factory navigation not found");
+        EN.put("순정 알림","Factory alerts");
+        EN.put("순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음 · 네온 화면은 도로에 표시","Factory alerts: other navigation alerts · may repeat the factory camera alert · Neon Drive shows it on the road");
         EN.put("숫자","Number");
         EN.put("숫자만","Number only");
         EN.put("스로틀","Throttle");
@@ -516,6 +521,8 @@ public final class UiText {
         EN.put("아주 크게","Extra large");
         EN.put("안내 때 멈추기","Stop for prompts");
         EN.put("안내 때 줄이기","Lower for prompts");
+        EN.put("안내 카드","Guidance card");
+        EN.put("안내 카드: 다음 회전·차선 · 앞길 지도: 카드 왼쪽의 앞쪽 길 모양(패치 v2) · 제한속도·카메라: 표지·거리·커브·합류","Guidance card: next turn and lanes · Road map: the road ahead on the card's left (patch v2) · Limits & cameras: sign, distance, curves, merges");
         EN.put("안내·통화 양보","Give way to prompts and calls");
         EN.put("안드로이드 기본앱","Android utilities");
         EN.put("안드로이드 블루투스 어댑터가 없습니다.","No Android Bluetooth adapter is available.");
@@ -535,6 +542,7 @@ public final class UiText {
         EN.put("앞 왼쪽 공기압","Front-left pressure");
         EN.put("앞 왼쪽 타이어 온도","Front-left tyre temperature");
         EN.put("앞 왼쪽 휠","Front-left wheel");
+        EN.put("앞길 지도","Road map");
         EN.put("앞바퀴","Front wheels");
         EN.put("앰버","Amber");
         EN.put("앰버 트리플","Amber triple");
@@ -575,6 +583,8 @@ public final class UiText {
         EN.put("연결 점검","Connections");
         EN.put("연료","Fuel");
         EN.put("연료 잔량","Fuel level");
+        EN.put("연속 커브 (오른쪽)","Curves ahead (right)");
+        EN.put("연속 커브 (왼쪽)","Curves ahead (left)");
         EN.put("연타 · 5번","Rapid · 5 taps");
         EN.put("연하게","Light");
         EN.put("영수증","RECEIPT");
@@ -584,6 +594,8 @@ public final class UiText {
         EN.put("오류가 나면 앱 내부 진단 기록에 남습니다 (차량 값·음원 정보 제외).","Errors go to the app's private diagnostic record (no vehicle values or track info).");
         EN.put("오른쪽","Right");
         EN.put("오른쪽 ","Right ");
+        EN.put("오른쪽 급커브","Sharp curve right");
+        EN.put("오른쪽 합류","Merge from right");
         EN.put("오일 온도","Oil temperature");
         EN.put("옥타브 위로","Up an octave");
         EN.put("온도","Temperatures");
@@ -594,6 +606,8 @@ public final class UiText {
         EN.put("외기온","Outside");
         EN.put("왼쪽","Left");
         EN.put("왼쪽 ","Left ");
+        EN.put("왼쪽 급커브","Sharp curve left");
+        EN.put("왼쪽 합류","Merge from left");
         EN.put("왼쪽에서 글꼴을 고르세요","Pick a font on the left");
         EN.put("요금","Fare");
         EN.put("요레이트","Yaw rate");
@@ -698,6 +712,7 @@ public final class UiText {
         EN.put("정차하면 트리가 켜집니다","Stop to light the tree");
         EN.put("제동","Braking");
         EN.put("제주","Jeju");
+        EN.put("제한속도·카메라","Limits & cameras");
         EN.put("조수석 문","Passenger door");
         EN.put("조향","Steering");
         EN.put("조향 속도","Steering rate");

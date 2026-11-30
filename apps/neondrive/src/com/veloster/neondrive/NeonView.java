@@ -19,6 +19,19 @@ final class NeonView extends View implements Runnable {
     static final String PREFS = "neon_drive";
     private final NeonRenderer renderer = new NeonRenderer();
     private final DriveModel model = new DriveModel();
+    /** 설정 → 내비 정보: the patched navigation's cluster copies, read while the page runs and the setting is on. */
+    private final NaviScene navi = new NaviScene();
+    private android.content.BroadcastReceiver naviReceiver;
+    /** 설정 → 내비 → 네온 드라이브 writes the same preference: follow it while the page runs. */
+    private final SharedPreferences.OnSharedPreferenceChangeListener prefsListener = new SharedPreferences.OnSharedPreferenceChangeListener() {
+        public void onSharedPreferenceChanged(SharedPreferences p, String key) {
+            if (!"navi".equals(key)) return;
+            boolean on = p.getBoolean("navi", false);
+            if (on == renderer.naviOn()) return;
+            renderer.setNavi(on, navi);
+            naviListen(running && on);
+        }
+    };
     /** Now playing: the N dashboard's passive OEM media widget receiver and artwork decoder. */
     private final com.veloster.vehicle.MediaState media;
     /** Own receiver only when standalone; as a dashboard page the dashboard's state (already holding the track) is used. */
@@ -72,6 +85,7 @@ final class NeonView extends View implements Runnable {
         renderer.setMediaOn(prefs.getBoolean("media", true));
         renderer.setTripOn(prefs.getBoolean("trip", true));
         renderer.setIdleMotion(prefs.getBoolean("idle_motion", true));
+        renderer.setNavi(prefs.getBoolean("navi", false), navi);
         // v16 stored 0 auto / 1 day / 2 night; the five-way setting uses "tod" (0 auto, 1 morning, 2 day, 3 sunset, 4 night).
         themeMode = Math.max(0, Math.min(Theme.MODE_KO.length - 1, prefs.getInt("tod", Theme.MODE_AUTO)));
         if (prefs.contains("lat") && prefs.contains("lon")) {
@@ -184,15 +198,44 @@ final class NeonView extends View implements Runnable {
 
     private void save() {
         getContext().getSharedPreferences(PREFS, 0).edit()
-            .putBoolean("hud", renderer.hud()).putBoolean("clock", clockOn).putBoolean("demo", model.demoForced()).putInt("paint", paint).putInt("tod", themeMode).putInt("gearmode", renderer.gearMode()).putBoolean("media", renderer.mediaOn()).putBoolean("trip", renderer.tripOn()).putBoolean("idle_motion", renderer.idleMotion()).apply();
+            .putBoolean("hud", renderer.hud()).putBoolean("clock", clockOn).putBoolean("demo", model.demoForced()).putInt("paint", paint).putInt("tod", themeMode).putInt("gearmode", renderer.gearMode()).putBoolean("media", renderer.mediaOn()).putBoolean("trip", renderer.tripOn()).putBoolean("idle_motion", renderer.idleMotion()).putBoolean("navi", renderer.naviOn()).apply();
     }
 
     void resume() {
         running = true; lastFrame = -1; removeCallbacks(this); post(this); startLocation();
         if (artwork == null) artwork = new com.veloster.vehicle.ArtworkLoader(getContext(), this);
         artwork.open(); if (mediaReceiver != null) mediaReceiver.start(getContext());
+        SharedPreferences prefs = getContext().getSharedPreferences(PREFS, 0);
+        prefs.registerOnSharedPreferenceChangeListener(prefsListener);
+        prefsListener.onSharedPreferenceChanged(prefs, "navi");
+        naviListen(renderer.naviOn());
     }
-    void pause() { running = false; removeCallbacks(this); stopLocation(); if (mediaReceiver != null) mediaReceiver.stop(); if (artwork != null) artwork.close(); }
+    void pause() { running = false; removeCallbacks(this); stopLocation(); if (mediaReceiver != null) mediaReceiver.stop(); if (artwork != null) artwork.close(); naviListen(false);
+        getContext().getSharedPreferences(PREFS, 0).unregisterOnSharedPreferenceChangeListener(prefsListener); }
+
+    /** The navigation's cluster copies (com.veloster.navi.CLUSTER) and ADAS horizon (com.veloster.navi.RAW). */
+    private void naviListen(boolean on) {
+        if (on && naviReceiver == null) {
+            naviReceiver = new android.content.BroadcastReceiver() {
+                @Override public void onReceive(Context c, android.content.Intent in) {
+                    long now = SystemClock.elapsedRealtime();
+                    if ("com.veloster.navi.RAW".equals(in.getAction())) navi.adas(in.getIntExtra("type", -1), in.getByteArrayExtra("data"), now);
+                    else if (in.hasExtra("type")) navi.cluster(in.getIntExtra("type", -1), in.getIntArrayExtra("ints"), in.getByteArrayExtra("bytes"), now);
+                }
+            };
+            android.content.IntentFilter f = new android.content.IntentFilter("com.veloster.navi.CLUSTER");
+            f.addAction("com.veloster.navi.RAW");
+            try { getContext().registerReceiver(naviReceiver, f); } catch (RuntimeException e) { naviReceiver = null; return; }
+            try {   // the latest of each message again (values come only when they change)
+                android.content.Intent ask = new android.content.Intent("com.veloster.navi.CLUSTER_REQUEST");
+                ask.setPackage("com.mnsoft.navi");
+                getContext().sendBroadcast(ask);
+            } catch (RuntimeException ignored) {}
+        } else if (!on && naviReceiver != null) {
+            try { getContext().unregisterReceiver(naviReceiver); } catch (RuntimeException ignored) {}
+            naviReceiver = null;
+        }
+    }
 
     public void run() {
         if (!running) return;
@@ -273,6 +316,7 @@ final class NeonView extends View implements Runnable {
         else if (hit == NeonRenderer.HIT_MEDIA) renderer.setMediaOn(!renderer.mediaOn());
         else if (hit == NeonRenderer.HIT_TRIP) renderer.setTripOn(!renderer.tripOn());
         else if (hit == NeonRenderer.HIT_IDLE) renderer.setIdleMotion(!renderer.idleMotion());
+        else if (hit == NeonRenderer.HIT_NAVI) { renderer.setNavi(!renderer.naviOn(), navi); naviListen(running && renderer.naviOn()); }
         else if (hit >= NeonRenderer.HIT_GEARMODE && hit < NeonRenderer.HIT_GEARMODE + NeonRenderer.GEARS_KO.length) {
             renderer.setGearMode(hit - NeonRenderer.HIT_GEARMODE); model.setEightSpeed(renderer.gearMode() == NeonRenderer.GEARS_DCT);
         }

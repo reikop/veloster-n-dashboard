@@ -13,6 +13,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import com.veloster.vehicle.NaviLanes;
+import com.veloster.vehicle.NaviSafety;
 import com.veloster.vehicle.NaviTurn;
 import com.veloster.vehicle.OsdArt;
 import com.veloster.vehicle.OsdSkin;
@@ -29,6 +31,7 @@ import com.veloster.vehicle.VehicleDash;
  */
 final class NaviTurnCard extends View {
     static final String ACTION_CLUSTER = "com.veloster.navi.CLUSTER";
+    static final String ACTION_RAW = "com.veloster.navi.RAW";
     /** Asks the patched navigation to send its latest guidance again (it sends values only when they change). */
     static final String ACTION_CLUSTER_REQUEST = "com.veloster.navi.CLUSTER_REQUEST";
     private static final int MARGIN = 8;
@@ -54,15 +57,25 @@ final class NaviTurnCard extends View {
     private int drawnAlpha = 255;
     private int artKey;
     private BroadcastReceiver receiver;
+    /** Lane guidance (sendClusterData 6127) and cameras / limits / warnings (types 1, 4, 40), drawn from the data. */
+    private NaviLanes lanes;
+    private long lanesAt, miniAt;
+    private final NaviSafety safety = new NaviSafety();
+    /** Lanes stay this long after the last message (the engine sends a clear when guidance ends); warnings briefly. */
+    private static final long LANES_MS = 60 * 1000L, WARN_MS = 15 * 1000L;
 
     private NaviTurnCard(Context c) {
         super(c);
         setVisibility(GONE);
     }
 
+    /** The card on screen, for NaviOsd's camera duplicate check. */
+    static NaviTurnCard current;
+
     static NaviTurnCard attach(Activity a) {
         FrameLayout parent = (FrameLayout) a.findViewById(android.R.id.content);
         NaviTurnCard v = new NaviTurnCard(a);
+        current = v;
         OsdArt.init(a);
         parent.addView(v, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT));
         return v;
@@ -73,7 +86,9 @@ final class NaviTurnCard extends View {
         receiver = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent in) { take(in); }
         };
-        try { getContext().registerReceiver(receiver, new IntentFilter(ACTION_CLUSTER)); } catch (RuntimeException e) { receiver = null; }
+        IntentFilter filter = new IntentFilter(ACTION_CLUSTER);
+        filter.addAction(ACTION_RAW);   // the ADAS horizon (patch v2): only recorded, for the code tables
+        try { getContext().registerReceiver(receiver, filter); } catch (RuntimeException e) { receiver = null; }
         try {
             Intent ask = new Intent(ACTION_CLUSTER_REQUEST);
             ask.setPackage(NaviOsd.NAVI_PACKAGE);
@@ -95,6 +110,14 @@ final class NaviTurnCard extends View {
     /** One guidance message from the navigation. */
     void take(Intent in) {
         record(in);
+        long t0 = SystemClock.elapsedRealtime();
+        if (ACTION_RAW.equals(in.getAction())) {   // the ADAS horizon: the 앞길 page's road (RoadAhead)
+            if ("A".equals(in.getStringExtra("src"))) com.veloster.vehicle.RoadAhead.shared().adas(in.getIntExtra("type", -1), in.getByteArrayExtra("data"), t0);
+            if (VehicleDash.naviMini && getVisibility() == VISIBLE && t0 - miniAt > 500) { miniAt = t0; refresh(); }   // the mini card follows the road
+            return;
+        }
+        if (!in.hasExtra("fn") && in.hasExtra("type"))
+            com.veloster.vehicle.RoadAhead.shared().cluster(in.getIntExtra("type", -1), in.getIntArrayExtra("ints"), in.getByteArrayExtra("bytes"), t0);
         NaviTurn t = null;
         if (in.hasExtra("fn")) {
             if (in.getIntExtra("fn", 0) == 0x4e) t = NaviTurn.fromIl(in.getByteArrayExtra("data"));
@@ -102,7 +125,18 @@ final class NaviTurnCard extends View {
         } else if (in.hasExtra("type")) {
             int type = in.getIntExtra("type", -1);
             if (type == 0) t = NaviTurn.fromInts(in.getIntArrayExtra("ints"));
-            else if (type == 100) {
+            else if (type == 6127) {
+                lanes = NaviLanes.from(in.getByteArrayExtra("bytes"));
+                lanesAt = SystemClock.elapsedRealtime();
+                refresh();
+                return;
+            } else if (type == 1 || type == 4 || type == 40) {
+                long now = SystemClock.elapsedRealtime();
+                int[] w = in.getIntArrayExtra("ints");
+                if (type == 1) safety.trap(w, now); else if (type == 4) safety.camera(w, now); else safety.road(w, now);
+                refresh();
+                return;
+            } else if (type == 100) {
                 String n = in.getStringExtra("name");
                 name = n == null || n.trim().length() == 0 ? null : n.trim();
                 lastUpdate = SystemClock.elapsedRealtime();
@@ -124,7 +158,7 @@ final class NaviTurnCard extends View {
     }
 
     /**
-     * Every guidance message, raw, to vndashboard/navi-cluster.log on the head unit's storage (512 KB, then .1): what the
+     * Every guidance message and the ADAS horizon, raw, to vndashboard/navi-cluster.log on the head unit's storage (2 MB, then .1): what the
      * engine actually sends while driving (turn codes such as merges are not all known), for the next code table.
      * Turn point names are places; the file never leaves the car.
      */
@@ -133,9 +167,15 @@ final class NaviTurnCard extends View {
             java.io.File dir = new java.io.File(android.os.Environment.getExternalStorageDirectory(), "vndashboard");
             if (!dir.isDirectory() && !dir.mkdirs()) return;
             java.io.File f = new java.io.File(dir, "navi-cluster.log");
-            if (f.length() > 512 * 1024) f.renameTo(new java.io.File(dir, "navi-cluster.log.1"));
+            if (f.length() > 2 * 1024 * 1024) f.renameTo(new java.io.File(dir, "navi-cluster.log.1"));
             StringBuilder b = new StringBuilder(new java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date()));
-            if (in.hasExtra("fn")) {
+            if (ACTION_RAW.equals(in.getAction())) {   // ADAS (A), and the empty-in-this-build U / T paths
+                b.append(" RAW ").append(in.getStringExtra("src")).append(" 0x").append(Integer.toHexString(in.getIntExtra("type", 0)));
+                byte[] d = in.getByteArrayExtra("data");
+                if (d != null) { b.append(' '); for (byte x : d) b.append(Character.forDigit(x >> 4 & 15, 16)).append(Character.forDigit(x & 15, 16)); }
+                int[] w = in.getIntArrayExtra("ints");
+                if (w != null) b.append(" i=").append(java.util.Arrays.toString(w));
+            } else if (in.hasExtra("fn")) {
                 b.append(" IL 0x").append(Integer.toHexString(in.getIntExtra("fn", 0))).append(' ');
                 byte[] d = in.getByteArrayExtra("data");
                 if (d != null) for (byte x : d) b.append(Character.forDigit(x >> 4 & 15, 16)).append(Character.forDigit(x & 15, 16));
@@ -143,6 +183,11 @@ final class NaviTurnCard extends View {
                 b.append(" CD ").append(in.getIntExtra("type", -1)).append(' ').append(java.util.Arrays.toString(in.getIntArrayExtra("ints")));
                 double[] dd = in.getDoubleArrayExtra("doubles");
                 if (dd != null) b.append(" d=").append(java.util.Arrays.toString(dd));
+                byte[] bb = in.getByteArrayExtra("bytes");   // 6127 lane guidance, 6130 road event, 6126, 102
+                if (bb != null) {
+                    b.append(" b=");
+                    for (byte x : bb) b.append(Character.forDigit(x >> 4 & 15, 16)).append(Character.forDigit(x & 15, 16));
+                }
                 String n = in.getStringExtra("name");
                 if (n != null) b.append(" name=").append(n);
             }
@@ -154,10 +199,59 @@ final class NaviTurnCard extends View {
         }
     }
 
+    /** 설정 → 내비: 안내 카드 (turn + lanes) and 제한속도·카메라 (the badge) are separate switches. */
     private boolean wanted() {
+        if (VehicleDash.settingsOpen()) return false;
+        return VehicleDash.naviTurn && (turnWanted() || lanesWanted()) || VehicleDash.naviSafety && safetyWanted();
+    }
+
+    private boolean turnWanted() {
         if (zeroSince > 0 && SystemClock.elapsedRealtime() - zeroSince > ZERO_HOLD_MS) return false;
-        return VehicleDash.naviTurn && !VehicleDash.settingsOpen() && turn != null && turn.active() && turn.code != dismissedCode
-                && SystemClock.elapsedRealtime() - lastUpdate < STALE_MS;
+        return turn != null && turn.active() && turn.code != dismissedCode && SystemClock.elapsedRealtime() - lastUpdate < STALE_MS;
+    }
+
+    /** Neon Drive keeps only its pace note: lanes and signs are on its road (설정 → 내비 정보) or not at all. */
+    private static boolean neon() { return OsdArt.skinNow().kind == OsdSkin.PIXEL; }
+
+    private boolean lanesWanted() {
+        return !neon() && lanes != null && SystemClock.elapsedRealtime() - lanesAt < LANES_MS && !(turn != null && turn.code == dismissedCode);
+    }
+
+    /**
+     * True while this dashboard already shows the camera the navigation is announcing: the card's badge (설정 → 내비
+     * → 제한속도·카메라), or Neon Drive's road signs (네온 → 내비 정보). NaviOsd then drops the OEM camera image OSD
+     * (the engine draws camera and turn OSDs as the same kind of image, so it is matched by timing: camera data in the
+     * last CAMERA_FRESH_MS, and no turn the card does not show).
+     */
+    boolean cameraShown() {
+        long now = SystemClock.elapsedRealtime();
+        if (!safety.cameraAhead() || now - Math.max(safety.trapAt, safety.camAt) > CAMERA_FRESH_MS) return false;
+        boolean onScreen = neon()
+                ? getContext().getSharedPreferences("neon_drive", 0).getBoolean("navi", false)
+                : VehicleDash.naviSafety && safetyWanted();
+        if (!onScreen) return false;
+        // a turn OSD at the same moment is lost too: only when the card shows the turn itself, or none is near
+        return VehicleDash.naviTurn || !turnWanted() || turnMetres() > TURN_NEAR_M;
+    }
+
+    static final long CAMERA_FRESH_MS = 3000L;
+    static final int TURN_NEAR_M = 1000;
+
+    private int turnMetres() {
+        if (turn == null) return -1;
+        switch (turn.unit) {
+            case NaviTurn.KM: return turn.distanceInt * 1000 + turn.distanceDecimal * 100;
+            case NaviTurn.MI: return Math.round((turn.distanceInt + turn.distanceDecimal / 10f) * 1609.3f);
+            case NaviTurn.FT: return Math.round(turn.distanceInt * 0.3048f);
+            default: return turn.distanceInt;
+        }
+    }
+
+    /** A camera or a curve / merge warning on its own; the limit sign otherwise only next to guidance. */
+    private boolean safetyWanted() {
+        long now = SystemClock.elapsedRealtime();
+        boolean recent = now - Math.max(safety.trapAt, safety.camAt) < WARN_MS;
+        return !neon() && recent && (safety.cameraAhead() || safety.warning() != null);
     }
 
     private void refresh() {
@@ -167,7 +261,16 @@ final class NaviTurnCard extends View {
         int width = parent != null && parent.getWidth() > 0 ? parent.getWidth() : 800;
         boolean rally = s.kind == OsdSkin.PIXEL;
         try {
-            art = rally ? OsdArt.turnRally(s, turn, width - 2 * MARGIN) : OsdArt.turn(s, turn, name, width / 2 - 2 * MARGIN);
+            int room = rally ? width - 2 * MARGIN : width / 2 - 2 * MARGIN;
+            if (rally) art = turnWanted() && VehicleDash.naviTurn ? OsdArt.turnRally(s, turn, room) : null;   // Neon Drive: the pace note only
+            else {   // one card: road mini, turn, lanes, limit / camera / warning
+                boolean showTurn = VehicleDash.naviTurn && turnWanted(), showLanes = VehicleDash.naviTurn && lanesWanted();
+                boolean guiding = showTurn || showLanes;
+                boolean showSafety = VehicleDash.naviSafety && (safetyWanted() || guiding && safety.shownLimit() > 0);
+                String warn = VehicleDash.naviSafety && safetyWanted() && safety.warning() != null ? com.veloster.i18n.UiText.t(safety.warning()) : null;
+                art = OsdArt.guide(s, showTurn ? turn : null, showTurn ? name : null, showLanes ? lanes : null, showSafety ? safety : null, warn,
+                        guiding && VehicleDash.naviMini ? com.veloster.vehicle.RoadAhead.shared() : null, SystemClock.elapsedRealtime(), Math.max(380, room));
+            }
         } catch (RuntimeException | OutOfMemoryError e) {
             art = null;
         }
@@ -205,7 +308,7 @@ final class NaviTurnCard extends View {
     /** A page change redraws the card in the new look; it stays above full-screen pages; a stale turn goes. */
     private final Runnable watch = new Runnable() {
         public void run() {
-            if (turn != null) {
+            if (turn != null || lanes != null || safety.trapAt > 0 || safety.camAt > 0) {
                 if (rallyNow && getVisibility() == VISIBLE) place(true);   // the banner went (no layout call for GONE)
                 if (!wanted()) { if (getVisibility() == VISIBLE) refresh(); }
                 else if (art == null || OsdArt.skinNow().key() != artKey) refresh();

@@ -22,6 +22,8 @@ import org.jf.dexlib2.writer.pool.DexPool;
 /** The navigation patch without factory files: wrappers on stand-in classes, and the V1 signature (NaviPatcher, ApkV1Signer). */
 public class NaviPatchTest {
  static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
+ /** The cluster entry points: the bridge gets a copy, then the factory method runs (v2 adds the raw ADAS / TP paths). */
+ static final Set<String> COPY_FIRST=new java.util.HashSet<String>(Arrays.asList("mainParserToIL","sendClusterData","sendClusterADASParser","sendClusterADASUnited","sendClusterADAS20"));
  static Method stand(String cls,String name,String... params){
   List<ImmutableMethodParameter> ps=new ArrayList<ImmutableMethodParameter>();for(String p:params)ps.add(new ImmutableMethodParameter(p,(Set<org.jf.dexlib2.iface.Annotation>)null,null));
   List<ImmutableInstruction> code=Arrays.<ImmutableInstruction>asList(new ImmutableInstruction11n(Opcode.CONST_4,0,7),new ImmutableInstruction10x(Opcode.RETURN_VOID));
@@ -42,7 +44,7 @@ public class NaviPatchTest {
   NaviPatcher.Result r=NaviPatcher.rewrite(classes,null,null,bridge,new NaviPatcher.Log(){public void line(String s){log.add(s);}public void progress(int p){pct.add(p);}});
   check(!pct.isEmpty()&&pct.get(pct.size()-1)==100,"progress ends at 100: "+pct);
   for(int i=1;i<pct.size();i++)check(pct.get(i)>=pct.get(i-1),"progress never goes back: "+pct);
-  check(r.wrapped.size()==NaviPatcher.WRAPS.size()&&r.deodexedMethods==0,"all eight entry points wrapped, nothing to deodex: "+r.wrapped);
+  check(r.wrapped.size()==NaviPatcher.WRAPS.size()&&r.deodexedMethods==0,"all entry points wrapped, nothing to deodex: "+r.wrapped);
   DexBackedDexFile out=new DexBackedDexFile(Opcodes.forApi(17),r.dex);
   Map<String,Method> ms=new HashMap<String,Method>();boolean bridgeIn=false;
   for(ClassDef c:out.getClasses()){if(c.getType().equals(NaviPatcher.BRIDGE))bridgeIn=true;for(Method m:c.getMethods())ms.put(c.getType()+"->"+m.getName(),m);}
@@ -56,7 +58,7 @@ public class NaviPatchTest {
    List<String> calls=new ArrayList<String>();
    for(Instruction i:wrap.getImplementation().getInstructions())if(i.getOpcode()==Opcode.INVOKE_STATIC){MethodReference m=(MethodReference)((ReferenceInstruction)i).getReference();calls.add(m.getDefiningClass()+"->"+m.getName());}
    List<String> want=w.bridge==null?Arrays.asList(NaviPatcher.BRIDGE+"->hide",w.cls+"->"+w.orig())
-     :w.name.equals("mainParserToIL")||w.name.equals("sendClusterData")?Arrays.asList(NaviPatcher.BRIDGE+"->"+w.bridge,w.cls+"->"+w.orig())
+     :COPY_FIRST.contains(w.name)?Arrays.asList(NaviPatcher.BRIDGE+"->"+w.bridge,w.cls+"->"+w.orig())
      :Collections.singletonList(NaviPatcher.BRIDGE+"->"+w.bridge);
    check(calls.equals(want),"wrapper calls of "+w.name+": "+calls);
    check(wrap.getImplementation().getRegisterCount()==w.params.length&&(wrap.getAccessFlags()&0x9)==0x9,"wrapper is public static with its parameters only: "+w.name);

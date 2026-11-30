@@ -51,6 +51,45 @@ final class RoadRenderer {
 
     void setCurvature(float k) { this.k = k; }
 
+    /**
+     * Lanes (설정 → 내비 정보; the classic 3 lanes of 3.6 m otherwise). The road's left edge sits at `left` metres from
+     * the centre line; lanes are LANE_M wide from there. A change of lane count is a place on the road: from world
+     * metre `changeAt` over TAPER_M the right-hand lane opens (or closes) like a real lane gain or drop, so the lanes
+     * already there never move. Once it is behind the car the renderer slides `left` back to centre the road.
+     */
+    static final float LANE_M = 3.6f, TAPER_M = 90f;
+    float left = -ROAD_HALF;
+    int lanesFrom = 3, lanesTo = 3;
+    double changeAt = Double.NEGATIVE_INFINITY;
+    /** Lanes to take (indices of lanesTo), painted with a solid guide line down their centre; null for none. */
+    boolean[] guide;
+    int guideColour = 0xffff5fb8;
+    static final float GUIDE_W = 0.8f;
+    /** A guide line starts where its lane is this much of a full lane open (about 2.5 m). */
+    static final float GUIDE_OPEN = 0.7f;
+
+    /** Road arrow places (start, metres): the guide lines leave a gap there, as painted roads do. */
+    double[] gaps = new double[0];
+    float gapLen = 6f;
+
+    void setLanes(float left, int from, int to, double changeAt, boolean[] guide, int colour) {
+        this.left = left; this.lanesFrom = Math.max(1, from); this.lanesTo = Math.max(1, to); this.changeAt = changeAt;
+        this.guide = guide; this.guideColour = colour;
+    }
+
+    /** Lanes (fractional while one opens or closes) at world metre w. */
+    float lanesAt(double w) {
+        if (lanesFrom == lanesTo) return lanesTo;
+        float u = (float) Math.max(0, Math.min(1, (w - changeAt) / TAPER_M));
+        u = u * u * (3 - 2 * u);   // smooth taper
+        return lanesFrom + (lanesTo - lanesFrom) * u;
+    }
+
+    float rightAt(double w) { return left + lanesAt(w) * LANE_M; }
+
+    /** Lateral centre of lane i (metres from the centre line). */
+    float laneCentre(int i) { return left + (i + 0.5f) * LANE_M; }
+
     /** Renders the neon night ground (kept for callers and tests that do not pick a theme). */
     void render(double metres) { render(metres, Theme.ROAD[Theme.NIGHT], Theme.ROAD[Theme.NIGHT], 0f); }
 
@@ -97,24 +136,42 @@ final class RoadRenderer {
                 float fade = Math.max(0.12f, 1f - z / 700f) * gridA;
                 float gw = Math.max(1f, F * 0.10f / z);
                 for (int i = 0; i < 26; i++) {
-                    float lat = ROAD_HALF + 3f + i * 5.5f;
-                    blendSpan(row, x(z, -lat) - gw / 2, x(z, -lat) + gw / 2, GRID_C, 0.8f * fade);
-                    blendSpan(row, x(z, lat) - gw / 2, x(z, lat) + gw / 2, GRID_C, 0.8f * fade);
+                    float off = 3f + i * 5.5f, ll = left - off, rl = rightAt(world) + off;
+                    blendSpan(row, x(z, ll) - gw / 2, x(z, ll) + gw / 2, GRID_C, 0.8f * fade);
+                    blendSpan(row, x(z, rl) - gw / 2, x(z, rl) + gw / 2, GRID_C, 0.8f * fade);
                 }
             }
-            float cx = x(z, 0), half = F * ROAD_HALF / z, rum = Math.max(1f, F * RUMBLE / z);
+            float k = lanesAt(world);
+            float lx0 = x(z, left), rx0 = x(z, left + k * LANE_M), rum = Math.max(1f, F * RUMBLE / z);
             int asphalt = stripe ? pal[Theme.ASPH_A] : pal[Theme.ASPH_B], rumble = stripe ? pal[Theme.RUMB_A] : pal[Theme.RUMB_B];
-            fillSpan(row, cx - half - rum, cx - half, rumble);
-            fillSpan(row, cx + half, cx + half + rum, rumble);
-            fillSpan(row, cx - half, cx + half, asphalt);
+            fillSpan(row, lx0 - rum, lx0, rumble);
+            fillSpan(row, rx0, rx0 + rum, rumble);
+            fillSpan(row, lx0, rx0, asphalt);
             float ew = Math.max(1f, F * EDGE / z);
-            fillSpan(row, cx - half, cx - half + ew, pal[Theme.EDGE]);
-            fillSpan(row, cx + half - ew, cx + half, pal[Theme.EDGE]);
+            fillSpan(row, lx0, lx0 + ew, pal[Theme.EDGE]);
+            fillSpan(row, rx0 - ew, rx0, pal[Theme.EDGE]);
+            float lanePx = F * LANE_M / z;
+            boolean gap = false;
+            for (double g0 : gaps) if (world > g0 - 1 && world < g0 + gapLen + 1) gap = true;
+            if (guide != null && !gap) {   // neon tubes down the lanes to take: a soft glow, a bright core, a white-hot centre
+                float gw = Math.max(1f, F * GUIDE_W / z) / 2;
+                float far = z > 300 ? Math.min(0.7f, (z - 300) / 600f) : 0f;
+                int g = NeonRenderer.mix(guideColour, haze, far), hot = NeonRenderer.mix(NeonRenderer.mix(guideColour, 0xffffffff, 0.55f), haze, far);
+                for (int i = 0; i < guide.length; i++) {
+                    float open = Math.min(1f, k - i);   // a lane still opening (or closing) is only partly there
+                    if (!guide[i] || open < GUIDE_OPEN) continue;
+                    float gx = lx0 + (i + open / 2f) * lanePx;   // the middle of what is open, never on the kerb
+                    blendSpan(row, gx - gw * 3.2f, gx + gw * 3.2f, guideColour, 0.16f * (1 - far));
+                    blendSpan(row, gx - gw * 1.8f, gx + gw * 1.8f, guideColour, 0.32f * (1 - far));
+                    fillSpan(row, gx - gw * 0.75f, gx + gw * 0.75f, g);
+                    if (gw > 1.5f) fillSpan(row, gx - gw * 0.22f, gx + gw * 0.22f, hot);
+                }
+            }
             double m = world - Math.floor(world / DASH_M) * DASH_M;
             if (m < DASH_ON) {
                 float lw = Math.max(1f, F * LANE_W / z);
-                for (int side = -1; side <= 1; side += 2) {
-                    float lx = cx + side * F * (ROAD_HALF / 3f) / z;
+                for (int i = 1; i < k; i++) {
+                    float lx = lx0 + i * lanePx;
                     fillSpan(row, lx - lw / 2, lx + lw / 2, pal[Theme.LANE]);
                 }
             }

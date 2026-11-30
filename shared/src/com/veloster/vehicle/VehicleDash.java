@@ -164,7 +164,7 @@ public final class VehicleDash extends View implements Runnable {
             clock12=p.getBoolean("clock_12h",false);
             loadFloat(p);loadSound(a,p);
             modeColor=p.getBoolean("mode_color",false);modeScreen=p.getBoolean("mode_screen",false);
-            naviOsd=p.getBoolean("navi_osd",true);naviTurn=p.getBoolean("navi_turn",true);naviAlpha=Math.max(0,Math.min(SettingsPanel.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
+            naviOsd=p.getBoolean("navi_osd",true);naviTurn=p.getBoolean("navi_turn",true);naviMini=p.getBoolean("navi_mini",true);naviSafety=p.getBoolean("navi_safety",true);naviAlpha=Math.max(0,Math.min(SettingsPanel.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=DriveModes.validTarget(p.getInt(modeKey(k),DriveModes.DEFAULT[k]));
             for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)Tiles.picked[l][i]=p.getInt(Tiles.key(l,i),-1);}
         catch(ClassCastException e){Theme.select("n");DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);}
@@ -575,7 +575,9 @@ public final class VehicleDash extends View implements Runnable {
 
     // ---- 설정 (gear) ----------------------------------------------------------------------------------------------
     /** 설정 → 내비: the navigation's OSDs and the turn card on the dashboard (read by NaviOsd / NaviTurnCard). */
-    public static volatile boolean naviOsd=true,naviTurn=true;
+    public static volatile boolean naviOsd=true,naviTurn=true,naviMini=true,naviSafety=true;
+    /** 설정 → 내비 → 네온 드라이브: the same switch as Neon Drive's own 내비 정보 (its preferences file). */
+    private android.content.SharedPreferences neonPrefs(){return activity.getSharedPreferences("neon_drive",0);}
     /** 설정 → 내비 → 투명도: an index into SettingsPanel.NAVI_ALPHAS. */
     public static volatile int naviAlpha;
     /** The alerts' and the turn card's paint alpha (0..255). */
@@ -601,7 +603,8 @@ public final class VehicleDash extends View implements Runnable {
             patchReceiver=null;
         }
     }
-    private void syncNaviState(){settingsState.naviOsd=naviOsd;settingsState.naviTurn=naviTurn;settingsState.naviAlpha=naviAlpha;
+    private void syncNaviState(){settingsState.naviOsd=naviOsd;settingsState.naviTurn=naviTurn;settingsState.naviMini=naviMini;settingsState.naviSafety=naviSafety;settingsState.naviAlpha=naviAlpha;
+        settingsState.naviNeon=neonPrefs().getBoolean("navi",false);
         if(settingsState.naviSample==null)try{settingsState.naviSample=OsdArt.turn(OsdSkin.of(DashboardPage.OVERVIEW,0,Theme.current()),NaviTurn.fromInts(new int[]{0x43,0,0,300,0,0,15,15}),null,190);}catch(RuntimeException e){settingsState.naviSample=null;}}
     private void syncModeState(){settingsState.modeColor=modeColor;settingsState.modeScreen=modeScreen;System.arraycopy(modeTargets,0,settingsState.modeTargets,0,modeTargets.length);
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());settingsState.modeNow=m.valid?(int)m.value:-1;}
@@ -648,6 +651,9 @@ public final class VehicleDash extends View implements Runnable {
                 .setNegativeButton(UiText.t("취소"),null).show();
             return;}
         if(a==SettingsPanel.N_TURN_ON||a==SettingsPanel.N_TURN_OFF){naviTurn=a==SettingsPanel.N_TURN_ON;ui().edit().putBoolean("navi_turn",naviTurn).apply();syncNaviState();return;}
+        if(a==SettingsPanel.N_MINI_ON||a==SettingsPanel.N_MINI_OFF){naviMini=a==SettingsPanel.N_MINI_ON;ui().edit().putBoolean("navi_mini",naviMini).apply();syncNaviState();return;}
+        if(a==SettingsPanel.N_SAFE_ON||a==SettingsPanel.N_SAFE_OFF){naviSafety=a==SettingsPanel.N_SAFE_ON;ui().edit().putBoolean("navi_safety",naviSafety).apply();syncNaviState();return;}
+        if(a==SettingsPanel.N_NEON_ON||a==SettingsPanel.N_NEON_OFF){neonPrefs().edit().putBoolean("navi",a==SettingsPanel.N_NEON_ON).apply();syncNaviState();return;}
         if(a==SettingsPanel.D_COLOR_ON||a==SettingsPanel.D_COLOR_OFF){modeColor=a==SettingsPanel.D_COLOR_ON;ui().edit().putBoolean("mode_color",modeColor).apply();syncModeState();return;}
         if(a==SettingsPanel.D_SCREEN_ON||a==SettingsPanel.D_SCREEN_OFF){modeScreen=a==SettingsPanel.D_SCREEN_ON;modeBack=-1;ui().edit().putBoolean("mode_screen",modeScreen).apply();syncModeState();return;}
         if(a>=SettingsPanel.D_TARGET&&a<SettingsPanel.D_TARGET+DriveModes.NAMES.length){

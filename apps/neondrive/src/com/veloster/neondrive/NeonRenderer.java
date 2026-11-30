@@ -48,7 +48,7 @@ public final class NeonRenderer {
     private long lastNow = -1;
     private int themeMode;
     private RoadRenderer road;
-    private Bitmap glowRed, glowAmber, glowFlame, glowCore, glowWhite, glowPink;
+    private Bitmap glowRed, glowAmber, glowFlame, glowCore, glowWhite, glowPink, glowMint;
     private float baked = -1;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sprite = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
@@ -68,8 +68,8 @@ public final class NeonRenderer {
     private int paint;
     private float viewScale = 1, viewOffX, viewOffY;
     private final boolean korean = "ko".equals(java.util.Locale.getDefault().getLanguage());
-    public static final int HIT_NONE = 0, HIT_GEAR = 1, HIT_HUD = 2, HIT_DEMO = 3, HIT_CLOSE = 4, HIT_OUTSIDE = 5, HIT_PANEL = 6, HIT_CLOCK = 7, HIT_MEDIA = 8, HIT_TRIP = 9, HIT_EXIT = 10, HIT_IDLE = 11, HIT_PAINT = 100, HIT_THEME = 200, HIT_GEARMODE = 300;
-    static final float PX0 = 170, PY0 = 24, PX1 = 630, PY1 = 414, GEAR_X = 766, GEAR_Y = 30, SWATCH_Y = 334;
+    public static final int HIT_NONE = 0, HIT_GEAR = 1, HIT_HUD = 2, HIT_DEMO = 3, HIT_CLOSE = 4, HIT_OUTSIDE = 5, HIT_PANEL = 6, HIT_CLOCK = 7, HIT_MEDIA = 8, HIT_TRIP = 9, HIT_EXIT = 10, HIT_IDLE = 11, HIT_NAVI = 12, HIT_PAINT = 100, HIT_THEME = 200, HIT_GEARMODE = 300;
+    static final float PX0 = 170, PY0 = 18, PX1 = 630, PY1 = 456, GEAR_X = 766, GEAR_Y = 30, SWATCH_Y = 372;
     private final Typeface retro = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD_ITALIC);
 
     public NeonRenderer() {
@@ -124,6 +124,14 @@ public final class NeonRenderer {
     /** 정차 중 움직임: off keeps the car still at a standstill (no showroom sweep across the angles, no engine shake). */
     private boolean idleMotion = true;
     public void setIdleMotion(boolean on) { idleMotion = on; }
+
+    /** 설정 → 내비 정보: the navigation's lanes, guide lines, the car in the lane to take, signs on the right. */
+    private boolean naviOn;
+    private NaviScene scene;
+    /** Car turn while a lane change slides the road (+ right), added to the steering yaw. */
+    private float laneYaw;
+    public void setNavi(boolean on, NaviScene scene) { naviOn = on; this.scene = scene; }
+    public boolean naviOn() { return naviOn; }
     public boolean idleMotion() { return idleMotion; }
     public boolean tripOn() { return tripOn; }
     /** Now playing card on/off. */
@@ -176,11 +184,12 @@ public final class NeonRenderer {
         if (y >= 76 && y < 116) return x < 390 ? HIT_HUD : HIT_CLOCK;
         if (y >= 116 && y < 156) return x < 390 ? HIT_DEMO : HIT_MEDIA;
         if (y >= 156 && y < 196) return x < 390 ? HIT_TRIP : HIT_IDLE;
-        if (y >= 196 && y < 236) {
+        if (y >= 196 && y < 236) return x < 390 ? HIT_NAVI : HIT_PANEL;
+        if (y >= 236 && y < 276) {
             for (int i = 0; i < GEARS_KO.length; i++) if (x >= 330 + i * 94 && x < 330 + (i + 1) * 94) return HIT_GEARMODE + i;
             return HIT_PANEL;
         }
-        if (y >= 236 && y < 276) {
+        if (y >= 276 && y < 316) {
             for (int i = 0; i < Theme.MODE_KO.length; i++) if (x >= 330 + i * 56 && x < 330 + (i + 1) * 56) return HIT_THEME + i;
             return HIT_PANEL;
         }
@@ -209,6 +218,8 @@ public final class NeonRenderer {
         c.clipRect(0, 0, W, H);
         float t = s.now / 1000f;
         road.setCurvature(s.bend * DriveModel.CURVE_MAX);
+        lastMetres = s.distance * DriveModel.METRES_PER_UNIT;
+        updateNaviRoad(s);
         if (themeFrom < 0 || lastNow < 0) { themeFrom = themeTo = themeTarget; themeU = 1f; }
         else if (themeTarget != themeTo) {
             themeFrom = themeU < 0.5f ? themeFrom : themeTo;   // continue from what is mostly on screen
@@ -241,10 +252,12 @@ public final class NeonRenderer {
         c.drawBitmap(road.bitmap, null, r, pixel);
         drawHorizon(c, weight(Theme.NIGHT) + 0.5f * weight(Theme.SUNSET));
         drawRoadside(c, s);
+        if (naviOn && scene != null) drawNavi(c, s);
         drawStreaks(c, s, t);
         drawCar(c, s, t);
         if (hud) { drawHud(c, s); if (tripOn) drawTripBar(c, s); }
         if (clockOn) drawClock(c);
+        if (naviOn && scene != null) drawTrip(c, s);
         if (!clockOn && !hud) drawModeLabel(c, s, 24);
         drawUi(c);
         c.restoreToCount(save);
@@ -318,7 +331,7 @@ public final class NeonRenderer {
                 boolean isLamp = (id % 3) == 0;
                 Bitmap b = isLamp ? lamp : palm;
                 float glowLevel = mixed(Theme.GLOW);
-                float baseY = road.yAt(z), baseX = road.x(z, side * OBJECT_LAT_M);
+                float baseY = road.yAt(z), baseX = road.x(z, side * (OBJECT_LAT_M + edgeOut(side)));
                 float hgt = RoadRenderer.F * (isLamp ? LAMP_M : PALM_M) / z;
                 if (hgt < 4) continue;
                 float wid = hgt * (isLamp ? 70f / 300f : 220f / 360f);
@@ -377,7 +390,7 @@ public final class NeonRenderer {
                 float z = (float) (n * COAST_GAP_M + (side > 0 ? COAST_GAP_M * 0.5f : 0) + ((h >> 4) & 7) * 0.4f - metres + road.carZ);
                 if (z < zNear || z > OBJECT_FAR_M) continue;
                 float lat = outer ? COAST_LAT_M + 5f + ((h >> 8) & 7) * 0.5f : COAST_LAT_M + ((h >> 8) & 3) * 0.25f;
-                float baseY = road.yAt(z), baseX = road.x(z, side * lat);
+                float baseY = road.yAt(z), baseX = road.x(z, side * (lat + edgeOut(side)));
                 float hgt = RoadRenderer.F * COAST_PALM_M * (0.9f + ((h >> 12) & 15) / 15f * 0.55f) / z;
                 if (hgt < 4) continue;
                 float wid = hgt * (220f / 360f);
@@ -418,6 +431,360 @@ public final class NeonRenderer {
         }
     }
 
+    // ---------------------------------------------------------------- navigation (설정 → 내비 정보)
+    private long naviLast = -1;
+    private final android.graphics.Path navPath = new android.graphics.Path();
+
+    /** Lane count, guide lines and the car's lane for this frame; off: the classic road, car centred. */
+    private int lanesFrom = 3, lanesTo = 3;
+    private double changeAt = Double.NEGATIVE_INFINITY;
+    private float roadLeft = -RoadRenderer.ROAD_HALF;
+    /** A new lane count opens this far ahead of the car, then tapers over RoadRenderer.TAPER_M. */
+    static final float CHANGE_AHEAD_M = 110f;
+
+    private void updateNaviRoad(DriveModel.State s) {
+        float dt = naviLast < 0 ? 0f : Math.min(0.2f, (s.now - naviLast) / 1000f);
+        naviLast = s.now;
+        double metres = s.distance * DriveModel.METRES_PER_UNIT;
+        int lanes = 3, carLane = 1;
+        boolean[] guide = null;
+        int colour = 0xffff5fb8;
+        if (naviOn && scene != null) {
+            scene.update(metres, s.now);
+            lanes = scene.laneCount(s.now);
+            guide = scene.take(s.now);
+            carLane = scene.carLane(s.now);
+            colour = scene.guideColour(s.now);
+        }
+        boolean changing = lanesFrom != lanesTo;
+        if (changing && metres > changeAt + RoadRenderer.TAPER_M) { lanesFrom = lanesTo; changing = false; }
+        if (lanes != lanesTo) {
+            if (changing) lanesFrom = lanesTo;   // a second change: the first one completes at once
+            lanesTo = lanes;
+            changeAt = metres + CHANGE_AHEAD_M;
+        }
+        road.setLanes(roadLeft, lanesFrom, lanesTo, changeAt, guide, colour);
+        road.gaps = new double[0];   // the guide tube runs unbroken: turns are standing chevrons, straight arrows draw over it
+        road.gapLen = NaviScene.ARROW_M;
+        // The car's lane is a lane of the new count, and only once it is open where the car is; a closing lane is
+        // left before its taper.
+        int lane = Math.min(carLane, Math.max(0, (int) Math.floor(road.lanesAt(metres + 30) + 0.001f) - 1));
+        // Chase camera: the road slides so the car's lane comes back under the camera (the car swerves over, the
+        // view follows it), so even the outer lane of a wide road stays on screen. Off: lane 1 of 3, as before.
+        // The car stays under the camera (no vanishing point mismatch): a lane change slides the road under it, and
+        // the car turns toward the new lane while it moves. None at a standstill: it waits until the car moves.
+        float moving = Math.min(1f, Math.max(0f, (s.speedKmh - 3f) / 20f));
+        float before = roadLeft;
+        roadLeft += (-(lane + 0.5f) * RoadRenderer.LANE_M - roadLeft) * Math.min(1f, dt * 0.9f * moving);
+        road.left = roadLeft;
+        float lateral = dt > 0 ? (roadLeft - before) / dt : 0f;   // m/s the road moves right = the car moves left
+        laneYaw += (Math.max(-0.45f, Math.min(0.45f, -lateral / 2.2f)) - laneYaw) * Math.min(1f, dt * 6f);
+    }
+
+    /** Roadside objects move out with the road edges at the car. */
+    private float edgeOut(int side) {
+        double metres = lastMetres;
+        return side < 0 ? Math.max(0f, -road.left - RoadRenderer.ROAD_HALF) : Math.max(0f, road.rightAt(metres) - RoadRenderer.ROAD_HALF);
+    }
+    private double lastMetres;
+
+    /** Road arrows in the lanes (the engine's lane icons) and the signs on the right, far to near. */
+    private void drawNavi(Canvas c, DriveModel.State s) {
+        double metres = s.distance * DriveModel.METRES_PER_UNIT;
+        float zNear = road.zAt(H + 10);
+        int lanes = road.lanesTo;
+        double[] arrows = scene.arrows(metres, s.now);
+        int colour = scene.guideColour(s.now);
+        float pulse = 0.78f + 0.22f * (float) Math.sin(s.now / 1000.0 * Math.PI * 1.6);   // a slow neon breathe
+        // arrows[] runs from the turn back toward the car: draw from index 0 (farthest) to the nearest; the floating
+        // sign goes only over the nearest arrow still ahead of the car, one per lane, not a tower of them
+        int floatAt = -1;
+        float floatMinZ = road.zAt(H - 40) + 4;
+        for (int j = arrows.length - 1; j >= 0; j--) if ((float) (arrows[j] - metres + road.carZ) >= floatMinZ) { floatAt = j; break; }
+        // the chevron boards stay until they are just in front of the car's nose
+        int chevAt = -1;
+        for (int j = arrows.length - 1; j >= 0; j--) if ((float) (arrows[j] - metres + road.carZ) + 3 >= road.carZ + CHEV_MIN_M) { chevAt = j; break; }
+        for (int j = 0; j < arrows.length; j++) {
+            double at = arrows[j];
+            float z = (float) (at - metres + road.carZ);
+            if (z > 300) continue;
+            boolean nearCar = z < zNear;   // past the arrows' near limit: only the chevron boards still show
+            float fade = Math.min(1f, (road.yAt(z) - HY) / 30f);
+            float open = road.lanesAt(at);
+            for (int i = 0; i < lanes && i + 1 <= open + 0.001f; i++) {   // arrows only in fully open lanes
+                int[] icons = scene.icons(i, s.now), poss = scene.poss(i, s.now);
+                if (icons == null) continue;
+                boolean litTurn = false;   // a lane marked for the turn: its straight icon is not the way to go now
+                for (int k = 0; k < 3; k++) {
+                    float a0 = icons[k] < 0 ? 0 : NaviLanes_angle(icons[k]);
+                    if (icons[k] >= 0 && poss[k] >= 2 && Math.abs(a0) >= 1) litTurn = true;
+                }
+                for (int k = 0; k < 3; k++) {   // the lane to take: a glowing neon arrow; the others faint
+                    if (icons[k] < 0) continue;
+                    boolean lit = poss[k] >= 2 && !(litTurn && Math.abs(NaviLanes_angle(icons[k])) < 1);
+                    float ang = NaviLanes_angle(icons[k]);
+                    boolean turn = Math.abs(ang) >= 1 && Math.abs(ang) < 180;
+                    if (lit && turn) {   // a turn to take: a standing neon chevron board (>>>), not paint on the road
+                        if (j == chevAt || j == chevAt - 1) chevrons(c, road.laneCentre(i), z + 3, ang, colour, fade, s.now, j == chevAt);   // the nearest, and the next one faint
+                        continue;
+                    }
+                    if (nearCar) continue;
+                    roadArrow(c, road.laneCentre(i), z, ang, lit ? colour : 0xffe8e4f4, lit, fade * (lit ? pulse : 0.4f));
+                    if (lit && j == floatAt) floatArrow(c, road.laneCentre(i), z + 3, ang, colour, fade * pulse);
+                }
+            }
+        }
+        java.util.List<NaviScene.Sign> list = new java.util.ArrayList<NaviScene.Sign>(scene.signs());
+        java.util.Collections.sort(list, new java.util.Comparator<NaviScene.Sign>() {
+            public int compare(NaviScene.Sign a, NaviScene.Sign b) { return Double.compare(b.at, a.at); }
+        });
+        for (NaviScene.Sign sign : list) {
+            float z = (float) (sign.at - metres + road.carZ);
+            if (z < zNear || z > OBJECT_FAR_M) continue;
+            drawSign(c, sign, z);
+        }
+    }
+
+    static float NaviLanes_angle(int icon) { return com.veloster.vehicle.NaviLanes.angle(icon); }
+
+    /**
+     * A painted arrow lying on the road, built as a polygon in road-plane metres (stem 0.3 m wide, about 6 m long,
+     * head 1.2 m wide) and projected vertex by vertex, so it foreshortens like paint instead of a screen-space stroke.
+     * lat: lane centre (m), z: distance of its near end, angle: 0 ahead, +-45 / 90 / 135, +-180 U-turn.
+     */
+    private void roadArrow(Canvas c, float lat, float z, float angle, int colour, boolean lit, float alpha) {
+        float[] line;
+        float side = angle < 0 ? -1 : 1;
+        if (Math.abs(angle) >= 180) {
+            line = new float[] {0, 0, 0, 3.4f, side * 0.35f, 4.1f, side * 0.95f, 4.1f, side * 1.25f, 3.4f, side * 1.25f, 2.8f};
+        } else if (Math.abs(angle) < 1) {
+            line = new float[] {0, 0, 0, 3.9f};
+        } else {
+            double a = Math.toRadians(angle);
+            line = new float[] {0, 0, 0, 2.8f, (float) Math.sin(a) * 1.0f, 2.8f + (float) Math.cos(a) * 1.0f};
+        }
+        float[] poly = arrowOutline(line, 0.24f, 2.3f, 0.85f);   // bigger than paint: it has to read at a glance
+        float zNear = road.zAt(H + 4);
+        navPath.reset();
+        float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+        for (int i = 0; i < poly.length; i += 2) {
+            float zz = z + poly[i + 1];
+            if (zz < zNear) return;   // too close to the camera to project sensibly; it is gone in a moment
+            float x = road.x(zz, lat + poly[i]), y = road.yAt(zz);
+            minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+            if (i == 0) navPath.moveTo(x, y); else navPath.lineTo(x, y);
+        }
+        navPath.close();
+        if (lit) {   // the neon glow under it, then the arrow in the guide colour with a white-hot rim
+            float gx = (minX + maxX) / 2, gy = (minY + maxY) / 2, gw = (maxX - minX) * 1.9f + 20, gh = (maxY - minY) * 1.8f + 12;
+            glow(c, colour == NaviScene.GUIDE_MAGENTA ? glowPink : glowMint, gx, gy, gw, gh, 0.8f * alpha);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(argb(alpha, colour));
+            c.drawPath(navPath, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setStrokeWidth(Math.max(1.2f, RoadRenderer.F * 0.06f / z));
+            p.setColor(argb(alpha, 0xffffff));
+            c.drawPath(navPath, p);
+            p.setStyle(Paint.Style.FILL);
+        } else {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(argb(alpha, colour));
+            c.drawPath(navPath, p);
+        }
+    }
+
+    /**
+     * Standing neon chevrons (no board or frame, only the glow behind them) in the lane to take, like the >>> boards on a bend: three chevrons (two for a
+     * slight turn) on a post-less board 0.4 to 2.4 m above the road, nearly a lane wide, facing the camera. They light one after another
+     * toward the turn (a marquee); only the nearest set at full strength and the next one faint (more read as a clutter of overlapping chevrons).
+     */
+    static final float CHEV_MIN_M = 3f;   // metres beyond the car's place where the boards stop
+
+    private void chevrons(Canvas c, float lat, float z, float angle, int colour, float alpha, long now, boolean nearest) {
+        if (z < road.carZ + CHEV_MIN_M || alpha <= 0.02f) return;
+        float k = RoadRenderer.F / z;
+        float sd = angle < 0 ? -1 : 1;
+        int n = Math.abs(angle) < 60 ? 2 : 3;
+        float hgt = 2.0f * k, wid = 1.1f * k, gap = 0.85f * k;   // one chevron: 2 m high, 1.1 m deep: a lane-wide board
+        float cx = road.x(z, lat), cy = road.yAt(z) - 1.4f * k;
+        float a0 = alpha * (nearest ? 1f : 0.3f);
+        float total = wid + gap * (n - 1);
+        glow(c, colour == NaviScene.GUIDE_MAGENTA ? glowPink : glowMint, cx, cy, total * 2.4f + 16, hgt * 2.2f + 10, 0.75f * a0);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+        int lead = (int) ((now / 160) % (n + 2));   // marquee: which chevron is brightest, sweeping toward the turn
+        for (int m = 0; m < n; m++) {
+            float x0 = cx - sd * total / 2 + sd * m * gap;   // the open side of chevron m
+            float tip = x0 + sd * wid;
+            float lit = m == lead ? 1f : m < lead ? 0.75f : 0.45f;
+            navPath.reset();
+            navPath.moveTo(x0, cy - hgt / 2); navPath.lineTo(tip, cy); navPath.lineTo(x0, cy + hgt / 2);
+            for (int pass = 0; pass < 2; pass++) {   // coloured tube, then the white-hot core
+                p.setStrokeWidth(Math.max(pass == 0 ? 2.5f : 1f, (pass == 0 ? 0.2f : 0.07f) * k));
+                p.setColor(argb(a0 * lit, pass == 0 ? colour : 0xffffff));
+                c.drawPath(navPath, p);
+            }
+        }
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    /**
+     * A neon arrow sign floating over the lane to take (about 1.5 m up, facing the camera): painted arrows lie flat and
+     * shrink to a line in this low view, a standing one reads from far. Glow in the guide colour, a coloured tube, a
+     * white-hot core; it grows as it comes.
+     */
+    private void floatArrow(Canvas c, float lat, float z, float angle, int colour, float alpha) {
+        if (z < road.zAt(H - 40) || alpha <= 0.02f) return;
+        float k = RoadRenderer.F / z, size = Math.max(10f, 2.2f * k);
+        float cx = road.x(z, lat), cy = road.yAt(z) - 1.5f * k - size * 0.5f;
+        glow(c, colour == NaviScene.GUIDE_MAGENTA ? glowPink : glowMint, cx, cy, size * 2.6f, size * 2.2f, 0.85f * alpha);
+        navPath.reset();
+        float sd = angle < 0 ? -1 : 1, h = size * 0.5f;
+        if (Math.abs(angle) >= 180) {   // U-turn: up, over and down
+            navPath.moveTo(cx - sd * h * 0.4f, cy + h); navPath.lineTo(cx - sd * h * 0.4f, cy - h * 0.2f);
+            navPath.quadTo(cx - sd * h * 0.4f, cy - h, cx + sd * h * 0.2f, cy - h);
+            navPath.quadTo(cx + sd * h * 0.8f, cy - h, cx + sd * h * 0.8f, cy - h * 0.2f);
+            navPath.lineTo(cx + sd * h * 0.8f, cy + h * 0.2f);
+        } else {
+            double a = Math.toRadians(angle);
+            float bx = cx, by = cy + h * (Math.abs(angle) < 1 ? 0.2f : 0.1f);
+            navPath.moveTo(cx, cy + h);
+            navPath.lineTo(bx, by);
+            navPath.lineTo(bx + (float) Math.sin(a) * h * 0.9f, by - (float) Math.cos(a) * h * 0.9f);
+        }
+        float[] end = new float[2], tan = new float[2];
+        android.graphics.PathMeasure pm = new android.graphics.PathMeasure(navPath, false);
+        pm.getPosTan(pm.getLength(), end, tan);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+        for (int pass = 0; pass < 2; pass++) {   // coloured tube, then the white-hot core
+            p.setStrokeWidth(size * (pass == 0 ? 0.24f : 0.09f));
+            p.setColor(argb(alpha, pass == 0 ? colour : 0xffffff));
+            c.drawPath(navPath, p);
+            // head along the end tangent
+            float hx = end[0] + tan[0] * size * 0.18f, hy = end[1] + tan[1] * size * 0.18f, s2 = size * (pass == 0 ? 0.30f : 0.16f);
+            android.graphics.Path head = new android.graphics.Path();
+            head.moveTo(hx + tan[0] * s2, hy + tan[1] * s2);
+            head.lineTo(hx - tan[1] * s2 * 0.9f - tan[0] * s2 * 0.4f, hy + tan[0] * s2 * 0.9f - tan[1] * s2 * 0.4f);
+            head.lineTo(hx + tan[1] * s2 * 0.9f - tan[0] * s2 * 0.4f, hy - tan[0] * s2 * 0.9f - tan[1] * s2 * 0.4f);
+            head.close();
+            p.setStyle(Paint.Style.FILL);
+            c.drawPath(head, p);
+            p.setStyle(Paint.Style.STROKE);
+        }
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    /**
+     * Outline of a polyline (x lateral, y forward, metres) `half` wide either side with mitred joints, ending in a
+     * head `headLen` long and `headHalf` wide: the left side forward, the head, the right side back.
+     */
+    static float[] arrowOutline(float[] line, float half, float headLen, float headHalf) {
+        int n = line.length / 2;
+        float[] lx = new float[n], ly = new float[n], rx = new float[n], ry = new float[n];
+        for (int i = 0; i < n; i++) {
+            float ax, ay, bx, by;   // directions of the segments before and after point i
+            int i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1);
+            float dx0 = line[2 * i] - line[2 * i0], dy0 = line[2 * i + 1] - line[2 * i0 + 1];
+            float dx1 = line[2 * i1] - line[2 * i], dy1 = line[2 * i1 + 1] - line[2 * i + 1];
+            if (i == 0) { dx0 = dx1; dy0 = dy1; }
+            if (i == n - 1) { dx1 = dx0; dy1 = dy0; }
+            float l0 = (float) Math.hypot(dx0, dy0), l1 = (float) Math.hypot(dx1, dy1);
+            ax = dx0 / l0; ay = dy0 / l0; bx = dx1 / l1; by = dy1 / l1;
+            float tx = ax + bx, ty = ay + by, tl = (float) Math.hypot(tx, ty);
+            tx /= tl; ty /= tl;
+            float nx = -ty, ny = tx;   // left normal of the mean direction
+            float miter = half / Math.max(0.35f, nx * -ay + ny * ax);   // keep the stroke width across the joint
+            lx[i] = line[2 * i] + nx * miter; ly[i] = line[2 * i + 1] + ny * miter;
+            rx[i] = line[2 * i] - nx * miter; ry[i] = line[2 * i + 1] - ny * miter;
+        }
+        float ex = line[2 * n - 2], ey = line[2 * n - 1];
+        float dx = ex - line[2 * n - 4], dy = ey - line[2 * n - 3], dl = (float) Math.hypot(dx, dy);
+        dx /= dl; dy /= dl;
+        float hx = -dy * headHalf, hy = dx * headHalf;
+        float[] out = new float[(2 * n + 3) * 2];
+        int k = 0;
+        for (int i = 0; i < n; i++) { out[k++] = lx[i]; out[k++] = ly[i]; }
+        out[k++] = ex + hx; out[k++] = ey + hy;
+        out[k++] = ex + dx * headLen; out[k++] = ey + dy * headLen;
+        out[k++] = ex - hx; out[k++] = ey - hy;
+        for (int i = n - 1; i >= 0; i--) { out[k++] = rx[i]; out[k++] = ry[i]; }
+        return out;
+    }
+
+    /** A sign on a post at the right road edge: speed limit, speed camera, curve or merge warning. */
+    private void drawSign(Canvas c, NaviScene.Sign sign, float z) {
+        float k = RoadRenderer.F / z, baseX = road.x(z, road.rightAt(sign.at) + 1.5f), baseY = road.yAt(z);
+        float rad = 0.8f * k, top = baseY - 2.6f * k;
+        if (rad < 2.5f || baseX - rad > W + 10) return;
+        float fade = Math.min(1f, (baseY - HY) / 30f);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.BUTT);
+        p.setStrokeWidth(Math.max(1f, 0.12f * k));
+        p.setColor(argb(fade, 0x9a94b0));
+        c.drawLine(baseX, baseY, baseX, top, p);
+        float cy = top - rad;
+        p.setStyle(Paint.Style.FILL);
+        switch (sign.kind) {
+            case NaviScene.SIGN_LIMIT: {
+                p.setColor(argb(fade, 0xffffff)); c.drawCircle(baseX, cy, rad, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(rad * 0.22f); p.setColor(argb(fade, 0xe0201a));
+                c.drawCircle(baseX, cy, rad * 0.89f, p);
+                signText(c, String.valueOf(sign.value), baseX, cy, rad * (sign.value >= 100 ? 0.78f : 0.95f), argb(fade, 0x111111));
+                break;
+            }
+            case NaviScene.SIGN_CAMERA: {
+                r.set(baseX - rad, cy - rad, baseX + rad, cy + rad);
+                p.setColor(argb(fade, 0x1f5fd6)); c.drawRoundRect(r, rad * 0.2f, rad * 0.2f, p);
+                p.setColor(argb(fade, 0xffffff));
+                r.set(baseX - rad * 0.6f, cy - rad * 0.25f, baseX + rad * 0.5f, cy + rad * 0.35f); c.drawRect(r, p);
+                c.drawCircle(baseX + rad * 0.62f, cy + rad * 0.05f, rad * 0.18f, p);
+                if (sign.value > 0) {   // its speed as a small limit disc above
+                    float sy = cy - rad * 1.9f, sr = rad * 0.85f;
+                    p.setColor(argb(fade, 0xffffff)); c.drawCircle(baseX, sy, sr, p);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(sr * 0.22f); p.setColor(argb(fade, 0xe0201a));
+                    c.drawCircle(baseX, sy, sr * 0.89f, p);
+                    signText(c, String.valueOf(sign.value), baseX, sy, sr * 0.9f, argb(fade, 0x111111));
+                }
+                break;
+            }
+            default: {   // warnings: a yellow diamond with chevrons / a merge mark toward its side
+                navPath.reset();
+                navPath.moveTo(baseX, cy - rad * 1.15f); navPath.lineTo(baseX + rad * 1.15f, cy);
+                navPath.lineTo(baseX, cy + rad * 1.15f); navPath.lineTo(baseX - rad * 1.15f, cy); navPath.close();
+                p.setColor(argb(fade, 0xffd21f)); c.drawPath(navPath, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, rad * 0.14f)); p.setColor(argb(fade, 0x111111));
+                c.drawPath(navPath, p);
+                float sd = sign.kind == NaviScene.SIGN_CURVE_RIGHT || sign.kind == NaviScene.SIGN_MERGE_RIGHT ? 1 : -1;
+                p.setStrokeWidth(Math.max(1f, rad * 0.2f));
+                if (sign.kind == NaviScene.SIGN_CURVE_LEFT || sign.kind == NaviScene.SIGN_CURVE_RIGHT) {
+                    for (int i = -1; i <= 0; i++) {
+                        float x0 = baseX + sd * (i * rad * 0.45f + rad * 0.1f);
+                        c.drawLine(x0 - sd * rad * 0.3f, cy - rad * 0.4f, x0, cy, p);
+                        c.drawLine(x0, cy, x0 - sd * rad * 0.3f, cy + rad * 0.4f, p);
+                    }
+                } else {
+                    c.drawLine(baseX, cy + rad * 0.6f, baseX, cy - rad * 0.55f, p);
+                    c.drawLine(baseX + sd * rad * 0.55f, cy + rad * 0.5f, baseX, cy - rad * 0.05f, p);
+                }
+            }
+        }
+    }
+
+    private void signText(Canvas c, String s, float x, float cy, float size, int colour) {
+        text.setTextAlign(Paint.Align.CENTER);
+        text.setTextSize(Math.max(6f, size));
+        text.setColor(colour);
+        c.drawText(s, x, cy + size * 0.36f, text);
+    }
+
+    /** Arrival time and distance left, under the clock (or where it would be). */
+    private void drawTrip(Canvas c, DriveModel.State s) {
+        String trip = scene.tripText(s.now);
+        if (trip.length() == 0) return;
+        float y = clockOn ? 82 : 30;
+        shadowText(c, (korean ? "도착 " : "ETA ") + trip, 18, y, 14, HUD_CYAN);
+    }
+
     // ---------------------------------------------------------------- car
     /** Pixel-art sprite sheet: rows base, brake lamps, left turn, right turn, wheel phases 0..2 x 7 angles. */
     public void setCarSprites(Bitmap sheet) { carSheet = sheet; }
@@ -438,7 +805,7 @@ public final class NeonRenderer {
 
     private void drawCar(Canvas c, DriveModel.State s, float t) {
         float sway = (float) Math.sin(t * 0.45) * 2.5f;
-        float yaw = s.yaw;
+        float yaw = s.yaw + laneYaw;
         // Stays in the centre lane; the gentle sway and steering offset fade out at standstill.
         float still = Math.min(1f, s.stoppedFor / 0.8f);
         float cx = CAR_X + (sway + yaw * 12f) * (1f - still);
@@ -891,32 +1258,35 @@ public final class NeonRenderer {
         toggle(c, 404, 532, 136, t("음원 정보", "Now playing"), mediaOn);
         toggle(c, PX0 + 24, 300, 176, t("트립 정보", "Trip"), tripOn);
         toggle(c, 404, 532, 176, t("정차 중 움직임", "Idle motion"), idleMotion);
+        toggle(c, PX0 + 24, 300, 216, t("내비 정보", "Navigation"), naviOn);
+        text.setTextAlign(Paint.Align.LEFT); text.setTextSize(10); text.setColor(0xff8a82a8);
+        c.drawText(t("차선·추천 차선·제한속도·카메라 (내비 패치 필요)", "Lanes, lane to take, limits, cameras (navigation patch)"), 404, 220, text);
         text.setTextAlign(Paint.Align.LEFT); text.setTextSize(15); text.setColor(0xffd8d0f0);
-        c.drawText(t("기어 표시", "Gear"), PX0 + 24, 216, text);
+        c.drawText(t("기어 표시", "Gear"), PX0 + 24, 256, text);
         text.setTextSize(10); text.setColor(dctGuessed ? 0xffffd23f : 0xff8a82a8);
-        c.drawText(dctGuessed ? t("DCT 감지 (미확인)", "DCT guessed (unconfirmed)") : t("DCT 자동 감지 (미확인)", "DCT auto-detect (unconfirmed)"), PX0 + 24, 231, text);
+        c.drawText(dctGuessed ? t("DCT 감지 (미확인)", "DCT guessed (unconfirmed)") : t("DCT 자동 감지 (미확인)", "DCT auto-detect (unconfirmed)"), PX0 + 24, 271, text);
         for (int i = 0; i < GEARS_KO.length; i++) {
             float x0 = 330 + i * 94;
-            r.set(x0 + 2, 203, x0 + 90, 229);
+            r.set(x0 + 2, 243, x0 + 90, 269);
             boolean on = gearMode == i;
             p.setStyle(Paint.Style.FILL); p.setColor(on ? 0xff1aa6c8 : 0xff2a2442); c.drawRoundRect(r, 8, 8, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f); p.setColor(on ? 0xff7df9ff : 0xff6a6290); c.drawRoundRect(r, 8, 8, p);
             text.setTextAlign(Paint.Align.CENTER); text.setTextSize(13); text.setColor(on ? 0xffffffff : 0xffb8b0d8);
-            c.drawText(korean ? GEARS_KO[i] : GEARS_EN[i], x0 + 46, 221, text);
+            c.drawText(korean ? GEARS_KO[i] : GEARS_EN[i], x0 + 46, 261, text);
         }
         text.setTextAlign(Paint.Align.LEFT); text.setTextSize(15); text.setColor(0xffd8d0f0);
-        c.drawText(t("시간대", "Time of day"), PX0 + 24, 261, text);
+        c.drawText(t("시간대", "Time of day"), PX0 + 24, 301, text);
         for (int i = 0; i < Theme.MODE_KO.length; i++) {
             float x0 = 330 + i * 56;
-            r.set(x0 + 2, 243, x0 + 54, 269);
+            r.set(x0 + 2, 283, x0 + 54, 309);
             boolean on = themeMode == i;
             p.setStyle(Paint.Style.FILL); p.setColor(on ? 0xff1aa6c8 : 0xff2a2442); c.drawRoundRect(r, 8, 8, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f); p.setColor(on ? 0xff7df9ff : 0xff6a6290); c.drawRoundRect(r, 8, 8, p);
             text.setTextAlign(Paint.Align.CENTER); text.setTextSize(13); text.setColor(on ? 0xffffffff : 0xffb8b0d8);
-            c.drawText(korean ? Theme.MODE_KO[i] : Theme.MODE_EN[i], x0 + 28, 261, text);
+            c.drawText(korean ? Theme.MODE_KO[i] : Theme.MODE_EN[i], x0 + 28, 301, text);
         }
         text.setTextAlign(Paint.Align.LEFT); text.setTextSize(15); text.setColor(0xffd8d0f0);
-        c.drawText(t("차량 색상", "Body colour"), PX0 + 24, 302, text);
+        c.drawText(t("차량 색상", "Body colour"), PX0 + 24, 340, text);
         for (int i = 0; i < CarPaint.COUNT; i++) {
             float sx = swatchX(i), sy = SWATCH_Y;
             if (i == paint) {
@@ -927,13 +1297,13 @@ public final class NeonRenderer {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f); p.setColor(0x99ffffff); c.drawCircle(sx, sy, 19, p);
         }
         text.setTextAlign(Paint.Align.CENTER); text.setTextSize(15); text.setColor(0xffffffff);
-        c.drawText((korean ? CarPaint.NAME_KO[paint] : CarPaint.NAME_EN[paint]) + "  (" + CarPaint.CODE[paint] + ")", 400, 384, text);
+        c.drawText((korean ? CarPaint.NAME_KO[paint] : CarPaint.NAME_EN[paint]) + "  (" + CarPaint.CODE[paint] + ")", 400, 422, text);
         text.setTextSize(11); text.setColor(0x88d8d0f0);
         String where = sunSource == 0 ? t("서울 기준", "Seoul")
             : String.format(java.util.Locale.US, "%s %.2f, %.2f", sunSource == 2 ? "GPS" : t("마지막 GPS", "last GPS"), sunLat, sunLon);
         String sun = String.format(java.util.Locale.US, korean ? "오늘 일출 %s · 일몰 %s (%s)" : "Sunrise %s · sunset %s (%s)",
             sunrise, sunset, where);
-        c.drawText(themeMode == Theme.MODE_AUTO ? sun : t("화면 밖을 누르면 닫힙니다", "Tap outside to close"), 400, 404, text);
+        c.drawText(themeMode == Theme.MODE_AUTO ? sun : t("화면 밖을 누르면 닫힙니다", "Tap outside to close"), 400, 444, text);
     }
 
     private void settingRow(Canvas c, float y, String label, boolean on) { toggle(c, PX0 + 24, 532, y, label, on); }
@@ -1037,6 +1407,7 @@ public final class NeonRenderer {
         glowCore = glowSprite(0x9fd8ff, 0.35f);
         glowWhite = glowSprite(0xfff3e6, 0.15f);
         glowPink = glowSprite(0xff4fd8, 0.2f);
+        glowMint = glowSprite(0x39ffb0, 0.2f);   // the navigation guide arrows (내비 정보)
     }
 
     private static Bitmap glowSprite(int rgb, float core) {

@@ -872,5 +872,20 @@
   "되돌리지 못했습니다": "Could not restore",
   "순정 내비 고치는 중 (1~2분)": "Patching the factory navigation (1–2 min)",
   "알림 (OSD)": "Alerts (OSD)",
-  "회전 (HUD)": "Turns (HUD)"
+  "회전 (HUD)": "Turns (HUD)",
+  "오른쪽 급커브": "Sharp curve right",
+  "왼쪽 급커브": "Sharp curve left",
+  "연속 커브 (오른쪽)": "Curves ahead (right)",
+  "연속 커브 (왼쪽)": "Curves ahead (left)",
+  "오른쪽 합류": "Merge from right",
+  "왼쪽 합류": "Merge from left",
+  "안내 카드": "Guidance card",
+  "제한속도·카메라": "Limits & cameras",
+  "순정 알림": "Factory alerts",
+  "계기판에 표시": "On the dashboard",
+  "내비에 맡기기": "Leave to navigation",
+  "도로에 표시": "On the road",
+  "순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음 · 네온 화면은 도로에 표시": "Factory alerts: other navigation alerts · may repeat the factory camera alert · Neon Drive shows it on the road",
+  "앞길 지도": "Road map",
+  "안내 카드: 다음 회전·차선 · 앞길 지도: 카드 왼쪽의 앞쪽 길 모양(패치 v2) · 제한속도·카메라: 표지·거리·커브·합류": "Guidance card: next turn and lanes · Road map: the road ahead on the card's left (patch v2) · Limits & cameras: sign, distance, curves, merges"
 }

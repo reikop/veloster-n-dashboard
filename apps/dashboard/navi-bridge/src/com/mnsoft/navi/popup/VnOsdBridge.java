@@ -149,6 +149,51 @@ public final class VnOsdBridge {
         }
     }
 
+    /** The ADAS horizon the engine hands to the cluster, raw (patch v2): Neon Drive's lane count and the drive log. Extras: src
+     *  (A sendClusterADASParser, U sendClusterADASUnited, T sendClusterADAS20), type, and data (byte[]) or ints /
+     *  doubles / strings. Sent every time (the monitor counts repeats); the factory code runs after it unchanged.
+     *  Lane guidance is not here: the engine sends it through sendClusterData type 6127 (bytes), already copied. */
+    public static final String ACTION_RAW = "com.veloster.navi.RAW";
+    private static final java.util.HashSet<String> rawSeen = new java.util.HashSet<String>();
+
+    /** NativeCall.sendClusterADASParser(data, type): the ADAS horizon (0x6A..0x6F, 0x7A, 0x7B, 0x7C, 0x99, 0x9E). */
+    public static void rawAdas(byte[] data, int type) { rawOut("A", type, data, null, null, null); }
+
+    /** NativeCall.sendClusterADASUnited(type, ints, doubles, strings, bytes): an empty method in this build. */
+    public static void adasUnited(int type, int[] ints, double[] doubles, String[] strings, byte[] bytes) {
+        rawOut("U", type, bytes, ints, doubles, strings);
+    }
+
+    /** NativeCall.sendClusterADAS20(type, ints, doubles, strings): only logged by this build. */
+    public static void adas20(int type, int[] ints, double[] doubles, String[] strings) {
+        rawOut("T", type, null, ints, doubles, strings);
+    }
+
+    static void rawOut(String src, int type, byte[] data, int[] ints, double[] doubles, String[] strings) {
+        try {
+            String key = src + type;
+            boolean first;
+            synchronized (VnOsdBridge.class) { first = rawSeen.add(key); }
+            if (first) Log.i("VnOsdBridge", "RAW " + src + " 0x" + Integer.toHexString(type) + " first, " + (data == null ? 0 : data.length) + " bytes");
+            Context c = NaviDeviceManager.getContext();
+            if (c == null) return;
+            listen(c);
+            Intent i = new Intent(ACTION_RAW);
+            i.setPackage(PACKAGE);
+            i.putExtra("src", src);
+            i.putExtra("type", type);
+            i.putExtra("at", System.currentTimeMillis());
+            if (data != null) i.putExtra("data", data.clone());
+            if (ints != null) i.putExtra("ints", ints.clone());
+            if (doubles != null) i.putExtra("doubles", doubles.clone());
+            if (strings != null) i.putExtra("strings", strings.clone());
+            synchronized (VnOsdBridge.class) { latest.put("raw" + key, i); }
+            c.sendBroadcast(i);
+        } catch (Throwable ignored) {
+            // never in the way of the cluster message
+        }
+    }
+
     /** OEM timeout code to milliseconds, as the OEM code maps it (0 = until hidden). Images always stay 3 s. */
     public static int durationMs(int type, int timeout) {
         if (type == TYPE_IMAGE) return 3000;

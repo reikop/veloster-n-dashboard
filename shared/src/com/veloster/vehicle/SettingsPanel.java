@@ -29,7 +29,7 @@ public final class SettingsPanel {
         S_ENGINE_ON=1100,S_ENGINE_OFF=1101,S_ENGINE=1102,S_EXHAUST=1103,S_VOL=1110,S_BEEP_ON=1120,S_BEEP_OFF=1121,S_BEEP_SOUND=1122,S_BEEP_VOL=1130,
         S_CHIME_KMH=1140,S_CHIME_SOUND=1141,S_FX_VOL=1150,S_FLOAT_ENGINE=1160,S_FLOAT_BEEP=1161,S_TEST_BEEP=1170,S_TEST_CHIME=1171,S_YIELD=1172,S_BOOST=1173,
         U_ON=1200,U_OFF=1201,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310,
-        N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_ALPHA=1410,N_PATCH_INSTALL=1420,N_PATCH_REMOVE=1421;
+        N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_MINI_ON=1404,N_MINI_OFF=1405,N_SAFE_ON=1430,N_SAFE_OFF=1431,N_NEON_ON=1432,N_NEON_OFF=1433,N_ALPHA=1410,N_PATCH_INSTALL=1420,N_PATCH_REMOVE=1421;
     /** 내비 → 내비 패치 states (NaviPatchStatus order): no navigation, not installed, installed, older, another update. */
     public static final String[] NAVI_PATCH_STATES={"순정 내비를 찾지 못했습니다","설치 안 됨","설치됨","새 버전 있음 · 다시 설치하세요","다른 업데이트가 설치되어 있습니다"};
     /** 내비 → 투명도: the alerts' and the turn card's opacity (VehicleDash.naviAlpha), opaque first: they are safety notices. */
@@ -144,10 +144,13 @@ public final class SettingsPanel {
                 if(in(x,y,FA_SPLIT+4,FA_T,PANE_R,FA_T+FA_H))return FONT_REBOOT;
                 return NONE;
             case NAVI:{int a;
-                if((a=chips(x,y,0,2,N_OSD_ON))!=NONE)return a;
-                if((a=chips(x,y,2,2,N_TURN_ON))!=NONE)return a;
-                if((a=chips(x,y,4,NAVI_ALPHA_NAMES.length,N_ALPHA))!=NONE)return a;
-                if((a=chips(x,y,7,2,N_PATCH_INSTALL))!=NONE)return a;
+                if((a=chips(x,y,0,2,N_TURN_ON))!=NONE)return a;
+                if((a=chips(x,y,1,2,N_MINI_ON))!=NONE)return a;
+                if((a=chips(x,y,2,2,N_SAFE_ON))!=NONE)return a;
+                if((a=chips(x,y,3,2,N_OSD_ON))!=NONE)return a;
+                if((a=chips(x,y,4,2,N_NEON_ON))!=NONE)return a;
+                if((a=chips(x,y,5,NAVI_ALPHA_NAMES.length,N_ALPHA))!=NONE)return a;
+                if((a=chips(x,y,8,2,N_PATCH_INSTALL))!=NONE)return a;
                 return NONE;}
             case INFO:
                 if(in(x,y,USB_ON_L,USB_T,USB_ON_L+USB_W,USB_T+USB_H))return U_ON;
@@ -195,7 +198,7 @@ public final class SettingsPanel {
         /** 글꼴: the last scan (null before the first one ends), the row picked, the first row shown, and work in progress. */
         public FontManager.Snapshot fonts;public int fontPick=-1,fontTop;public boolean fontBusy;
         /** 내비: the navigation's OSDs on the dashboard, and the turn card (both need the patched navigation). */
-        public boolean naviOsd=true,naviTurn=true;public int naviAlpha;public Bitmap naviSample;
+        public boolean naviOsd=true,naviTurn=true,naviMini=true,naviSafety=true,naviNeon;public int naviAlpha;public Bitmap naviSample;
         /** 내비 패치: state (NAVI_PATCH_STATES), version, the navigation's APK in use, the factory APK, and the install in
          *  progress (step: a UiText key; detail: an error) — set by VehicleDash from NaviPatchStatus / NaviPatchService. */
         public int naviPatch=1,naviPatchVersion;public String naviPatchPath="",naviFactory="",naviStep="",naviDetail="";public boolean naviBusy,naviError;
@@ -277,23 +280,25 @@ public final class SettingsPanel {
     private void navi(Canvas c,State s){
         String[] onOff={UiText.t("켜기"),UiText.t("끄기")};
         float w=F_CTRL_R-PANE_L-8;
-        label(c,0,UiText.t("알림 (OSD)"));chipRow(c,0,onOff,s.naviOsd?0:1);
-        fitted(c,UiText.t("과속카메라 등 내비 알림을 계기판 화면 모양으로 보여 줍니다"),PANE_L+4,fRow(1)+F_ROW_H/2-2,12,w,MUTED);
-        fitted(c,UiText.t("끄면 내비가 원래대로 화면 위에 알림을 띄웁니다"),PANE_L+4,fRow(1)+F_ROW_H/2+14,12,w,MUTED);
-        label(c,2,UiText.t("회전 (HUD)"));chipRow(c,2,onOff,s.naviTurn?0:1);
-        fitted(c,UiText.t("길 안내 중 다음 회전과 남은 거리를 보여 줍니다"),PANE_L+4,fRow(3)+F_ROW_H/2-2,12,w,MUTED);
-        fitted(c,UiText.t("네온 드라이브는 화면 위쪽 가운데, 다른 화면은 오른쪽 아래 · 누르면 다음 회전까지 숨김"),PANE_L+4,fRow(3)+F_ROW_H/2+14,12,w,MUTED);
-        label(c,4,UiText.t("투명도"));
+        // One set of navigation data, shown where chosen: the guidance card (turn + lanes), the limit / camera badge,
+        // the factory OSD banners, and Neon Drive's road. All need the navigation patch below.
+        label(c,0,UiText.t("안내 카드"));chipRow(c,0,onOff,s.naviTurn?0:1);
+        label(c,1,UiText.t("앞길 지도"));chipRow(c,1,onOff,s.naviMini?0:1);
+        label(c,2,UiText.t("제한속도·카메라"));chipRow(c,2,onOff,s.naviSafety?0:1);
+        label(c,3,UiText.t("순정 알림"));chipRow(c,3,new String[]{UiText.t("계기판에 표시"),UiText.t("내비에 맡기기")},s.naviOsd?0:1);
+        label(c,4,UiText.t("네온 드라이브"));chipRow(c,4,new String[]{UiText.t("도로에 표시"),UiText.t("끄기")},s.naviNeon?0:1);
+        label(c,5,UiText.t("투명도"));
         String[] alphas=new String[NAVI_ALPHA_NAMES.length];for(int i=0;i<alphas.length;i++)alphas[i]=UiText.t(NAVI_ALPHA_NAMES[i]);
-        chipRow(c,4,alphas,Math.max(0,Math.min(alphas.length-1,s.naviAlpha)));
-        fitted(c,UiText.t("내비 알림과 회전 안내에 함께 적용됩니다"),PANE_L+4,fRow(5)+F_ROW_H/2-2,12,w,MUTED);
+        chipRow(c,5,alphas,Math.max(0,Math.min(alphas.length-1,s.naviAlpha)));
+        fitted(c,UiText.t("안내 카드: 다음 회전·차선 · 앞길 지도: 카드 왼쪽의 앞쪽 길 모양(패치 v2) · 제한속도·카메라: 표지·거리·커브·합류"),PANE_L+4,fRow(6)+F_ROW_H/2-2,12,w,MUTED);
+        fitted(c,UiText.t("순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음 · 네온 화면은 도로에 표시"),PANE_L+4,fRow(6)+F_ROW_H/2+14,12,w,MUTED);
         // 내비 패치: needed for all of the above; made and installed on the car from its own factory navigation
-        label(c,6,UiText.t("내비 패치"));
+        label(c,7,UiText.t("내비 패치"));
         int st=Math.max(0,Math.min(NAVI_PATCH_STATES.length-1,s.naviPatch));
         String state=UiText.t(NAVI_PATCH_STATES[st])+(st==2&&s.naviPatchVersion>0?" · v"+s.naviPatchVersion:"");
-        fitted(c,state,F_CTRL_L,fRow(6)+F_ROW_H/2+5,15,PANE_R-F_CTRL_L,st==2?BLUE:st==1||st==3?0xffffc21a:MUTED);
-        chipRow(c,7,new String[]{UiText.t(st==2||st==3?"다시 설치":"내비 패치 설치"),UiText.t("원래대로")},-1);
-        float y8=fRow(8)+F_ROW_H/2-2,full=PANE_R-PANE_L-8;
+        fitted(c,state,F_CTRL_L,fRow(7)+F_ROW_H/2+5,15,PANE_R-F_CTRL_L,st==2?BLUE:st==1||st==3?0xffffc21a:MUTED);
+        chipRow(c,8,new String[]{UiText.t(st==2||st==3?"다시 설치":"내비 패치 설치"),UiText.t("원래대로")},-1);
+        float y8=fRow(9)+F_ROW_H/2-8,full=PANE_R-PANE_L-8;
         if(s.naviBusy||s.naviError||s.naviStep.length()>0&&!s.naviBusy&&s.naviDetail.length()>0){
             int pc=s.naviBusy?Math.max(0,Math.min(100,s.naviPercent)):-1;
             fitted(c,UiText.t(s.naviStep)+(s.naviBusy?(s.naviPercent>=0?"  "+pc+"%":" …"):""),PANE_L+4,y8,13,full,s.naviError?0xffff6a5a:BLUE);
