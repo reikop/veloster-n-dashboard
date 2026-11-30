@@ -95,9 +95,11 @@ final class CarView extends FrameLayout implements Runnable {
 
     void setExit(Runnable exit) { onExit = exit; }
 
-    /** The 3D view draws at 80 % of the screen in each direction (64 % of the pixels) and the display scales it up; the
-     *  HUD on top stays sharp. The GPU's per-pixel work (the backdrop, the floor, the car's reflections) is most of a frame. */
-    static final float RENDER_SCALE = 0.8f;
+    /** The 3D view draws at 65 % of the screen in each direction (42 % of the pixels) and the display scales it up; the
+     *  HUD on top stays sharp. The GPU's per-pixel work (the backdrop, the floor, the car's reflections) is most of a frame:
+     *  in the i30 PD build's car measurements (fork commit 85ff7c7 by sung9155, 2026-11-30; thank you) a frame was about
+     *  35 ms fixed + 0.11 ms per 1000 pixels, and 0.8 gave 15 frames a second. */
+    static final float RENDER_SCALE = 0.65f;
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         if (w > 0 && h > 0) gl.getHolder().setFixedSize(Math.round(w * RENDER_SCALE), Math.round(h * RENDER_SCALE));
@@ -220,15 +222,25 @@ final class CarView extends FrameLayout implements Runnable {
         renderer.setState(state);
         boolean changed = moving || dragging || pinching || state.animating() || stateChanged();
         if (changed) gl.requestRender();
-        hud.invalidate();
+        // The HUD is a view in the dashboard's window: every redraw is a window frame (the GPU plays the window back and the
+        // compositor blends it over the 3D surface). Redrawn when its status line or a lamp / opening changes, while
+        // touched, or every 0.5 s; it was every loop, 30 a second. From the i30 PD build (fork commit dc3a405 by sung9155,
+        // MIT) — thank you.
+        String st = hud.status();
+        if (touchDown || hudDirty || !st.equals(lastStatus) || now - lastHud >= 500) { hud.invalidate(); lastHud = now; lastStatus = st; hudDirty = false; }
         postDelayed(this, changed || touchDown ? FRAME_MS : IDLE_MS);
     }
+
+    private long lastHud;
+    private String lastStatus;
+    /** A lamp or an opening changed: the HUD's test chips show them. */
+    private boolean hudDirty;
 
     private boolean stateChanged() {
         boolean c = state.wheelDeg != lastWheel || state.rollDeg != lastRoll;
         lastWheel = state.wheelDeg; lastRoll = state.rollDeg;
-        for (int g = 0; g < CarState.GROUPS; g++) if (state.glow[g] != lastGlow[g]) { c = true; lastGlow[g] = state.glow[g]; }
-        for (int h = 0; h < CarState.OPENINGS; h++) if (state.open[h] != lastOpen[h]) { c = true; lastOpen[h] = state.open[h]; }
+        for (int g = 0; g < CarState.GROUPS; g++) if (state.glow[g] != lastGlow[g]) { c = true; hudDirty = true; lastGlow[g] = state.glow[g]; }
+        for (int h = 0; h < CarState.OPENINGS; h++) if (state.open[h] != lastOpen[h]) { c = true; hudDirty = true; lastOpen[h] = state.open[h]; }
         return c;
     }
 

@@ -163,6 +163,7 @@ public final class UiText {
         EN.put("계기판이 화면에서 사라질 때 자동 저장되고, 새로 설치하면 되돌릴지 한 번 묻습니다.","Saved whenever the dashboard leaves the screen; a fresh install asks once whether to restore it.");
         EN.put("고딕","sans");
         EN.put("고른 값 게이지","Your chosen gauges");
+        EN.put("고맙습니다: sung9155 · Eddie Hyun (i30 PD 포팅 — 내 차 3D 속도·상단 바 시계 등)","Thank you: sung9155 · Eddie Hyun (i30 PD port — My Car 3D speed, header clock and more)");
         EN.put("곡선 타코","Curved tach");
         EN.put("곧 출발","Get ready");
         EN.put("공장 출고 설정","Factory setting");

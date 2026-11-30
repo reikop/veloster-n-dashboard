@@ -475,6 +475,7 @@ public final class SettingsPanel {
             UiText.t("원작: reikop/veloster-n-dashboard (MIT)"),
             UiText.t("플로팅 창 · 설정 백업 · 기록실 · 테마 · 화면 목록:"),
             "   "+UiText.t("sung9155/i30-pd-dashboard (i30 PD 포팅, MIT)에서 가져와 벨로스터 N에 맞춤"),
+            "   "+UiText.t("고맙습니다: sung9155 · Eddie Hyun (i30 PD 포팅 — 내 차 3D 속도·상단 바 시계 등)"),
             UiText.t("플로팅 창 글꼴: Chakra Petch, SIL Open Font License 1.1"),
             "",
             UiText.t("오류가 나면 앱 내부 진단 기록에 남습니다 (차량 값·음원 정보 제외)."),

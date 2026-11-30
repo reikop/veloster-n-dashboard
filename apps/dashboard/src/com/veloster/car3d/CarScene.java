@@ -25,4 +25,47 @@ public final class CarScene {
     private CarScene() {}
 
     public static int valid(int scene) { return scene >= 0 && scene < COUNT ? scene : STUDIO; }
+
+    /**
+     * One face (GL order +X -X +Y -Y +Z -Z) of the reflection cube map, RGBA bytes, n x n, sampled (bilinear) from the
+     * blurred panorama (ARGB, w x h: u = atan2(x, z) / 2pi + 0.5, v = elevation +64 (top) to -16 deg, clamped below). The
+     * shader then reads the reflection with one textureCube instead of atan / asin per pixel. Face directions as in the
+     * GLES 2.0 spec's cube map table; row 0 is t = 0. From the i30 PD build (fork commit 195169d by sung9155, MIT) —
+     * thank you.
+     */
+    public static byte[] cubeFace(int[] pano, int w, int h, int face, int n) {
+        byte[] out = new byte[n * n * 4];
+        for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
+            float s = 2f * (i + 0.5f) / n - 1, t = 2f * (j + 0.5f) / n - 1, x, y, z;
+            switch (face) {
+                case 0: x = 1; y = -t; z = -s; break;
+                case 1: x = -1; y = -t; z = s; break;
+                case 2: x = s; y = 1; z = t; break;
+                case 3: x = s; y = -1; z = -t; break;
+                case 4: x = s; y = -t; z = 1; break;
+                default: x = -s; y = -t; z = -1;
+            }
+            double len = Math.sqrt(x * x + y * y + z * z);
+            double u = Math.atan2(x, z) / (2 * Math.PI) + 0.5, e = Math.toDegrees(Math.asin(y / len));
+            double v = Math.max(0.004, Math.min(0.996, (64 - e) / 80));
+            double px = u * w - 0.5, py = v * h - 0.5;
+            int x0 = (int) Math.floor(px), y0 = (int) Math.floor(py);
+            double fx = px - x0, fy = py - y0;
+            int o = (j * n + i) * 4;
+            for (int c = 0; c < 3; c++) {   // R, G, B
+                int sh = 16 - 8 * c;
+                double a = ch(pano, w, h, x0, y0, sh) * (1 - fx) + ch(pano, w, h, x0 + 1, y0, sh) * fx;
+                double b = ch(pano, w, h, x0, y0 + 1, sh) * (1 - fx) + ch(pano, w, h, x0 + 1, y0 + 1, sh) * fx;
+                out[o + c] = (byte) Math.round(a * (1 - fy) + b * fy);
+            }
+            out[o + 3] = (byte) 255;
+        }
+        return out;
+    }
+
+    /** One channel of a panorama pixel: wraps around in x, clamps in y. */
+    private static int ch(int[] pano, int w, int h, int x, int y, int shift) {
+        x = ((x % w) + w) % w; y = Math.max(0, Math.min(h - 1, y));
+        return (pano[y * w + x] >> shift) & 255;
+    }
 }
