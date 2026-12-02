@@ -25,6 +25,8 @@ public final class NeonDrivePage {
         view.setExit(onExit);
     }
     public View view() { return view; }
+    /** The car's drive mode: a DriveModes code, -1 when not received. */
+    public void driveMode(int code) { view.setDriveMode(code); }
     public void start() { if (running) return; running = true; feed.start(); gear.start(); view.resume(); }
     public void stop() { if (!running) return; running = false; view.pause(); gear.stop(); feed.stop(); }
 }
