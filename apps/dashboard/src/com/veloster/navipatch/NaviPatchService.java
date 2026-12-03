@@ -44,6 +44,10 @@ public final class NaviPatchService extends IntentService {
         "설치 (내비가 잠시 다시 시작됩니다)", "설치했습니다", "원래대로 되돌리는 중", "원래대로 되돌렸습니다", "설치하지 못했습니다", "되돌리지 못했습니다"};
     static final String STAGED = "/data/local/tmp/vn-navi-osd.apk";
     static final String ASSETS = "navipatch/";
+    /** Backups kept after a successful install: only this one. */
+    static final int BACKUPS_KEPT = 1;
+    /** Room left over besides the backup: the patched APK is built and installed after it. */
+    static final long BACKUP_SPARE = 100L * 1024 * 1024;
 
     public NaviPatchService() { super("navipatch"); }
 
@@ -104,32 +108,7 @@ public final class NaviPatchService extends IntentService {
         if (bridge == null || key == null || cert == null) throw new IOException("이 계기판 빌드에는 내비 패치 파일이 없습니다");
 
         report("내비 데이터 백업", true, false);
-        File dir = new File(Environment.getExternalStorageDirectory(), "vndashboard");
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("백업 폴더를 만들지 못했습니다: " + dir);
-        File backup = new File(dir, "navi-data-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".tgz");
-        // progress from the archive's growth against about half the data's size (56 MB compressed to 27 MB on the car)
-        long expected = 0;
-        try { expected = Long.parseLong(root("busybox du -sk /data/data/" + NaviPatchStatus.PACKAGE).trim().split("\\s+")[0]) * 1024 / 2; } catch (RuntimeException ignored) {}
-        final long estimate = Math.max(1, expected);
-        final File archive = backup;
-        final boolean[] running = {true};
-        Thread watch = new Thread(new Runnable() {
-            public void run() {
-                while (running[0]) {
-                    progress(2 + (int) Math.min(22, 22 * archive.length() / estimate));
-                    try { Thread.sleep(500); } catch (InterruptedException e) { return; }
-                }
-            }
-        });
-        watch.start();
-        String out;
-        try {
-            out = root("busybox tar -czf " + backup.getPath() + " -C /data/data " + NaviPatchStatus.PACKAGE + " && echo VN_OK");
-        } finally {
-            running[0] = false;
-            watch.interrupt();
-        }
-        if (!out.contains("VN_OK") || backup.length() < 64) throw new IOException("내비 데이터를 백업하지 못했습니다");
+        File dir = backup(2, 22);
         progress(25);
 
         report("순정 내비 고치는 중 (1~2분)", true, false);
@@ -144,35 +123,97 @@ public final class NaviPatchService extends IntentService {
         progress(85);
 
         report("서명", true, false);
+        LinkedHashMap<String, ApkV1Signer.Entry> entries = entries(apk);
+        entries.put("classes.dex", new ApkV1Signer.Entry(dex, ZipEntry.DEFLATED));
+        String marker = "version=" + NaviPatcher.VERSION + "\nsource_apk_sha256=" + NaviPatchStatus.sha256(apk)
+                + "\nsource_odex_sha256=" + NaviPatchStatus.sha256(odex) + "\nmade_by=com.veloster.dashboard\n";
+        entries.put(NaviPatchStatus.MARKER, new ApkV1Signer.Entry(marker.getBytes("UTF-8"), ZipEntry.DEFLATED));
+        // higher than the factory copy, or Android drops the update at the next boot (ManifestVersion)
+        raise(entries, ManifestVersion.get(entries.get(MANIFEST).data) + 1);
+        signAndInstall(entries, key, cert, 90, "설치 (내비가 잠시 다시 시작됩니다)", false);
+        NaviPatchStatus s = NaviPatchStatus.read(this);
+        if (s.state != NaviPatchStatus.PATCHED) throw new IOException("설치 뒤 확인 실패 (" + s.path + ")");
+        for (String old : NaviPatcher.oldBackups(dir.list(), BACKUPS_KEPT)) new File(dir, old).delete();
+        progress(100);
+    }
+
+    private static final String MANIFEST = "AndroidManifest.xml";
+
+    private static LinkedHashMap<String, ApkV1Signer.Entry> entries(File apk) throws IOException {
         LinkedHashMap<String, ApkV1Signer.Entry> entries = new LinkedHashMap<String, ApkV1Signer.Entry>();
         ZipFile z = new ZipFile(apk);
         try {
             for (Enumeration<? extends ZipEntry> it = z.entries(); it.hasMoreElements(); ) {
                 ZipEntry e = it.nextElement();
-                if (e.isDirectory() || e.getName().startsWith("META-INF/") || e.getName().equals("classes.dex")) continue;
+                if (e.isDirectory() || e.getName().startsWith("META-INF/")) continue;
                 entries.put(e.getName(), new ApkV1Signer.Entry(read(z.getInputStream(e)), e.getMethod() == ZipEntry.STORED ? ZipEntry.STORED : ZipEntry.DEFLATED));
             }
         } finally {
             z.close();
         }
-        entries.put("classes.dex", new ApkV1Signer.Entry(dex, ZipEntry.DEFLATED));
-        String marker = "version=" + NaviPatcher.VERSION + "\nsource_apk_sha256=" + NaviPatchStatus.sha256(apk)
-                + "\nsource_odex_sha256=" + NaviPatchStatus.sha256(odex) + "\nmade_by=com.veloster.dashboard\n";
-        entries.put(NaviPatchStatus.MARKER, new ApkV1Signer.Entry(marker.getBytes("UTF-8"), ZipEntry.DEFLATED));
+        if (!entries.containsKey(MANIFEST)) throw new IOException("AndroidManifest.xml: " + apk);
+        return entries;
+    }
+
+    private static void raise(LinkedHashMap<String, ApkV1Signer.Entry> entries, int code) throws IOException {
+        ApkV1Signer.Entry e = entries.get(MANIFEST);
+        entries.put(MANIFEST, new ApkV1Signer.Entry(ManifestVersion.with(e.data, code), e.method));
+    }
+
+    private void signAndInstall(LinkedHashMap<String, ApkV1Signer.Entry> entries, byte[] key, byte[] cert, int percent, String step, boolean downgrade) throws Exception {
         PrivateKey pk = KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(key));
         X509Certificate x = (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(new java.io.ByteArrayInputStream(cert));
         File signed = new File(getFilesDir(), "navi-osd.apk");
-        OutputStream o = new FileOutputStream(signed);
-        try { ApkV1Signer.sign(entries, pk, x, o); } finally { o.close(); }
-
-        progress(90);
-        report("설치 (내비가 잠시 다시 시작됩니다)", true, false);
-        out = root("busybox cp " + signed.getPath() + " " + STAGED + " && chmod 644 " + STAGED + " && pm install -r " + STAGED + "; rm " + STAGED);
-        signed.delete();
+        String out;
+        try {   // the signed copy goes away even when signing or installing fails
+            OutputStream o = new FileOutputStream(signed);
+            try { ApkV1Signer.sign(entries, pk, x, o); } finally { o.close(); }
+            progress(percent);
+            report(step, true, false);
+            out = root("busybox cp " + signed.getPath() + " " + STAGED + " && chmod 644 " + STAGED + " && pm install -r " + (downgrade ? "-d " : "") + STAGED + "; rm " + STAGED);
+        } finally {
+            signed.delete();
+        }
         if (!out.contains("Success")) throw new IOException("pm install: " + tail(out));
-        NaviPatchStatus s = NaviPatchStatus.read(this);
-        if (s.state != NaviPatchStatus.PATCHED) throw new IOException("설치 뒤 확인 실패 (" + s.path + ")");
-        progress(100);
+    }
+
+    private int installedCode() throws Exception { return getPackageManager().getPackageInfo(NaviPatchStatus.PACKAGE, 0).versionCode; }
+
+    /** The navigation's data to the USB-visible storage; progress from..from+span. Returns the folder. */
+    private File backup(final int from, final int span) throws Exception {
+        File dir = new File(Environment.getExternalStorageDirectory(), "vndashboard");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("백업 폴더를 만들지 못했습니다: " + dir);
+        // Plain tar: most of the data is the engine (49 of 56 MB) and gzip took most of a minute on the car. Compressed
+        // (about half the size) only when the storage is short of room.
+        long size = 0;
+        try { size = Long.parseLong(root("busybox du -sk /data/data/" + NaviPatchStatus.PACKAGE).trim().split("\\s+")[0]) * 1024; } catch (RuntimeException ignored) {}
+        boolean plain = size > 0 && dir.getUsableSpace() > size + size / 4 + BACKUP_SPARE;
+        File backup = new File(dir, "navi-data-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + (plain ? ".tar" : ".tgz"));
+        // progress from the archive's growth against the data's size (compressed: about half)
+        final long estimate = Math.max(1, plain ? size : size / 2);
+        final File archive = backup;
+        final boolean[] running = {true};
+        Thread watch = new Thread(new Runnable() {
+            public void run() {
+                while (running[0]) {
+                    progress(from + (int) Math.min(span, span * archive.length() / estimate));
+                    try { Thread.sleep(500); } catch (InterruptedException e) { return; }
+                }
+            }
+        });
+        watch.start();
+        String out;
+        try {
+            out = root("busybox tar " + (plain ? "-cf " : "-czf ") + backup.getPath() + " -C /data/data " + NaviPatchStatus.PACKAGE + " && echo VN_OK");
+        } finally {
+            running[0] = false;
+            watch.interrupt();
+        }
+        if (!out.contains("VN_OK") || backup.length() < 64) {
+            backup.delete();   // only the unfinished one just made
+            throw new IOException("내비 데이터를 백업하지 못했습니다");
+        }
+        return dir;
     }
 
     /**
@@ -229,7 +270,23 @@ public final class NaviPatchService extends IntentService {
     private void remove() throws Exception {
         report("원래대로 되돌리는 중", true, false);
         if (!root("id").contains("uid=0(")) throw new IOException("루트 실행 도구(amossu)가 동작하지 않습니다");
-        progress(30);
+        NaviPatchStatus now = NaviPatchStatus.read(this);
+        if (now.state == NaviPatchStatus.NOT_PATCHED) return;   // Android 4.2 may have dropped an old patch at boot
+        if (now.state == NaviPatchStatus.NO_NAVI || now.state == NaviPatchStatus.OTHER_UPDATE) throw new IOException("이 계기판이 설치한 내비 패치가 아닙니다");
+        // `pm uninstall` of an update newer than the factory copy wipes the navigation's data; of one with the same
+        // versionCode it keeps it (PackageManagerService.deleteSystemPackageLI). So: the same APK with the factory
+        // number first (-d: 4.2 refuses a lower number without it), and no uninstall unless that took.
+        int factory = ManifestVersion.get(entries(new File(NaviPatchStatus.FACTORY_APK)).get(MANIFEST).data);
+        if (installedCode() > factory) {
+            byte[] key = asset("platform.pk8"), cert = asset("platform.x509.pem");
+            if (key == null || cert == null) throw new IOException("이 계기판 빌드에는 내비 패치 파일이 없습니다");
+            backup(5, 45);
+            LinkedHashMap<String, ApkV1Signer.Entry> entries = entries(new File(now.path));
+            raise(entries, factory);
+            signAndInstall(entries, key, cert, 70, "원래대로 되돌리는 중", true);
+            if (installedCode() > factory) throw new IOException("내비 버전을 되돌리지 못했습니다. 데이터를 지키려고 멈췄습니다");
+        }
+        progress(85);
         String out = root("pm uninstall " + NaviPatchStatus.PACKAGE);
         progress(100);
         NaviPatchStatus s = NaviPatchStatus.read(this);

@@ -303,6 +303,8 @@ public final class UiText {
         EN.put("레이스 버저","Race buzzer");
         EN.put("레인보우","Rainbow");
         EN.put("레트로","Retro");
+        EN.put("로그를 모두 삭제하지 못했습니다","Some logs could not be deleted");
+        EN.put("로그를 삭제했습니다","Logs deleted");
         EN.put("로즈","Rose");
         EN.put("루트 권한 확인","Checking root access");
         EN.put("루트 권한으로 시스템 글꼴 설정(/system/etc/system_fonts.xml)을 바꾸며, 재부팅해야 반영됩니다. 처음 바꾸기 전 설정은 /data/local/tmp/vn-fonts에 보관됩니다.","This changes the system font settings (/system/etc/system_fonts.xml) as root and shows after a reboot. The settings from before the first change are kept in /data/local/tmp/vn-fonts.");
@@ -386,6 +388,7 @@ public final class UiText {
         EN.put("부하","Load");
         EN.put("불러오는 중…","Loading…");
         EN.put("불투명","Opaque");
+        EN.put("불필요한 로그 발견, 삭제하시겠습니까?","Unneeded logs found. Delete them?");
         EN.put("브레이크","Brake");
         EN.put("브레이크 스위치","Brake switch");
         EN.put("브레이크 압력","Brake pressure");
@@ -413,6 +416,7 @@ public final class UiText {
         EN.put("사용 안 함","Off");
         EN.put("사용 안 함 / Off","Off");
         EN.put("사운드","Sound");
+        EN.put("삭제","Delete");
         EN.put("산화촉매 앞 배기 온도","Exhaust temperature before the catalyst");
         EN.put("상승 2음","Rising 2 tones");
         EN.put("상승 3음","Rising tones");

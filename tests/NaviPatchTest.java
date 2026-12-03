@@ -30,7 +30,27 @@ public class NaviPatchTest {
   return new ImmutableMethod(cls,name,ps,"V",0x9,(Set<org.jf.dexlib2.iface.Annotation>)null,(Set<org.jf.dexlib2.HiddenApiRestriction>)null,new ImmutableMethodImplementation(params.length+1,code,null,null));
  }
  static byte[] dex(List<ClassDef> classes)throws IOException{DexPool pool=new DexPool(Opcodes.forApi(17));for(ClassDef c:classes)pool.internClass(c);MemoryDataStore m=new MemoryDataStore();pool.writeTo(m);return Arrays.copyOf(m.getData(),m.getSize());}
+ /** A binary manifest: one attribute before versionCode, then a second tag that also carries one. */
+ static byte[] manifest(int code){
+  java.nio.ByteBuffer b=java.nio.ByteBuffer.allocate(8+16+76+56).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+  b.putShort((short)3).putShort((short)8).putInt(156);
+  b.putShort((short)0x180).putShort((short)8).putInt(16).putInt(0x0101021c).putInt(0x0101021b);
+  b.putShort((short)0x102).putShort((short)16).putInt(76).putInt(1).putInt(-1);
+  b.putInt(-1).putInt(5).putShort((short)20).putShort((short)20).putShort((short)2).putShort((short)0).putShort((short)0).putShort((short)0);
+  b.putInt(-1).putInt(0).putInt(-1).putShort((short)8).put((byte)0).put((byte)0x10).putInt(77);
+  b.putInt(-1).putInt(1).putInt(-1).putShort((short)8).put((byte)0).put((byte)0x10).putInt(code);
+  b.putShort((short)0x102).putShort((short)16).putInt(56).putInt(1).putInt(-1);
+  b.putInt(-1).putInt(5).putShort((short)20).putShort((short)20).putShort((short)1).putShort((short)0).putShort((short)0).putShort((short)0);
+  b.putInt(-1).putInt(1).putInt(-1).putShort((short)8).put((byte)0).put((byte)0x10).putInt(99);
+  return b.array();
+ }
  public static void main(String[] a)throws Exception{
+  byte[] mf1=manifest(1),mf2=ManifestVersion.with(mf1,2);
+  check(ManifestVersion.get(mf1)==1&&ManifestVersion.get(mf2)==2&&Arrays.equals(mf2,manifest(2))&&Arrays.equals(ManifestVersion.with(mf2,1),mf1),"only versionCode changes, both ways");
+  for(byte[] bad:new byte[][]{{},{3,0,8,0},Arrays.copyOf(mf1,60),new byte[200]})try{ManifestVersion.get(bad);check(false,"a broken manifest must be refused");}catch(IOException expected){}
+  String b1="navi-data-20261129-233150.tgz",b2="navi-data-20261130-101010.tar",b3="navi-data-20261203-090000.tar";
+  check(NaviPatcher.oldBackups(new String[]{b3,"navi-cluster.log","navi-data-mine.tar","navi-data-20200101-000000.tar.bak",b1,b2},2).equals(Arrays.asList(b1)),"only our oldest backup goes");
+  check(NaviPatcher.oldBackups(new String[]{b1,b2},2).isEmpty()&&NaviPatcher.oldBackups(null,2).isEmpty(),"two backups stay");check(NaviPatcher.oldBackups(new String[]{b2,b1,b3},1).equals(Arrays.asList(b1,b2)),"one backup stays");
   // stand-ins for the four factory classes, each method body "const/4 v0, 7; return-void"
   Map<String,List<Method>> byClass=new LinkedHashMap<String,List<Method>>();
   for(NaviPatcher.Wrap w:NaviPatcher.WRAPS){if(!byClass.containsKey(w.cls))byClass.put(w.cls,new ArrayList<Method>());byClass.get(w.cls).add(stand(w.cls,w.name,w.params));}

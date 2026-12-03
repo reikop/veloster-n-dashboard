@@ -158,16 +158,12 @@ final class NaviTurnCard extends View {
     }
 
     /**
-     * Every guidance message and the ADAS horizon, raw, to vndashboard/navi-cluster.log on the head unit's storage (2 MB, then .1): what the
-     * engine actually sends while driving (turn codes such as merges are not all known), for the next code table.
-     * Turn point names are places; the file never leaves the car.
+     * Every guidance message and the ADAS horizon, raw, for a connected PC (NaviTrace; never stored on the head unit):
+     * what the engine actually sends while driving, for the next code table.
      */
     private void record(Intent in) {
+        if (!NaviTrace.on()) return;
         try {
-            java.io.File dir = new java.io.File(android.os.Environment.getExternalStorageDirectory(), "vndashboard");
-            if (!dir.isDirectory() && !dir.mkdirs()) return;
-            java.io.File f = new java.io.File(dir, "navi-cluster.log");
-            if (f.length() > 2 * 1024 * 1024) f.renameTo(new java.io.File(dir, "navi-cluster.log.1"));
             StringBuilder b = new StringBuilder(new java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date()));
             if (ACTION_RAW.equals(in.getAction())) {   // ADAS (A), and the empty-in-this-build U / T paths
                 b.append(" RAW ").append(in.getStringExtra("src")).append(" 0x").append(Integer.toHexString(in.getIntExtra("type", 0)));
@@ -191,9 +187,7 @@ final class NaviTurnCard extends View {
                 String n = in.getStringExtra("name");
                 if (n != null) b.append(" name=").append(n);
             }
-            b.append('\n');
-            java.io.FileOutputStream o = new java.io.FileOutputStream(f, true);
-            try { o.write(b.toString().getBytes("UTF-8")); } finally { o.close(); }
+            NaviTrace.line(b.toString());
         } catch (Exception ignored) {
             // a record is a convenience
         }

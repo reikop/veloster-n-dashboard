@@ -891,5 +891,9 @@
   "순정 내비가 바뀌었습니다 · 다시 설치하세요": "The stock navigation changed · install again",
   "패치 업데이트": "Update patch",
   "지금 패치로 알림·회전 안내는 그대로 동작합니다 · 업데이트하면 새 기능(앞길 지도 등)이 켜집니다": "Alerts and turn guidance keep working on this patch · update it for the newer parts (road-ahead map and more)",
-  "순정 내비가 업데이트되어 패치가 맞지 않습니다 · 다시 설치하면 새 순정 내비로 패치합니다": "The stock navigation was updated and the patch no longer matches · install again to patch the new one"
+  "순정 내비가 업데이트되어 패치가 맞지 않습니다 · 다시 설치하면 새 순정 내비로 패치합니다": "The stock navigation was updated and the patch no longer matches · install again to patch the new one",
+  "불필요한 로그 발견, 삭제하시겠습니까?": "Unneeded logs found. Delete them?",
+  "삭제": "Delete",
+  "로그를 삭제했습니다": "Logs deleted",
+  "로그를 모두 삭제하지 못했습니다": "Some logs could not be deleted"
 }

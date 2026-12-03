@@ -84,8 +84,8 @@ final class NaviOsd extends View {
 
     /**
      * An image OSD while the card or Neon Drive shows the camera being announced (NaviTurnCard.cameraShown): taken
-     * and not drawn. Each one is kept in vndashboard/osd-hidden/ (the last 10) and noted in navi-cluster.log, to
-     * check on a drive that only camera OSDs were hidden.
+     * and not drawn. A connected PC gets each
+     * one (NaviTrace), to check on a drive that only camera OSDs were hidden.
      */
     private boolean cameraDuplicate(Intent in) {
         if (!"image".equals(in.getStringExtra("kind"))) return false;
@@ -98,25 +98,10 @@ final class NaviOsd extends View {
     }
 
     private void keep(byte[] png, int priority, int timeout) {
-        try {
-            java.io.File dir = new java.io.File(android.os.Environment.getExternalStorageDirectory(), "vndashboard/osd-hidden");
-            if (!dir.isDirectory() && !dir.mkdirs()) return;
-            String name = new java.text.SimpleDateFormat("MMdd-HHmmss-SSS", java.util.Locale.US).format(new java.util.Date());
-            if (png != null) {
-                java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(dir, name + ".png"));
-                try { o.write(png); } finally { o.close(); }
-            }
-            java.io.File[] all = dir.listFiles();
-            if (all != null && all.length > 10) {
-                java.util.Arrays.sort(all);
-                for (int i = 0; i < all.length - 10; i++) all[i].delete();
-            }
-            java.io.File log = new java.io.File(dir.getParentFile(), "navi-cluster.log");
-            java.io.FileWriter w = new java.io.FileWriter(log, true);
-            try { w.write(name + " OSD hidden (camera duplicate) priority=" + priority + " timeout=" + timeout + " png=" + (png == null ? 0 : png.length) + "\n"); }
-            finally { w.close(); }
-        } catch (Exception ignored) {
-        }
+        if (!NaviTrace.on()) return;
+        String name = new java.text.SimpleDateFormat("MMdd-HHmmss-SSS", java.util.Locale.US).format(new java.util.Date());
+        NaviTrace.line(name + " OSD hidden (camera duplicate) priority=" + priority + " timeout=" + timeout + " png=" + (png == null ? 0 : png.length));
+        NaviTrace.png(name, png);
     }
 
     /** Away: the navigation shows its own OSDs again. */

@@ -48,7 +48,15 @@ import org.jf.dexlib2.writer.pool.DexPool;
  */
 public final class NaviPatcher {
     /** Bumped when the bridge or the wrapped methods change: an older patched navigation is offered an update. */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
+
+    /** Our backups (navi-data-yyyyMMdd-HHmmss.tar / .tgz, nothing else) beyond the newest `keep`, by the time in the name. */
+    static java.util.List<String> oldBackups(String[] names, int keep) {
+        java.util.List<String> ours = new java.util.ArrayList<String>();
+        if (names != null) for (String n : names) if (n.matches("navi-data-\\d{8}-\\d{6}\\.(tar|tgz)")) ours.add(n);
+        java.util.Collections.sort(ours);
+        return ours.subList(0, Math.max(0, ours.size() - keep));
+    }
     public static final String BRIDGE = "Lcom/mnsoft/navi/popup/VnOsdBridge;";
     static final int API = 17;
 
