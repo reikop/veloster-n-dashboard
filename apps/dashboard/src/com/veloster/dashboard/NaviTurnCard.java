@@ -195,7 +195,7 @@ final class NaviTurnCard extends View {
 
     /** 설정 → 내비: 안내 카드 (turn + lanes) and 제한속도·카메라 (the badge) are separate switches. */
     private boolean wanted() {
-        if (VehicleDash.settingsOpen()) return false;
+        if (VehicleDash.settingsOpen() || neon() && com.veloster.neondrive.NeonRenderer.panelShown) return false;
         return VehicleDash.naviTurn && (turnWanted() || lanesWanted()) || VehicleDash.naviSafety && safetyWanted();
     }
 

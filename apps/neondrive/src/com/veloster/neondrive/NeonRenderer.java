@@ -66,6 +66,8 @@ public final class NeonRenderer {
     // Settings UI state (owned by the view, drawn here so it shares the 800x480 layout).
     private float gearAlpha;
     private boolean panelOpen, demoOn;
+    /** The settings panel is open: the dashboard keeps its turn card off it. */
+    public static volatile boolean panelShown;
     private int paint;
     private float viewScale = 1, viewOffX, viewOffY;
     private final boolean korean = "ko".equals(java.util.Locale.getDefault().getLanguage());
@@ -174,6 +176,7 @@ public final class NeonRenderer {
     private boolean exitButton;
     public void setExitButton(boolean on) { exitButton = on; }
     public void setUi(float gearAlpha, boolean panelOpen, int paint, boolean demo, int themeMode) {
+        panelShown = panelOpen;
         this.gearAlpha = gearAlpha; this.panelOpen = panelOpen; this.paint = paint; this.demoOn = demo; this.themeMode = themeMode;
     }
 
@@ -825,7 +828,9 @@ public final class NeonRenderer {
     private void drawTrip(Canvas c, DriveModel.State s) {
         String trip = scene.tripText(s.now);
         if (trip.length() == 0) return;
-        float y = clockOn ? 82 : 30;
+        // under the DEMO / NO SIGNAL and drive mode lines
+        int lines = hud || !clockOn ? (s.mode == DriveModel.LIVE ? 0 : 1) + (modeShown ? 1 : 0) : 0;
+        float y = (clockOn ? 84 : hud ? 36 : 24) + 20 * lines + 12;
         shadowText(c, (korean ? "도착 " : "ETA ") + trip, 18, y, 14, hudLine);
     }
 
@@ -1449,7 +1454,7 @@ public final class NeonRenderer {
         toggle(c, 404, 532, ROW0 + 2 * ROW_H, t("정차 중 움직임", "Idle motion"), idleMotion);
         toggle(c, PX0 + 24, 300, ROW0 + 4 * ROW_H, t("내비 정보", "Navigation"), naviOn);
         text.setTextAlign(Paint.Align.LEFT); text.setTextSize(10); text.setColor(0xff8a82a8);
-        c.drawText(t("차선·추천 차선·제한속도·카메라 (내비 패치 필요)", "Lanes, lane to take, limits, cameras (navigation patch)"), 404, 232, text);
+        c.drawText(t("내비 패치가 필요합니다", "Needs the navigation patch"), 404, 232, text);
         toggle(c, PX0 + 24, 300, ROW0 + 3 * ROW_H, t("주행 모드 연동", "Drive mode"), modeOn);
         r.set(404, 181, 600, 207);
         p.setStyle(Paint.Style.FILL); p.setColor(modeTry >= 0 ? 0xff1aa6c8 : 0xff2a2442); c.drawRoundRect(r, 8, 8, p);
