@@ -67,6 +67,9 @@ public final class DriveModel {
     public void setDemoForced(boolean on) { demoForced = on; demoOrigin = Long.MIN_VALUE; }
     public boolean demoForced() { return demoForced; }
     private boolean eightSpeed;
+    private float pace = 1f;
+    /** Apparent road speed of the drive mode look; the trip and the numbers stay real. */
+    public void setPace(float p) { pace = p; }
     /** 8-speed DCT setting: only changes the demo's gear steps (live gears come from the car). */
     public void setEightSpeed(boolean on) { eightSpeed = on; }
     /** False when this device cannot provide the hscand stream at all (not a jsn_kr head unit). */
@@ -150,7 +153,7 @@ public final class DriveModel {
         s.brakeGauge += (targetGauge - s.brakeGauge) * Math.min(1f, dt * 12f);
         float targetPitch = s.throttle * 1f - s.brake * 1.2f;
         s.pitch += (targetPitch - s.pitch) * Math.min(1f, dt * 6f);
-        s.distance += s.speedKmh / 3.6f * dt / METRES_PER_UNIT;
+        s.distance += s.speedKmh / 3.6f * dt / METRES_PER_UNIT * pace;
         s.steer += (targetSteer - s.steer) * Math.min(1f, dt * 6f);
         // The road only bends while moving; the car still shows the wheel input when parked.
         s.bend = s.steer * Math.min(1f, s.speedKmh / 25f);
