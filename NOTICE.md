@@ -34,7 +34,9 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 설정 → 내비 → 내비 패치는 차 안에서 순정 내비를 고칠 때 dexlib2 2.5.2(smali 프로젝트, Copyright (c) 2010 Ben Gruver 외, BSD 3-Clause, `third_party/dexlib2/LICENSE-smali.txt`)와 Guava 27.1-android·failureaccess 1.0.1(Copyright Google, Apache License 2.0, `third_party/dexlib2/LICENSE-apache-2.0.txt`)을 씁니다. jar는 고치지 않고 `third_party/dexlib2/`에 넣었으며, 빌드가 쓰는 부분만 계기판에 들어갑니다. 순정 내비 코드는 배포물에 들어가지 않고, 차에 있는 파일로 차 안에서 만듭니다.
 
-`내 차` 화면의 일부 방식도 같은 i30 PD 포크(MIT)를 참고했습니다: 3D 반사 계산의 다항식 근사와 꺼진 램프 빛 생략(포크 v1.20 이후 커밋 9fe1a37·3a16154와 같은 방식), 번호판(포크 v1.20의 `CarPlate`; 한국 번호판 색 5종·태극 띠는 이 저장소에서 추가).
+`내 차` 화면의 일부 방식도 같은 i30 PD 포크(MIT)를 참고했습니다: 3D 반사 계산의 다항식 근사와 꺼진 램프 빛 생략(포크 v1.20 이후 커밋 9fe1a37·3a16154와 같은 방식), 번호판(포크 v1.20의 `CarPlate`; 한국 번호판 색 5종·태극 띠는 이 저장소에서 추가). 내 차 3D 속도 개선(반사 cube map `CarScene.cubeFace`, 렌더 크기 0.65, HUD 다시 그리기 줄이기; 포크 커밋 195169d·85ff7c7·dc3a405)은 sung9155 님의 실차 측정과 작업에서 가져왔습니다. 상단 바 시계의 자리 고정(12시간 오른쪽 정렬·숫자 같은 폭; 포크 PR #8·#9, 커밋 abc41c0·fef0213)은 Eddie Hyun 님의 작업입니다.
+
+좋은 코드를 MIT로 공개해 주신 i30 PD 포팅의 sung9155 님과 Eddie Hyun 님께 감사드립니다.
 
 ## 내 차 화면의 3D 모델 (CC BY-NC-SA 4.0)
 

@@ -28,7 +28,10 @@ public final class HeaderClockTest {
             float cell=HeaderClock.cell(twelve);
             DashboardPage.clockCell(cell);
             check(HeaderClock.right()==DashboardPage.STRIP_LEFT&&HeaderClock.right()==cell&&HeaderClock.cx()==cell/2,"the cell runs from the bar's left end to the strip");
-            check(HeaderClock.PAD>0&&cell-2*HeaderClock.PAD>=(twelve?96:70),"room for the widest text of the form (about 70 px for 00:00, 96 px for 12:52 PM, default bold face) with a margin on both sides");
+            // the unit's Mobis Bold: a digit slot 16.9 px, the colon 8.4 px, "AM" 22.3 px at the mark's size
+            float text=HeaderClock.digitsWidth(16.9f,8.4f)+(twelve?HeaderClock.GAP+22.3f:0);
+            check(HeaderClock.PAD>0&&cell-2*HeaderClock.PAD>=text&&HeaderClock.fit(HeaderClock.digitsWidth(16.9f,8.4f),twelve?22.3f:0,cell)==1,"room for the text of the form in the unit's face (about 76 px, 103 px with the mark) at its size, with a margin on both sides");
+            check(HeaderClock.textLeft(text,twelve)>=7.5f&&cell-(HeaderClock.textLeft(text,twelve)+text)>=7.5f,"about 8 px or more free on either side of it");
             check(HeaderClock.hit(HeaderClock.cx(),cy)&&HeaderClock.hit(0,cy)&&!HeaderClock.hit(HeaderClock.right(),cy),"the cell is held; the strip is not part of it");
             {DashboardPage.configure(null,0,7);DashboardPage.setCurrent(DashboardPage.OVERVIEW);int first=DashboardPage.tabs()[0];
              check(DashboardPage.hit(HeaderClock.right(),cy,0)==first&&DashboardPage.hit(HeaderClock.right()-1,cy,0)==-1,"the strip begins where the clock ends");}
@@ -40,8 +43,20 @@ public final class HeaderClockTest {
             check(k<1&&Math.abs((100+HeaderClock.GAP+40)*k-room)<0.01f,"a wide face is shrunk to exactly the room");
             check(Math.abs(HeaderClock.fit(room*2,0,cell)-0.5f)<1e-6f,"digits alone: no gap is counted");
         }
+        // every digit in a slot as wide as the widest digit (i30 PD PR #9): the width does not depend on the digits, and a
+        // one-digit hour is a two-digit one with its first slot empty
+        check(HeaderClock.digitsWidth(17,8)==4*17+8&&HeaderClock.digitsWidth(15.5f,7)==69,"four digit slots and the colon, whatever the time");
+        check(HeaderClock.lead("4:52")==1&&HeaderClock.lead("12:05")==0&&HeaderClock.lead("04:52")==0&&HeaderClock.lead("00:00")==0,"only a one-digit hour leaves a slot empty");
+        check(HeaderClock.lead(HeaderClock.digits(9,34,true))==1&&HeaderClock.lead(HeaderClock.digits(12,31,true))==0&&HeaderClock.lead(HeaderClock.digits(9,34,false))==0,"9:34 on the 12-hour clock, 09:34 on the 24-hour one");
+        // where the text goes (i30 PD PR #8). 24-hour: centred. 12-hour: against the cell's right end, whatever the hour
+        DashboardPage.clockCell(HeaderClock.cell(false));
+        check(HeaderClock.textLeft(70,false)==HeaderClock.cx()-35,"the 24-hour text is centred in its cell");
+        DashboardPage.clockCell(HeaderClock.cell(true));
+        float w12=HeaderClock.digitsWidth(16.9f,8.4f)+HeaderClock.GAP+22.3f,left=HeaderClock.textLeft(w12,true);
+        check(HeaderClock.RIGHT12>=HeaderClock.PAD&&Math.abs(left+w12-(HeaderClock.right()-HeaderClock.RIGHT12))<0.01f&&left>HeaderClock.PAD,"the 12-hour text ends a little short of the strip and stands clear of the bar's end");
+        check(HeaderClock.textLeft(HeaderClock.cell(true)-2*HeaderClock.PAD,true)==HeaderClock.PAD,"a text shrunk to the room keeps PAD on the left");
         check(HeaderClock.cell(true)>HeaderClock.cell(false),"the 12-hour form takes the wider cell");
         DashboardPage.clockCell(HeaderClock.cell(false));
-        System.out.println("PASS: header clock forms, cells and fit");
+        System.out.println("PASS: header clock forms, cells, digit slots, text position and fit");
     }
 }
