@@ -20,6 +20,10 @@ final class RoadRenderer {
     static final float Z_FAR = 1500f;
 
     static final int GRID_C = 0xffff4fd8;
+    private int tint;
+    private float tintAmount;
+    /** Drive mode colour of the rumble strips, edge lines, grid and haze (amount 0 keeps the theme's). */
+    void setTint(int rgb, float amount) { tint = 0xff000000 | rgb; tintAmount = amount; }
 
     final int width, height;
     final float horizon, carZ, centreX;
@@ -65,6 +69,15 @@ final class RoadRenderer {
             boolean number = i == Theme.GRASS_W || i == Theme.GRID;
             pal[i] = number ? Math.round(from[i] + (to[i] - from[i]) * u) : NeonRenderer.mix(from[i], to[i], u);
         }
+        int grid = GRID_C;
+        if (tintAmount > 0.004f) {
+            int deep = NeonRenderer.mix(0xff000000, tint, 0.30f);
+            recolour(Theme.RUMB_A, tint, 1f); recolour(Theme.RUMB_B, deep, 1f); recolour(Theme.EDGE, tint, 0.75f); recolour(Theme.LANE, tint, 0.35f);
+            recolour(Theme.HAZE, tint, 0.65f); recolour(Theme.GRASS_HAZE, tint, 0.5f);
+            for (int i = Theme.G_TOP; i <= Theme.GRASS_B; i++) recolour(i, deep, 0.55f);
+            recolour(Theme.ASPH_A, deep, 0.45f); recolour(Theme.ASPH_B, deep, 0.45f);
+            grid = NeonRenderer.mix(GRID_C, tint, tintAmount);
+        }
         float grassW = pal[Theme.GRASS_W] / 255f, gridA = pal[Theme.GRID] / 255f;
         int haze = pal[Theme.HAZE];
         for (int r = 0; r < height; r++) {
@@ -82,8 +95,8 @@ final class RoadRenderer {
             boolean stripe = (((long) Math.floor(world / STRIPE_M)) & 1) == 0;
             int fill = base;
             if (gridA > 0.004f) {
-                if (span >= GRID_M) fill = NeonRenderer.mix(base, GRID_C, gridA * Math.min(0.55f, 0.55f * GRID_M / span));
-                else if (Math.floor(world / GRID_M) != Math.floor(worldNext / GRID_M)) fill = NeonRenderer.mix(base, GRID_C, gridA * 0.85f);
+                if (span >= GRID_M) fill = NeonRenderer.mix(base, grid, gridA * Math.min(0.55f, 0.55f * GRID_M / span));
+                else if (Math.floor(world / GRID_M) != Math.floor(worldNext / GRID_M)) fill = NeonRenderer.mix(base, grid, gridA * 0.85f);
             }
             if (grassW > 0.004f) {
                 // Classic alternating grass bands (wider than the road stripes), hazier with distance.
@@ -98,8 +111,8 @@ final class RoadRenderer {
                 float gw = Math.max(1f, F * 0.10f / z);
                 for (int i = 0; i < 26; i++) {
                     float lat = ROAD_HALF + 3f + i * 5.5f;
-                    blendSpan(row, x(z, -lat) - gw / 2, x(z, -lat) + gw / 2, GRID_C, 0.8f * fade);
-                    blendSpan(row, x(z, lat) - gw / 2, x(z, lat) + gw / 2, GRID_C, 0.8f * fade);
+                    blendSpan(row, x(z, -lat) - gw / 2, x(z, -lat) + gw / 2, grid, 0.8f * fade);
+                    blendSpan(row, x(z, lat) - gw / 2, x(z, lat) + gw / 2, grid, 0.8f * fade);
                 }
             }
             float cx = x(z, 0), half = F * ROAD_HALF / z, rum = Math.max(1f, F * RUMBLE / z);
@@ -125,6 +138,8 @@ final class RoadRenderer {
         }
         bitmap.setPixels(px, 0, width, 0, 0, width, height);
     }
+
+    private void recolour(int entry, int to, float k) { pal[entry] = NeonRenderer.mix(pal[entry], to, k * tintAmount); }
 
     private void fillSpan(int row, float x0, float x1, int color) {
         int a = Math.max(0, Math.round(x0)), b = Math.min(width, Math.round(x1));
