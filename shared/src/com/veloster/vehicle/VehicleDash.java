@@ -604,7 +604,6 @@ public final class VehicleDash extends View implements Runnable {
         }
     }
     private void syncNaviState(){settingsState.naviOsd=naviOsd;settingsState.naviTurn=naviTurn;settingsState.naviMini=naviMini;settingsState.naviSafety=naviSafety;settingsState.naviAlpha=naviAlpha;
-        settingsState.naviNeon=neonPrefs().getBoolean("navi",true);
         if(settingsState.naviSample==null)try{settingsState.naviSample=OsdArt.turn(OsdSkin.of(DashboardPage.OVERVIEW,0,Theme.current()),NaviTurn.fromInts(new int[]{0x43,0,0,300,0,0,15,15}),null,190);}catch(RuntimeException e){settingsState.naviSample=null;}}
     private void syncModeState(){settingsState.modeColor=modeColor;settingsState.modeScreen=modeScreen;System.arraycopy(modeTargets,0,settingsState.modeTargets,0,modeTargets.length);
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());settingsState.modeNow=m.valid?(int)m.value:-1;}
@@ -653,7 +652,6 @@ public final class VehicleDash extends View implements Runnable {
         if(a==SettingsPanel.N_TURN_ON||a==SettingsPanel.N_TURN_OFF){naviTurn=a==SettingsPanel.N_TURN_ON;ui().edit().putBoolean("navi_turn",naviTurn).apply();syncNaviState();return;}
         if(a==SettingsPanel.N_MINI_ON||a==SettingsPanel.N_MINI_OFF){naviMini=a==SettingsPanel.N_MINI_ON;ui().edit().putBoolean("navi_mini",naviMini).apply();syncNaviState();return;}
         if(a==SettingsPanel.N_SAFE_ON||a==SettingsPanel.N_SAFE_OFF){naviSafety=a==SettingsPanel.N_SAFE_ON;ui().edit().putBoolean("navi_safety",naviSafety).apply();syncNaviState();return;}
-        if(a==SettingsPanel.N_NEON_ON||a==SettingsPanel.N_NEON_OFF){neonPrefs().edit().putBoolean("navi",a==SettingsPanel.N_NEON_ON).apply();syncNaviState();return;}
         if(a==SettingsPanel.D_COLOR_ON||a==SettingsPanel.D_COLOR_OFF){modeColor=a==SettingsPanel.D_COLOR_ON;ui().edit().putBoolean("mode_color",modeColor).apply();syncModeState();return;}
         if(a==SettingsPanel.D_SCREEN_ON||a==SettingsPanel.D_SCREEN_OFF){modeScreen=a==SettingsPanel.D_SCREEN_ON;modeBack=-1;ui().edit().putBoolean("mode_screen",modeScreen).apply();syncModeState();return;}
         if(a>=SettingsPanel.D_TARGET&&a<SettingsPanel.D_TARGET+DriveModes.NAMES.length){

@@ -204,7 +204,7 @@ final class NaviTurnCard extends View {
         return turn != null && turn.active() && turn.code != dismissedCode && SystemClock.elapsedRealtime() - lastUpdate < STALE_MS;
     }
 
-    /** Neon Drive keeps only its pace note: lanes and signs are on its road (설정 → 내비 정보) or not at all. */
+    /** Neon Drive keeps only its pace note (no lanes, limits or cameras there). */
     private static boolean neon() { return OsdArt.skinNow().kind == OsdSkin.PIXEL; }
 
     private boolean lanesWanted() {
@@ -213,16 +213,14 @@ final class NaviTurnCard extends View {
 
     /**
      * True while this dashboard already shows the camera the navigation is announcing: the card's badge (설정 → 내비
-     * → 제한속도·카메라), or Neon Drive's road signs (네온 → 내비 정보). NaviOsd then drops the OEM camera image OSD
+     * → 제한속도·카메라), or (Neon Drive shows none). NaviOsd then drops the OEM camera image OSD
      * (the engine draws camera and turn OSDs as the same kind of image, so it is matched by timing: camera data in the
      * last CAMERA_FRESH_MS, and no turn the card does not show).
      */
     boolean cameraShown() {
         long now = SystemClock.elapsedRealtime();
         if (!safety.cameraAhead() || now - Math.max(safety.trapAt, safety.camAt) > CAMERA_FRESH_MS) return false;
-        boolean onScreen = neon()
-                ? getContext().getSharedPreferences("neon_drive", 0).getBoolean("navi", false)
-                : VehicleDash.naviSafety && safetyWanted();
+        boolean onScreen = VehicleDash.naviSafety && safetyWanted();   // Neon Drive shows no camera
         if (!onScreen) return false;
         // a turn OSD at the same moment is lost too: only when the card shows the turn itself, or none is near
         return VehicleDash.naviTurn || !turnWanted() || turnMetres() > TURN_NEAR_M;

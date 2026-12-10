@@ -498,6 +498,7 @@ public final class UiText {
         EN.put("순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다.","Go back to the factory navigation? Only the patch is removed; the navigation's data stays.");
         EN.put("순정 내비를 찾지 못했습니다","Factory navigation not found");
         EN.put("순정 알림","Factory alerts");
+        EN.put("순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음","Factory alerts: other navigation alerts · may repeat the factory camera alert");
         EN.put("순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음 · 네온 화면은 도로에 표시","Factory alerts: other navigation alerts · may repeat the factory camera alert · Neon Drive shows it on the road");
         EN.put("숫자","Number");
         EN.put("숫자만","Number only");
