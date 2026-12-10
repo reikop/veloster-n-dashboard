@@ -169,6 +169,7 @@ public final class UiText {
         EN.put("곧 출발","Get ready");
         EN.put("공장 출고 설정","Factory setting");
         EN.put("공회전 시간","Idle time");
+        EN.put("과속 단속","Speed camera");
         EN.put("과속 차임","Speed chime");
         EN.put("과속카메라 등 내비 알림을 계기판 화면 모양으로 보여 줍니다","Shows speed cameras and other navigation alerts in the dashboard's style");
         EN.put("관성","Inertia");
@@ -267,6 +268,7 @@ public final class UiText {
         EN.put("다음","Next");
         EN.put("다음 100원까지 %.0f m","Next 100 KRW in %.0f m");
         EN.put("단 = 워프 단계","gear = warp stage");
+        EN.put("단속 카메라","Enforcement camera");
         EN.put("단수 중심","Gear centre");
         EN.put("닫기","Close");
         EN.put("대구","Daegu");
@@ -498,8 +500,8 @@ public final class UiText {
         EN.put("순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다.","Go back to the factory navigation? Only the patch is removed; the navigation's data stays.");
         EN.put("순정 내비를 찾지 못했습니다","Factory navigation not found");
         EN.put("순정 알림","Factory alerts");
-        EN.put("순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음","Factory alerts: other navigation alerts · may repeat the factory camera alert");
         EN.put("순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음 · 네온 화면은 도로에 표시","Factory alerts: other navigation alerts · may repeat the factory camera alert · Neon Drive shows it on the road");
+        EN.put("순정 알림: 카메라는 계기판이 다시 그림 · 그 밖의 알림은 순정 그림","Factory alerts: cameras redrawn by the dashboard · other alerts as the factory image");
         EN.put("숫자","Number");
         EN.put("숫자만","Number only");
         EN.put("스로틀","Throttle");
@@ -517,6 +519,7 @@ public final class UiText {
         EN.put("시작합니다","Starting");
         EN.put("시험 접속정보 보기","Show test credentials");
         EN.put("시험 핫스팟 켜기","Test hotspot");
+        EN.put("신호 단속","Red light camera");
         EN.put("실시간","Live");
         EN.put("실행 가능한 기본 앱이 더 없습니다.","No other system apps are available to open.");
         EN.put("실행 가능한 액티비티가 없습니다: ","No launchable activity: ");
@@ -657,6 +660,7 @@ public final class UiText {
         EN.put("이 차의 순정 내비를 고쳐 설치합니다. 내비 데이터를 먼저 백업하고, 설치하는 동안 내비가 잠시 다시 시작됩니다. 원래대로로 되돌릴 수 있습니다.","Patches and installs this car's factory navigation. Its data is backed up first, and the navigation restarts briefly. Restore factory undoes it.");
         EN.put("이 헤드유닛용 업데이트가 아닙니다. 벨로스터 N용 파일을 받으세요.","This update is not for this head unit. Get the Veloster N file.");
         EN.put("이 화면에서 시작한 검색을 종료했습니다.","Stopped discovery started from this screen.");
+        EN.put("이동식 단속","Mobile speed camera");
         EN.put("이름 없는 기기","Unnamed device");
         EN.put("이미 기기를 검색 중입니다.","Discovery is already running.");
         EN.put("이미 내비게이션 재시작을 요청했습니다.","A head-unit restart has already been requested.");

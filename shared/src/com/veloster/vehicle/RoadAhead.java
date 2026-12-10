@@ -210,6 +210,13 @@ public final class RoadAhead {
         return best == null ? null : new int[] {best.lanes, best.roadClass, best.onRoute, best.tunnel, best.bridge, bestA};
     }
 
+    /** The lane count of the road the car is on (its direction, ADAS SEG), 1..6; 0 unknown or no live horizon. */
+    public synchronized int lanesHere(long now) {
+        if (!live(now)) return 0;
+        int[] seg = segmentAt(0);
+        return seg == null || seg[0] < 1 || seg[0] > 6 ? 0 : seg[0];
+    }
+
     /** Branches ahead: {distance m, angle deg (+ right), lanes, road class}. */
     public synchronized List<int[]> branches(float length) {
         List<int[]> out = new ArrayList<int[]>();

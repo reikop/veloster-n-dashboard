@@ -42,6 +42,9 @@ final class NaviOsd extends View {
     private int shown = OsdSlots.NONE;
     private NaviOsdRequest request;
     private Bitmap image, slotImage;
+    /** The image slot holds the camera banner drawn from the data (showCamera), and the distance it was drawn with. */
+    private boolean slotCamera;
+    private String cameraDrawn;
     private String[] lines = new String[0];
     private Bitmap art;
     /** 설정 → 내비 → 투명도, applied when the banner is drawn. */
@@ -73,12 +76,10 @@ final class NaviOsd extends View {
         receiver = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
                 if (ACTION_HIDE.equals(intent.getAction())) { clear(); return; }
-                if (cameraDuplicate(intent)) {   // the dashboard already shows this camera: neither copy nor OEM OSD
-                    if (isOrderedBroadcast()) setResultCode(RESULT_HANDLED);
-                    return;
-                }
-                if (!VehicleDash.naviOsd) return;   // 설정 → 내비 알림 off: the navigation shows its own OSD
-                if (show(intent) && isOrderedBroadcast()) setResultCode(RESULT_HANDLED);
+                boolean handled;
+                if (cameraImage(intent)) handled = VehicleDash.naviOsd ? showCamera(intent) : cameraDuplicate(intent);
+                else handled = VehicleDash.naviOsd && show(intent);   // 설정 → 순정 알림 off: the navigation shows its own OSD
+                if (handled && isOrderedBroadcast()) setResultCode(RESULT_HANDLED);
             }
         };
         IntentFilter f = new IntentFilter(ACTION_SHOW);
@@ -87,24 +88,57 @@ final class NaviOsd extends View {
     }
 
     /**
-     * An image OSD while the card or Neon Drive shows the camera being announced (NaviTurnCard.cameraShown): taken
-     * and not drawn. A connected PC gets each
-     * one (NaviTrace), to check on a drive that only camera OSDs were hidden.
+     * An image OSD that is most likely the camera announcement (NaviTurnCard.cameraAnnounced: the engine draws camera
+     * and turn OSDs as the same kind of PNG, so it is matched by timing with the camera data). A connected PC gets each
+     * one (NaviTrace), to check on a drive that only camera OSDs were taken.
      */
-    private boolean cameraDuplicate(Intent in) {
+    private boolean cameraImage(Intent in) {
         if (!"image".equals(in.getStringExtra("kind"))) return false;
         NaviTurnCard card = NaviTurnCard.current;
-        if (card == null || !card.cameraShown()) return false;
+        if (card == null || !card.cameraAnnounced()) return false;
         byte[] png = null;
         try { png = in.getByteArrayExtra("image"); } catch (RuntimeException ignored) {}
-        keep(png, in.getIntExtra("priority", 0), in.getIntExtra("timeout", 0));
+        keep(png, in.getIntExtra("priority", 0), in.getIntExtra("durationMs", 0));
         return true;
     }
 
-    private void keep(byte[] png, int priority, int timeout) {
+    /**
+     * 순정 알림 on: the camera banner drawn from the data (OsdArt.cameraBanner) in the image OSD's place, with its time
+     * and touch rules (OsdSlots). False (the OEM image as usual) when it cannot be drawn.
+     */
+    private boolean showCamera(Intent in) {
+        Bitmap b = cameraBanner();
+        if (b == null) return show(in);
+        NaviOsdRequest r = NaviOsdRequest.of("image", null, 0, in.getIntExtra("durationMs", 3000), true);
+        slotImage = b;
+        slotCamera = true;
+        slots.put(r, SystemClock.elapsedRealtime());
+        return refresh();
+    }
+
+    /** The camera banner from the card's latest data (null without a camera ahead). */
+    private Bitmap cameraBanner() {
+        NaviTurnCard card = NaviTurnCard.current;
+        if (card == null) return null;
+        try {
+            Bitmap b = OsdArt.cameraBanner(card.safety(), com.veloster.i18n.UiText.t(card.safety().cameraKind()));
+            cameraDrawn = card.safety().cameraText() + "/" + card.safety().shownLimit();
+            return b;
+        } catch (RuntimeException | OutOfMemoryError e) {
+            return null;
+        }
+    }
+
+    /** 순정 알림 off: the camera already on the card's badge is not shown twice (neither copy nor OEM OSD). */
+    private boolean cameraDuplicate(Intent in) {
+        NaviTurnCard card = NaviTurnCard.current;
+        return card != null && card.cameraShown();
+    }
+
+    private void keep(byte[] png, int priority, int durationMs) {
         if (!NaviTrace.on()) return;
         String name = new java.text.SimpleDateFormat("MMdd-HHmmss-SSS", java.util.Locale.US).format(new java.util.Date());
-        NaviTrace.line(name + " OSD hidden (camera duplicate) priority=" + priority + " timeout=" + timeout + " png=" + (png == null ? 0 : png.length));
+        NaviTrace.line(name + " OSD camera (drawn from data) priority=" + priority + " durationMs=" + durationMs + " png=" + (png == null ? 0 : png.length));
         NaviTrace.png(name, png);
     }
 
@@ -129,7 +163,7 @@ final class NaviOsd extends View {
             try { b = BitmapFactory.decodeByteArray(png, 0, png.length); } catch (RuntimeException | OutOfMemoryError e) { b = null; }
             if (b == null) return false;
         }
-        if (r.image) slotImage = b;
+        if (r.image) { slotImage = b; slotCamera = false; }
         slots.put(r, SystemClock.elapsedRealtime());
         return refresh();
     }
@@ -158,6 +192,7 @@ final class NaviOsd extends View {
     void clear() {
         slots.clear();
         slotImage = null;
+        slotCamera = false;
         shown = OsdSlots.NONE;
         removeCallbacks(expire);
         removeCallbacks(watch);
@@ -189,7 +224,13 @@ final class NaviOsd extends View {
         public void run() {
             if (request == null) return;
             if (!VehicleDash.naviOsd) { clear(); return; }
-            if (OsdArt.skinNow().key() != artKey) render();
+            NaviTurnCard card = NaviTurnCard.current;
+            if (slotCamera && shown == OsdSlots.IMAGE && card != null
+                    && !(card.safety().cameraText() + "/" + card.safety().shownLimit()).equals(cameraDrawn)) {   // the distance counts down
+                Bitmap b = cameraBanner();
+                if (b != null) { slotImage = image = b; render(); }
+            }
+            else if (OsdArt.skinNow().key() != artKey) render();
             else if (drawnAlpha != VehicleDash.naviAlphaValue()) invalidate();
             ViewGroup parent = (ViewGroup) getParent();
             if (parent != null && parent.getChildAt(parent.getChildCount() - 1) != NaviOsd.this) bringToFront();

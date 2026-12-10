@@ -44,6 +44,7 @@ public final class RoadAheadTest {
         r.adas(0x6e, seg(1200, 5, 6, 0, 0), 0);   // another path: ignored
         check(r.live(0), "live");
         check(r.segmentAt(0)[0] == 2 && r.segmentAt(250)[0] == 3 && r.segmentAt(250)[3] == 1, "segments by distance, tunnel");
+        check(r.lanesHere(0) == 2 && r.lanesHere(RoadAhead.STALE_MS + 1) == 0, "lanes here, none when stale");
         RoadAhead.Shape s = r.shape(200);
         check(Math.abs(s.x[s.n - 1]) < 0.01 && Math.abs(s.y[s.n - 1] - 200) < 0.01, "no curvature: straight ahead");
         // a right bend: value 761 = +250 x4 steps = 0.1 1/m over 20 m from 100 m ahead: heading +2 rad

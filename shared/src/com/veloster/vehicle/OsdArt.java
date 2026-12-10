@@ -677,6 +677,59 @@ public final class OsdArt {
     }
 
     /**
+     * The speed camera banner drawn from the cluster data, in place of the navigation's camera image (its icon, limit,
+     * distance and words are merged into one PNG by the engine and cannot be changed): a camera icon, what it enforces
+     * and the distance, and the limit sign. A whole banner like the OEM image, for draw() to give the page's look.
+     * Null without a camera ahead. kind is the translated cameraKind().
+     */
+    public static Bitmap cameraBanner(NaviSafety safety, String kind) {
+        if (safety == null || !safety.cameraAhead()) return null;
+        int limit = safety.shownLimit();
+        String dist = safety.cameraText();
+        final int H = 84, G = 14, ICON_W = 56, SIGN = 56;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextSize(24); float kw = p.measureText(kind);
+        p.setTextSize(30); float dw = dist.length() > 0 ? p.measureText(dist) : 0;
+        int textW = (int) Math.ceil(Math.max(kw, dw));
+        int w = G + ICON_W + G + textW + (limit > 0 ? G + SIGN : 0) + G;
+        Bitmap out = Bitmap.createBitmap(Math.max(200, w), H, Bitmap.Config.ARGB_8888);
+        w = out.getWidth();
+        Canvas c = new Canvas(out);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xe6141414);
+        c.drawRoundRect(new RectF(1, 1, w - 1, H - 1), 12, 12, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(0xffff5a3c);
+        c.drawRoundRect(new RectF(2, 2, w - 2, H - 2), 11, 11, p);
+        // the camera: a body, a lens and a mount, in the warning orange
+        float ix = G, iy = (H - 40) / 2f;
+        p.setStyle(Paint.Style.FILL); p.setColor(0xffff5a3c);
+        c.drawRoundRect(new RectF(ix, iy + 6, ix + 44, iy + 30), 5, 5, p);
+        c.drawRect(ix + 8, iy + 2, ix + 20, iy + 8, p);
+        Path lens = new Path();
+        lens.moveTo(ix + 44, iy + 12); lens.lineTo(ix + 56, iy + 6); lens.lineTo(ix + 56, iy + 30); lens.lineTo(ix + 44, iy + 24); lens.close();
+        c.drawPath(lens, p);
+        c.drawRect(ix + 18, iy + 30, ix + 24, iy + 40, p);
+        p.setColor(0xff141414); c.drawCircle(ix + 22, iy + 18, 7, p);
+        p.setColor(0xffff5a3c); c.drawCircle(ix + 22, iy + 18, 4, p);
+        float tx = G + ICON_W + G;
+        p.setColor(0xffffffff); p.setTextSize(24);
+        c.drawText(kind, tx, dist.length() > 0 ? 36 : 52, p);
+        if (dist.length() > 0) { p.setColor(0xffffc83c); p.setTextSize(30); c.drawText(dist, tx, 70, p); }
+        if (limit > 0) {
+            float r = SIGN / 2f, sx = w - G - r, sy = H / 2f;
+            p.setStyle(Paint.Style.FILL); p.setColor(0xffffffff); c.drawCircle(sx, sy, r, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * 0.2f); p.setColor(0xffe0201a); c.drawCircle(sx, sy, r - r * 0.1f, p);
+            p.setStyle(Paint.Style.FILL); p.setColor(0xff111111);
+            String num = String.valueOf(limit);
+            p.setTextSize(num.length() >= 3 ? 20 : 25); p.setTextAlign(Paint.Align.CENTER);
+            c.drawText(num, sx, sy + p.getTextSize() * 0.36f, p);
+            p.setTextAlign(Paint.Align.LEFT);
+        }
+        return out;
+    }
+
+    /**
      * Neon Drive's turn display, a rally game pace note for the top centre: a big pixel arrow and the distance in a
      * neon box, with chevrons on the side the road turns (none for straight on, arrivals and facilities).
      */

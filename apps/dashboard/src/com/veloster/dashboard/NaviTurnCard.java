@@ -61,8 +61,10 @@ final class NaviTurnCard extends View {
     private NaviLanes lanes;
     private long lanesAt, miniAt;
     private final NaviSafety safety = new NaviSafety();
-    /** Lanes stay this long after the last message (the engine sends a clear when guidance ends); warnings briefly. */
-    private static final long LANES_MS = 60 * 1000L, WARN_MS = 15 * 1000L;
+    /** Warnings stay briefly after the last message. Lanes always show (lanesNow). */
+    private static final long WARN_MS = 15 * 1000L;
+    /** The lane count last drawn, to redraw when the road's count changes. */
+    private int drawnLanes;
 
     private NaviTurnCard(Context c) {
         super(c);
@@ -113,7 +115,9 @@ final class NaviTurnCard extends View {
         long t0 = SystemClock.elapsedRealtime();
         if (ACTION_RAW.equals(in.getAction())) {   // the ADAS horizon: the 앞길 page's road (RoadAhead)
             if ("A".equals(in.getStringExtra("src"))) com.veloster.vehicle.RoadAhead.shared().adas(in.getIntExtra("type", -1), in.getByteArrayExtra("data"), t0);
-            if (VehicleDash.naviMini && getVisibility() == VISIBLE && t0 - miniAt > 500) { miniAt = t0; refresh(); }   // the mini card follows the road
+            NaviLanes l = neon() ? null : lanesNow();
+            if (VehicleDash.naviTurn && !neon() && (l == null ? 0 : l.count) != drawnLanes) refresh();   // the road's lane count changed
+            else if (VehicleDash.naviMini && getVisibility() == VISIBLE && t0 - miniAt > 500) { miniAt = t0; refresh(); }   // the mini card follows the road
             return;
         }
         if (!in.hasExtra("fn") && in.hasExtra("type"))
@@ -207,8 +211,19 @@ final class NaviTurnCard extends View {
     /** Neon Drive keeps only its pace note (no lanes, limits or cameras there). */
     private static boolean neon() { return OsdArt.skinNow().kind == OsdSkin.PIXEL; }
 
+    /** The lane row stays on screen (설정 → 내비 → 안내 카드), also after a tap and between junctions. */
     private boolean lanesWanted() {
-        return !neon() && lanes != null && SystemClock.elapsedRealtime() - lanesAt < LANES_MS && !(turn != null && turn.code == dismissedCode);
+        return !neon() && lanesNow() != null;
+    }
+
+    /**
+     * The lanes to draw: the engine's lane guidance (6127, arrows and the lanes to take) until it clears it, else the
+     * lane count of the road the car is on (ADAS horizon, patch v2) as plain lanes.
+     */
+    private NaviLanes lanesNow() {
+        long now = SystemClock.elapsedRealtime();
+        if (lanes != null && now - lanesAt < STALE_MS) return lanes;
+        return NaviLanes.plain(com.veloster.vehicle.RoadAhead.shared().lanesHere(now));
     }
 
     /**
@@ -218,13 +233,21 @@ final class NaviTurnCard extends View {
      * last CAMERA_FRESH_MS, and no turn the card does not show).
      */
     boolean cameraShown() {
+        return cameraAnnounced() && VehicleDash.naviSafety && safetyWanted();   // Neon Drive shows no camera
+    }
+
+    /**
+     * An OEM image OSD now is most likely the camera announcement: camera data in the last CAMERA_FRESH_MS, and no
+     * turn near that the card does not show (a turn OSD taken for a camera would be lost).
+     */
+    boolean cameraAnnounced() {
         long now = SystemClock.elapsedRealtime();
         if (!safety.cameraAhead() || now - Math.max(safety.trapAt, safety.camAt) > CAMERA_FRESH_MS) return false;
-        boolean onScreen = VehicleDash.naviSafety && safetyWanted();   // Neon Drive shows no camera
-        if (!onScreen) return false;
-        // a turn OSD at the same moment is lost too: only when the card shows the turn itself, or none is near
-        return VehicleDash.naviTurn || !turnWanted() || turnMetres() > TURN_NEAR_M;
+        return VehicleDash.naviTurn && !neon() || !turnWanted() || turnMetres() > TURN_NEAR_M;
     }
+
+    /** The camera / limit data, for NaviOsd's camera banner. */
+    NaviSafety safety() { return safety; }
 
     static final long CAMERA_FRESH_MS = 3000L;
     /** Neon Drive: the distance and arrow (pace note) only from this close to the turn. */
@@ -249,7 +272,7 @@ final class NaviTurnCard extends View {
     }
 
     private void refresh() {
-        if (!wanted()) { setVisibility(GONE); art = null; return; }
+        if (!wanted()) { setVisibility(GONE); art = null; drawnLanes = 0; return; }
         OsdSkin s = OsdArt.skinNow();
         View parent = (View) getParent();
         int width = parent != null && parent.getWidth() > 0 ? parent.getWidth() : 800;
@@ -259,10 +282,12 @@ final class NaviTurnCard extends View {
             if (rally) art = turnWanted() && VehicleDash.naviTurn && turnMetres() <= RALLY_NEAR_M ? OsdArt.turnRally(s, turn, room) : null;   // Neon Drive: the pace note only
             else {   // one card: road mini, turn, lanes, limit / camera / warning
                 boolean showTurn = VehicleDash.naviTurn && turnWanted(), showLanes = VehicleDash.naviTurn && lanesWanted();
+                NaviLanes laneRow = showLanes ? lanesNow() : null;
+                drawnLanes = laneRow == null ? 0 : laneRow.count;
                 boolean guiding = showTurn || showLanes;
                 boolean showSafety = VehicleDash.naviSafety && (safetyWanted() || guiding && safety.shownLimit() > 0);
                 String warn = VehicleDash.naviSafety && safetyWanted() && safety.warning() != null ? com.veloster.i18n.UiText.t(safety.warning()) : null;
-                art = OsdArt.guide(s, showTurn ? turn : null, showTurn ? name : null, showLanes ? lanes : null, showSafety ? safety : null, warn,
+                art = OsdArt.guide(s, showTurn ? turn : null, showTurn ? name : null, laneRow, showSafety ? safety : null, warn,
                         guiding && VehicleDash.naviMini ? com.veloster.vehicle.RoadAhead.shared() : null, SystemClock.elapsedRealtime(), Math.max(380, room));
             }
         } catch (RuntimeException | OutOfMemoryError e) {
@@ -302,7 +327,7 @@ final class NaviTurnCard extends View {
     /** A page change redraws the card in the new look; it stays above full-screen pages; a stale turn goes. */
     private final Runnable watch = new Runnable() {
         public void run() {
-            if (turn != null || lanes != null || safety.trapAt > 0 || safety.camAt > 0) {
+            if (turn != null || lanes != null || safety.trapAt > 0 || safety.camAt > 0 || drawnLanes > 0 || lanesNow() != null) {
                 if (rallyNow && getVisibility() == VISIBLE) place(true);   // the banner went (no layout call for GONE)
                 if (!wanted()) { if (getVisibility() == VISIBLE) refresh(); }
                 else if (art == null || OsdArt.skinNow().key() != artKey) refresh();

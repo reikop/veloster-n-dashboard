@@ -25,6 +25,14 @@ public final class NaviLanes {
     public final int[][] poss = new int[8][3];
     public final int overpass, underpass, bus, skip, hipass, nonHipass;
 
+    /** The road's lane count alone (the ADAS horizon, between the engine's lane guidance): every lane straight on, none to take. */
+    public static NaviLanes plain(int count) {
+        if (count < 1) return null;
+        byte[] d = new byte[SIZE];
+        d[1] = (byte) Math.min(8, count);
+        return new NaviLanes(d);
+    }
+
     private NaviLanes(byte[] d) {
         count = Math.min(8, d[1] & 0xff);
         leftPocket = (d[2] >> 4) & 15;

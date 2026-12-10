@@ -63,6 +63,14 @@ public final class NaviSafety {
         return camDistance + " m";
     }
 
+    /** What the camera enforces, as a translation key: "신호 단속", "이동식 단속", "과속 단속", "단속 카메라". */
+    public String cameraKind() {
+        if (redLightSpeed > 0) return "신호 단속";
+        if (mobileSpeed > 0) return "이동식 단속";
+        if (fixedSpeed > 0) return "과속 단속";
+        return "단속 카메라";
+    }
+
     /** "급커브 오른쪽" style warning key, or null. */
     public String warning() {
         switch (curve) {

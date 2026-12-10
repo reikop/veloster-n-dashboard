@@ -292,7 +292,7 @@ public final class SettingsPanel {
         String[] alphas=new String[NAVI_ALPHA_NAMES.length];for(int i=0;i<alphas.length;i++)alphas[i]=UiText.t(NAVI_ALPHA_NAMES[i]);
         chipRow(c,4,alphas,Math.max(0,Math.min(alphas.length-1,s.naviAlpha)));
         fitted(c,UiText.t("안내 카드: 다음 회전·차선 · 앞길 지도: 카드 왼쪽의 앞쪽 길 모양(패치 v2) · 제한속도·카메라: 표지·거리·커브·합류"),PANE_L+4,fRow(5)+F_ROW_H/2-2,12,w,MUTED);
-        fitted(c,UiText.t("순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음"),PANE_L+4,fRow(5)+F_ROW_H/2+14,12,w,MUTED);
+        fitted(c,UiText.t("순정 알림: 카메라는 계기판이 다시 그림 · 그 밖의 알림은 순정 그림"),PANE_L+4,fRow(5)+F_ROW_H/2+14,12,w,MUTED);
         // 내비 패치: needed for all of the above; made and installed on the car from its own factory navigation
         label(c,6,UiText.t("내비 패치"));
         int st=Math.max(0,Math.min(NAVI_PATCH_STATES.length-1,s.naviPatch));

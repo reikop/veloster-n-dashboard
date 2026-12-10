@@ -897,5 +897,9 @@
   "로그를 삭제했습니다": "Logs deleted",
   "로그를 모두 삭제하지 못했습니다": "Some logs could not be deleted",
   "고맙습니다: sung9155 · Eddie Hyun (i30 PD 포팅 — 내 차 3D 속도·상단 바 시계 등)": "Thank you: sung9155 · Eddie Hyun (i30 PD port — My Car 3D speed, header clock and more)",
-  "순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음": "Factory alerts: other navigation alerts \u00b7 may repeat the factory camera alert"
+  "신호 단속": "Red light camera",
+  "이동식 단속": "Mobile speed camera",
+  "과속 단속": "Speed camera",
+  "단속 카메라": "Enforcement camera",
+  "순정 알림: 카메라는 계기판이 다시 그림 · 그 밖의 알림은 순정 그림": "Factory alerts: cameras redrawn by the dashboard · other alerts as the factory image"
 }
