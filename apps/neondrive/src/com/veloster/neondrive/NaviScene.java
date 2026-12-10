@@ -60,6 +60,7 @@ public final class NaviScene {
 
     /** One sendClusterData copy (com.veloster.navi.CLUSTER): type, ints, bytes, now (elapsed ms). */
     public void cluster(int type, int[] ints, byte[] bytes, long now) {
+        heardAt = now;
         switch (type) {
             case 0:
                 if (ints != null && ints.length >= 8) {
@@ -88,6 +89,7 @@ public final class NaviScene {
 
     /** One ADAS horizon message (com.veloster.navi.RAW from sendClusterADASParser): SEG 0x6E, POS 0x6B. */
     public void adas(int type, byte[] d, long now) {
+        heardAt = now;
         if (d == null || d.length < 8) return;
         if (type == 0x6e) {
             int offset = (((d[3] & 1) << 8 | (d[2] & 0xff)) << 4) | ((d[1] >> 4) & 15);
@@ -124,6 +126,10 @@ public final class NaviScene {
     // ---- state for drawing ----
 
     /** Long.MIN_VALUE means never (and must not be subtracted from: it overflows). */
+    /** Anything from the patched navigation lately (shown in the settings: is the patch talking at all?). */
+    private long heardAt = Long.MIN_VALUE;
+    public boolean hearing(long now) { return fresh(heardAt, 15_000L, now); }
+
     static boolean fresh(long at, long ms, long now) { return at != Long.MIN_VALUE && now - at < ms; }
 
     public boolean lanesActive(long now) { return lanes != null && fresh(lanesAt, LANES_MS, now); }

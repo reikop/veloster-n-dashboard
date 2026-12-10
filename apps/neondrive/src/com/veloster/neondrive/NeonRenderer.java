@@ -1454,7 +1454,10 @@ public final class NeonRenderer {
         toggle(c, 404, 532, ROW0 + 2 * ROW_H, t("정차 중 움직임", "Idle motion"), idleMotion);
         toggle(c, PX0 + 24, 300, ROW0 + 4 * ROW_H, t("내비 정보", "Navigation"), naviOn);
         text.setTextAlign(Paint.Align.LEFT); text.setTextSize(10); text.setColor(0xff8a82a8);
-        c.drawText(t("내비 패치가 필요합니다", "Needs the navigation patch"), 404, 232, text);
+        boolean heard = scene != null && scene.hearing(android.os.SystemClock.elapsedRealtime());
+        if (heard) text.setColor(0xff7df9ff);
+        c.drawText(!naviOn ? t("내비 패치가 필요합니다", "Needs the navigation patch") : heard ? t("내비 데이터 받는 중", "Receiving navigation data")
+            : t("내비 데이터 없음 · 패치·길안내 확인", "No navigation data · check patch, guidance"), 404, 232, text);
         toggle(c, PX0 + 24, 300, ROW0 + 3 * ROW_H, t("주행 모드 연동", "Drive mode"), modeOn);
         r.set(404, 181, 600, 207);
         p.setStyle(Paint.Style.FILL); p.setColor(modeTry >= 0 ? 0xff1aa6c8 : 0xff2a2442); c.drawRoundRect(r, 8, 8, p);

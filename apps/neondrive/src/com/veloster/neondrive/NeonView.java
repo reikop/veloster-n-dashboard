@@ -26,7 +26,7 @@ final class NeonView extends View implements Runnable {
     private final SharedPreferences.OnSharedPreferenceChangeListener prefsListener = new SharedPreferences.OnSharedPreferenceChangeListener() {
         public void onSharedPreferenceChanged(SharedPreferences p, String key) {
             if (!"navi".equals(key)) return;
-            boolean on = p.getBoolean("navi", false);
+            boolean on = p.getBoolean("navi", true);
             if (on == renderer.naviOn()) return;
             renderer.setNavi(on, navi);
             naviListen(running && on);
@@ -85,7 +85,7 @@ final class NeonView extends View implements Runnable {
         renderer.setMediaOn(prefs.getBoolean("media", true));
         renderer.setTripOn(prefs.getBoolean("trip", true));
         renderer.setIdleMotion(prefs.getBoolean("idle_motion", true));
-        renderer.setNavi(prefs.getBoolean("navi", false), navi);
+        renderer.setNavi(prefs.getBoolean("navi", true), navi);
         renderer.setModeOn(prefs.getBoolean("drive_mode", true));
         // v16 stored 0 auto / 1 day / 2 night; the five-way setting uses "tod" (0 auto, 1 morning, 2 day, 3 sunset, 4 night).
         themeMode = Math.max(0, Math.min(Theme.MODE_KO.length - 1, prefs.getInt("tod", Theme.MODE_AUTO)));

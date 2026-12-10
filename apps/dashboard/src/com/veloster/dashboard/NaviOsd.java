@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.SystemClock;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -36,8 +37,11 @@ final class NaviOsd extends View {
 
     /** Gap around the banner, and the extra gap from the top edge of the screen. */
     private static final int MARGIN = 8, TOP_GAP = 42;   // banner starts 50 px below the top edge
+    private final OsdSlots slots = new OsdSlots();
+    /** The one drawn now (OsdSlots.IMAGE / TEXT), its request, and the image slot's picture. */
+    private int shown = OsdSlots.NONE;
     private NaviOsdRequest request;
-    private Bitmap image;
+    private Bitmap image, slotImage;
     private String[] lines = new String[0];
     private Bitmap art;
     /** 설정 → 내비 → 투명도, applied when the banner is drawn. */
@@ -45,7 +49,7 @@ final class NaviOsd extends View {
     private int drawnAlpha = 255;
     private int artKey;
     private BroadcastReceiver receiver;
-    private final Runnable expire = new Runnable() { public void run() { clear(); } };
+    private final Runnable expire = new Runnable() { public void run() { refresh(); } };
 
     private NaviOsd(Context c) {
         super(c);
@@ -125,11 +129,22 @@ final class NaviOsd extends View {
             try { b = BitmapFactory.decodeByteArray(png, 0, png.length); } catch (RuntimeException | OutOfMemoryError e) { b = null; }
             if (b == null) return false;
         }
-        request = r;
-        image = b;
-        lines = r.lines();
+        if (r.image) slotImage = b;
+        slots.put(r, SystemClock.elapsedRealtime());
+        return refresh();
+    }
+
+    /** Shows the newest open OSD (OsdSlots), or nothing; schedules the next expiry. False when nothing could be drawn. */
+    private boolean refresh() {
+        long now = SystemClock.elapsedRealtime();
+        shown = slots.current(now);
         removeCallbacks(expire);
-        if (r.durationMs > 0) postDelayed(expire, r.durationMs);
+        if (shown == OsdSlots.NONE) { clear(); return false; }
+        request = slots.get(shown);
+        image = shown == OsdSlots.IMAGE ? slotImage : null;
+        lines = request.lines();
+        long next = slots.next();
+        if (next != Long.MAX_VALUE) postDelayed(expire, Math.max(1, next - now));
         render();
         if (art == null) { clear(); return false; }
         setVisibility(VISIBLE);
@@ -139,7 +154,11 @@ final class NaviOsd extends View {
         return true;
     }
 
+    /** Both OSDs away (the navigation's hide, leaving the dashboard, the setting turned off). */
     void clear() {
+        slots.clear();
+        slotImage = null;
+        shown = OsdSlots.NONE;
         removeCallbacks(expire);
         removeCallbacks(watch);
         art = null;
@@ -191,12 +210,15 @@ final class NaviOsd extends View {
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (request == null) return false;
         if (e.getAction() == MotionEvent.ACTION_UP) {
+            // as the OEM: a touch closes the text OSD, and the image OSD (always timed) telling the engine; the other stays
             if (request.image) {
                 Intent i = new Intent(ACTION_USER_CLOSE);
                 i.setPackage(NAVI_PACKAGE);
                 try { getContext().sendBroadcast(i); } catch (RuntimeException ignored) {}
+                slotImage = null;
             }
-            clear();
+            slots.close(shown);
+            refresh();
         }
         return true;
     }

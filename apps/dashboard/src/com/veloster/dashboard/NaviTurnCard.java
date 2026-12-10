@@ -229,6 +229,8 @@ final class NaviTurnCard extends View {
     }
 
     static final long CAMERA_FRESH_MS = 3000L;
+    /** Neon Drive: the distance and arrow (pace note) only from this close to the turn. */
+    static final int RALLY_NEAR_M = 300;
     static final int TURN_NEAR_M = 1000;
 
     private int turnMetres() {
@@ -256,7 +258,7 @@ final class NaviTurnCard extends View {
         boolean rally = s.kind == OsdSkin.PIXEL;
         try {
             int room = rally ? width - 2 * MARGIN : width / 2 - 2 * MARGIN;
-            if (rally) art = turnWanted() && VehicleDash.naviTurn ? OsdArt.turnRally(s, turn, room) : null;   // Neon Drive: the pace note only
+            if (rally) art = turnWanted() && VehicleDash.naviTurn && turnMetres() <= RALLY_NEAR_M ? OsdArt.turnRally(s, turn, room) : null;   // Neon Drive: the pace note only
             else {   // one card: road mini, turn, lanes, limit / camera / warning
                 boolean showTurn = VehicleDash.naviTurn && turnWanted(), showLanes = VehicleDash.naviTurn && lanesWanted();
                 boolean guiding = showTurn || showLanes;

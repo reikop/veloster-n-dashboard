@@ -606,7 +606,7 @@ public final class VehicleDash extends View implements Runnable {
         }
     }
     private void syncNaviState(){settingsState.naviOsd=naviOsd;settingsState.naviTurn=naviTurn;settingsState.naviMini=naviMini;settingsState.naviSafety=naviSafety;settingsState.naviAlpha=naviAlpha;
-        settingsState.naviNeon=neonPrefs().getBoolean("navi",false);
+        settingsState.naviNeon=neonPrefs().getBoolean("navi",true);
         if(settingsState.naviSample==null)try{settingsState.naviSample=OsdArt.turn(OsdSkin.of(DashboardPage.OVERVIEW,0,Theme.current()),NaviTurn.fromInts(new int[]{0x43,0,0,300,0,0,15,15}),null,190);}catch(RuntimeException e){settingsState.naviSample=null;}}
     private void syncModeState(){settingsState.modeColor=modeColor;settingsState.modeScreen=modeScreen;System.arraycopy(modeTargets,0,settingsState.modeTargets,0,modeTargets.length);
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());settingsState.modeNow=m.valid?(int)m.value:-1;}
