@@ -154,12 +154,13 @@ public class Car3DTest {
         sig.record(DriveSignals.CLU11, new byte[] {0, (byte) 72, 0, 0}, t0 + 500);   // back to 36 km/h
         live.update(sig.snapshot(t0 + 500), 0, t0 + 500);
         check(live.blur > 0.99f, "36 km/h: rims fully blurred");
-        // suspension follows the G sensor: braking dives the nose, accelerating squats, cornering left lifts the left side
+        // suspension follows the G sensor (the car sends longitudinal with the opposite sign: +0.9 while braking hard):
+        // braking dives the nose, accelerating squats, cornering left lifts the left side
         CarState sus = new CarState(); long ts = 50_000;
-        for (int i = 0; i < 40; i++) sus.update(null, -0.9f, 0f, 0, ts += 33);
-        check(sus.pitchDeg > 2f, "hard braking (-0.9 g): nose down " + sus.pitchDeg);
-        for (int i = 0; i < 40; i++) sus.update(null, 0.4f, 0f, 0, ts += 33);
-        check(sus.pitchDeg < -1f, "accelerating (+0.4 g): nose up " + sus.pitchDeg);
+        for (int i = 0; i < 40; i++) sus.update(null, 0.9f, 0f, 0, ts += 33);
+        check(sus.pitchDeg > 2f, "hard braking (sensor +0.9): nose down " + sus.pitchDeg);
+        for (int i = 0; i < 40; i++) sus.update(null, -0.4f, 0f, 0, ts += 33);
+        check(sus.pitchDeg < -1f, "accelerating (sensor -0.4): nose up " + sus.pitchDeg);
         for (int i = 0; i < 60; i++) sus.update(null, 0f, 0.6f, 0, ts += 33);
         check(sus.rollBodyDeg > 1f && Math.abs(sus.pitchDeg) < 0.5f, "cornering left: body leans right (left side up) " + sus.rollBodyDeg);
         for (int i = 0; i < 60; i++) sus.update(null, Float.NaN, Float.NaN, 0, ts += 33);
