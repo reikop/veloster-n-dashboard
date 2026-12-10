@@ -59,7 +59,6 @@ public final class VehicleDash extends View implements Runnable {
     private int lastMode=-1,modeBack=-1,colorMode=-2;
     private void modeTick(long now){
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,now);int mode=m.valid?(int)m.value:-1;
-        if(neon!=null)neon.driveMode(mode);
         int want=modeColor?mode:-1;if(want!=colorMode){colorMode=want;Theme.mode(want);invalidate();}
         if(mode!=lastMode){
             if(modeScreen&&!settings){int[] r=DriveModes.onMode(lastMode,mode,page,modeBack,modeTargets);modeBack=r[1];if(r[0]!=page)setPage(r[0],true);}
@@ -191,7 +190,6 @@ public final class VehicleDash extends View implements Runnable {
             if(neon==null)neon=new com.veloster.neondrive.NeonDrivePage(activity,new Runnable(){public void run(){exitNeon();}},mediaState);   // the track already playing shows at once
             android.view.View v=neon.view();
             if(v.getParent()==null){FrameLayout parent=(FrameLayout)activity.findViewById(android.R.id.content);parent.addView(v,new FrameLayout.LayoutParams(-1,-1));}
-            {Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());neon.driveMode(m.valid?(int)m.value:-1);}
             v.bringToFront();neon.start();
         }catch(RuntimeException e){com.veloster.diagnostics.ErrorLog.record("neon_page",e);android.util.Log.e("VehicleDash","Neon Drive page unavailable",e);}
     }

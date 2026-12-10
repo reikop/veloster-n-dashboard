@@ -305,26 +305,6 @@ public final class NeonDriveTest {
             check(lb > ls, "highlight stays brighter than shadow for " + com.veloster.neondrive.CarPaint.CODE[i]);
         }
         check(com.veloster.neondrive.CarPaint.NAME_KO.length == 6 && com.veloster.neondrive.CarPaint.CODE[4].equals("MZH"), "six catalogue colours");
-        modeLooks();
         System.out.println("NeonDriveTest PASS " + checks);
-    }
-
-    static void modeLooks() {
-        // Drive mode looks: codes, the eased change, and the trip untouched by the faster-looking road.
-        check(com.veloster.neondrive.ModeLook.of(1) == 2 && com.veloster.neondrive.ModeLook.of(3) == 1 && com.veloster.neondrive.ModeLook.of(6) == 3
-            && com.veloster.neondrive.ModeLook.of(4) == 4 && com.veloster.neondrive.ModeLook.of(0) == 0 && com.veloster.neondrive.ModeLook.of(-1) == 0, "mode codes");
-        com.veloster.neondrive.ModeLook look = new com.veloster.neondrive.ModeLook();
-        check(look.set(3) && !look.set(3), "a change is reported once");
-        for (int i = 0; i < 40; i++) {
-            look.update(0.033f);
-            float sum = 0; for (int m = 0; m < com.veloster.neondrive.ModeLook.COUNT; m++) sum += look.weight(m);
-            check(Math.abs(sum - 1f) < 1e-4, "weights sum to one");
-        }
-        check(look.weight(3) == 1f, "settles on the new look");
-        DriveModel paced = new DriveModel(), plain = new DriveModel();
-        paced.setFeedAvailable(false); plain.setFeedAvailable(false); paced.setPace(1.9f);
-        DriveModel.State ps = null, qs = null;
-        for (long t = 0; t < 4000; t += 33) { ps = paced.update(null, t + 1000, 0.033f); qs = plain.update(null, t + 1000, 0.033f); }
-        check(ps.distance > qs.distance * 1.85 && Math.abs(ps.tripKm - qs.tripKm) < 1e-9 && ps.shownSpeed == qs.shownSpeed, "pace moves only the road");
     }
 }
