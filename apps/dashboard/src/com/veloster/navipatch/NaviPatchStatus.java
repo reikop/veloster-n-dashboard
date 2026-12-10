@@ -21,9 +21,10 @@ public final class NaviPatchStatus {
     public static final String PACKAGE = "com.mnsoft.navi";
     public static final String FACTORY_APK = "/system/app/HKMC_Navi_ExSL.apk", FACTORY_ODEX = "/system/app/HKMC_Navi_ExSL.odex";
     public static final String MARKER = "vn-navi-patch.properties";
-    /** No factory navigation; the factory copy runs; ours, current; ours but older or made from other factory files;
-     *  some other update. */
-    public static final int NO_NAVI = 0, NOT_PATCHED = 1, PATCHED = 2, OUTDATED = 3, OTHER_UPDATE = 4;
+    /** No factory navigation; the factory copy runs; ours, current; ours and working but an older patch (an update is
+     *  offered, never required: a dashboard update alone does not touch the installed navigation); some other update;
+     *  ours but made from other factory files (the factory navigation changed: it must be patched again). */
+    public static final int NO_NAVI = 0, NOT_PATCHED = 1, PATCHED = 2, OUTDATED = 3, OTHER_UPDATE = 4, FACTORY_CHANGED = 5;
 
     public final int state, version;
     /** The navigation's APK in use (sourceDir). */
@@ -46,7 +47,13 @@ public final class NaviPatchStatus {
         try { version = Integer.parseInt(p.getProperty("version", "0")); } catch (NumberFormatException ignored) {}
         String odex = p.getProperty("source_odex_sha256", "");
         boolean sameFactory = odex.equals(sha256(new File(FACTORY_ODEX)));
-        return new NaviPatchStatus(version >= NaviPatcher.VERSION && sameFactory ? PATCHED : OUTDATED, version, path);
+        return new NaviPatchStatus(state(version, sameFactory), version, path);
+    }
+
+    /** Ours, from the marker's patch version and whether it was made from the factory files on the car now. */
+    static int state(int version, boolean sameFactory) {
+        if (!sameFactory) return FACTORY_CHANGED;
+        return version >= NaviPatcher.VERSION ? PATCHED : OUTDATED;
     }
 
     static Properties marker(File apk) {

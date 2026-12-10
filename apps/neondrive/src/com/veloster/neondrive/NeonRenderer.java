@@ -49,7 +49,6 @@ public final class NeonRenderer {
     private int themeMode;
     private RoadRenderer road;
     private Bitmap glowRed, glowAmber, glowFlame, glowCore, glowWhite, glowPink;
-    private final Bitmap[] glowMode = new Bitmap[ModeLook.COUNT];
     private float baked = -1;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sprite = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
@@ -66,11 +65,13 @@ public final class NeonRenderer {
     // Settings UI state (owned by the view, drawn here so it shares the 800x480 layout).
     private float gearAlpha;
     private boolean panelOpen, demoOn;
+    /** The settings panel is open: the dashboard keeps its turn card off it. */
+    public static volatile boolean panelShown;
     private int paint;
     private float viewScale = 1, viewOffX, viewOffY;
     private final boolean korean = "ko".equals(java.util.Locale.getDefault().getLanguage());
-    public static final int HIT_NONE = 0, HIT_GEAR = 1, HIT_HUD = 2, HIT_DEMO = 3, HIT_CLOSE = 4, HIT_OUTSIDE = 5, HIT_PANEL = 6, HIT_CLOCK = 7, HIT_MEDIA = 8, HIT_TRIP = 9, HIT_EXIT = 10, HIT_IDLE = 11, HIT_MODE = 12, HIT_MODE_TRY = 13, HIT_PAINT = 100, HIT_THEME = 200, HIT_GEARMODE = 300;
-    static final float PX0 = 170, PY0 = 24, PX1 = 630, PY1 = 454, GEAR_X = 766, GEAR_Y = 30, SWATCH_Y = 374;
+    public static final int HIT_NONE = 0, HIT_GEAR = 1, HIT_HUD = 2, HIT_DEMO = 3, HIT_CLOSE = 4, HIT_OUTSIDE = 5, HIT_PANEL = 6, HIT_CLOCK = 7, HIT_MEDIA = 8, HIT_TRIP = 9, HIT_EXIT = 10, HIT_IDLE = 11, HIT_PAINT = 100, HIT_THEME = 200, HIT_GEARMODE = 300;
+    static final float PX0 = 170, PY0 = 24, PX1 = 630, PY1 = 414, GEAR_X = 766, GEAR_Y = 30, SWATCH_Y = 334;
     private final Typeface retro = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD_ITALIC);
 
     public NeonRenderer() {
@@ -131,26 +132,6 @@ public final class NeonRenderer {
     public void setMediaOn(boolean on) { mediaOn = on; }
     public boolean mediaOn() { return mediaOn; }
 
-    // Drive mode look (ModeLook): which one, whether the car's mode drives it, and the preview picked in the settings.
-    private final ModeLook look = new ModeLook();
-    private boolean modeOn = true, modeKnown, modeShown;
-    private int modeTry = -1;
-    private long modeAt = Long.MIN_VALUE;
-    static final long BANNER_MS = 1900;
-    public void setModeOn(boolean on) { modeOn = on; }
-    public boolean modeOn() { return modeOn; }
-    public void nextModeTry() { modeTry = modeTry >= ModeLook.COUNT - 1 ? -1 : modeTry + 1; }
-    public int modeTry() { return modeTry; }
-    /** Each frame: the look wanted now (known false: no mode received). The first one is taken without the change show. */
-    public void setMode(int wanted, boolean known, long now, float dt) {
-        modeShown = known;
-        if (known && !modeKnown) { modeKnown = true; look.reset(wanted); }
-        else if (look.set(wanted) && known) modeAt = now;
-        look.update(dt);
-        hudTop = look.hud(0); hudBottom = look.hud(1); hudLabel = look.hud(2); hudLine = look.hud(3);
-    }
-    public float modePace() { return look.value(ModeLook.PACE); }
-
     private boolean clockOn;
     private String clockTime = "", clockSuffix = "", clockDate = "";
     /** Clock in the top-left corner, independent of the HUD. Strings are formatted by the view. */
@@ -164,6 +145,7 @@ public final class NeonRenderer {
     private boolean exitButton;
     public void setExitButton(boolean on) { exitButton = on; }
     public void setUi(float gearAlpha, boolean panelOpen, int paint, boolean demo, int themeMode) {
+        panelShown = panelOpen;
         this.gearAlpha = gearAlpha; this.panelOpen = panelOpen; this.paint = paint; this.demoOn = demo; this.themeMode = themeMode;
     }
 
@@ -197,12 +179,11 @@ public final class NeonRenderer {
         if (y >= 76 && y < 116) return x < 390 ? HIT_HUD : HIT_CLOCK;
         if (y >= 116 && y < 156) return x < 390 ? HIT_DEMO : HIT_MEDIA;
         if (y >= 156 && y < 196) return x < 390 ? HIT_TRIP : HIT_IDLE;
-        if (y >= 196 && y < 236) return x < 390 ? HIT_MODE : HIT_MODE_TRY;
-        if (y >= 236 && y < 276) {
+        if (y >= 196 && y < 236) {
             for (int i = 0; i < GEARS_KO.length; i++) if (x >= 330 + i * 94 && x < 330 + (i + 1) * 94) return HIT_GEARMODE + i;
             return HIT_PANEL;
         }
-        if (y >= 276 && y < 316) {
+        if (y >= 236 && y < 276) {
             for (int i = 0; i < Theme.MODE_KO.length; i++) if (x >= 330 + i * 56 && x < 330 + (i + 1) * 56) return HIT_THEME + i;
             return HIT_PANEL;
         }
@@ -231,12 +212,6 @@ public final class NeonRenderer {
         c.clipRect(0, 0, W, H);
         float t = s.now / 1000f;
         road.setCurvature(s.bend * DriveModel.CURVE_MAX);
-        int tint = look.colour(ModeLook.TINT), hot = look.colour(ModeLook.HOT);
-        road.setTint(tint, look.value(ModeLook.ROAD));
-        // N modes: the picture trembles with the pedal (not the HUD).
-        float tremble = look.value(ModeLook.SHAKE) * s.throttle * Math.min(1f, s.speedKmh / 15f) * 2.6f;
-        int scene = c.save();
-        if (tremble > 0.1f) c.translate((flicker.nextFloat() - 0.5f) * 2 * tremble, (flicker.nextFloat() - 0.5f) * 2 * tremble);
         if (themeFrom < 0 || lastNow < 0) { themeFrom = themeTo = themeTarget; themeU = 1f; }
         else if (themeTarget != themeTo) {
             themeFrom = themeU < 0.5f ? themeFrom : themeTo;   // continue from what is mostly on screen
@@ -264,20 +239,13 @@ public final class NeonRenderer {
         float beaconLevel = weight(Theme.NIGHT) + 0.6f * weight(Theme.SUNSET);
         if (beaconLevel > 0.01f) drawBeacons(c, t, scroll, beaconLevel);
         drawIdleScenery(c, s, t);   // ambient sky and sea, behind the road and palms
-        drawModeSky(c, t, tint);
         r.set(0, HY, W, H);
         pixel.setAlpha(255);
         c.drawBitmap(road.bitmap, null, r, pixel);
         drawHorizon(c, weight(Theme.NIGHT) + 0.5f * weight(Theme.SUNSET));
         drawRoadside(c, s);
-        drawRails(c, s, tint, hot);
-        drawGates(c, s, tint, hot);
         drawStreaks(c, s, t);
-        drawModeUnder(c, s, t);
         drawCar(c, s, t);
-        drawModeOver(c, s, t, hot);
-        c.restoreToCount(scene);
-        drawModeBanner(c, s.now, tint, hot);
         if (hud) { drawHud(c, s); if (tripOn) drawTripBar(c, s); }
         if (clockOn) drawClock(c);
         if (!clockOn && !hud) drawModeLabel(c, s, 24);
@@ -436,21 +404,19 @@ public final class NeonRenderer {
     }
 
     private void drawStreaks(Canvas c, DriveModel.State s, float t) {
-        float amount = look.value(ModeLook.STREAK), strong = Math.max(0f, amount - 1f);
-        float a = Math.min(1f, (s.speedKmh - look.value(ModeLook.STREAK_FROM)) / 70f) * Math.min(1f, amount);
+        float a = Math.min(1f, (s.speedKmh - 80f) / 70f);
         if (a <= 0) return;
-        int cold = mix(0x7df9ff, look.colour(ModeLook.TINT), Math.min(1f, strong)), warm = mix(0xffd9f4, look.colour(ModeLook.HOT), Math.min(1f, strong));
         float vx = road.vanishingX();
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
-        for (int i = 0; i < Math.round(22 * Math.max(1f, amount)); i++) {
+        for (int i = 0; i < 22; i++) {
             double angle = (i * 0.618034 % 1.0) * Math.PI * 2;
             float ca = (float) Math.cos(angle), sa = (float) Math.sin(angle);
             if (sa > 0.25f && Math.abs(ca) < 0.55f) continue; // keep the car clear
             float u = frac(t * (0.5f + s.speedKmh / 140f) + i * 0.137);
-            float r0 = 60 + u * u * 520, len = 18 + u * 110 * (0.5f + a) * (1f + strong);
-            p.setStrokeWidth((0.8f + u * 2.2f) * (1f + 0.5f * strong));
-            p.setColor(argb(a * u * (0.55f + 0.25f * Math.min(1f, strong)), i % 3 == 0 ? cold : warm));
+            float r0 = 60 + u * u * 520, len = 18 + u * 110 * (0.5f + a);
+            p.setStrokeWidth(0.8f + u * 2.2f);
+            p.setColor(argb(a * u * 0.55f, i % 3 == 0 ? 0x7df9ff : 0xffd9f4));
             c.drawLine(vx + ca * r0, HY + sa * r0 * 0.75f, vx + ca * (r0 + len), HY + sa * (r0 + len) * 0.75f, p);
         }
     }
@@ -537,162 +503,22 @@ public final class NeonRenderer {
     }
 
     private void drawExhaust(Canvas c, DriveModel.State s, float x0, float y0, float x1, float y1) {
-        float from = look.value(ModeLook.FLAME_FROM), big = look.value(ModeLook.FLAME);
-        float f = Math.max(0f, (s.throttle - from) / Math.max(0.05f, 1f - from)) * Math.min(1f, big);
-        float grow = Math.max(1f, big);
+        float f = Math.max(0f, (s.throttle - 0.55f) / 0.45f);
         for (int side = 0; side < 2; side++) {
             float ex = side == 0 ? x0 : x1, ey = side == 0 ? y0 : y1;
             if (f > 0.02f) {
                 float k = 0.75f + flicker.nextFloat() * 0.5f;
-                if (grow > 1.05f) {   // mode-coloured plume around the flame
-                    for (int m = ModeLook.SPORT; m < ModeLook.COUNT; m++) if (look.weight(m) > 0.01f)
-                        glow(c, glowMode[m], ex, ey + 16, (70 + 80 * f) * k * grow * 0.75f, (50 + 60 * f) * k * grow * 0.75f, look.weight(m) * (0.35f + 0.5f * f));
-                }
-                glow(c, glowFlame, ex, ey + 6 + 8 * (grow - 1f), (40 + 46 * f) * k * grow, (30 + 30 * f) * k * grow, 0.55f + 0.45f * f);
-                glow(c, glowCore, ex, ey + 2, (16 + 12 * f) * k * grow, (10 + 7 * f) * k * grow, 0.8f * f);
+                glow(c, glowFlame, ex, ey + 6, (40 + 46 * f) * k, (30 + 30 * f) * k, 0.55f + 0.45f * f);
+                glow(c, glowCore, ex, ey + 2, (16 + 12 * f) * k, (10 + 7 * f) * k, 0.8f * f);
             }
-            if (s.pop > 0 && big > 0.3f) {
+            if (s.pop > 0) {
                 float burst = s.pop * (0.4f + flicker.nextFloat() * 0.8f);
                 if (flicker.nextFloat() < 0.55f) {
-                    glow(c, glowFlame, ex, ey + 8, (84 * burst + 20) * grow, (60 * burst + 14) * grow, Math.min(1f, burst + 0.2f));
+                    glow(c, glowFlame, ex, ey + 8, 84 * burst + 20, 60 * burst + 14, Math.min(1f, burst + 0.2f));
                     glow(c, glowWhite, ex, ey + 4, 28 * burst, 18 * burst, burst);
                 }
             }
         }
-    }
-
-    // ---------------------------------------------------------------- drive mode
-    /** Sky: darkening and colour wash; N CUSTOM adds lightning. */
-    private void drawModeSky(Canvas c, float t, int tint) {
-        float dark = look.value(ModeLook.DARK), wash = look.value(ModeLook.WASH);
-        p.setStyle(Paint.Style.FILL);
-        if (dark > 0.01f) { p.setColor(argb(dark, 0x060008)); c.drawRect(-4, -4, W + 4, HY, p); }
-        if (wash > 0.01f) { p.setColor(argb(wash, tint)); c.drawRect(-4, -4, W + 4, HY, p); }
-        float bolt = look.value(ModeLook.LIGHTNING);
-        if (bolt < 0.05f) return;
-        long n = (long) Math.floor(t / 2.3);
-        float u = frac(t / 2.3) * 2.3f;
-        if (u > 0.5f) return;
-        float a = bolt * (u < 0.08f ? 1f : u < 0.14f ? 0.35f : Math.max(0f, 1f - (u - 0.14f) / 0.36f));
-        float x = 60 + (hash(n) % 680), y = 0;
-        p.setColor(argb(0.10f * a, 0xb48cff)); c.drawRect(-4, -4, W + 4, HY, p);
-        glow(c, glowMode[ModeLook.CUSTOM], x, 60, 420, 300, 0.55f * a);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
-        for (int i = 0; i < 9; i++) {
-            float nx = x + (hash(n * 31 + i) % 61) - 30, ny = y + HY / 9f;
-            p.setStrokeWidth(7); p.setColor(argb(0.35f * a, 0x9a3cff)); c.drawLine(x, y, nx, ny, p);
-            p.setStrokeWidth(2.4f); p.setColor(argb(a, 0xf2e8ff)); c.drawLine(x, y, nx, ny, p);
-            if (i == 3 || i == 5) {
-                float bx = nx + ((hash(n + i) & 1) == 0 ? -46 : 46);
-                p.setStrokeWidth(1.6f); p.setColor(argb(0.8f * a, 0xd8c0ff)); c.drawLine(nx, ny, bx, ny + 42, p);
-            }
-            x = nx; y = ny;
-        }
-    }
-
-    /** Light rails along both road edges with pulses running toward the car. */
-    private void drawRails(Canvas c, DriveModel.State s, int tint, int hot) {
-        float a = look.value(ModeLook.RAIL);
-        if (a < 0.02f) return;
-        double metres = s.distance * DriveModel.METRES_PER_UNIT;
-        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
-        for (int side = -1; side <= 1; side += 2) {
-            float lat = side * (RoadRenderer.ROAD_HALF + 0.9f), z = road.carZ * 0.8f;
-            float x0 = road.x(z, lat), y0 = road.yAt(z) - RoadRenderer.F * 0.5f / z;
-            for (int i = 0; i < 14; i++) {
-                float z1 = z * 1.38f, x1 = road.x(z1, lat), y1 = road.yAt(z1) - RoadRenderer.F * 0.5f / z1;
-                float pulse = 0.5f + 0.5f * (float) Math.sin((metres + z) * 0.16), near = Math.max(1f, 70f / z);
-                p.setStrokeWidth(Math.min(26f, near * 2.4f)); p.setColor(argb(a * (0.16f + 0.22f * pulse), tint)); c.drawLine(x0, y0, x1, y1, p);
-                p.setStrokeWidth(Math.min(7f, near * 0.65f)); p.setColor(argb(a * (0.55f + 0.45f * pulse), mix(tint, hot, pulse))); c.drawLine(x0, y0, x1, y1, p);
-                x0 = x1; y0 = y1; z = z1;
-            }
-        }
-    }
-
-    /** N and N CUSTOM: neon gates over the road, rushing past. */
-    static final float GATE_GAP_M = 58f;
-    private void drawGates(Canvas c, DriveModel.State s, int tint, int hot) {
-        float a = look.value(ModeLook.GATE);
-        if (a < 0.02f) return;
-        double metres = s.distance * DriveModel.METRES_PER_UNIT;
-        float first = (float) ((Math.floor(metres / GATE_GAP_M) + 1) * GATE_GAP_M - metres);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
-        for (int i = 5; i >= 0; i--) {
-            float ahead = first + i * GATE_GAP_M, z = road.carZ + ahead;
-            float fade = a * Math.max(0f, Math.min(1f, (6 * GATE_GAP_M - ahead) / 60f)) * Math.min(1f, ahead / 9f);
-            if (fade < 0.02f) continue;
-            float half = RoadRenderer.ROAD_HALF + 2.2f, h = RoadRenderer.F * 7.2f / z, y = road.yAt(z), lean = RoadRenderer.F * 1.6f / z;
-            float l = road.x(z, -half), rr = road.x(z, half), top = y - h;
-            for (int pass = 0; pass < 2; pass++) {
-                p.setStrokeWidth(Math.min(pass == 0 ? 22f : 6f, (pass == 0 ? 330f : 90f) / z));
-                p.setColor(argb(fade * (pass == 0 ? 0.28f : 0.95f), pass == 0 ? tint : mix(tint, hot, 0.45f)));
-                c.drawLine(l, y, l + lean, top, p); c.drawLine(rr, y, rr - lean, top, p); c.drawLine(l + lean, top, rr - lean, top, p);
-            }
-        }
-    }
-
-    /** Under the car: the mode's glow on the road, breathing at rest and full with the pedal. */
-    private void drawModeUnder(Canvas c, DriveModel.State s, float t) {
-        float a = look.value(ModeLook.UNDERGLOW) * (0.55f + 0.45f * Math.max(s.throttle, 0.5f + 0.5f * (float) Math.sin(t * 3.2)));
-        for (int m = 1; m < ModeLook.COUNT; m++) if (look.weight(m) > 0.01f) {
-            glow(c, glowMode[m], CAR_X, CAR_Y - 2, 560, 130, a * look.weight(m));
-            glow(c, glowMode[m], CAR_X, CAR_Y - 6, 320, 70, a * look.weight(m));
-        }
-    }
-
-    /** In front of the car: pulsing screen edges, N sparks, ECO fireflies. */
-    private void drawModeOver(Canvas c, DriveModel.State s, float t, int hot) {
-        float edge = look.value(ModeLook.EDGE);
-        if (edge > 0.02f) {
-            float a = edge * (0.30f + 0.35f * s.throttle + 0.15f * (float) Math.sin(t * 5.2));
-            for (int m = 1; m < ModeLook.COUNT; m++) if (look.weight(m) > 0.01f) {
-                glow(c, glowMode[m], 0, H / 2, 300, 760, a * look.weight(m));
-                glow(c, glowMode[m], W, H / 2, 300, 760, a * look.weight(m));
-            }
-        }
-        float sparks = look.value(ModeLook.SPARKS) * Math.min(1f, s.speedKmh / 30f) * (0.35f + 0.65f * s.throttle);
-        if (sparks > 0.03f) {
-            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
-            for (int i = 0; i < 18; i++) {
-                int side = (i & 1) == 0 ? -1 : 1;
-                float u = frac(t * 1.9 + i * 0.173), out = 30 + (hash(i * 7 + (long) (t * 1.9 + i * 0.173)) % 150);
-                float x = CAR_X + side * (96 + out * u), y = CAR_Y - 8 - (float) Math.sin(u * 3.14) * (30 + (hash(i) % 46)) + 22 * u;
-                p.setStrokeWidth(2.2f); p.setColor(argb(sparks * (1f - u), u < 0.3f ? 0xfff4d0 : hot));
-                c.drawLine(x, y, x - side * 13, y + 6 - 12 * u, p);
-            }
-        }
-        float flies = look.value(ModeLook.FIREFLIES);
-        if (flies > 0.02f) for (int i = 0; i < 22; i++) {
-            float u = frac(t * 0.10 + i * 0.137), x = (hash(i * 13) % 800) + 26 * (float) Math.sin(t * 0.8 + i), y = H - 20 - u * 330;
-            float blink = 0.45f + 0.55f * (float) Math.sin(t * 2.2 + i * 1.7);
-            glow(c, glowMode[ModeLook.ECO], x, y, 34, 34, flies * Math.max(0.1f, blink) * Math.min(1f, (1f - u) * 3));
-            glow(c, glowWhite, x, y, 9, 9, flies * Math.max(0f, blink) * (1f - u));
-        }
-    }
-
-    /** A change of mode: flash, shockwaves from the car and the mode's name across the screen. */
-    private void drawModeBanner(Canvas c, long now, int tint, int hot) {
-        if (modeAt == Long.MIN_VALUE || now < modeAt || now - modeAt >= BANNER_MS) return;
-        float u = (now - modeAt) / (float) BANNER_MS, ms = now - modeAt;
-        int look0 = look.target(), main = ModeLook.TINT[look0], core = ModeLook.HOT[look0];
-        p.setStyle(Paint.Style.FILL);
-        if (ms < 420) { p.setColor(argb(0.38f * (1f - ms / 420f), main)); c.drawRect(0, 0, W, H, p); }
-        p.setStyle(Paint.Style.STROKE);
-        for (int i = 0; i < 3; i++) {
-            float k = (ms - i * 150f) / 800f;
-            if (k <= 0 || k >= 1) continue;
-            p.setStrokeWidth(16 * (1f - k) + 2); p.setColor(argb(0.6f * (1f - k), i == 1 ? core : main));
-            c.drawCircle(CAR_X, CAR_Y - 40, 60 + 640 * k, p);
-        }
-        float in = Math.min(1f, ms / 260f), out = Math.max(0f, (u - 0.82f) / 0.18f), ease = 1f - (1f - in) * (1f - in), a = 1f - out;
-        String name = ModeLook.NAME[look0];
-        float cell = name.length() > 6 ? 9.5f : 12.5f, w = PixelFont.widthCells(name) * cell, h = PixelFont.ROWS * cell, y = 118, bh = h + 52;
-        float half = (W / 2 + 10) * ease;
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(argb(0.72f * a, 0x08020c)); c.drawRect(W / 2 - half, y - 34, W / 2 + half, y - 34 + bh, p);
-        p.setColor(argb(0.95f * a, main)); c.drawRect(W / 2 - half, y - 36, W / 2 + half, y - 32, p); c.drawRect(W / 2 - half, y - 36 + bh, W / 2 + half, y - 32 + bh, p);
-        pixelText(c, "DRIVE MODE", W / 2 - PixelFont.widthCells("DRIVE MODE") * 1.2f - (1f - ease) * 300, y - 25, 2.4f, argb(a, core), argb(a, core));
-        pixelText(c, name, W / 2 - w / 2 + (1f - ease) * 420 + out * 120, y, cell, argb(a, 0xffffff), argb(a, main));
     }
 
     // ---------------------------------------------------------------- standstill
@@ -798,7 +624,7 @@ public final class NeonRenderer {
         String dist = String.format(java.util.Locale.US, "%.1f", s.tripKm);
         String[] labels = {"TIME", "DIST"};
         String[] values = {time, dist};
-        int[] tones = {hudLabel, hudLine};
+        int[] tones = {HUD_PINK, HUD_CYAN};
         float[] slot = {150, 140};
         float lc = 1.8f, vc = 2.4f, y = 16, x = W - 20;
         for (float w : slot) x -= w;
@@ -812,8 +638,8 @@ public final class NeonRenderer {
             p.setStyle(Paint.Style.FILL);
             pixelText(c, labels[i], x + 5, y + (bh - PixelFont.ROWS * lc) / 2, lc, tones[i], tones[i]);
             float vx = x + lw + 7;
-            float vw = pixelText(c, values[i], vx, y, vc, hudTop, hudBottom);
-            if (i == 1) pixelText(c, "KM", vx + vw + 4, y + bh - PixelFont.ROWS * 1.6f, 1.6f, hudLabel, hudLabel);
+            float vw = pixelText(c, values[i], vx, y, vc, HUD_YELLOW, HUD_ORANGE);
+            if (i == 1) pixelText(c, "KM", vx + vw + 4, y + bh - PixelFont.ROWS * 1.6f, 1.6f, HUD_PINK, HUD_PINK);
             x += slot[i] + 14;
         }
     }
@@ -823,9 +649,8 @@ public final class NeonRenderer {
 
     // ---------------------------------------------------------------- HUD
     // ---------------------------------------------------------------- arcade HUD
-    static final int HUD_WHITE = 0xfffff8ec, HUD_SHADOW = 0xcc12061e;
-    /** HUD tones; they follow the drive mode look. */
-    private int hudTop = ModeLook.HUD[0][0], hudBottom = ModeLook.HUD[0][1], hudLabel = ModeLook.HUD[0][2], hudLine = ModeLook.HUD[0][3];
+    static final int HUD_YELLOW = 0xffffe24a, HUD_ORANGE = 0xffff8a1e, HUD_PINK = 0xffff5fb8, HUD_CYAN = 0xff4ff2ff,
+        HUD_WHITE = 0xfffff8ec, HUD_SHADOW = 0xcc12061e;
 
     /**
      * Draws s in the 5x7 pixel font with its top-left at (x, y), cell px per font pixel. The upper rows use `top`,
@@ -866,15 +691,15 @@ public final class NeonRenderer {
         float cell = 6f, barY = H - 22, y = barY - 10 - PixelFont.ROWS * cell, edge = 20 + ACC_W;
         String unit = s.mph ? "MPH" : "KM/H";
         float unitW = PixelFont.widthCells(unit) * 2.5f;
-        pixelText(c, unit, edge - unitW, y + PixelFont.ROWS * cell - 7 * 2.5f, 2.5f, hudLabel, hudLabel);
-        pixelTextRight(c, speed, edge - unitW - 10, y, cell, hudTop, hudBottom);
+        pixelText(c, unit, edge - unitW, y + PixelFont.ROWS * cell - 7 * 2.5f, 2.5f, HUD_PINK, HUD_PINK);
+        pixelTextRight(c, speed, edge - unitW - 10, y, cell, HUD_YELLOW, HUD_ORANGE);
         accRow(c, edge - ACC_W, barY, s.throttle);
         // Right column, bottom up: now playing card, then the gear above it.
         float colBottom = H - 16;
         if (mediaOn && mediaTitle.length() > 0) { drawNowPlaying(c, colBottom); colBottom -= ART_SIZE + 22; }
         if (gearMode == GEARS_DCT) drawDctGear(c, W - 20, colBottom, s.gear);
         else if (gearMode == GEARS_MANUAL) drawShiftPattern(c, W - 20, colBottom, s.gear);
-        if (!clockOn) pixelText(c, "NEON DRIVE", 18, 14, 2.2f, hudLabel, 0xffc04ad8);
+        if (!clockOn) pixelText(c, "NEON DRIVE", 18, 14, 2.2f, HUD_PINK, 0xffc04ad8);
         drawModeLabel(c, s, clockOn ? 84 : 36);
     }
 
@@ -905,7 +730,7 @@ public final class NeonRenderer {
         boolean known = gear != DriveSignals.GEAR_UNKNOWN;
         float colW = 22, gx1 = right - 6, gx0 = gx1 - colW * 3, top = bottom - 46, bot = bottom - 16, mid = (top + bot) / 2;
         float[] colX = {gx0, gx0 + colW, gx0 + colW * 2, gx1};
-        int line = known ? hudLine : 0x5588a0b0;
+        int line = known ? HUD_CYAN : 0x5588a0b0;
         float lw = 3;
         // Shadow pass, then colour pass, so joints stay clean.
         for (int pass = 0; pass < 2; pass++) {
@@ -921,8 +746,8 @@ public final class NeonRenderer {
             boolean upOn = known && (i == 0 ? gear == DriveSignals.GEAR_R : gear == i * 2 - 1);
             boolean downOn = known && i > 0 && gear == i * 2;
             int dim = known ? 0xffd8f8ff : 0x88b8c8d0;
-            pixelText(c, up[i], colX[i] - lwid / 2, top - 17, lc, upOn ? hudTop : dim, upOn ? hudBottom : dim);
-            if (i > 0) pixelText(c, down[i], colX[i] - lwid / 2, bot + 5, lc, downOn ? hudTop : dim, downOn ? hudBottom : dim);
+            pixelText(c, up[i], colX[i] - lwid / 2, top - 17, lc, upOn ? HUD_YELLOW : dim, upOn ? HUD_ORANGE : dim);
+            if (i > 0) pixelText(c, down[i], colX[i] - lwid / 2, bot + 5, lc, downOn ? HUD_YELLOW : dim, downOn ? HUD_ORANGE : dim);
         }
         if (!known) return;
         float bx, by;
@@ -932,8 +757,8 @@ public final class NeonRenderer {
         float k = 4.5f;
         p.setStyle(Paint.Style.FILL);
         p.setColor(HUD_SHADOW); c.drawRect(bx - k - 1.5f, by - k - 1.5f, bx + k + 2.5f, by + k + 2.5f, p);
-        p.setColor(gear == DriveSignals.GEAR_NEUTRAL ? HUD_WHITE : hudTop); c.drawRect(bx - k, by - k, bx + k, by + k, p);
-        p.setColor(gear == DriveSignals.GEAR_NEUTRAL ? 0xffb8c8d0 : hudBottom); c.drawRect(bx - k, by + 1, bx + k, by + k, p);
+        p.setColor(gear == DriveSignals.GEAR_NEUTRAL ? HUD_WHITE : HUD_YELLOW); c.drawRect(bx - k, by - k, bx + k, by + k, p);
+        p.setColor(gear == DriveSignals.GEAR_NEUTRAL ? 0xffb8c8d0 : HUD_ORANGE); c.drawRect(bx - k, by + 1, bx + k, by + k, p);
         p.setColor(0xccffffff); c.drawRect(bx - k, by - k, bx + k, by - k + 2, p);
     }
 
@@ -953,15 +778,15 @@ public final class NeonRenderer {
             float lx = x0 + i * step;
             boolean on = i == lit;
             int dim = known ? 0xccd8f8ff : 0x66b8c8d0;
-            pixelText(c, letters[i], lx, top, cell, on ? hudTop : dim, on ? hudBottom : dim);
+            pixelText(c, letters[i], lx, top, cell, on ? HUD_YELLOW : dim, on ? HUD_ORANGE : dim);
             if (on) {
                 float w = PixelFont.COLS * cell;
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(HUD_SHADOW); c.drawRect(lx - 1.5f, bottom - 7.5f, lx + w + 2.5f, bottom - 1.5f + 2.5f, p);
-                p.setColor(hudLine); c.drawRect(lx, bottom - 6, lx + w, bottom - 2, p);
+                p.setColor(HUD_CYAN); c.drawRect(lx, bottom - 6, lx + w, bottom - 2, p);
             }
         }
-        if (drive) pixelText(c, num, right - numW, top, cell, hudTop, hudBottom);
+        if (drive) pixelText(c, num, right - numW, top, cell, HUD_YELLOW, HUD_ORANGE);
     }
 
     /**
@@ -981,20 +806,20 @@ public final class NeonRenderer {
         } else {
             // No cover: a small pixel note on a dark tile.
             p.setColor(0xff2a1a44); c.drawRect(artL, artTop, right, artTop + ART_SIZE, p);
-            p.setColor(hudLabel);
+            p.setColor(HUD_PINK);
             float u = ART_SIZE / 16f;
             c.drawRect(artL + 6 * u, artTop + 3 * u, artL + 7 * u, artTop + 11 * u, p);
             c.drawRect(artL + 7 * u, artTop + 3 * u, artL + 11 * u, artTop + 4 * u, p);
             c.drawRect(artL + 10 * u, artTop + 4 * u, artL + 11 * u, artTop + 6 * u, p);
             c.drawRect(artL + 3 * u, artTop + 9 * u, artL + 7 * u, artTop + 12 * u, p);
         }
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(hudLine);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(HUD_CYAN);
         c.drawRect(artL - 1, artTop - 1, right + 1, artTop + ART_SIZE + 1, p);
         p.setStyle(Paint.Style.FILL);
-        pixelTextRight(c, "NOW PLAYING", textR, artTop + 2, 1.6f, hudLabel, hudLabel);
+        pixelTextRight(c, "NOW PLAYING", textR, artTop + 2, 1.6f, HUD_PINK, HUD_PINK);
         float maxW = 200;   // keeps long titles clear of the car
         shadowTextRight(c, fit(mediaTitle, 17, maxW), textR, artTop + 34, 17, HUD_WHITE);
-        if (mediaArtist.length() > 0) shadowTextRight(c, fit(mediaArtist, 13, maxW), textR, artTop + 53, 13, hudLine);
+        if (mediaArtist.length() > 0) shadowTextRight(c, fit(mediaArtist, 13, maxW), textR, artTop + 53, 13, HUD_CYAN);
         if (mediaProgress >= 0) {
             int n = 20;
             float bw = 6, gap = 2, x0 = textR - n * (bw + gap) + gap, y = artTop + ART_SIZE - 5;
@@ -1002,7 +827,7 @@ public final class NeonRenderer {
                 boolean on = mediaProgress * n > i + 0.5f;
                 float bx = x0 + i * (bw + gap);
                 p.setColor(HUD_SHADOW); c.drawRect(bx - 1, y - 1, bx + bw + 2, y + 5, p);
-                p.setColor(on ? hudTop : 0x40ffffff); c.drawRect(bx, y, bx + bw, y + 4, p);
+                p.setColor(on ? HUD_YELLOW : 0x40ffffff); c.drawRect(bx, y, bx + bw, y + 4, p);
             }
         }
     }
@@ -1022,21 +847,20 @@ public final class NeonRenderer {
     }
 
     private void drawModeLabel(Canvas c, DriveModel.State s, float y) {
-        if (s.mode == DriveModel.DEMO) pixelText(c, "DEMO", 18, y, 2f, hudLabel, hudLabel);
-        else if (s.mode == DriveModel.WAITING) pixelText(c, "NO SIGNAL", 18, y, 2f, hudLine, hudLine);
-        if (modeShown) pixelText(c, ModeLook.NAME[look.target()], 18, s.mode == DriveModel.LIVE ? y : y + 20, 2.4f, hudTop, hudBottom);
+        if (s.mode == DriveModel.DEMO) pixelText(c, "DEMO", 18, y, 2f, HUD_PINK, HUD_PINK);
+        else if (s.mode == DriveModel.WAITING) pixelText(c, "NO SIGNAL", 18, y, 2f, HUD_CYAN, HUD_CYAN);
     }
 
     /** Clock top left in the pixel font; the date (may be Korean) falls back to the regular face when needed. */
     private void drawClock(Canvas c) {
         float x = 18, y = 14, cell = 4f;
-        float w = pixelText(c, clockTime, x, y, cell, HUD_WHITE, hudLine);
+        float w = pixelText(c, clockTime, x, y, cell, HUD_WHITE, HUD_CYAN);
         if (clockSuffix.length() > 0) {
-            if (PixelFont.supports(clockSuffix)) pixelText(c, clockSuffix, x + w + 8, y + 14, 2f, hudLabel, hudLabel);
-            else shadowText(c, clockSuffix, x + w + 8, y + 26, 14, hudLabel);
+            if (PixelFont.supports(clockSuffix)) pixelText(c, clockSuffix, x + w + 8, y + 14, 2f, HUD_PINK, HUD_PINK);
+            else shadowText(c, clockSuffix, x + w + 8, y + 26, 14, HUD_PINK);
         }
-        if (PixelFont.supports(clockDate)) pixelText(c, clockDate, x, y + 36, 2f, hudLabel, hudLabel);
-        else shadowText(c, clockDate, x, y + 48, 13, hudLabel);
+        if (PixelFont.supports(clockDate)) pixelText(c, clockDate, x, y + 36, 2f, HUD_PINK, HUD_PINK);
+        else shadowText(c, clockDate, x, y + 48, 13, HUD_PINK);
     }
 
     private void shadowText(Canvas c, String s, float x, float y, float size, int color) {
@@ -1070,38 +894,32 @@ public final class NeonRenderer {
         toggle(c, 404, 532, 136, t("음원 정보", "Now playing"), mediaOn);
         toggle(c, PX0 + 24, 300, 176, t("트립 정보", "Trip"), tripOn);
         toggle(c, 404, 532, 176, t("정차 중 움직임", "Idle motion"), idleMotion);
-        toggle(c, PX0 + 24, 300, 216, t("주행 모드 연동", "Drive mode"), modeOn);
-        r.set(404, 203, 600, 229);
-        p.setStyle(Paint.Style.FILL); p.setColor(modeTry >= 0 ? 0xff1aa6c8 : 0xff2a2442); c.drawRoundRect(r, 8, 8, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f); p.setColor(modeTry >= 0 ? 0xff7df9ff : 0xff6a6290); c.drawRoundRect(r, 8, 8, p);
-        text.setTextAlign(Paint.Align.CENTER); text.setTextSize(13); text.setColor(modeOn ? 0xffffffff : 0xff8a82a8);
-        c.drawText(t("미리보기: ", "Preview: ") + (modeTry < 0 ? t("끔", "off") : ModeLook.NAME[modeTry]) + " ›", 502, 221, text);
         text.setTextAlign(Paint.Align.LEFT); text.setTextSize(15); text.setColor(0xffd8d0f0);
-        c.drawText(t("기어 표시", "Gear"), PX0 + 24, 256, text);
+        c.drawText(t("기어 표시", "Gear"), PX0 + 24, 216, text);
         text.setTextSize(10); text.setColor(dctGuessed ? 0xffffd23f : 0xff8a82a8);
-        c.drawText(dctGuessed ? t("DCT 감지 (미확인)", "DCT guessed (unconfirmed)") : t("DCT 자동 감지 (미확인)", "DCT auto-detect (unconfirmed)"), PX0 + 24, 271, text);
+        c.drawText(dctGuessed ? t("DCT 감지 (미확인)", "DCT guessed (unconfirmed)") : t("DCT 자동 감지 (미확인)", "DCT auto-detect (unconfirmed)"), PX0 + 24, 231, text);
         for (int i = 0; i < GEARS_KO.length; i++) {
             float x0 = 330 + i * 94;
-            r.set(x0 + 2, 243, x0 + 90, 269);
+            r.set(x0 + 2, 203, x0 + 90, 229);
             boolean on = gearMode == i;
             p.setStyle(Paint.Style.FILL); p.setColor(on ? 0xff1aa6c8 : 0xff2a2442); c.drawRoundRect(r, 8, 8, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f); p.setColor(on ? 0xff7df9ff : 0xff6a6290); c.drawRoundRect(r, 8, 8, p);
             text.setTextAlign(Paint.Align.CENTER); text.setTextSize(13); text.setColor(on ? 0xffffffff : 0xffb8b0d8);
-            c.drawText(korean ? GEARS_KO[i] : GEARS_EN[i], x0 + 46, 261, text);
+            c.drawText(korean ? GEARS_KO[i] : GEARS_EN[i], x0 + 46, 221, text);
         }
         text.setTextAlign(Paint.Align.LEFT); text.setTextSize(15); text.setColor(0xffd8d0f0);
-        c.drawText(t("시간대", "Time of day"), PX0 + 24, 301, text);
+        c.drawText(t("시간대", "Time of day"), PX0 + 24, 261, text);
         for (int i = 0; i < Theme.MODE_KO.length; i++) {
             float x0 = 330 + i * 56;
-            r.set(x0 + 2, 283, x0 + 54, 309);
+            r.set(x0 + 2, 243, x0 + 54, 269);
             boolean on = themeMode == i;
             p.setStyle(Paint.Style.FILL); p.setColor(on ? 0xff1aa6c8 : 0xff2a2442); c.drawRoundRect(r, 8, 8, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f); p.setColor(on ? 0xff7df9ff : 0xff6a6290); c.drawRoundRect(r, 8, 8, p);
             text.setTextAlign(Paint.Align.CENTER); text.setTextSize(13); text.setColor(on ? 0xffffffff : 0xffb8b0d8);
-            c.drawText(korean ? Theme.MODE_KO[i] : Theme.MODE_EN[i], x0 + 28, 301, text);
+            c.drawText(korean ? Theme.MODE_KO[i] : Theme.MODE_EN[i], x0 + 28, 261, text);
         }
         text.setTextAlign(Paint.Align.LEFT); text.setTextSize(15); text.setColor(0xffd8d0f0);
-        c.drawText(t("차량 색상", "Body colour"), PX0 + 24, 342, text);
+        c.drawText(t("차량 색상", "Body colour"), PX0 + 24, 302, text);
         for (int i = 0; i < CarPaint.COUNT; i++) {
             float sx = swatchX(i), sy = SWATCH_Y;
             if (i == paint) {
@@ -1112,13 +930,13 @@ public final class NeonRenderer {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f); p.setColor(0x99ffffff); c.drawCircle(sx, sy, 19, p);
         }
         text.setTextAlign(Paint.Align.CENTER); text.setTextSize(15); text.setColor(0xffffffff);
-        c.drawText((korean ? CarPaint.NAME_KO[paint] : CarPaint.NAME_EN[paint]) + "  (" + CarPaint.CODE[paint] + ")", 400, 424, text);
+        c.drawText((korean ? CarPaint.NAME_KO[paint] : CarPaint.NAME_EN[paint]) + "  (" + CarPaint.CODE[paint] + ")", 400, 384, text);
         text.setTextSize(11); text.setColor(0x88d8d0f0);
         String where = sunSource == 0 ? t("서울 기준", "Seoul")
             : String.format(java.util.Locale.US, "%s %.2f, %.2f", sunSource == 2 ? "GPS" : t("마지막 GPS", "last GPS"), sunLat, sunLon);
         String sun = String.format(java.util.Locale.US, korean ? "오늘 일출 %s · 일몰 %s (%s)" : "Sunrise %s · sunset %s (%s)",
             sunrise, sunset, where);
-        c.drawText(themeMode == Theme.MODE_AUTO ? sun : t("화면 밖을 누르면 닫힙니다", "Tap outside to close"), 400, 444, text);
+        c.drawText(themeMode == Theme.MODE_AUTO ? sun : t("화면 밖을 누르면 닫힙니다", "Tap outside to close"), 400, 404, text);
     }
 
     private void settingRow(Canvas c, float y, String label, boolean on) { toggle(c, PX0 + 24, 532, y, label, on); }
@@ -1222,7 +1040,6 @@ public final class NeonRenderer {
         glowCore = glowSprite(0x9fd8ff, 0.35f);
         glowWhite = glowSprite(0xfff3e6, 0.15f);
         glowPink = glowSprite(0xff4fd8, 0.2f);
-        for (int m = 1; m < ModeLook.COUNT; m++) glowMode[m] = glowSprite(ModeLook.TINT[m], 0.18f);
     }
 
     private static Bitmap glowSprite(int rgb, float core) {

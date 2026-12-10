@@ -48,7 +48,15 @@ import org.jf.dexlib2.writer.pool.DexPool;
  */
 public final class NaviPatcher {
     /** Bumped when the bridge or the wrapped methods change: an older patched navigation is offered an update. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 3;
+
+    /** Our backups (navi-data-yyyyMMdd-HHmmss.tar / .tgz, nothing else) beyond the newest `keep`, by the time in the name. */
+    static java.util.List<String> oldBackups(String[] names, int keep) {
+        java.util.List<String> ours = new java.util.ArrayList<String>();
+        if (names != null) for (String n : names) if (n.matches("navi-data-\\d{8}-\\d{6}\\.(tar|tgz)")) ours.add(n);
+        java.util.Collections.sort(ours);
+        return ours.subList(0, Math.max(0, ours.size() - keep));
+    }
     public static final String BRIDGE = "Lcom/mnsoft/navi/popup/VnOsdBridge;";
     static final int API = 17;
 
@@ -71,7 +79,18 @@ public final class NaviPatcher {
         new Wrap(NATIVE, "HideOSDTextOnGoing", null),
         // cluster guidance: the bridge gets a copy first, then the factory method runs unchanged
         new Wrap(PARSER, "mainParserToIL", "cluster", "[B", "I"),
-        new Wrap(CLUSTER, "sendClusterData", "clusterData", "I", "[I", "[D", "[Ljava/lang/String;", "[B")));
+        new Wrap(CLUSTER, "sendClusterData", "clusterData", "I", "[I", "[D", "[Ljava/lang/String;", "[B"),
+        // v2, the ADAS monitor: the ADAS horizon in all three engine forms (libExSLNavi sendAdasData: ADASIS v2 bytes
+        // 0x6A..0x9E, the 0x17D4.. arrays, the 0x31.. united arrays; the factory Java code handles only part of the first).
+        // sendClusterParser is not wrapped: the engine's JNI layer never calls it in this build.
+        new Wrap(NATIVE, "sendClusterADASParser", "rawAdas", "[B", "I"),
+        new Wrap(NATIVE, "sendClusterADASUnited", "adasUnited", "I", "[I", "[D", "[Ljava/lang/String;", "[B"),
+        new Wrap(NATIVE, "sendClusterADAS20", "adas20", "I", "[I", "[D", "[Ljava/lang/String;")));
+
+    /** Wrappers that give the bridge a copy and then run the factory method unchanged (the others replace it). */
+    static boolean copyFirst(Wrap w) {
+        return w.bridge != null && (w.cls.equals(PARSER) || w.cls.equals(CLUSTER) || w.name.startsWith("sendCluster"));
+    }
 
     public interface Log {
         void line(String s);
@@ -232,7 +251,7 @@ public final class NaviPatcher {
             code.add(invoke(0, new ImmutableMethodReference(BRIDGE, "hide", Collections.<String>emptyList(), "V")));
             code.add(invoke(regs, new ImmutableMethodReference(w.cls, w.orig(), types, "V")));
         }
-        if (w.bridge != null && (w.name.equals("mainParserToIL") || w.name.equals("sendClusterData")))
+        if (copyFirst(w))
             code.add(invoke(regs, new ImmutableMethodReference(w.cls, w.orig(), types, "V")));   // copy, then the factory code
         code.add(new ImmutableInstruction10x(Opcode.RETURN_VOID));
         return new ImmutableMethod(w.cls, w.name, params, "V", 0x9 /* public static */,

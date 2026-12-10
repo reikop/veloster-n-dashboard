@@ -23,10 +23,12 @@ def main():
     sources = [ROOT / "shared/src/com/veloster/vehicle/Telemetry.java", ROOT / "shared/src/com/veloster/vehicle/Fmt.java",
                ROOT / "shared/src/com/veloster/i18n/UiText.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/HscanFrameDecoder.java",
-               ROOT / "apps/dashboard/src/com/veloster/dashboard/NaviOsdRequest.java",
-               ROOT / "shared/src/com/veloster/vehicle/OsdSkin.java", ROOT / "shared/src/com/veloster/vehicle/NaviTurn.java"]
+               ROOT / "apps/dashboard/src/com/veloster/dashboard/NaviOsdRequest.java", ROOT / "apps/dashboard/src/com/veloster/dashboard/OsdSlots.java",
+               ROOT / "shared/src/com/veloster/vehicle/OsdSkin.java", ROOT / "shared/src/com/veloster/vehicle/NaviTurn.java",
+               ROOT / "shared/src/com/veloster/vehicle/NaviLanes.java", ROOT / "shared/src/com/veloster/vehicle/NaviSafety.java",
+               ROOT / "shared/src/com/veloster/vehicle/RoadAhead.java"]
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
-    sources += [neon / (name + ".java") for name in ("DriveSignals", "DriveModel", "HscanFrames", "CarPaint", "Theme", "SolarClock", "PixelFont", "ModeLook")]
+    sources += [neon / (name + ".java") for name in ("DriveSignals", "DriveModel", "HscanFrames", "CarPaint", "Theme", "SolarClock", "PixelFont")]
     sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "RebootRequest", "QuickEntryPolicy")]
     tests = sorted((ROOT / "tests").glob("*Test.java"))
     sources += [ROOT / "shared/src/com/veloster/diagnostics/ErrorLog.java", ROOT / "shared/src/com/veloster/vehicle/DashboardPage.java", ROOT / "shared/src/com/veloster/vehicle/HeaderClock.java",
@@ -43,7 +45,8 @@ def main():
     # USB 업데이트: the signed bundle manifest and the APK checks My Apps runs before installing.
     sources += [ROOT / "apps/hub/src/com/veloster/carplayhub/usb/UsbBundle.java"]
     # 내비 패치: the patch maker and the V1 signer, with dexlib2 (third_party/dexlib2)
-    sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "ApkV1Signer")]
+    sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "ApkV1Signer", "ManifestVersion")]
+    sources += [ROOT / "apps/dashboard/src/com/veloster/dashboard/NaviRecord.java"]
     libs = os.pathsep.join(str(ROOT / "third_party/dexlib2" / n) for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar"))
     sources += tests
     with tempfile.TemporaryDirectory(prefix="vn-public-tests-") as temporary:

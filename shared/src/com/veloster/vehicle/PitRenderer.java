@@ -103,17 +103,31 @@ public final class PitRenderer {
             int h=cal.get(java.util.Calendar.HOUR_OF_DAY),m=cal.get(java.util.Calendar.MINUTE);
             clockDigits=HeaderClock.digits(h,m,clock12);clockMark=HeaderClock.mark(h,clock12);}
     }
-    /** The clock centred in its cell at the bar's left end, the mark small on the digits' baseline; shrunk when a wide
-     *  font would not fit. */
+    private static final String[] DIGIT={"0","1","2","3","4","5","6","7","8","9"};
+    /** The clock in its cell at the bar's left end, the mark small on the digits' baseline; shrunk when a wide font would
+     *  not fit. The 24-hour text is centred, the 12-hour text stands against the cell's right end (HeaderClock.textLeft).
+     *  Every digit is drawn in the middle of a slot as wide as the face's widest digit (the unit's Mobis Bold has a
+     *  narrow "1"; the colon keeps its own width), and a one-digit hour leaves its first slot empty (HeaderClock.lead):
+     *  the colon and the minutes stand where they stood whatever the digits. The mark's slot is as wide as the wider of
+     *  AM and PM. From the i30 PD build's PRs #8 and #9 by Eddie Hyun (MIT) — thank you. */
     private void drawClock(Canvas c){
         clock();
         float cell=HeaderClock.cell(clock12);
         paint.setTypeface(Typeface.DEFAULT_BOLD);
-        paint.setTextSize(HeaderClock.SIZE);float dw=paint.measureText(clockDigits);
-        paint.setTextSize(HeaderClock.MARK_SIZE);float mw=clockMark.length()==0?0:paint.measureText(clockMark);
+        paint.setTextSize(HeaderClock.SIZE);
+        float slot=0;for(String d:DIGIT)slot=Math.max(slot,paint.measureText(d));
+        float colon=paint.measureText(":"),dw=HeaderClock.digitsWidth(slot,colon);
+        paint.setTextSize(HeaderClock.MARK_SIZE);float mw=clockMark.length()==0?0:Math.max(paint.measureText("AM"),paint.measureText("PM"));
         float k=HeaderClock.fit(dw,mw,cell),size=HeaderClock.SIZE*k,base=HeaderClock.baseline(size);
-        float total=(dw+(mw>0?HeaderClock.GAP+mw:0))*k,x=HeaderClock.cx()-total/2;
-        text(c,clockDigits,x,base,size,WHITE,true);
+        float x=HeaderClock.textLeft((dw+(mw>0?HeaderClock.GAP+mw:0))*k,clock12);
+        float at=x+HeaderClock.lead(clockDigits)*slot*k;
+        for(int i=0;i<clockDigits.length();i++){
+            char ch=clockDigits.charAt(i);
+            if(ch==':'){text(c,":",at,base,size,WHITE,true);at+=colon*k;continue;}
+            String d=ch>='0'&&ch<='9'?DIGIT[ch-'0']:String.valueOf(ch);
+            paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(size);
+            text(c,d,at+(slot*k-paint.measureText(d))/2,base,size,WHITE,true);at+=slot*k;
+        }
         if(mw>0)text(c,clockMark,x+(dw+HeaderClock.GAP)*k,base,HeaderClock.MARK_SIZE*k,MUTED,true);
     }
     public void setPerformancePage(boolean value){performancePage=value;}

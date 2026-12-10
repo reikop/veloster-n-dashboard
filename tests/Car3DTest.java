@@ -183,6 +183,18 @@ public class Car3DTest {
             check(im != null && im.getWidth() == 2048 && im.getHeight() == 512, "backdrop panorama " + f);
         }
         check(com.veloster.car3d.CarScene.valid(9) == 0 && com.veloster.car3d.CarScene.valid(3) == 3, "stored scene clamped");
+        {   // reflection cube map (i30 PD fork 195169d): each face looks the panorama up where GL's cube table points (R = column, G = row)
+            int pw = 256, ph = 128, n = 64; int[] pano = new int[pw * ph];
+            for (int y = 0; y < ph; y++) for (int x = 0; x < pw; x++) pano[y * pw + x] = 0xff000000 | x << 16 | y << 8;
+            int c = (n / 2 * n + n / 2) * 4;   // just right-below the face centre
+            byte[] pz = com.veloster.car3d.CarScene.cubeFace(pano, pw, ph, 4, n), px = com.veloster.car3d.CarScene.cubeFace(pano, pw, ph, 0, n);
+            byte[] py = com.veloster.car3d.CarScene.cubeFace(pano, pw, ph, 2, n), ny = com.veloster.car3d.CarScene.cubeFace(pano, pw, ph, 3, n);
+            check(Math.abs((pz[c] & 255) - 128) <= 3 && Math.abs((pz[c + 1] & 255) - 102) <= 3, "+Z: azimuth 0 (u 0.5), horizon (v 0.8) " + (pz[c] & 255) + "," + (pz[c + 1] & 255));
+            check(Math.abs((px[c] & 255) - 192) <= 3, "+X: u 0.75 " + (px[c] & 255));
+            check((py[c + 1] & 255) <= 1 && (ny[c + 1] & 255) >= 126, "+Y the top row, -Y the bottom");
+            check((pz[1] & 255) < (pz[(n * n - 1) * 4 + 1] & 255), "+Z: row 0 (t = 0) looks up");
+            check(pz[3] == (byte) 255, "opaque");
+        }
         System.out.println("PASS: 3D car mesh (" + m.triangles + " triangles, " + m.chunks.length + " chunks), lamp groups, wheels, hinged parts, lamp, steering and opening logic");
     }
 }

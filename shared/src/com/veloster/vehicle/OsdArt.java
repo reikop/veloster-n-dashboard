@@ -483,6 +483,252 @@ public final class OsdArt {
         return out;
     }
 
+    // ---- the guidance card (guide): road ahead, turn, lanes, limit / camera, from the cluster and ADAS data ----
+
+    /** A lane arrow from (cx, bottom) up, bending to angle (degrees, positive right; +-180 U-turn). */
+    static void laneArrow(Canvas c, Paint p, float cx, float bottom, float size, float angle, int color) {
+        float sw = Math.max(2, size * 0.14f), stem = size * 0.55f, top = bottom - stem;
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(sw);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(color);
+        if (Math.abs(angle) >= 180) {   // U-turn: up, over and down on the side it turns to
+            float side = angle < 0 ? -1 : 1, r = size * 0.22f;
+            Path u = new Path();
+            u.moveTo(cx, bottom);
+            u.lineTo(cx, top);
+            u.quadTo(cx, top - r * 1.4f, cx + side * r, top - r * 1.4f);
+            u.quadTo(cx + side * 2 * r, top - r * 1.4f, cx + side * 2 * r, top);
+            c.drawPath(u, p);
+            head(c, p, cx + side * 2 * r, top + size * 0.1f, 180, size * 1.3f, color);
+            return;
+        }
+        double a = Math.toRadians(angle);
+        float len = size * 0.42f, ex = cx + (float) (Math.sin(a) * len), ey = top - (float) (Math.cos(a) * len);
+        c.drawLine(cx, bottom, cx, top, p);
+        c.drawLine(cx, top, ex, ey, p);
+        head(c, p, ex, ey, angle, size * 1.3f, color);
+    }
+
+    /** The road ahead drawn into a box (l, t, w, h) of a card: the car at the bottom heading up. */
+    static void roadInto(Canvas c, Paint p, OsdSkin s, RoadAhead ra, long now, float l, float t, float w, float h) {
+        float view = Math.min(350f, ra.knownAhead());
+        RoadAhead.Shape sh = ra.shape(view);
+        c.save();
+        c.clipRect(l, t, l + w, t + h);
+        int lit = s.kind == OsdSkin.PIXEL ? OsdSkin.NEON_CYAN : s.kind == OsdSkin.PLAIN || s.kind == OsdSkin.PANEL ? s.edge | 0xff000000 : s.ink;
+        int road = (s.ink & 0x00ffffff) | 0x4a000000, side = (s.ink & 0x00ffffff) | 0x2a000000;
+        // heading up: the car fixed at the bottom centre, the way it faces straight up; the road fitted around it
+        float reach = 1, maxY = 1;
+        for (int i = 0; i < sh.n; i++) { reach = Math.max(reach, Math.abs(sh.x[i])); maxY = Math.max(maxY, sh.y[i]); }
+        float k = Math.min((h - 22) / maxY, (w / 2f - 8) / reach);
+        float cx = l + w / 2f, cy = t + h - 10;
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        for (int[] b : ra.branches(view)) {
+            int i = sh.at(b[0]);
+            double dir = sh.h[i] + Math.toRadians(b[1]);
+            float x0 = cx + sh.x[i] * k, y0 = cy - sh.y[i] * k, len = Math.max(14, 50 * k);
+            p.setStrokeWidth(3 + Math.max(1, b[2]) * 1.5f);
+            p.setColor(side);
+            c.drawLine(x0, y0, x0 + (float) Math.sin(dir) * len, y0 - (float) Math.cos(dir) * len, p);
+        }
+        for (int i = 1; i < sh.n; i++) {
+            int[] seg = ra.segmentAt(i * RoadAhead.STEP_M);
+            int lanes = seg == null || seg[0] < 1 || seg[0] > 6 ? 2 : seg[0];
+            p.setStrokeWidth(4 + lanes * 2.5f);
+            p.setColor(seg != null && seg[3] == 1 ? (road & 0x00ffffff) | 0x26000000 : road);
+            c.drawLine(cx + sh.x[i - 1] * k, cy - sh.y[i - 1] * k, cx + sh.x[i] * k, cy - sh.y[i] * k, p);
+        }
+        if (ra.turnDistM >= 0 && now - ra.turnAt < 120_000 && ra.turnDistM <= view) {
+            int ti = sh.at(ra.turnDistM);
+            p.setStrokeWidth(3);
+            p.setColor(lit);
+            for (int i = 1; i <= ti; i++) c.drawLine(cx + sh.x[i - 1] * k, cy - sh.y[i - 1] * k, cx + sh.x[i] * k, cy - sh.y[i] * k, p);
+            float tx = cx + sh.x[ti] * k, ty = cy - sh.y[ti] * k;
+            double dir = sh.h[ti] + Math.toRadians(ra.turnAngle);
+            float ex = tx + (float) Math.sin(dir) * 16, ey = ty - (float) Math.cos(dir) * 16;
+            c.drawLine(tx, ty, ex, ey, p);
+            head(c, p, ex, ey, (float) Math.toDegrees(dir), 36, lit);
+        }
+        if (ra.cameraDistM >= 0 && now - ra.cameraAt < 15_000 && ra.cameraDistM <= view) {
+            int ci = sh.at(ra.cameraDistM);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xffff5a4a);
+            c.drawCircle(cx + sh.x[ci] * k + 8, cy - sh.y[ci] * k, 4, p);
+        }
+        Path car = new Path();   // the car, pointing straight up (the way it faces), outlined so it stands out on the route
+        car.moveTo(cx, cy - 9); car.lineTo(cx + 6, cy + 5); car.lineTo(cx, cy + 2); car.lineTo(cx - 6, cy + 5); car.close();
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xffffffff);
+        c.drawPath(car, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(0xcc000000);
+        c.drawPath(car, p);
+        c.restore();
+    }
+
+    /**
+     * Everything the navigation says, on one card: the road ahead (left, with ADAS data), the next turn's arrow, distance
+     * and name with a curve / merge warning line (middle), the speed limit sign and camera distance (top right) and the
+     * lane row (bottom). Parts without data are left out and the card shrinks; null when nothing is left.
+     * turn / name / lanes / safety / ra may be null; warning is the translated warning line or null.
+     */
+    public static Bitmap guide(OsdSkin s, NaviTurn turn, String name, NaviLanes lanes, NaviSafety safety, String warning,
+                               RoadAhead ra, long now, int maxWidth) {
+        boolean hasTurn = turn != null && turn.active();
+        boolean hasLanes = lanes != null && lanes.count > 0;
+        boolean hasRoad = ra != null && ra.live(now) && (hasTurn || hasLanes);
+        int limit = safety == null ? 0 : safety.shownLimit();
+        String cam = safety != null && safety.cameraAhead() ? safety.cameraText() : "";
+        if (!hasTurn && !hasLanes && limit <= 0 && cam.length() == 0 && warning == null) return null;
+        int lit = s.kind == OsdSkin.PIXEL ? OsdSkin.NEON_CYAN : s.kind == OsdSkin.PLAIN || s.kind == OsdSkin.PANEL ? s.edge | 0xff000000 : s.ink;
+        int nameInk = s.kind == OsdSkin.PLAIN || s.kind == OsdSkin.PANEL || s.kind == OsdSkin.NIGHT ? s.ghost : (s.ink & 0x00ffffff) | 0xb0000000;
+        String dist = hasTurn ? turn.distanceText() : "", label = name == null ? "" : name.trim();
+        // ---- grid: padding G; left the road box, then the middle column (icon + text over the lane row), then the sign
+        final int G = 12, ROAD_W = 88, ICON = 46, ICON_GAP = 10, SIGN_W = 50, COL_GAP = 12, LANE_W = 28, LANE_H = 34, LANE_GAP = 8;
+        final int DIST_LINE = 30, TEXT_LINE = 20;   // distance line height, name / warning line height
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextSize(28); float dw = hasTurn ? p.measureText(dist) : 0;
+        p.setTextSize(15); float nw = Math.max(label.length() > 0 ? p.measureText(label) : 0, warning == null ? 0 : p.measureText(warning));
+        // text block: the distance, the name, the warning, one under another
+        int lines = (label.length() > 0 && hasTurn ? 1 : 0) + (warning != null ? 1 : 0);
+        int textH = (hasTurn ? DIST_LINE : 0) + lines * TEXT_LINE;
+        int iconW = hasTurn ? ICON + ICON_GAP : 0;
+        int textW = (int) Math.ceil(Math.max(dw, nw));
+        int laneRowW = hasLanes ? lanes.count * LANE_W : 0;
+        int midW = Math.max(iconW + textW, laneRowW);
+        boolean hasSign = limit > 0 || cam.length() > 0;
+        int signW = hasSign ? SIGN_W : 0;
+        int topH = Math.max(Math.max(textH, hasTurn ? ICON : 0), hasSign ? (limit > 0 ? 48 : 0) + (cam.length() > 0 ? 18 : 0) : 0);
+        int innerH = topH + (hasLanes ? LANE_GAP + LANE_H : 0);
+        int h = G + Math.max(innerH, hasRoad ? 84 : 0) + G;
+        int w = G + (hasRoad ? ROAD_W + COL_GAP : 0) + midW + (hasSign ? COL_GAP + signW : 0) + G;
+        w = Math.max(120, Math.min(maxWidth, w));
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        p.setStyle(Paint.Style.FILL);
+        if (s.kind != OsdSkin.HUD) { p.setColor(0x99000000); c.drawRoundRect(new RectF(1, 1, w - 1, h - 1), 10, 10, p); }   // keep the page behind from showing through
+        panel(c, p, s, w, h, safety != null && safety.cameraAhead() && !hasTurn ? OsdSkin.STYLE_WARNING : OsdSkin.STYLE_PLAIN);
+        int x = G;
+        if (hasRoad) {   // the road ahead, full height of the card's inside
+            p.setStyle(Paint.Style.FILL);
+            p.setColor((s.ink & 0x00ffffff) | 0x14000000);
+            c.drawRoundRect(new RectF(x, G, x + ROAD_W, h - G), 6, 6, p);
+            roadInto(c, p, s, ra, now, x + 2, G + 2, ROAD_W - 4, h - 2 * G - 4);
+            x += ROAD_W + COL_GAP;
+        }
+        int right = w - G - (hasSign ? signW + COL_GAP : 0);
+        // the top block is centred in the space above the lane row
+        int blockTop = G + (topH - Math.max(textH, hasTurn ? ICON : 0)) / 2;
+        if (hasLanes) blockTop = G + Math.max(0, (topH - Math.max(textH, hasTurn ? ICON : 0)) / 2);
+        else blockTop = (h - Math.max(textH, hasTurn ? ICON : 0)) / 2;
+        int tx = x + iconW;
+        float distBase = blockTop + 26, nameBase = distBase + TEXT_LINE + 1, warnBase = (label.length() > 0 && hasTurn ? nameBase + TEXT_LINE : (hasTurn ? nameBase : blockTop + 16));
+        if (hasTurn) {
+            float iconTop = blockTop + (Math.min(textH, DIST_LINE + TEXT_LINE) - ICON) / 2f;   // centred on the distance + name lines
+            turnIcon(c, p, turn, x, Math.max(G, iconTop), ICON, lit, true);
+            p.setStyle(Paint.Style.FILL); p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTextSize(28); p.setColor(s.ink); c.drawText(fit(p, dist, right - tx), tx, distBase, p);
+            p.setTextSize(15);
+            if (label.length() > 0) { p.setColor(nameInk); c.drawText(fit(p, label, right - tx), tx, nameBase, p); }
+        }
+        if (warning != null) {
+            p.setStyle(Paint.Style.FILL); p.setTextSize(15); p.setColor(s.warn);
+            c.drawText(fit(p, warning, right - (hasTurn ? tx : x)), hasTurn ? tx : x, warnBase, p);
+        }
+        if (hasLanes) {   // the lane row: centred in the middle column, its bottom on the road box's bottom line
+            float rowBottom = h - G, rowTop = rowBottom - LANE_H;
+            int dim = (s.ink & 0x00ffffff) | 0x50000000, line = (s.ink & 0x00ffffff) | 0x40000000;
+            float lw = Math.min(LANE_W, (right - x) / (float) lanes.count);
+            float row0 = x + ((right - x) - lw * lanes.count) / 2f;   // centred in the middle column
+            for (int i = 0; i < lanes.count; i++) {
+                float lx = row0 + i * lw;
+                if (i > 0) { p.setStyle(Paint.Style.FILL); p.setColor(line); for (float yy = rowTop + 2; yy < rowBottom - 2; yy += 7) c.drawRect(lx - 1, yy, lx + 1, yy + 4, p); }
+                boolean take = lanes.take(i);
+                for (int k = 0; k < 3; k++) {
+                    int ic = lanes.icons[i][k];
+                    if (ic < 0) continue;
+                    laneArrow(c, p, lx + lw / 2, rowBottom - 4, Math.min(lw - 4, 26), NaviLanes.angle(ic), take && lanes.poss[i][k] >= 2 ? lit : dim);
+                }
+                if (lanes.has(lanes.bus, i)) { p.setStyle(Paint.Style.FILL); p.setColor(0xff3d8bff); c.drawRect(lx + 4, rowBottom - 1, lx + lw - 4, rowBottom + 1, p); }
+            }
+        }
+        if (hasSign) {   // the limit sign with the camera distance under it, centred top to bottom in the card
+            float sx = w - G - signW / 2f, r = 21, camGap = 18;
+            float pairH = (limit > 0 ? 2 * r : 0) + (cam.length() > 0 ? (limit > 0 ? camGap : 14) : 0);
+            float top = (h - pairH) / 2f;
+            if (limit > 0) {
+                float sy = top + r;
+                p.setStyle(Paint.Style.FILL); p.setColor(0xffffffff); c.drawCircle(sx, sy, r, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * 0.22f); p.setColor(0xffe0201a); c.drawCircle(sx, sy, r - r * 0.11f, p);
+                p.setStyle(Paint.Style.FILL); p.setColor(0xff111111);
+                String num = String.valueOf(limit);
+                p.setTextSize(num.length() >= 3 ? 15 : 18); p.setTextAlign(Paint.Align.CENTER);
+                c.drawText(num, sx, sy + p.getTextSize() * 0.36f, p);
+            }
+            if (cam.length() > 0) {
+                p.setStyle(Paint.Style.FILL); p.setTextSize(13); p.setColor(s.warn); p.setTextAlign(Paint.Align.CENTER);
+                c.drawText(cam, sx, top + pairH - 2, p);
+            }
+            p.setTextAlign(Paint.Align.LEFT);
+        }
+        return out;
+    }
+
+    /**
+     * The speed camera banner drawn from the cluster data, in place of the navigation's camera image (its icon, limit,
+     * distance and words are merged into one PNG by the engine and cannot be changed): a camera icon, what it enforces
+     * and the distance, and the limit sign. A whole banner like the OEM image, for draw() to give the page's look.
+     * Null without a camera ahead. kind is the translated cameraKind().
+     */
+    public static Bitmap cameraBanner(NaviSafety safety, String kind) {
+        if (safety == null || !safety.cameraAhead()) return null;
+        int limit = safety.shownLimit();
+        String dist = safety.cameraText();
+        final int H = 84, G = 14, ICON_W = 56, SIGN = 56;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextSize(24); float kw = p.measureText(kind);
+        p.setTextSize(30); float dw = dist.length() > 0 ? p.measureText(dist) : 0;
+        int textW = (int) Math.ceil(Math.max(kw, dw));
+        int w = G + ICON_W + G + textW + (limit > 0 ? G + SIGN : 0) + G;
+        Bitmap out = Bitmap.createBitmap(Math.max(200, w), H, Bitmap.Config.ARGB_8888);
+        w = out.getWidth();
+        Canvas c = new Canvas(out);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xe6141414);
+        c.drawRoundRect(new RectF(1, 1, w - 1, H - 1), 12, 12, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(0xffff5a3c);
+        c.drawRoundRect(new RectF(2, 2, w - 2, H - 2), 11, 11, p);
+        // the camera: a body, a lens and a mount, in the warning orange
+        float ix = G, iy = (H - 40) / 2f;
+        p.setStyle(Paint.Style.FILL); p.setColor(0xffff5a3c);
+        c.drawRoundRect(new RectF(ix, iy + 6, ix + 44, iy + 30), 5, 5, p);
+        c.drawRect(ix + 8, iy + 2, ix + 20, iy + 8, p);
+        Path lens = new Path();
+        lens.moveTo(ix + 44, iy + 12); lens.lineTo(ix + 56, iy + 6); lens.lineTo(ix + 56, iy + 30); lens.lineTo(ix + 44, iy + 24); lens.close();
+        c.drawPath(lens, p);
+        c.drawRect(ix + 18, iy + 30, ix + 24, iy + 40, p);
+        p.setColor(0xff141414); c.drawCircle(ix + 22, iy + 18, 7, p);
+        p.setColor(0xffff5a3c); c.drawCircle(ix + 22, iy + 18, 4, p);
+        float tx = G + ICON_W + G;
+        p.setColor(0xffffffff); p.setTextSize(24);
+        c.drawText(kind, tx, dist.length() > 0 ? 36 : 52, p);
+        if (dist.length() > 0) { p.setColor(0xffffc83c); p.setTextSize(30); c.drawText(dist, tx, 70, p); }
+        if (limit > 0) {
+            float r = SIGN / 2f, sx = w - G - r, sy = H / 2f;
+            p.setStyle(Paint.Style.FILL); p.setColor(0xffffffff); c.drawCircle(sx, sy, r, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * 0.2f); p.setColor(0xffe0201a); c.drawCircle(sx, sy, r - r * 0.1f, p);
+            p.setStyle(Paint.Style.FILL); p.setColor(0xff111111);
+            String num = String.valueOf(limit);
+            p.setTextSize(num.length() >= 3 ? 20 : 25); p.setTextAlign(Paint.Align.CENTER);
+            c.drawText(num, sx, sy + p.getTextSize() * 0.36f, p);
+            p.setTextAlign(Paint.Align.LEFT);
+        }
+        return out;
+    }
+
     /**
      * Neon Drive's turn display, a rally game pace note for the top centre: a big pixel arrow and the distance in a
      * neon box, with chevrons on the side the road turns (none for straight on, arrivals and facilities).
