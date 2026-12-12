@@ -13,6 +13,7 @@ public class DriveModesTest {
         Telemetry t=new Telemetry();t.driveMode(6,1000);check(t.sample(Telemetry.DRIVE_MODE,1000).valid&&t.sample(Telemetry.DRIVE_MODE,1000).value==DriveModes.N,"stored as N");
         t.driveMode(15,1100);check(!t.sample(Telemetry.DRIVE_MODE,1100).valid,"invalid clears it");
         DashboardPage.configure(null,0);
+        check(DriveModes.validTarget(12)==DashboardPage.RETRO&&DriveModes.validTarget(22)==DashboardPage.APEX,"VFD saved target follows Retro, Apex keeps its ID");
         int[] tg={DashboardPage.LAMBDA,-1,-1,DashboardPage.TACHO,-1};   // SPORT -> 람다, N -> 타코
         int[] r=DriveModes.onMode(DriveModes.NORMAL,DriveModes.SPORT,DashboardPage.OVERVIEW,-1,tg);
         check(r[0]==DashboardPage.LAMBDA&&r[1]==DashboardPage.OVERVIEW,"SPORT opens its screen and remembers the one before");

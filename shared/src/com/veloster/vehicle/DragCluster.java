@@ -47,9 +47,16 @@ final class DragCluster extends ClusterKit {
             if(e>20)finish();
         }
         fill(c,0,52,800,480,0xff0a0a0b);
-        // tree
-        // tree, shortened so the key fits below it, away from the header tabs and big enough to hit while stopped
-        fill(c,136,58,164,372,0xff1b1d20);round(c,70,62,230,364,12,0xff121315);outline(c,70,62,230,364,12,2,0xff2a2c30);
+        // Staging lanes and hooded twin columns.
+        for(int side=-1;side<=1;side+=2){
+            for(int i=0;i<7;i++){
+                float y=62+6*i*i,y2=62+6*(i+.8f)*(i+.8f);
+                line(c,150+side*(69+y*.21f),y,150+side*(69+y2*.21f),y2,5+i*2,i%2==0?0xff743915:0xff364047);
+            }
+        }
+        DialArt.plate(c,57,64,243,364,24,0xff232930,0xff595856);
+        for(int x=110;x<=190;x+=80)round(c,x-27,72,x+27,360,26,0xff090c10);
+        for(int y=136;y<=340;y+=17)fill(c,142,y,158,y+5,0xff121920);
         boolean staged=treeAt>=0&&launchAt<0;
         float since=treeAt<0?-1:(now-treeAt)/1000f;
         for(int x:new int[]{110,190}){
@@ -63,18 +70,27 @@ final class DragCluster extends ClusterKit {
         key(c,KL,KT,KR,KB,launchAt>=0?t("측정 중 · 버튼"):armed?t("취소"):t("측정 준비"),30,launchAt>=0?KEY_GREY:armed?KEY_SLATE:KEY_AMBER,launchAt>=0?GR:armed?AM:0);
         // right side
         float x0=300;
+        DialArt.plate(c,287,62,790,194,20,0xff16202b,0xff34475b);
+        for(int i=0;i<16;i++)for(int j=0;j<3;j++){
+            float x=645+i*8,y=70+j*8;
+            if((i+j)%2==0)fill(c,x,y,x+8,y+8,0xff6c7378);
+        }
+        fill(c,307,192,759,195,0xff69491a);
+        if(launchAt>=0)fill(c,307,192,307+452*clamp(dist/201,0,1),195,AM);
         String state=launchAt>=0?(foul?t("부정 출발"):"GO"):staged?(since<2?t("곧 출발"):Fmt.f(t("출발하세요 · %d초"),(int)Math.ceil((green+GREEN_WAIT-now)/1000f))):armed?(stopped?t("정지 유지 · 곧 트리 시작"):t("정차하면 트리가 켜집니다"))
             :outcome==1?t("측정 완료"):outcome==2?t("시간 초과 · 취소됨"):t("측정 준비를 누르세요");
         bold(c,state,x0,86,18,launchAt>=0?(foul?RD:GR):staged?AM:armed?TX:MU,Paint.Align.LEFT);
         String big=launchAt>=0?Fmt.f("%.3f",e):!Float.isNaN(best[2])?Fmt.f("%.3f",best[2]):"—";
-        bold(c,big,x0,160,84,TX,Paint.Align.LEFT);
+        bold(c,big,x0,160,72,TX,Paint.Align.LEFT);
         bold(c,launchAt>=0?t("경과 초"):t("최고 0→100 km/h 초"),x0+4,182,13,MU,Paint.Align.LEFT);
-        bold(c,fmt("%.0f",v)+" km/h · "+gear(),790,160,30,ACC,Paint.Align.RIGHT);
+        bold(c,fmt("%.0f",v)+" km/h · "+gear(),775,160,28,ACC,Paint.Align.RIGHT);
         float co=v(Telemetry.CLUTCH_ODD),ce=v(Telemetry.CLUTCH_EVEN);   // 7DCT: clutch heat between runs (the run itself shows its distance here)
         if(launchAt>=0)bold(c,Fmt.f("%.0f m",dist),790,182,15,MU,Paint.Align.RIGHT);
         else if(!(Float.isNaN(co)&&Float.isNaN(ce))){int lv=Math.max(Telemetry.clutchLevel(co),Telemetry.clutchLevel(ce));
             bold(c,String.format(Locale.US,t("클러치 홀 %s° · 짝 %s°"),fmt("%.0f",co),fmt("%.0f",ce)),790,182,15,lv==2?RD:lv==1?AM:MU,Paint.Align.RIGHT);}
-        round(c,x0,200,790,380,8,0xff111214);outline(c,x0,200,790,380,8,1,0xff25272b);
+        fill(c,x0,204,790,378,0xff10161c);
+        fill(c,663,204,790,378,0xff261e12);
+        fill(c,x0,290,790,318,0xff253344);
         bold(c,t("이번"),650,224,13,MU,Paint.Align.RIGHT);bold(c,t("최고"),770,224,13,AM,Paint.Align.RIGHT);
         String[] l={t("반응 시간"),"0→60 km/h","0→100 km/h",t("201 m (1/8마일)"),t("통과 속도")};
         for(int i=0;i<5;i++){float y=254+i*28;if(i>0)fill(c,x0+14,y-20,x0+476,y-19,0xff1c1e21);
@@ -101,6 +117,9 @@ final class DragCluster extends ClusterKit {
     private void lamp(Canvas c,float x,float y,float r,int color,boolean on){
         dot(c,x,y,r+4,0xff050505);
         if(on){dot(c,x,y,r*1.6f,(color&0xffffff)|0x40000000);dot(c,x,y,r,color);dot(c,x-r*0.3f,y-r*0.3f,r*0.35f,0xffffffff);}
-        else{dot(c,x,y,r,0xff1f1f22);dot(c,x-r*0.3f,y-r*0.3f,r*0.4f,0xff28282c);}
+        else{
+            dot(c,x,y,r,0xff13191b);dot(c,x,y,r,(color&0xffffff)|0x25000000);
+            DialArt.arc(c,x,y,r-3,209,65,2,0x50ffffff);
+        }
     }
 }

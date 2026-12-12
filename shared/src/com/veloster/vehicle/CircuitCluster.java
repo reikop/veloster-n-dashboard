@@ -17,7 +17,7 @@ import java.util.Locale;
  * not saved: the app starts on 자동.
  */
 final class CircuitCluster extends ClusterKit {
-    private static final int TX=0xffe6f1f6,MU=0xff91a5ae,LN=0xff1d2326,TRACK=0xff3a4246,ACC=0xffa4d9ef,PANEL=0xff101315,EDGE=0xff303638,
+    private static final int TX=0xffe6f1f6,MU=0xff91a5ae,LN=0xff1d2326,TRACK=0xff638398,ACC=0xffa4d9ef,PANEL=0xff101315,EDGE=0xff303638,
         GOOD=0xff2fe06a,BAD=0xffff4059,AMBER=0xffffb84d;
     private static final float ML=14,MT=60,MR=470,MB=470,L=486,R=786;
     final CircuitLap lap=new CircuitLap();
@@ -94,7 +94,11 @@ final class CircuitCluster extends ClusterKit {
 
     @Override protected void draw(Canvas c){
         fill(c,0,52,800,480,0xff040506);
-        round(c,ML,MT,MR,MB,10,PANEL);outline(c,ML,MT,MR,MB,10,1.5f,EDGE);
+        DialArt.plate(c,ML,MT,MR,MB,18,col(0xff0a1823),col(0xff284557));
+        for(int x=37;x<MR;x+=32)line(c,x,MT+56,x,MB-15,1,0xff122e40);
+        for(int y=118;y<MB;y+=32)line(c,ML+10,y,MR-10,y,1,0xff122e40);
+        fill(c,ML+9,MT+53,MR-9,MT+55,0xff2a5971);
+        DialArt.plate(c,L-7,MT,R+4,143,15,col(0xff132c3c),col(EDGE));
         // the name is the button for the list
         String name=circuit>=0?t(Circuits.name(circuit)):t("서킷 선택");
         bold(c,name,ML+14,MT+24,15,TX,Paint.Align.LEFT);
@@ -109,12 +113,25 @@ final class CircuitCluster extends ClusterKit {
             map(c);
             if(GpsFix.any()&&dist[circuit]>1000)hint(c,String.format(Locale.US,t("서킷까지 %s"),km(dist[circuit])),MB-16);
             else if(lap.state()==CircuitLap.WAIT)hint(c,GpsFix.any()?t("출발선을 지나면 1랩이 시작됩니다"):t("GPS 신호를 기다리는 중"),MB-16);
-        }else hint(c,t("GPS 신호를 기다리는 중"),(MT+MB)/2);
+        }else{
+            float x=(ML+MR)/2,y=265;
+            DialArt.halo(c,x,y,143);
+            DialArt.ticks(c,x,y,119,0,354,59,5,10,0xff416f85);
+            for(int k=1;k<=3;k++)ring(c,x,y,34*k,1,0xff467692);
+            float a=now%3600/10f;
+            DialArt.arc(c,x,y,103,a,40,4,col(ACC));
+            double angle=Math.toRadians(a+40);
+            line(c,x,y,x+103*(float)Math.cos(angle),y+103*(float)Math.sin(angle),2,ACC);
+            dot(c,x,y,21,0xff102336);ring(c,x,y,14,2,ACC);
+            dot(c,x,y,5,ACC);
+            hint(c,t("GPS 신호를 기다리는 중"),421);
+        }
         side(c);
     }
     /** The right column: lap clock, live gap, laps, speed / gear / rpm, top speeds, temperatures, 초기화. */
     private void side(Canvas c){
         boolean timing=lap.state()==CircuitLap.TIMING;
+        for(int i=0;i<6;i++)for(int j=0;j<3;j++)if((i+j)%2==0)fill(c,L+95+i*7,68+j*7,L+102+i*7,75+j*7,0xff7997a5);
         bold(c,timing?"LAP "+(lap.laps+1):"LAP —",L,84,16,ACC,Paint.Align.LEFT);
         String gps=!GpsFix.any()?t("GPS 없음"):!GpsFix.fresh()?t("GPS 끊김"):Float.isNaN(GpsFix.accuracy)?"GPS":Fmt.f("GPS ±%.0f m",GpsFix.accuracy);
         text(c,gps,R,84,12,GpsFix.fresh()?MU:BAD,Paint.Align.RIGHT,Typeface.DEFAULT);
@@ -131,6 +148,7 @@ final class CircuitCluster extends ClusterKit {
         long pred=has&&lap.best>0?lap.best+g:-1;
         String[] val={LapTimer.format(lap.best),LapTimer.format(lap.last),LapTimer.format(pred)};
         for(int i=0;i<3;i++){float y=224+i*28;
+            fill(c,L+73,y-8,L+138,y-6,i==0?ACC:LN);
             text(c,k[i],L,y,12,MU,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
             bold(c,val[i],R,y,20,i==0?ACC:TX,Paint.Align.RIGHT);}
         line(c,L,290,R,290,1,LN);

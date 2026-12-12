@@ -18,7 +18,7 @@
 
 | N 계기판 | 내 앱 |
 | --- | --- |
-| 화면 22개: 전체 조망·F1·게이지·그래프·퍼포먼스·택시 미터기·기록·레이스·람다·타코·네온 드라이브·나이트·VFD·HUD·G 원·워프·드래그·카세트·쇼·서킷(국내 6곳 랩 타이머)·내 차(깜빡이·라이트·핸들을 따라 움직이는 3D 벨로스터 N, 문·후드·트렁크 열림과 미러 접힘, 한국 번호판 5종)·레트로(80년대 디지털 계기판 8종) | 계기판·설치 앱 실행 |
+| 화면 22개: 전체 조망·F1·게이지·그래프·퍼포먼스·택시 미터기·기록·레이스·람다·타코·네온 드라이브·나이트·HUD·G 원·워프·드래그·카세트·쇼·서킷(국내 6곳 랩 타이머)·내 차(깜빡이·라이트·핸들을 따라 움직이는 3D 벨로스터 N, 문·후드·트렁크 열림과 미러 접힘, 한국 번호판 5종)·레트로(VFD 포함 디지털 계기판 9종)·N 에이펙스(코너·엔진·타이어) | 계기판·설치 앱 실행 |
 | 화면 목록(보이기·숨기기·순서)·테마 20종·길게 눌러 칸 바꾸기·주행 모드 색/화면 | 선택형 가장자리 버튼·알림 바로가기 |
 | 다른 앱 위 플로팅 창·설정 백업·기록실(가속 측정 상위 기록 보관)·[내비 글꼴 바꾸기](docs/FONTS.md) | 엔지니어링 모드·USB 디버깅·Android 도구 |
 | GPS로 고르는 17개 시·도 택시 요금·엔진 사운드·변속 알림음·과속 차임 | Bluetooth 페어링·확인창을 거치는 재시작 |
@@ -35,21 +35,32 @@
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/01-overview.png" alt="전체 조망" width="100%"><br><b>1. 전체 조망</b> · 모든 값 한눈에</td><td width="50%" valign="top"><img src="docs/images/screens/ko/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · F1 스타일 계기판</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/03-gauges.png" alt="게이지" width="100%"><br><b>3. 게이지</b> · 고른 값 게이지</td><td width="50%" valign="top"><img src="docs/images/screens/ko/04-graphs.png" alt="그래프" width="100%"><br><b>4. 그래프</b> · 시간 그래프</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/05-performance.png" alt="퍼포먼스" width="100%"><br><b>5. 퍼포먼스</b> · N 퍼포먼스 화면</td><td width="50%" valign="top"><img src="docs/images/screens/ko/06-taxi.png" alt="택시" width="100%"><br><b>6. 택시</b> · 택시 미터기</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/05-performance.png" alt="퍼포먼스" width="100%"><br><b>5. 퍼포먼스</b> · N 퍼포먼스 화면</td><td width="50%" valign="top"><img src="docs/images/screens/ko/06-taxi.png" alt="택시" width="100%"><br><b>6. 택시</b> · 한 번 출발하면 한국·일본 요금을 함께 계산합니다. KR/JP로 바꿔도 운행 기록이 유지됩니다.</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/07-records.png" alt="기록" width="100%"><br><b>7. 기록</b> · 가속 측정·최고값</td><td width="50%" valign="top"><img src="docs/images/screens/ko/08-race.png" alt="레이스" width="100%"><br><b>8. 레이스</b> · 변속 표시·공기압·G볼</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/09-lambda.png" alt="람다" width="100%"><br><b>9. 람다</b> · Λ RPM·속도계</td><td width="50%" valign="top"><img src="docs/images/screens/ko/10-tacho.png" alt="타코" width="100%"><br><b>10. 타코</b> · 원형 RPM·다운시프트</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/11-neon.png" alt="네온 드라이브" width="100%"><br><b>11. 네온 드라이브</b> · 도트 드라이브 화면</td><td width="50%" valign="top"><img src="docs/images/screens/ko/12-night.png" alt="나이트" width="100%"><br><b>12. 나이트</b> · 밤용 최소 화면</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/13-vfd.png" alt="VFD" width="100%"><br><b>13. VFD</b> · 80년대 디지털 계기판</td><td width="50%" valign="top"><img src="docs/images/screens/ko/14-hud.png" alt="HUD" width="100%"><br><b>14. HUD</b> · 전투기 HUD</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/15-gcircle.png" alt="G 원" width="100%"><br><b>15. G 원</b> · 마찰원·G 꼬리</td><td width="50%" valign="top"><img src="docs/images/screens/ko/16-warp.png" alt="워프" width="100%"><br><b>16. 워프</b> · 우주선 워프</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/17-drag.png" alt="드래그" width="100%"><br><b>17. 드래그</b> · 드래그 출발 신호·0-100</td><td width="50%" valign="top"><img src="docs/images/screens/ko/18-cassette.png" alt="카세트" width="100%"><br><b>18. 카세트</b> · 카세트 덱·VU 미터</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/19-show.png" alt="쇼" width="100%"><br><b>19. 쇼</b> · 출력 곡선·부스트·G 원</td><td width="50%" valign="top"><img src="docs/images/screens/ko/20-circuit.png" alt="서킷" width="100%"><br><b>20. 서킷</b> · 서킷 지도·랩 타임</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d.png" alt="내 차" width="100%"><br><b>21. 내 차</b> · 3D 모델·램프·핸들 연동</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-doors.png" alt="내 차" width="100%"><br><b>21. 내 차</b> · 문·후드 열림(시험 버튼)</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-hatch.png" alt="내 차" width="100%"><br><b>21. 내 차</b> · 오른쪽 문 2개·트렁크 열림(시험 버튼)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-1.png" alt="트윈 포드" width="100%"><br><b>22. 레트로</b> · 트윈 포드 (오른쪽을 누르면 다음, 왼쪽은 이전 스타일)</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-2.png" alt="그린 아크" width="100%"><br><b>22. 레트로</b> · 그린 아크</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-3.png" alt="곡선 타코" width="100%"><br><b>22. 레트로</b> · 곡선 타코</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-4.png" alt="LED 매트릭스" width="100%"><br><b>22. 레트로</b> · LED 매트릭스</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-5.png" alt="레인보우" width="100%"><br><b>22. 레트로</b> · 레인보우</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-6.png" alt="원근 도로" width="100%"><br><b>22. 레트로</b> · 원근 도로</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-7.png" alt="앰버 트리플" width="100%"><br><b>22. 레트로</b> · 앰버 트리플</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-8.png" alt="트윈 서클" width="100%"><br><b>22. 레트로</b> · 트윈 서클</td><td width="50%" valign="top"></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/14-hud.png" alt="HUD" width="100%"><br><b>13. HUD</b> · 전투기 HUD</td><td width="50%" valign="top"><img src="docs/images/screens/ko/15-gcircle.png" alt="G 원" width="100%"><br><b>14. G 원</b> · 마찰원·G 꼬리</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/16-warp.png" alt="워프" width="100%"><br><b>15. 워프</b> · 우주선 워프</td><td width="50%" valign="top"><img src="docs/images/screens/ko/17-drag.png" alt="드래그" width="100%"><br><b>16. 드래그</b> · 드래그 출발 신호·0-100</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/18-cassette.png" alt="카세트" width="100%"><br><b>17. 카세트</b> · 앨범 표지와 재생 시간에 맞춰 감기는 테이프 · 가속 페달(%)과 부스트(bar)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/19-show.png" alt="쇼" width="100%"><br><b>18. 쇼</b> · 출력 곡선·부스트·G 원</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/20-circuit.png" alt="서킷" width="100%"><br><b>19. 서킷</b> · 서킷 지도·랩 타임</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 3D 모델·램프·핸들 연동</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-doors.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 문·후드 열림(시험 버튼)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-hatch.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 오른쪽 문 2개·트렁크 열림(시험 버튼)</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-1.png" alt="트윈 포드" width="100%"><br><b>21. 레트로</b> · 트윈 포드 (오른쪽을 누르면 다음, 왼쪽은 이전 스타일)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-2.png" alt="그린 아크" width="100%"><br><b>21. 레트로</b> · 그린 아크</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-3.png" alt="곡선 타코" width="100%"><br><b>21. 레트로</b> · 곡선 타코</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-4.png" alt="LED 매트릭스" width="100%"><br><b>21. 레트로</b> · LED 매트릭스</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-5.png" alt="레인보우" width="100%"><br><b>21. 레트로</b> · 레인보우</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-6.png" alt="원근 도로" width="100%"><br><b>21. 레트로</b> · 원근 도로</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-7.png" alt="앰버 트리플" width="100%"><br><b>21. 레트로</b> · 앰버 트리플</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-8.png" alt="트윈 서클" width="100%"><br><b>21. 레트로</b> · 트윈 서클</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-9.png" alt="VFD" width="100%"><br><b>21. 레트로</b> · VFD (첫 화면에서 왼쪽 터치)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-corner.png" alt="N 에이펙스 · 코너" width="100%"><br><b>22. N 에이펙스</b> · 코너</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-engine.png" alt="N 에이펙스 · 엔진" width="100%"><br><b>22. N 에이펙스</b> · 엔진</td><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-tyres.png" alt="N 에이펙스 · 타이어" width="100%"><br><b>22. N 에이펙스</b> · 타이어</td></tr>
 </table>
+
+목록의 두 자리 번호는 화면 순서를 바꿔도 유지됩니다. **F1**은 기어와 변속등을 가운데에, **퍼포먼스**는 회전계와 속도계를 양옆에 표시합니다. **나이트**는 속도 둘레의 빛으로 회전수를 보여 줍니다. **레트로**는 본문 오른쪽을 누르면 다음 스타일로, 왼쪽을 누르면 이전 스타일로 바뀝니다.
+
+**내 차** 상단에서 색상·배경·번호판을 바꾸고 앞·뒤·옆·위 시점을 고를 수 있습니다. 배경은 블루 쇼룸, 해안 노을, 서킷 피트, 한강 야경입니다. **모형 조작**은 3D 모델의 문과 램프 등을 시험하는 메뉴입니다.
+
+**자동**을 선택하면 시속 4km부터 여섯 시점으로 차량을 보여 줍니다. 시점에 따라 카메라가 앞바퀴에 다가가거나 운전석에서 앞을 바라봅니다. 정차·후진·주차 브레이크·속도 신호 단절 시 기본 보기로 돌아가며 조건이 맞으면 다시 시작합니다. 자동 촬영 중 메뉴가 숨겨지면 화면을 한 번 눌러 수동 보기로 복귀합니다. 차를 드래그하거나 시점을 직접 선택해도 자동이 꺼집니다. 마지막 선택은 다음 실행까지 저장됩니다. 3D 화면만 전환하며 실제 자동차는 제어하지 않습니다.
+
+**N 에이펙스**는 상단의 점 9개 버튼 → 주행 데이터 → N 에이펙스에서 엽니다. 속도·기어·RPM은 왼쪽에 고정됩니다. 오른쪽에서 코너(2초 G 궤적과 조향각, 스로틀·브레이크 압력), 엔진(10초 부스트 그래프와 출력·토크, 온도 4종), 타이어(휠별 공기압과 속도, 배터리 전압·SOC)를 전환합니다. 타이어에서 **측면**(기본)·**탑뷰**·**숫자** 중 하나를 고르면 다음 실행에도 탭과 보기 방식이 유지됩니다. 숫자를 선택하면 차량 그림 없이 공기압이 크게 보입니다. 퍼포먼스·레이스·플로팅의 공기압 칸은 탑뷰를 사용합니다. 출력·토크·부스트는 계산값입니다. RPM 눈금의 빨간 구간은 F1 화면에서 설정한 변속 알림 기준을 따릅니다.
+
+**레이스**에서는 오른쪽 위 속도 칸을 누르면 음악 패널이 열립니다. 지원되는 재생 소스에서 이전 곡·재생/일시정지·다음 곡을 쓸 수 있습니다. 속도 칸을 다시 누르면 타이어와 조향 정보가 돌아옵니다.
 
 ## 호환성
 

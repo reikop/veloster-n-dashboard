@@ -1,5 +1,6 @@
 package com.veloster.carplayhub;
 
+import com.veloster.i18n.UiText;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -11,7 +12,30 @@ final class DashBadge {
     private static final Paint P=new Paint(3);
     private static final RectF ARC=new RectF();
 
-    static void draw(Canvas c,float s,boolean pressed){
+    static String name(int style){
+        return style==QuickEntryPolicy.WIDE?UiText.t("가로형"):style==QuickEntryPolicy.MINI?UiText.t("소형"):UiText.t("기본형");
+    }
+    static void draw(Canvas c,float w,float h,boolean pressed){
+        float s=Math.min(w,h);
+        if(w>h*1.6f){
+            ARC.set(1,1,w-1,h-1);P.setStyle(Paint.Style.FILL);P.setColor(0xf2101920);
+            c.drawRoundRect(ARC,h/2,h/2,P);
+            P.setStrokeWidth(1);P.setStyle(Paint.Style.STROKE);P.setColor(pressed?0xffa4d9ef:0xff61899a);
+            c.drawRoundRect(ARC,h/2,h/2,P);P.setStyle(Paint.Style.FILL);
+            String title=UiText.t("계기판");
+            float size=h*.36f,room=w-h-32*h/48f;
+            P.setTextSize(size);P.setFakeBoldText(true);
+            size*=Math.min(1,room/Math.max(1,P.measureText(title)));
+            P.setTextSize(size);P.setColor(pressed?0xffffffff:0xffd0ebf8);
+            c.drawText(title,h+5*h/48f+(room-P.measureText(title))/2,h/2+size*.34f,P);P.setFakeBoldText(false);
+            float x=w-h*.3f,y=h*.5f;
+            P.setStrokeWidth(h*.05f);P.setColor(0xffa4d9ef);
+            c.drawLine(x-h*.09f,y-h*.12f,x+h*.03f,y,P);
+            c.drawLine(x-h*.09f,y+h*.12f,x+h*.03f,y,P);
+        }
+        disc(c,s,pressed);
+    }
+    private static void disc(Canvas c,float s,boolean pressed){
         // At rest the face is low-contrast (grey arc, dull red) so it stays out of the way under the overlay's faint
         // alpha; a touch brings the real white dial and bright red back. The caller also raises the view alpha when pressed.
         int arc=pressed?0xF0FFFFFF:0xFF60666C,redline=pressed?0xFFE5322D:0xFF6E403C,needle=pressed?0xFFFF4A3D:0xFF7E4A44,hub=pressed?0xFFFFFFFF:0xFF60666C;

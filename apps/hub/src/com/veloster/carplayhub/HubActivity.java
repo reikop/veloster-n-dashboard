@@ -78,9 +78,10 @@ public final class HubActivity extends Activity {
         showIntent(getIntent());
     }
     protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); showIntent(intent); }
-    protected void onResume() { super.onResume(); LanguageSettings.init(this); QuickEntryService.observe(quickEntryStatus); if(prefs!=null && !busy)render(); }
+    protected void onResume() { super.onResume(); LanguageSettings.init(this); QuickEntryService.observe(quickEntryStatus); if(shortcutPicker!=null)QuickEntryService.picking(true); if(prefs!=null && !busy)render(); }
     protected void onPause(){
         QuickEntryService.unobserve(quickEntryStatus);
+        if(shortcutPicker!=null)QuickEntryService.picking(false);
         if(bluetoothPanel!=null)bluetoothPanel.stop();
         if(rebootRequest!=null)rebootRequest.cancel();
         if(rebootDialog!=null){rebootDialog.dismiss();rebootDialog=null;}
@@ -213,22 +214,58 @@ public final class HubActivity extends Activity {
         help.setLineSpacing(6,1);help.setPadding(18,14,18,14);help.setBackgroundDrawable(Look.shape(0,LINE,12));
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=12;right.addView(help,hp);
     }
+    private AlertDialog shortcutPicker;
     private void quickEntry(){
         final int[] modes={QuickEntryPolicy.FLOATING,QuickEntryPolicy.NOTIFICATION,QuickEntryPolicy.OFF};
-        final int[] selected={2};int current=QuickEntryService.mode(this);
-        for(int i=0;i<modes.length;i++)if(modes[i]==current)selected[0]=i;
-        new AlertDialog.Builder(this).setTitle(UiText.t("바로가기 버튼"))
-            .setSingleChoiceItems(new String[]{UiText.t("버튼 + 알림"),UiText.t("알림만"),UiText.t("끄기")},selected[0],new android.content.DialogInterface.OnClickListener(){
-                public void onClick(android.content.DialogInterface dialog,int which){selected[0]=which;}
-            })
+        final int[] selected={QuickEntryService.mode(this),QuickEntryService.style(this)};
+        final String[] names={UiText.t("버튼 + 알림"),UiText.t("알림만"),UiText.t("끄기")};
+        final LinearLayout box=new LinearLayout(this),options=new LinearLayout(this),styles=new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);box.setPadding(14,8,14,8);box.setBackgroundColor(BG);
+        box.addView(options);heading(box,UiText.t("버튼 모양"));box.addView(styles);
+        final Runnable update=new Runnable(){public void run(){
+            for(int j=0;j<3;j++){
+                boolean on=selected[0]==modes[j],active=selected[0]==QuickEntryPolicy.FLOATING&&selected[1]==j;
+                options.getChildAt(j).setBackgroundDrawable(Look.look(on?ACC:CARD,on?ACC:LINE,8));
+                styles.getChildAt(j).setBackgroundDrawable(Look.look(active?0xff16323f:CARD,active?0xffa4d9ef:LINE,8));
+            }
+        }};
+        for(int j=0;j<3;j++){
+            final int index=j;
+            card(options,names[j],CARD,LINE,TXT,44,1,new Runnable(){public void run(){
+                selected[0]=modes[index];update.run();
+            }});
+            LinearLayout choice=new LinearLayout(this);choice.setOrientation(LinearLayout.VERTICAL);
+            View sample=new View(this){protected void onDraw(android.graphics.Canvas c){
+                float w=QuickEntryPolicy.buttonWidth(index),h=QuickEntryPolicy.buttonHeight(index);
+                float scale=Math.min(1,(getWidth()-6)/w);
+                c.save();c.translate((getWidth()-w*scale)/2,(getHeight()-h*scale)/2);c.scale(scale,scale);
+                DashBadge.draw(c,w,h,true);c.restore();
+            }};
+            choice.addView(sample,new LinearLayout.LayoutParams(-1,57));
+            TextView title=label(DashBadge.name(index),15,TXT,true);title.setGravity(android.view.Gravity.CENTER);
+            choice.addView(title,new LinearLayout.LayoutParams(-1,28));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,88,1);
+            lp.topMargin=6;if(j>0)lp.leftMargin=8;styles.addView(choice,lp);
+            tap(choice,new Runnable(){public void run(){selected[0]=QuickEntryPolicy.FLOATING;selected[1]=index;update.run();}});
+        }
+        update.run();
+        TextView hint=label(UiText.t("탭하면 계기판 · 길게 누르면 내 앱")+"  ·  "+UiText.t("버튼을 끌어서 위치 변경"),14,MUT,false);
+        hint.setGravity(android.view.Gravity.CENTER);hint.setPadding(0,10,0,4);box.addView(hint);
+        shortcutPicker=new AlertDialog.Builder(this).setTitle(UiText.t("바로가기 버튼")).setView(box)
             .setPositiveButton(UiText.t("저장 / Save"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface dialog,int which){
-                boolean accepted=QuickEntryService.apply(HubActivity.this,modes[selected[0]]);render();
+                boolean accepted=QuickEntryService.apply(HubActivity.this,selected[0],selected[1]);render();
                 if(!accepted)new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("바로가기 시작 실패. 설정 상태와 시스템 권한을 확인하세요.")).setPositiveButton(UiText.t("확인"),null).show();
             }}).setNegativeButton(UiText.t("취소 / Cancel"),null)
             .setNeutralButton(UiText.t("설명 / Help"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface dialog,int which){
                 new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 짧게 누르면 계기판, 길게 누르면 내 앱을 열고, 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Tap the edge button for the dashboard, hold it for My Apps, drag it to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again."))
                     .setPositiveButton(UiText.t("설정으로 / Back"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){quickEntry();}}).show();
-            }}).show();
+            }}).create();
+        shortcutPicker.setOnDismissListener(new android.content.DialogInterface.OnDismissListener(){
+            public void onDismiss(android.content.DialogInterface dialog){
+                if(shortcutPicker==dialog){shortcutPicker=null;QuickEntryService.picking(false);}
+            }
+        });
+        shortcutPicker.show();QuickEntryService.picking(true);
     }
     private void starKey(){
         new AlertDialog.Builder(this).setTitle(UiText.t("☆ 버튼 → 계기판"))

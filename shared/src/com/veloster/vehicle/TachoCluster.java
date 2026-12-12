@@ -13,8 +13,8 @@ import android.graphics.Typeface;
  * targets on the dial: the rpm one to three gears down would turn at this speed (DCT: one), a tick and a numbered dot in
  * the gear's colour, green when the blip with the clutch in lands within 100 rpm. In N (mid-shift or coasting) the gear
  * last engaged is the base, and re-engaging it shows too. Round the dial four sector cells (boost, coolant, intake, engine
- * load) with their own arc graph; outside, a grid: trapezoids for ambient, fuel, battery, range, and between them the
- * downshift list (left) and the pedals as they sit in the car (right: clutch, brake, accelerator; DCT brake, accelerator).
+ * oil) with their own arc graph; outside, a grid: trapezoids for ambient, SOC, voltage, steering rate, and between them the
+ * downshift list (left) and the pedals as they sit in the car (right: brake, accelerator).
  *
  * Built for the head unit: the dial, ticks, numbers and cell shapes are drawn once into a bitmap (again when the rpm range,
  * redline, shift target, accent or language changes); each frame adds only the needle, the marks and the numbers. No glow.
@@ -74,26 +74,29 @@ final class TachoCluster extends ClusterKit {
         // 3 s peak, needle
         if(!Float.isNaN(rpm)&&(rpm>peak||now-peakAt>3000)){peak=rpm;peakAt=now;}
         if(peak>0){float d=ang(peak);line(c,px(d,R-30),py(d,R-30),px(d,R-4),py(d,R-4),3,acc);}
-        if(!Float.isNaN(rpm)){float d=ang(rpm);int nc=rpm>=prof.redline?RED:acc;
+        if(!Float.isNaN(rpm)){float d=ang(rpm);int nc=rpm>=prof.redline?RED:0xffff7934;
             c.save();c.rotate(d,CX,CY);path.reset();path.moveTo(CX+84,CY-5);path.lineTo(CX+R-6,CY-1.6f);path.lineTo(CX+R-6,CY+1.6f);path.lineTo(CX+84,CY+5);path.close();poly(c,nc);c.restore();}
         // hub
-        dot(c,CX,CY,82,0xff070b0e);ring(c,CX,CY,82,match?4:2,match?GRN:mix(acc,BG,.55f));
-        if(mt)bold(c,"C",CX,CY-50,16,clutch?YEL:0xff26313a,Paint.Align.CENTER);
+        DialArt.lens(c,CX,CY,83);
+        ring(c,CX,CY,82,match?4:2,match?GRN:mix(acc,BG,.55f));
+        DialArt.arc(c,CX,CY,88,A0,SW,5,0xff263645);
+        if(!Float.isNaN(rpm))DialArt.arc(c,CX,CY,88,A0,ang(rpm)-A0,5,rpm>=prof.redline?RED:acc);
+        bold(c,"GEAR",CX,CY-49,13,MUT,Paint.Align.CENTER);
         String gs=neutral||g==0&&mt?"N":gear();if(manualGate(gs))gs=gs.substring(1);
         text(c,gs,CX,CY+22,84,match?GRN:flash&&on?BLUE:FG,Paint.Align.CENTER,num());
         text(c,Float.isNaN(rpm)?"—":Fmt.f("%,d",Math.round(rpm/10)*10),CX,CY+58,26,!Float.isNaN(rpm)&&rpm>=prof.redline?RED:FG,Paint.Align.CENTER,num());
-        text(c,fmt("%.0f",kmh),CX,CY+166,54,FG,Paint.Align.CENTER,num());
+        DialArt.label(c,fmt("%.0f",kmh),CX,CY+165,69,FG,132);
         // sector cells: the arc graph on the inner edge, the number on the outer
-        float boost=v(Telemetry.BOOST),cool=v(2),iat=v(Telemetry.INTAKE),load=v(Telemetry.ENGINE_LOAD);
+        float boost=v(Telemetry.BOOST),cool=v(2),iat=v(Telemetry.INTAKE),oil=v(1);
         sector(c,184,220,fmt("%+.2f",boost),"bar",(boost+.6f)/2.1f,false,acc);     // boost + intake flank 9 o'clock,
-        sector(c,320,356,fmt("%.0f",cool),"°C",(cool-40)/80,true,acc);              // coolant + load mirror them at 3 o'clock
+        sector(c,320,356,fmt("%.0f",cool),"°C",(cool-40)/80,true,acc);              // coolant + oil mirror them at 3 o'clock
         sector(c,140,176,fmt("%.0f",iat),"°C",(iat+20)/80,true,acc);
-        sector(c,4,40,fmt("%.0f",load),"%",load/100,false,acc);
+        sector(c,4,40,fmt("%.0f",oil),"°C",(oil-40)/110,false,acc);
         // grid cells
         value(c,false,true,fmt("%.0f",v(Telemetry.AMBIENT)),"°C");
-        value(c,true,true,fmt("%.0f",v(Telemetry.FUEL_LEVEL)),"%");
+        value(c,true,true,fmt("%.0f",v(Telemetry.BAT_SOC)),"%");
         value(c,false,false,fmt("%.1f",v(Telemetry.BAT_VOLTAGE)),"V");
-        value(c,true,false,fmt("%.0f",v(Telemetry.RANGE)),"km");
+        value(c,true,false,fmt("%.0f",v(Telemetry.STEERING_SPEED)),"°/s");
         // left middle: the downshift list on a 6MT; a DCT (paddles step one gear) shows its two clutch temperatures instead
         if(mt){
             if(n==0)text(c,"—",63,214,26,MUT,Paint.Align.CENTER,num());
@@ -106,10 +109,11 @@ final class TachoCluster extends ClusterKit {
         // pedals (right middle), left to right as in the car
         float br=v(10),sw=v(Telemetry.BRAKE_SWITCH),acl=v(9);
         float brake=!Float.isNaN(br)?clamp(br/80f,0,1):!Float.isNaN(sw)&&sw>0?1:0;
-        float[] lv=mt?new float[]{clutch?1:0,brake,Float.isNaN(acl)?0:acl/100}:new float[]{brake,Float.isNaN(acl)?0:acl/100};
-        int[] lc=mt?new int[]{YEL,RED,acc}:new int[]{RED,acc};
-        float bw=mt?20:30,x0=W-112+8,gap=(82-lv.length*bw)/(lv.length-1);
-        for(int i=0;i<lv.length;i++){float x=x0+i*(bw+gap),h=92*clamp(lv[i],0,1);if(h>.5f)fill(c,x,250-h,x+bw,250,lc[i]);}
+        float[] lv={brake,Float.isNaN(acl)?0:acl/100};
+        int[] lc={RED,acc};
+        float bw=30,x0=W-112+8,gap=(82-lv.length*bw)/(lv.length-1);
+        for(int i=0;i<lv.length;i++){float x=x0+i*(bw+gap),h=92*clamp(lv[i],0,1);if(h>.5f)fill(c,x,250-h,x+bw,250,lc[i]);
+            for(int k=1;k<12;k++)line(c,x,250-k*7.7f,x+bw,250-k*7.7f,2,BG);}
         c.restore();
     }
     private void sector(Canvas c,float d0,float d1,String val,String unit,float frac,boolean fromEnd,int acc){
@@ -136,12 +140,21 @@ final class TachoCluster extends ClusterKit {
         fill(c,0,0,W,H,BG);
         boolean mt=prof.trans==VehicleProfile.Trans.MT;
         cell(c,TL,false,true);cell(c,TL,true,true);cell(c,MID,false,false);cell(c,MID,true,false);cell(c,BL,false,true);cell(c,BL,true,true);
-        label(c,false,40,t("외기온"),acc);label(c,true,40,t("연료"),acc);label(c,false,322,t("배터리"),acc);label(c,true,322,t("주행 가능"),acc);
+        label(c,false,40,t("외기온"),acc);label(c,true,40,t("배터리 SOC"),acc);label(c,false,322,t("배터리"),acc);label(c,true,322,t("조향 속도"),acc);
         bold(c,t(mt?"다운":"클러치"),26,148,13,acc,Paint.Align.LEFT);bold(c,t("페달"),W-98,148,13,acc,Paint.Align.LEFT);
-        int bars=mt?3:2;float bw=mt?20:30,x0=W-112+8,gap=(82-bars*bw)/(bars-1);String[] names=mt?new String[]{"C","B","A"}:new String[]{"B","A"};
+        int bars=2;float bw=30,x0=W-112+8,gap=(82-bars*bw)/(bars-1);String[] names={"BRK","THR"};
         for(int i=0;i<bars;i++){float x=x0+i*(bw+gap);fill(c,x,158,x+bw,250,TRACK);text(c,names[i],x+bw/2,272,14,MUT,Paint.Align.CENTER,num());}
-        sectorCell(c,184,220,t("부스트"),acc);sectorCell(c,320,356,t("냉각수"),acc);sectorCell(c,140,176,t("흡기"),acc);sectorCell(c,4,40,t("부하"),acc);
-        dot(c,CX,CY,R+18,0xff0b1014);ring(c,CX,CY,R+18,1.5f,0xff1c252b);
+        sectorCell(c,184,220,t("부스트"),acc);sectorCell(c,320,356,t("냉각수"),acc);sectorCell(c,140,176,t("흡기"),acc);sectorCell(c,4,40,t("오일"),acc);
+        DialArt.lens(c,CX,CY,R+20);
+        ring(c,CX,CY,R+18,2,0xff49545c);
+        DialArt.arc(c,CX,CY,R+14,197,143,2,0xff9bafb8);
+        DialArt.ticks(c,CX,CY,R+8,A0,SW,160,10,10,0xff506674);
+        DialArt.arc(c,CX,CY,R-69,A0,SW,1.5f,0xff596671);
+        for(int j=0;j<12;j++){
+            float a=A0+SW*(j+.5f)/12;
+            ring(c,px(a,R+30),py(a,R+30),8,1.5f,0xff445561);
+        }
+        DialArt.plate(c,318,307,482,382,26,0xff08121e,0xff334859);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(10);p.setColor(0xd9ff3b30);r.set(CX-(R-8),CY-(R-8),CX+R-8,CY+R-8);
         c.drawArc(r,ang(prof.redline),ang(prof.maxRpm)-ang(prof.redline),false,p);p.setStyle(Paint.Style.FILL);
         for(int k=0;k<=prof.maxRpm;k+=250){float d=ang(k);boolean maj=k%1000==0,mid=k%500==0;float r0=R-(maj?26:mid?18:13);

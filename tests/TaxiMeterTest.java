@@ -80,8 +80,41 @@ public final class TaxiMeterTest {
         jp.stop(5000L);
         check(jp.receiptNo() == 1, "receipt number counts paid rides");
         check(jp.startWall() == 1000L && jp.endWall() == 5000L && jp.baseCharged() == 500 && jp.stepsCharged() == 100, "receipt figures");
-        TaxiMeter busy = new TaxiMeter(); busy.start(12);
-        check(busy.setRegion(TaxiMeter.JAPAN) && busy.region() == TaxiMeter.JAPAN && busy.state() == TaxiMeter.VACANT, "region switch while hired clears the ride");
+        // Both tariffs accrue before the first switch, and keep their own partial steps when hidden.
+        TaxiMeter busy = new TaxiMeter();
+        busy.start(12, 1000L);
+        drive(busy, 36, 200, 12);
+        check(busy.fare() == 5100 && busy.steps() == 3, "Seoul at 2 km");
+        float nextWon = busy.toNextStepM();
+        check(busy.setRegion(TaxiMeter.JAPAN) && busy.state() == TaxiMeter.HIRED
+            && busy.fare() == 800 && busy.steps() == 3, "Tokyo has already counted the same 2 km");
+        float nextYen = busy.toNextStepM();
+        busy.setRegion(TaxiMeter.KOREA);
+        check(busy.toNextStepM() == nextWon, "won step survives switching");
+        busy.setRegion(TaxiMeter.JAPAN);
+        check(busy.toNextStepM() == nextYen, "yen step survives switching");
+        // 12 km/h counts by time in Seoul, by distance in Tokyo.
+        drive(busy, 12, 90, 12);
+        busy.update(Float.NaN, 100, 12);
+        busy.update(36, 3000, 12);
+        check(busy.fare() == 900 && busy.slowMs() == 0 && busy.elapsedMs() == 290000
+            && Math.abs(busy.distanceKm() - 2.3) < .001, "Tokyo distance and one shared clock");
+        busy.stop(291000L);
+        busy.setRegion(TaxiMeter.KOREA);
+        check(busy.state() == TaxiMeter.PAID && busy.fare() == 5400 && busy.slowMs() == 90000
+            && busy.baseCharged() == 4800 && busy.stepsCharged() == 600, "Korean fare accrued while Japan was displayed");
+        check(busy.receiptNo() == 1 && busy.startWall() == 1000 && busy.endWall() == 291000, "one paid trip");
+        busy.setRegion(TaxiMeter.JAPAN);
+        drive(busy, 60, 30, 12);
+        check(busy.fare() == 900 && busy.baseCharged() == 500 && busy.stepsCharged() == 400
+            && busy.receiptNo() == 1 && !busy.autoStart(50,12), "paid fares remain frozen");
+        check(!busy.autoStart(0,12) && busy.autoStart(10,23) && busy.fare() == 600, "next trip starts from Japan");
+        busy.setRegion(TaxiMeter.KOREA);
+        check(busy.fare() == 6700 && busy.elapsedMs() == 0 && busy.slowMs() == 0, "shared restart at Seoul night rate");
+        busy.reset();
+        busy.setRegion(TaxiMeter.JAPAN);
+        check(busy.state() == TaxiMeter.VACANT && busy.fare() == 0 && busy.startWall() == 0 && busy.steps() == 0,
+            "clearing either view clears the trip");
 
         check(TaxiMeter.gallopFps(0) == 0f && TaxiMeter.gallopFps(Float.NaN) == 0f, "horse stands when stopped");
         check(TaxiMeter.gallopFps(5) < 5f && TaxiMeter.gallopFps(100) > 18f && TaxiMeter.gallopFps(200) == TaxiMeter.gallopFps(100), "gallop rate spans slow to fast and caps at 100 km/h");

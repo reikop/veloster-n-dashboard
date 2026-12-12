@@ -19,12 +19,34 @@ My Apps v10 adds an **optional edge button and persistent notification**. These 
    ```
 
 2. Tap **바로가기 버튼 / Shortcut button** under Settings on the right of My Apps.
-3. Select **버튼 + 알림 / Button + notification**, then **저장 / Save**. It is OFF by default; APK installation alone does not enable it.
-4. Return to the factory HOME screen. A small gauge-shaped button appears near the screen edge: tap it for the dashboard, hold it for My Apps. It fades after a few seconds and returns on touch. If ☆ was unlinked by its stock long-press settings, hold this button to reopen My Apps and turn ☆ on again.
+3. Select **Button + notification**, choose **Classic** (round gauge), **Wide** (with a Dashboard label) or **Mini**, then tap **Save**. It is OFF by default; APK installation alone does not enable it.
+4. Return to the factory HOME screen. Tap the edge button for the dashboard or hold it for My Apps. With both updated apps, the Wide button shrinks to a small dial while the dashboard is open and expands when you leave. It fades after a few seconds and returns on touch. If ☆ was unlinked by its stock long-press settings, hold this button to reopen My Apps and turn ☆ on again.
 5. Drag the small button to a free position; it snaps to the left/right edge and remembers its relative height. Verify it does not cover controls you need, including the actual reversing-camera display before regular use.
 6. Only after you can reopen the apps using the screen should you disconnect the computer. During a subsequent normal shutdown/reboot while parked, check the edge button again. Installation is not fully accepted until this restart test passes on your head unit.
 
 The app's **설정 / Setting** text reports the selected mode, not proof that an OEM screen is showing the button. Inspect any failure message beneath it and perform the HOME-screen test.
+
+## Floating readings
+
+Open **Settings → Floating** in N Dashboard. Selecting a preset turns the window on. Choose **Default** for four readings in a square, **Wide** for four in a row or **Mini** for a single compact capsule. The preview shows sample readings and the actual window dimensions in pixels.
+
+Choose **Look → N style** for an N badge and blue instruments on Default, Wide and Mini. New setups start with this look. Existing saved looks are preserved. Round gauges keep their own appearance.
+
+Select a set under **Readings**, or use the lower row that appears after you drag and release the window.
+
+| Set | Four cells | One-cell Mini |
+| --- | --- | --- |
+| Custom | Saved or automatic readings | First reading |
+| Drive | Speed, RPM, gear, boost | Speed |
+| Temps | Oil, coolant, intake and outside temperatures | Oil temperature |
+| Tyres | Front left, front right, rear left and rear right pressures | Four pressures in a 2×2 grid |
+
+Switching sets keeps your custom values. Selecting a value in **Edit custom readings** switches back to Custom. Enable the music strip to see the track and progress below the window. The Music layout includes cover art and playback information when the source supplies them. Tap the lower-left cover on F1 for playback controls on supported sources.
+
+- Tap the floating window to open the dashboard. Hold it to open My Apps.
+- Drag the window and release it to show the controls for five seconds. Use **− / +** to resize, **Wide / Mini** to switch styles, and **My layout** to bring back the shape, cell count and size from before that switch.
+- Each shape, cell count and size remembers its own position. Oversized windows scale down to fit the screen.
+- For just a shortcut, leave the floating readings off and enable the edge button in My Apps.
 
 ## Other choices
 

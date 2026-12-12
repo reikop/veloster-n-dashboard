@@ -22,8 +22,8 @@ final class FloatMusic {
 
     private FloatMusic(){}
     static boolean playing(MediaState.Snapshot t){return t!=null&&(t.title.length()>0||t.artist.length()>0);}
-    /** Where the track is now: the last reported position, run on with the clock while it plays. */
-    static long position(MediaState.Snapshot t){return Math.min(t.durationMs,t.positionMs+(t.playState==1?Math.max(0,t.timeAgeMs):0));}
+    /** Keep the clock consistent with the dashboard, including pause/resume without a new timestamp. */
+    static long position(MediaState.Snapshot t){return Math.min(t.durationMs,t.positionMs);}
     static float progress(MediaState.Snapshot t){return t!=null&&t.hasProgress()?Math.max(0,Math.min(1,position(t)/(float)t.durationMs)):0;}
     /** What the music part shows, for FloatPanel.tick's change hash: the texts, play state, the second and the art. */
     /** The track as the settings' sheets show it (title, artist, play state, art), without the position: the sheets are kept as a
@@ -51,6 +51,7 @@ final class FloatMusic {
     private static void look(int skin){
         int acc=Theme.current().map(0xff5bc8f5);sFace=Typeface.DEFAULT_BOLD;sShadow=false;sPad=true;sBar=1;
         switch(skin){
+            case FloatSkin.N:sInk=0xfff5fbff;sMut=0xffb3c9d8;sAcc=0xff97ddff;sTrack=0xff243746;return;
             case FloatSkin.RACE:sInk=0xfff2f6f8;sMut=0xff8fa0a8;sAcc=acc;sTrack=0xff26323a;return;
             case FloatSkin.F1:sInk=0xffffffff;sMut=0xff8fa0a8;sAcc=0xff2fe06a;sTrack=0xff1d2428;sPad=false;sBar=0;return;
             case FloatSkin.RETRO:sInk=0xffffb347;sMut=0xffc46a1c;sAcc=0xffff9a2e;sTrack=0xff2a1606;sFace=Typeface.MONOSPACE;return;
@@ -89,6 +90,13 @@ final class FloatMusic {
     }
     private static void say(Canvas c,String s,float x,float y,float size,int color,Paint.Align a,Typeface face){
         if(sShadow)text(c,s,x+1,y+1,size,0xb4000000,a,face);text(c,s,x,y,size,color,a,face);}
+    /** Fit non-square covers in the available square, including the narrow music strip. */
+    private static void cover(Canvas c,Bitmap b,float x,float y,float a){
+        float scale=a/Math.max(b.getWidth(),b.getHeight());
+        float w=b.getWidth()*scale,h=b.getHeight()*scale;
+        float l=x+(a-w)/2,t=y+(a-h)/2;
+        r.set(l,t,l+w,t+h);p.setColor(0xff000000);c.drawBitmap(b,null,r,p);
+    }
     /** The strip at 0,y, w wide (the body's width), for size k, at now (the scroll): the album art (or the play state) on the left,
      *  가수 - 제목, the progress bar under it. No times: the bar says it. */
     static void strip(Canvas c,float w,float y,float k,long now){
@@ -97,10 +105,10 @@ final class FloatMusic {
         back(c,sk,w,h,k);
         float x0=(sPad?9:8)*k,base=h/2+(sPad?1.5f:3)*k,by=h-(sPad?9.5f:5.5f)*k,right=w-(sPad?10:9)*k,lx,size=12*k;Bitmap b=art;
         if(w<NARROW*k)lx=x0;   // a narrow window (세로 띠, 세로 단수): the words alone, the art and the play glyph would leave them no room
-        else if(on&&b!=null&&!b.isRecycled()){float a=h-(sPad?14:10)*k,ay=(h-a)/2;r.set(x0,ay,x0+a,ay+a);p.setColor(0xff000000);c.drawBitmap(b,null,r,p);   // Paint(3): filtered; opaque
-            if(t.playState!=1){fill(c,x0,ay,x0+a,ay+a,0x99000000);glyph(c,x0+a*.27f,ay+a/2,a*.3f,false,0xffffffff);}   // paused: the bars over the dimmed art
+        else if(on&&b!=null&&!b.isRecycled()){float a=h-(sPad?14:10)*k,ay=(h-a)/2;cover(c,b,x0,ay,a);
+            if(t.playState==0){fill(c,x0,ay,x0+a,ay+a,0x99000000);glyph(c,x0+a*.27f,ay+a/2,a*.3f,false,0xffffffff);}   // paused: the bars over the dimmed art
             lx=x0+a+6*k;}
-        else{if(on)glyph(c,x0+2*k,base-4*k,5*k,t.playState==1,sAcc);else say(c,"♪",x0+4*k,base+k,12*k,sMut,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        else{if(on&&t.playState>=0)glyph(c,x0+2*k,base-4*k,5*k,t.playState==1,sAcc);else say(c,"♪",x0+4*k,base+k,12*k,sMut,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
             lx=x0+16*k;}
         float room=right-lx;
         if(!on){marquee=false;say(c,fit(com.veloster.i18n.UiText.t("재생 중인 곡 없음"),size,sFace,room),lx,base,size,sMut,Paint.Align.LEFT,sFace);}
@@ -119,8 +127,15 @@ final class FloatMusic {
         back(c,sk,w,h,k);
         float a=h-20*k,x=a+20*k,right=w-10*k;Bitmap b=art;
         r.set(10*k,10*k,10*k+a,10*k+a);
-        if(b!=null&&!b.isRecycled()){p.setColor(0xff000000);c.drawBitmap(b,null,r,p);}   // Paint(3): filtered; opaque
+        if(on&&b!=null&&!b.isRecycled())cover(c,b,10*k,10*k,a);
         else{p.setStyle(Paint.Style.FILL);p.setColor(sTrack);c.drawRoundRect(r,8*k,8*k,p);say(c,"♪",10*k+a/2,10*k+a*.68f,a*.5f,sAcc,Paint.Align.CENTER,sFace);}
+        if(on&&(t.hasProgress()||t.playState>=0)){
+            float y=h-19*k;
+            fill(c,10*k,y-9*k,10*k+a,y+9*k,0xc0050b12);
+            if(t.playState>=0)glyph(c,16*k,y,4.5f*k,t.playState==1,0xffa4dfff);
+            if(t.hasProgress())say(c,fit(MediaState.time(position(t))+" / "+MediaState.time(t.durationMs),10*k,sFace,a-24*k),
+                30*k,y+3*k,10*k,0xffffffff,Paint.Align.LEFT,sFace);
+        }
         if(on){say(c,fit(t.title.isEmpty()?t.artist:t.title,15*k,sFace,right-x),x,27*k,15*k,sInk,Paint.Align.LEFT,sFace);
             if(!t.title.isEmpty())say(c,fit(t.artist,11*k,sFace,right-x),x,42*k,11*k,sMut,Paint.Align.LEFT,sFace);}
         else say(c,fit(com.veloster.i18n.UiText.t("재생 중인 곡 없음"),13*k,sFace,right-x),x,30*k,13*k,sMut,Paint.Align.LEFT,sFace);
@@ -133,7 +148,14 @@ final class FloatMusic {
         for(int j=Math.min(n,2)-1;j>=0;j--){int sig=sigs[j];float v=FloatPanel.value(q,sig);if(rec)FloatPanel.record(first+j,sig,v,now);
             int f=FloatPanel.fmt(sig),lv=Tiles.level(f,v),col=FloatSkin.warn(lv,sInk,FloatSkin.light(FloatPanel.skinNow()));
             String val=FloatPanel.valText(q,sig,v),unit=Telemetry.UNITS[f]==null?"":Telemetry.UNITS[f];
-            if(j==0){say(c,FloatPanel.label(sig),x,76*k,10*k,sMut,Paint.Align.LEFT,sFace);
+            if(j==0&&FloatPanel.quad(sig)){
+                FloatPanel.quadTexts(q,sig);
+                float cell=(right-side-x-8*k)*.5f;
+                say(c,fit(FloatPanel.label(sig)+" · "+unit,9*k,sFace,2*cell),x,75*k,9*k,sMut,Paint.Align.LEFT,sFace);
+                for(int wheel=0;wheel<4;wheel++)
+                    say(c,FloatPanel.QV[wheel],x+cell*(wheel%2),k*(92+16*(wheel/2)),15*k,
+                        FloatSkin.warn(FloatPanel.QL[wheel],sInk,FloatSkin.light(sk)),Paint.Align.LEFT,sFace);
+            }else if(j==0){say(c,FloatPanel.label(sig),x,76*k,10*k,sMut,Paint.Align.LEFT,sFace);
                 float pk=FloatPanel.peak(first+j,sig);   // the peak (최고값) after the name, clear of the gear's column, where it fits
                 if(!Float.isNaN(pk)){String ps="▲ "+Tiles.text(f,pk);float lx=x+width(FloatPanel.label(sig),10*k,sFace)+8*k;
                     if(lx+width(ps,9*k,sFace)<=right-side-8*k)say(c,ps,lx,76*k,9*k,sMut,Paint.Align.LEFT,sFace);}
@@ -153,9 +175,9 @@ final class FloatMusic {
         float x=l+8*k,right=rt-8*k,w=right-x,ts=12*k,as=10*k,barY=b-8*k,y=t+8*k;
         float a=Math.min(w,barY-y-(ts+as+18*k));Bitmap bm=art;
         if(a>=24*k){r.set(x,y,x+a,y+a);
-            if(bm!=null&&!bm.isRecycled()){p.setColor(0xff000000);c.drawBitmap(bm,null,r,p);}   // Paint(3): filtered; opaque
+            if(bm!=null&&!bm.isRecycled())cover(c,bm,x,y,a);
             else{p.setStyle(Paint.Style.FILL);p.setColor(sTrack);c.drawRoundRect(r,6*k,6*k,p);say(c,"♪",x+a/2,y+a*.68f,a*.5f,sAcc,Paint.Align.CENTER,sFace);}
-            if(w-a>=26*k){float gx=x+a+7*k;glyph(c,gx+k,y+7*k,5*k,tr.playState==1,sAcc);   // ▶ or ❚❚, the time under it
+            if(w-a>=26*k){float gx=x+a+7*k;if(tr.playState>=0)glyph(c,gx+k,y+7*k,5*k,tr.playState==1,sAcc);   // ▶ or ❚❚, the time under it
                 if(tr.hasProgress()){long sec=position(tr)/1000;say(c,(sec/60)+":"+(sec%60<10?"0":"")+(sec%60),gx,y+26*k,9*k,sMut,Paint.Align.LEFT,sFace);}}
             y+=a+4*k;}
         String title=tr.title.isEmpty()?tr.artist:tr.title;float base=y+ts,lw=width(title,ts,sFace);boolean mq=!FloatPanel.stillNow()&&lw>w;marquee=mq;
@@ -170,9 +192,11 @@ final class FloatMusic {
         if(sBar==2){float y=t+h/2;fill(c,l,y,rt,y+1,sTrack);if(f>0)fill(c,l,y-1,l+(rt-l)*f,y+2,sAcc);return;}
         float rad=sBar==0?h/2:0;p.setColor(sTrack);r.set(l,t,rt,t+h);c.drawRoundRect(r,rad,rad,p);
         if(f>0){p.setColor(sAcc);r.set(l,t,l+(rt-l)*f,t+h);c.drawRoundRect(r,rad,rad,p);}}
-    /** ▶ while it plays, ❚❚ otherwise. */
+    private static final android.graphics.Path PLAY=new android.graphics.Path();
+    static{PLAY.moveTo(0,-1);PLAY.lineTo(1.6f,0);PLAY.lineTo(0,1);PLAY.close();}
+    /** ▶ while it plays, ❚❚ when paused. */
     private static void glyph(Canvas c,float x,float y,float s,boolean play,int col){p.setStyle(Paint.Style.FILL);p.setColor(col);
-        if(play){android.graphics.Path a=new android.graphics.Path();a.moveTo(x,y-s);a.lineTo(x+s*1.6f,y);a.lineTo(x,y+s);a.close();c.drawPath(a,p);}
+        if(play){c.save();c.translate(x,y);c.scale(s,s);c.drawPath(PLAY,p);c.restore();}
         else{c.drawRect(x,y-s,x+s*.55f,y+s,p);c.drawRect(x+s*.95f,y-s,x+s*1.5f,y+s,p);}}
     /** s, or as much of it as fits in max followed by an ellipsis. */
     static String fit(String s,float size,Typeface f,float max){if(max<=0)return "";if(width(s,size,f)<=max)return s;

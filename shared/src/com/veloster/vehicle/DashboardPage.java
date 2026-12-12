@@ -10,7 +10,10 @@ package com.veloster.vehicle;
  */
 public final class DashboardPage {
     public static final int OVERVIEW=0,F1=1,GAUGES=2,GRAPHS=3,PERFORMANCE=4,TAXI=5,RECORDS=6,RACE=7,LAMBDA=8,TACHO=9,NEON=10,
-        NIGHT=11,VFD=12,HUD=13,GCIRCLE=14,WARP=15,DRAG=16,CASSETTE=17,SHOW=18,CIRCUIT=19,CAR3D=20,RETRO=21,COUNT=22;
+        NIGHT=11,LEGACY_VFD=12,HUD=13,GCIRCLE=14,WARP=15,DRAG=16,CASSETTE=17,SHOW=18,CIRCUIT=19,CAR3D=20,RETRO=21,APEX=22;
+    // Screen IDs are persisted in preferences, drive-mode targets and bit masks.
+    // Keep 12 reserved so an update never shifts HUD through Apex onto another page.
+    public static final int ID_LIMIT=APEX+1,COUNT=ID_LIMIT-1,RETRO_VFD=8;
     /** Strip bounds and tab spacing. The strip's left edge is where the clock's cell ends: wider on the 12-hour clock
      *  (clockCell), so it is not a constant. */
     public static float STRIP_LEFT=92;
@@ -25,12 +28,12 @@ public final class DashboardPage {
     /** The favourites line's row in 설정 → 화면 (rows). */
     public static final int LINE=-1;
     /** Each page's tab width, by page id. */
-    private static final int[] WIDTH={100,72,84,110,120,84,72,84,84,72,120,84,72,72,72,72,84,84,60,72,72,84};
+    private static final int[] WIDTH={100,72,84,110,120,84,72,84,84,72,120,84,0,72,72,72,84,84,60,72,72,84,114};
     /** Korean names (UiText at the call) and the settings list's second line. */
-    public static final String[] NAMES={"전체 조망","F1","게이지","그래프","퍼포먼스","택시","기록","레이스","람다","타코","네온 드라이브","나이트","VFD","HUD","G 원","워프","드래그","카세트","쇼","서킷","내 차","레트로"};
+    public static final String[] NAMES={"전체 조망","F1","게이지","그래프","퍼포먼스","택시","기록","레이스","람다","타코","네온 드라이브","나이트","","HUD","G 원","워프","드래그","카세트","쇼","서킷","내 차","레트로","N 에이펙스"};
     public static final String[] DESC={"모든 값 한눈에","F1 스타일 계기판","고른 값 게이지","시간 그래프","N 퍼포먼스 화면","택시 미터기","가속 측정·최고값","변속 표시·공기압·G볼","Λ RPM·속도계","원형 RPM·다운시프트","도트 드라이브 화면",
-        "밤용 최소 화면","80년대 디지털 계기판","전투기 HUD","마찰원·G 꼬리","우주선 워프","드래그 출발 신호·0-100","카세트 덱·VU 미터","출력 곡선·부스트·G 원","서킷 지도·랩 타임","3D 모델·램프·핸들 연동","80년대 계기판 8종 · 좌우를 눌러 바꾸기"};
-    private static final int ALL=(1<<COUNT)-1;
+        "밤용 최소 화면","","전투기 HUD","마찰원·G 꼬리","우주선 워프","드래그 출발 신호·0-100","카세트 덱·VU 미터","출력 곡선·부스트·G 원","서킷 지도·랩 타임","3D 모델·램프·핸들 연동","VFD 등 9종 · 좌우 터치","코너·엔진·타이어"};
+    private static final int ALL=((1<<ID_LIMIT)-1)&~(1<<LEGACY_VFD);
     /** Display order and hidden mask in use (VehicleDash sets them from preferences). */
     private static int[] order=naturalOrder();
     private static int hidden;
@@ -38,7 +41,9 @@ public final class DashboardPage {
     private static int fav=FAV_DEFAULT,current=OVERVIEW;
     private static int[] tabs=tabs(order,0,FAV_DEFAULT,OVERVIEW);
     private DashboardPage(){}
-    public static int normalize(int page){return page>=0&&page<COUNT?page:OVERVIEW;}
+    public static int normalize(int page){return page==LEGACY_VFD?RETRO:page>=0&&page<ID_LIMIT?page:OVERVIEW;}
+    /** Consecutive numbers for the screen list, independent of the saved IDs. */
+    public static int number(int page){int p=normalize(page);return p<LEGACY_VFD?p+1:p;}
     public static int width(int page){return WIDTH[normalize(page)];}
     private static boolean btn(float l,float x,float y){return x>=l&&x<=l+BTN_W&&y>=TOP&&y<=BOTTOM;}
     public static boolean language(float x,float y){return btn(LANG_LEFT,x,y);}
@@ -47,17 +52,44 @@ public final class DashboardPage {
     public static boolean home(float x,float y){return btn(HOME_LEFT,x,y);}
 
     // ---- screen list ---------------------------------------------------------------------------------------------
-    public static int[] naturalOrder(){int[] o=new int[COUNT];for(int i=0;i<COUNT;i++)o[i]=i;return o;}
-    /** A saved order repaired to a permutation of every page; pages added later go after a shorter saved order. */
+    public static int[] naturalOrder(){return validOrder(null);}
+    /** Repair the order and append new screens without reusing the retired VFD slot. */
     public static int[] validOrder(int[] o){
-        if(o==null)return naturalOrder();
-        boolean[] seen=new boolean[COUNT];int[] out=new int[COUNT];int n=0;
-        for(int p:o){if(p<0||p>=COUNT||seen[p])return naturalOrder();seen[p]=true;out[n++]=p;}
-        for(int p=0;p<COUNT;p++)if(!seen[p])out[n++]=p;
+        boolean[] seen=new boolean[ID_LIMIT];int[] out=new int[COUNT];int n=0;
+        if(o!=null)for(int p:o){
+            if(p<0||p>=ID_LIMIT||seen[p])return naturalOrder();
+            seen[p]=true;
+            if(p!=LEGACY_VFD)out[n++]=p;
+        }
+        for(int p=0;p<ID_LIMIT;p++)if(p!=LEGACY_VFD&&!seen[p])out[n++]=p;
         return out;
     }
-    /** A saved hidden mask, or 0 (all shown) when out of range or hiding every page. */
-    public static int validHidden(int h){return (h&~ALL)!=0||(h&ALL)==ALL?0:h;}
+    public static int validHidden(int h){
+        h&=~(1<<LEGACY_VFD);
+        return (h&~ALL)!=0||h==ALL?0:h;
+    }
+    /** Merge the two former entries once when reading a pre-merge screen order.
+     * A visible favourite keeps its slot. Hide Retro only if both entries were hidden. */
+    public static void configureSaved(int[] o,int h,int f){
+        int old=-1,retro=-1;
+        if(o!=null)for(int i=0;i<o.length;i++){
+            if(o[i]==LEGACY_VFD)old=i;
+            if(o[i]==RETRO)retro=i;
+        }
+        if(old>=0){
+            boolean visible=(h&(1<<LEGACY_VFD))==0;
+            boolean useOld=visible&&(retro<0||(h&(1<<RETRO))!=0||old<f&&retro>=f);
+            if(visible)h&=~(1<<RETRO);
+            if(useOld){
+                o=o.clone();
+                o[old]=RETRO;
+                if(retro>=0)o[retro]=LEGACY_VFD;
+            }
+            int removed=useOld?retro:old;
+            if(removed>=0&&removed<f)f--;
+        }
+        configure(o,h,f<0?defaultFav(o,h):f);
+    }
     public static void configure(int[] newOrder,int newHidden){configure(newOrder,newHidden,fav);}
     public static void configure(int[] newOrder,int newHidden,int newFav){order=validOrder(newOrder);hidden=validHidden(newHidden);fav=validFav(newFav);shown=slots(order,hidden);tabs=tabs(order,hidden,fav,current);}
     /** The screen on show (VehicleDash.setPage): it gets a tab at the end of the strip when it is not a favourite. */
@@ -71,7 +103,7 @@ public final class DashboardPage {
      *  so hidden screens do not use up the strip; with fewer shown, under the last of them. */
     public static int defaultFav(int[] o,int h){
         o=validOrder(o);h=validHidden(h);int on=0,last=0;
-        for(int i=0;i<COUNT;i++)if((h&(1<<o[i]))==0){last=i;if(++on==FAV_DEFAULT)break;}
+        for(int i=0;i<o.length;i++)if((h&(1<<o[i]))==0){last=i;if(++on==FAV_DEFAULT)break;}
         return validFav(last+1);
     }
     /** The header strip's favourites: the shown screens among the first f of the order. */
@@ -83,7 +115,8 @@ public final class DashboardPage {
     /** The strip's tabs: the bar, and after it the screen on show when it is not one of them (picked from the list, or
      *  opened by a drive mode), so the strip always shows where you are. */
     public static int[] tabs(int[] o,int h,int f,int cur){
-        int[] b=bar(o,h,f);if(cur<0||cur>=COUNT||(h&(1<<cur))!=0)return b;
+        int[] b=bar(o,h,f);if(cur<0||cur>=ID_LIMIT)return b;
+        cur=normalize(cur);if((h&(1<<cur))!=0)return b;
         for(int p:b)if(p==cur)return b;
         int[] t=java.util.Arrays.copyOf(b,b.length+1);t[b.length]=cur;return t;
     }
@@ -113,11 +146,11 @@ public final class DashboardPage {
      *  내 차·네온 share a line. */
     public static final int G_DRIVE=0,G_RACE=1,G_STYLE=2,G_LOG=3,G_CAR=4,GROUPS=5;
     public static final String[] GROUP_NAMES={"주행 데이터","레이스","스타일","기록·택시","내 차·네온"};
-    private static final int[] GROUP_OF=new int[COUNT];
+    private static final int[] GROUP_OF=new int[ID_LIMIT];
     static{
-        member(G_DRIVE,OVERVIEW,GAUGES,GRAPHS,PERFORMANCE);
+        member(G_DRIVE,OVERVIEW,GAUGES,GRAPHS,PERFORMANCE,APEX);
         member(G_RACE,F1,RACE,LAMBDA,TACHO,DRAG,GCIRCLE,SHOW,CIRCUIT);
-        member(G_STYLE,RETRO,VFD,NIGHT,HUD,WARP,CASSETTE);
+        member(G_STYLE,RETRO,NIGHT,HUD,WARP,CASSETTE);
         member(G_LOG,RECORDS,TAXI);
         member(G_CAR,CAR3D,NEON);
     }

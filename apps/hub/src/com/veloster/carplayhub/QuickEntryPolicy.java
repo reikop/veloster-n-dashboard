@@ -3,6 +3,10 @@ package com.veloster.carplayhub;
 /** Android-independent decisions for an explicitly enabled quick-entry service. */
 public final class QuickEntryPolicy {
     public static final int OFF=0, NOTIFICATION=1, FLOATING=2;
+    public static final int CLASSIC=0, WIDE=1, MINI=2;
+    public static int style(int value){return value==WIDE||value==MINI?value:CLASSIC;}
+    public static int buttonHeight(int style){return style==MINI?36:48;}
+    public static int buttonWidth(int style){return style==WIDE?152:buttonHeight(style);}
     private QuickEntryPolicy() {}
     public static int mode(int value){return value==NOTIFICATION||value==FLOATING?value:OFF;}
     public static boolean restore(int value){return mode(value)!=OFF;}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Paint the 내 차 screen's four 360-degree backdrops (MIT, procedural - no photos or third-party art).
+"""Reproduce the previous 내 차 backdrops for comparison (MIT, procedural - no photos or third-party art).
 
-    python3 scripts/car3d_backdrops.py [--out apps/dashboard/assets/car3d] [--preview DIR]
+    python3 scripts/car3d_backdrops.py [--out build/legacy-backgrounds]
 
 Each backdrop is a cylindrical panorama, 2048 x 512: x = azimuth (u 0..1 = atan2(dir.x, dir.z) / 2pi + 0.5, the same
 mapping as CarRenderer's sky and reflection shaders), y = elevation from +64 deg (top row) to -16 deg (bottom row).
@@ -325,7 +325,7 @@ SCENES = [("bg_studio", studio, 11), ("bg_sunset", sunset, 23), ("bg_garage", ga
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--out', type=Path, default=Path(__file__).resolve().parents[1] / 'apps/dashboard/assets/car3d')
+    ap.add_argument('--out', type=Path, default=Path(__file__).resolve().parents[1] / 'build/legacy-backgrounds')
     ap.add_argument('--only', help='one scene name, e.g. bg_sunset')
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)

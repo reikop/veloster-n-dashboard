@@ -234,6 +234,8 @@ final class NeonView extends View implements Runnable {
         double nowMin = local.get(java.util.Calendar.HOUR_OF_DAY) * 60 + local.get(java.util.Calendar.MINUTE) + local.get(java.util.Calendar.SECOND) / 60.0;
         renderer.setTheme(Theme.resolve(themeMode, nowMin, sunriseMin, sunsetMin));
         renderer.draw(canvas, getWidth(), getHeight(), s);
+        if (!panelOpen) com.veloster.vehicle.VehicleDash.drawFullEntry(canvas,
+                com.veloster.vehicle.DashboardPage.NEON, getWidth(), getHeight(), now);
     }
 
     public boolean onTouchEvent(MotionEvent e) {

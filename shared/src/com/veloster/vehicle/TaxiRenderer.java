@@ -9,8 +9,8 @@ import com.veloster.i18n.UiText;
 import java.util.Locale;
 
 /**
- * Taxi meter page below the common header: a Korean colour LCD meter (galloping horse, large white fare)
- * or a Japanese meter (空車/賃走/支払 window, green fare in 円), a KR/JP switch, pastel buttons (vacant, hired,
+ * Taxi meter page below the common header: a Korean colour LCD meter (galloping horse, amber fare)
+ * or a Japanese meter (空車/賃走/支払 window, green fare in 円), a KR/JP switch, illuminated buttons (vacant, hired,
  * surcharge, pay) and a paper receipt after paying. Draws {@link TaxiMeter} state only.
  */
 public final class TaxiRenderer {
@@ -20,7 +20,7 @@ public final class TaxiRenderer {
     public static final RectF[] BUTTONS = {
         new RectF(24, 414, 202, 470), new RectF(214, 414, 392, 470), new RectF(404, 414, 582, 470), new RectF(594, 414, 776, 470)};
     public static final int VACANT_BUTTON = 0, HIRE_BUTTON = 1, SURCHARGE_BUTTON = 2, PAY_BUTTON = 3;
-    private static final int[] BUTTON_FILL = {0xffffc4dc, 0xffbcdcff, 0xffffb6cc, 0xffbdf2ae};
+    private static final int[] BUTTON_FILL = {0xffff8493, 0xffffca39, 0xff96ddff, 0xff7bedd7};
     private static final int JP_SCREEN = 0xff2b2f34;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
@@ -93,7 +93,7 @@ public final class TaxiRenderer {
         if (japan) japan(c, m, speed, hour);
         else {
             p.setStyle(Paint.Style.FILL); p.setColor(0xff0b0d0e); c.drawRect(0, 52, 800, 480, p);
-            round(c, 18, 60, 782, 404, 14, BEZEL);
+            round(c, 18, 60, 782, 404, 14, 0xff373737);
             round(c, 30, 70, 770, 394, 6, SCREEN);
             korea(c, m, speed, hour, now);
             buttons(c, m);
@@ -116,21 +116,34 @@ public final class TaxiRenderer {
     private void korea(Canvas c, TaxiMeter m, float speed, int hour, long now) {
         int state = m.state();
         boolean running = state == TaxiMeter.HIRED;
-        horse(c, 38, 78, running, speed, now, state == TaxiMeter.VACANT);
-        text(c, Fmt.f("%.2f km", m.distanceKm()), 258, 112, 22, CYAN, Paint.Align.LEFT, true);
+        int gold=0xffffca39;
+        round(c,39,78,211,306,9,0xff142128);
+        horse(c, 39, 80, running, speed, now, state == TaxiMeter.VACANT);
+        round(c,220,78,654,121,7,gold);
+        for(int x=228;x<284;x+=14)for(int j=0;j<3;j++){
+            int k=x+(j%2)*7;
+            round(c,k,89+7*j,k+7,96+7*j,0,0xff191919);
+        }
+        DialArt.label(c,"TAXI",327,108,25,0xff11171b,79);
+        DialArt.label(c,Fmt.f("%.2f km",m.distanceKm()),430,108,22,0xff11171b,120);
         String sp = Float.isNaN(speed) ? "—" : Fmt.f("%.1f", speed);
-        text(c, sp + " Km/h", 600, 112, 28, GREEN, Paint.Align.RIGHT, true);
+        DialArt.label(c,sp+" km/h",569,108,24,0xff11171b,147);
         int fare = state == TaxiMeter.VACANT ? m.tariff().baseFare : m.fare();
-        bigFare(c, String.valueOf(fare), 600, 240, state == TaxiMeter.VACANT ? 0xff6a7076 : WHITE);
-        text(c, UiText.t("원"), 612, 190, 32, WHITE, Paint.Align.LEFT, true);
-        text(c, "(WON)", 612, 216, 14, MUTED, Paint.Align.LEFT, false);
+        round(c,220,129,654,301,8,0xff17160d);
+        DialArt.label(c,Fmt.f("%,d",fare),407,253,132,state==TaxiMeter.VACANT?0xffab9c70:gold,346);
+        DialArt.label(c,UiText.t("원"),615,218,32,WHITE,61);
+        DialArt.label(c,"WON",615,243,14,MUTED,55);
+        if(running){
+            float f=1-Math.min(1,m.toNextStepM(hour)/m.tariff().stepM);
+            for(int i=0;i<32;i++)round(c,232+i*12.8f,278,242+i*12.8f,286,1,i<32*f?gold:0xff383425);
+        }
         float night = m.nightNow(hour), total = m.rate(hour);
         text(c, UiText.t("심야"), 722, 150, 15, night > 0 ? AMBER : OFF, Paint.Align.CENTER, true);
         text(c, Math.round(night * 100) + "%", 722, 174, 20, night > 0 ? AMBER : OFF, Paint.Align.CENTER, true);
         text(c, UiText.t("시계외"), 722, 210, 15, m.outOfCity() ? AMBER : OFF, Paint.Align.CENTER, true);
         text(c, m.outOfCity() ? Math.round(m.outRate() * 100) + "%" : "0%", 722, 234, 20, m.outOfCity() ? AMBER : OFF, Paint.Align.CENTER, true);
-        text(c, Math.round(total * 100) + "%", 52, 252, 30, GREEN, Paint.Align.LEFT, true);
-        text(c, time(m.elapsedMs()), 52, 296, 34, RED, Paint.Align.LEFT, true);
+        DialArt.label(c,Math.round(total*100)+"%",125,243,25,CYAN,152);
+        DialArt.label(c,time(m.elapsedMs()),125,287,37,WHITE,152);
         String tag = state == TaxiMeter.VACANT ? UiText.t("빈차") : state == TaxiMeter.HIRED ? UiText.t("주행") : UiText.t("지불");
         round(c, 52, 312, 140, 342, 6, state == TaxiMeter.VACANT ? 0xffd0405a : state == TaxiMeter.HIRED ? TAG : 0xff2f9e4a);
         text(c, tag, 96, 334, 17, WHITE, Paint.Align.CENTER, true);
@@ -165,8 +178,8 @@ public final class TaxiRenderer {
         round(c, 146, 92, 560, 100, 4, 0xff3c434a);
         if (state == TaxiMeter.HIRED) round(c, 146, 92, 146 + 414 * (1 - left / step), 100, 4, 0xff4cdc6a);
         // Fare band.
-        round(c, 146, 116, 662, 206, 6, 0xff1d3f9a);
-        round(c, 146, 116, 662, 136, 6, 0xff2b58c4);
+        DialArt.plate(c,146,116,662,206,17,0xff102641,0xff539bd4);
+        for(int j=0;j<4;j++)round(c,163+j*16,134,175+j*16,147,2,0xff5de1da);
         text(c, state == TaxiMeter.PAID ? ui("합계", "Total") : ui("요금", "Fare"), 160, 196, 18, WHITE, Paint.Align.LEFT, true);
         int fare = state == TaxiMeter.VACANT ? m.tariff().baseFare : m.fare();
         p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize(78);
@@ -227,13 +240,6 @@ public final class TaxiRenderer {
         text(c, value, 648, y + 23, 19, WHITE, Paint.Align.RIGHT, true);
     }
 
-    /** Large fare figures right-aligned at `right`, shrunk to fit 340 px. */
-    private void bigFare(Canvas c, String s, float right, float baseline, int colour) {
-        p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize(118);
-        float fw = p.measureText(s), size = fw > 340 ? 118 * 340 / fw : 118;
-        text(c, s, right, baseline, size, colour, Paint.Align.RIGHT, true);
-    }
-
     private void region(Canvas c, RectF box, boolean japan) {
         round(c, box.left, box.top, box.right, box.bottom, 6, pressed == 30 ? 0xff3a4046 : 0xff1a1d20);
         float mid = box.centerX();
@@ -242,7 +248,7 @@ public final class TaxiRenderer {
         text(c, "JP", (mid + box.right) / 2, box.bottom - 9, 13, japan ? WHITE : MUTED, Paint.Align.CENTER, true);
     }
 
-    /** Korean pastel buttons under the screen; the current state's button is outlined. */
+    /** Korean illuminated keys under the screen; the current state's button is outlined. */
     private void buttons(Canvas c, TaxiMeter m) {
         int state = m.state();
         String[] labels = {UiText.t("빈차"), UiText.t("주행"), UiText.t("할증"), UiText.t("지불")};
@@ -251,7 +257,8 @@ public final class TaxiRenderer {
         for (int i = 0; i < BUTTONS.length; i++) {
             RectF r = BUTTONS[i];
             boolean down = pressed == i, off = !enabled(i, m);
-            round(c, r.left, r.top, r.right, r.bottom, 8, fill[i]);
+            round(c, r.left, r.top, r.right, r.bottom, 8,active[i]?fill[i]:0xff212930);
+            round(c,r.left+10,r.top+10,r.left+14,r.bottom-10,2,fill[i]);
             if (active[i]) {
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3); p.setColor(WHITE);
                 rect.set(r.left + 1.5f, r.top + 1.5f, r.right - 1.5f, r.bottom - 1.5f); c.drawRoundRect(rect, 8, 8, p);
@@ -259,8 +266,8 @@ public final class TaxiRenderer {
             } else if (!off) {
                 p.setColor(0x26000000); rect.set(r.left, r.top, r.right, r.bottom); c.drawRoundRect(rect, 8, 8, p);
             }
-            feedback(c, r.left, r.top, r.right, r.bottom, 8, down, off);
-            text(c, labels[i], r.centerX(), r.centerY() + 9 + (down ? 2 : 0), 25, off ? 0xff5c6168 : 0xff1b1f24, Paint.Align.CENTER, true);
+            feedback(c, r.left, r.top, r.right, r.bottom, 8, down, off && !active[i]);
+            text(c, labels[i], r.centerX(), r.centerY() + 9 + (down ? 2 : 0), 25,active[i]?0xff10181b:off?0xff747f84:WHITE, Paint.Align.CENTER, true);
         }
     }
 
@@ -309,7 +316,7 @@ public final class TaxiRenderer {
 
     /**
      * Japanese thermal receipt (領収書): narrow paper, receipt number, date and times, fare lines with yen
-     * amounts written "¥1900円", fare total and tolls, a large 合計, and "上記の通り領収致しました".
+     * amounts written "¥1,900円", fare total and tolls, a large 合計, and "上記の通り領収致しました".
      */
     private void receiptJapan(Canvas c, TaxiMeter m, int hour) {
         float l = 290, r = 510, t = 58, b = 474, cx = (l + r) / 2;
@@ -335,7 +342,11 @@ public final class TaxiRenderer {
         y += 19; jpLine(c, l, r, "通行料他", yen(0), y, ink);
         y += 40;
         mono(c, "合 計", l + 14, y, 20, ink, Paint.Align.LEFT, true);
-        mono(c, yen(m.fare()), r - 12, y, 26, ink, Paint.Align.RIGHT, true);
+        String total = yen(m.fare());
+        float room = r - 12 - (l + 14 + p.measureText("合 計") + 8);
+        p.setTextSize(26);
+        float width = p.measureText(total);
+        mono(c, total, r - 12, y, width > room ? 26 * room / width : 26, ink, Paint.Align.RIGHT, true);
         y += 22; mono(c, "上記の通り領収致しました", cx, y, 12, ink, Paint.Align.CENTER, false);
         y += 14; dash(c, l + 12, r - 12, y);
         y += 26; mono(c, "VELOSTER N TAXI METER", cx, y, 13, ink, Paint.Align.CENTER, true);
@@ -343,7 +354,7 @@ public final class TaxiRenderer {
         y += 26; mono(c, "画面をタッチすると閉じます", cx, y, 11, soft, Paint.Align.CENTER, false);
     }
 
-    private static String yen(int v) { return "¥" + v + "円"; }
+    private static String yen(int v) { return "¥" + Fmt.f("%,d", v) + "円"; }
 
     private void jpLine(Canvas c, float l, float r, String label, String value, float y, int ink) {
         mono(c, label, l + 14, y, 13, ink, Paint.Align.LEFT, false);

@@ -12,37 +12,43 @@ final class VfdCluster extends ClusterKit {
     @Override protected void draw(Canvas c){
         float v=v(7),rpm=v(0),boost=v(Telemetry.BOOST),top=boostTop();
         fill(c,0,52,800,480,0xff030405);
-        round(c,10,58,790,474,12,0xff010302);outline(c,10,58,790,474,12,1.5f,0xff18302b);
-        // stepped speed bar 0..240 km/h
-        int n=60,lit=Float.isNaN(v)?0:Math.round(v/240*n);
-        for(int i=0;i<n;i++){
-            float x=44+i*12,h=16+i*0.62f,y=134-h;int col=i<lit?(i>=50?AMB:ON):(i>=50?AMB_GHOST:GHOST);
-            path.reset();path.moveTo(x+3,y);path.lineTo(x+12,y);path.lineTo(x+9,134);path.lineTo(x,134);path.close();poly(c,col);
+        // Backlit hood, one continuous tach ribbon and two recessed digital displays.
+        round(c,12,60,788,472,18,0xff0b191a);outline(c,12,60,788,472,18,2,0xff365655);
+        round(c,19,67,781,465,13,0xff010807);
+        float scale=prof.maxRpm;
+        for(int i=0;i<80;i++){
+            float x=43+9*i,f=(i+.5f)/80,h=17+58*f*f;
+            int glow=f*scale>=prof.redline?RED:f*scale>prof.redline-1000?AMB:ON;
+            boolean lit=rpm>=scale*f;
+            line(c,x,156,x+9,156-h,6,lit?glow:glow==RED?0xff431512:GHOST);
+            if(lit)line(c,x+9,154-h,x+9,159-h,5,0xffc2fff5);
         }
-        for(int k=0;k<=240;k+=20)mono(c,String.valueOf(k),44+k/240f*n*12,152,13,DIM,Paint.Align.CENTER);
+        for(int k=0;k<=scale/1000;k++)mono(c,String.valueOf(k),44+720*k*1000/scale,176,15,k*1000>=prof.redline?RED:ON,Paint.Align.CENTER);
+        mono(c,"RPM × 1000",46,98,16,AMB,Paint.Align.LEFT);
+        mono(c,"TURBO   /   VFD",46,119,13,DIM,Paint.Align.LEFT);
+        round(c,34,184,322,323,9,0xff031410);
+        round(c,334,184,766,323,9,0xff02100e);
         // big speed
         String sp=Float.isNaN(v)?"---":String.valueOf(Math.round(v));while(sp.length()<3)sp=" "+sp;
-        seg7(c,sp,300,184,118,ON,GHOST,false);
-        mono(c,"KM/H",300,322,16,DIM,Paint.Align.RIGHT);
+        seg7(c,sp,269,193,117,ON,GHOST,false);
+        mono(c,"KM/H",315,309,15,DIM,Paint.Align.RIGHT);
         // warning words, lit only while on
-        String[] w={"DOOR","PARK","BRAKE","SHIFT","ENGINE"};   // ENGINE = the MIL (engine warning lamp), lit amber like the others
-        boolean[] on={v(Telemetry.DOOR_DRIVER)>0||v(Telemetry.DOOR_PASSENGER)>0,v(Telemetry.PARK_BRAKE)>0,v(10)>35,!Float.isNaN(rpm)&&rpm>prof.redline-500,v(Telemetry.MIL)>0};
-        for(int i=0;i<w.length;i++)mono(c,w[i],70+i*62,346,15,on[i]?AMB:AMB_GHOST,Paint.Align.CENTER);
-        // rising tach 0..8000
+        String[] w={"TCS OFF","ESC OFF","BRAKE","SHIFT","ABS"};
+        boolean[] on={v(Telemetry.TCS)>0,v(Telemetry.ESC)>0,v(10)>35,rpm>prof.redline-500,v(Telemetry.ABS)>0};
+        for(int i=0;i<w.length;i++)mono(c,w[i],63+i*65,346,13,on[i]?AMB:AMB_GHOST,Paint.Align.CENTER);
+        seg7(c,Float.isNaN(rpm)?"----":Fmt.f("%4d",Math.round(rpm/10f)*10),670,196,73,AMB,AMB_GHOST,false);
+        mono(c,"RPM",736,266,18,AMB,Paint.Align.RIGHT);
         for(int i=0;i<40;i++){
-            float r=(i+1)*200,x=336+i*11,h=14+i*3.4f;boolean isOn=!Float.isNaN(rpm)&&rpm>=r-100;
-            int col=r>prof.redline?RED:r>prof.redline-1000?AMB:ON;
-            fill(c,x,318-h,x+8,318,isOn?col:(r>prof.redline?0xff2a0d0a:GHOST));
+            float x=347+10*i;
+            fill(c,x,283,x+7,303,v>=(i+.5f)*6?i>=33?AMB:ON:GHOST);
         }
-        for(int k=1;k<=8;k++)mono(c,String.valueOf(k),336+(k*5-1)*11+4,336,14,k*1000>prof.redline?0xffb03a2c:DIM,Paint.Align.CENTER);
-        mono(c,"RPM",340,190,14,DIM,Paint.Align.LEFT);   // above the low end of the tach, clear of the tall bars
-        seg7(c,Float.isNaN(rpm)?"----":Fmt.f("%4d",Math.round(rpm/10f)*10),520,198,30,ON,GHOST,false);
-        mono(c,"x1000",776,334+18,12,DIM,Paint.Align.RIGHT);
+        for(int i=0;i<=6;i++)mono(c,String.valueOf(i*40),347+i*66,319,12,DIM,Paint.Align.CENTER);
+        mono(c,"KM/H",745,346,14,ON,Paint.Align.RIGHT);
         // bottom boxes
-        box(c,24,140,"FUEL");box(c,172,140,"TEMP");box(c,320,96,"GEAR");box(c,424,170,"BOOST");box(c,602,174,"ODO . TRIP");
-        float range=v(Telemetry.RANGE),cool=v(2);
-        hbar(c,34,Float.isNaN(range)?0:range/600,3,-1);mono(c,"E",34,422,12,DIM,Paint.Align.LEFT);mono(c,"F",150,422,12,DIM,Paint.Align.RIGHT);
-        seg7(c,fmt("%.0f",range).replace("—","---"),154,426,24,ON,GHOST,false);mono(c,"km",38,448,12,DIM,Paint.Align.LEFT);
+        box(c,24,140,"OIL");box(c,172,140,"COOLANT");box(c,320,96,"GEAR");box(c,424,170,"BOOST");box(c,602,174,"VOLTS . TRIP");
+        float oil=v(1),cool=v(2);
+        hbar(c,34,Float.isNaN(oil)?0:(oil-40)/110,-1,13);mono(c,"C",34,422,12,DIM,Paint.Align.LEFT);mono(c,"H",150,422,12,DIM,Paint.Align.RIGHT);
+        seg7(c,fmt("%.0f",oil).replace("—","---"),154,426,24,ON,GHOST,false);mono(c,"°C",38,448,12,DIM,Paint.Align.LEFT);
         hbar(c,182,Float.isNaN(cool)?0:(cool-40)/80,-1,13);mono(c,"C",182,422,12,DIM,Paint.Align.LEFT);mono(c,"H",298,422,12,DIM,Paint.Align.RIGHT);
         seg7(c,fmt("%.0f",cool).replace("—","--"),302,426,24,ON,GHOST,false);mono(c,"°C",186,448,12,DIM,Paint.Align.LEFT);
         String g=gear();boolean m=manualGate(g);if(m)g=g.substring(1);   // manual gate: the digit in segments, a small M beside it
@@ -58,8 +64,8 @@ final class VfdCluster extends ClusterKit {
         if(turbo)round(c,434,430,504,452,4,AMB);else outline(c,434,430,504,452,4,1,AMB_GHOST);
         text(c,"TURBO",469,447,15,turbo?0xff1a0e00:AMB_GHOST,Paint.Align.CENTER,android.graphics.Typeface.DEFAULT_BOLD);
         seg7(c,Float.isNaN(boost)?"---":(boost<0?"-":" ")+Fmt.f("%.1f",Math.abs(boost)),584,428,24,ON,GHOST,false);
-        float odo=v(Telemetry.ODOMETER);
-        seg7(c,fmt("%.0f",odo).replace("—","------"),764,384,22,ON,GHOST,false);mono(c,"ODO",612,400,12,DIM,Paint.Align.LEFT);
+        float volts=v(Telemetry.BAT_VOLTAGE);
+        seg7(c,fmt("%.1f",volts).replace("—","--.-"),764,384,22,ON,GHOST,false);mono(c,"V",612,400,12,DIM,Paint.Align.LEFT);
         seg7(c,st==null?"---.-":Fmt.f("%.1f",trip()),764,412,22,ON,GHOST,false);mono(c,"TRIP",612,428,12,DIM,Paint.Align.LEFT);
         Calendar k=Calendar.getInstance();
         seg7(c,Fmt.f("%02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),764,438,18,AMB,AMB_GHOST,false);

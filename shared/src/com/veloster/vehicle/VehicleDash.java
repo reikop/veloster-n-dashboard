@@ -119,7 +119,7 @@ public final class VehicleDash extends View implements Runnable {
     }};
     /** The list of every shown screen over the body (the header's list button, or a long press on the strip). */
     private boolean listOpen;
-    private void openList(){if(settings)closeSettings();gaugeEditor.dismiss();graphEditor.dismiss();listOpen=true;invalidate();}
+    private void openList(){renderer.cancelEntry();if(settings)closeSettings();gaugeEditor.dismiss();graphEditor.dismiss();listOpen=true;invalidate();}
     private void closeList(){listOpen=false;invalidate();}
     /** Header tab strip scroll (px) and its drag state. */
     private float tabScroll, tabDownScroll;
@@ -160,7 +160,7 @@ public final class VehicleDash extends View implements Runnable {
             Theme.select(p.getString("theme","n"));
             {int[] o=DashboardPage.parse(p.getString("dashboard_order",null));int h=p.getInt("dashboard_hidden",0);
              // The favourites line (i30 PD build v1.22): none saved = under the 7th shown screen of the order as it is now
-             DashboardPage.configure(o,h,p.contains("dashboard_fav")?p.getInt("dashboard_fav",DashboardPage.FAV_DEFAULT):DashboardPage.defaultFav(o,h));}
+             DashboardPage.configureSaved(o,h,p.getInt("dashboard_fav",-1));}
             clock12=p.getBoolean("clock_12h",false);
             loadFloat(p);loadSound(a,p);
             modeColor=p.getBoolean("mode_color",false);modeScreen=p.getBoolean("mode_screen",false);
@@ -169,17 +169,28 @@ public final class VehicleDash extends View implements Runnable {
             for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)Tiles.picked[l][i]=p.getInt(Tiles.key(l,i),-1);}
         catch(ClassCastException e){Theme.select("n");DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);}
         Fonts.load(a);
+        TpmsCar.load(a);
         gaugeEditor=new GaugeEditor(a,gaugeLayout,new Runnable(){public void run(){invalidate();}});
         graphEditor=new GraphEditor(a,graphLayout,new Runnable(){public void run(){invalidate();}});
         for(int i=0;i<Telemetry.LABELS.length;i++)try{
-            overviewLayout.style(i,a.getSharedPreferences("pit_vehicle_ui",0).getInt("overview_style_"+i,2));
+            overviewLayout.style(i,a.getSharedPreferences("pit_vehicle_ui",0).getInt("overview_style_"+i,overviewLayout.style(i)));
         }catch(IllegalArgumentException e){/* Retain default for an invalid saved style. */}
         catch(ClassCastException e){/* Retain default for incompatible preferences. */}
-        try{setPage(a.getSharedPreferences("pit_vehicle_ui",0).getInt("dashboard_page",DashboardPage.OVERVIEW),false);}catch(ClassCastException ignored){setPage(DashboardPage.OVERVIEW,false);}
+        try{RetroCluster.style=RetroCluster.validStyle(ui().getInt("retro_style",0));}
+        catch(ClassCastException ignored){RetroCluster.style=0;}
+        try{
+            int saved=ui().getInt("dashboard_page",DashboardPage.OVERVIEW);
+            setPage(saved,false);
+            if(saved==DashboardPage.LEGACY_VFD){
+                RetroCluster.style=DashboardPage.RETRO_VFD;
+                ui().edit().putInt("dashboard_page",page).putInt("retro_style",RetroCluster.style).apply();
+            }
+        }catch(ClassCastException ignored){setPage(DashboardPage.OVERVIEW,false);}
         loadTaxiHorse(a);
         try{TAXI.setArea(a.getSharedPreferences("pit_vehicle_ui",0).getString("taxi_area","서울"));}catch(ClassCastException ignored){}   // the last area until the GPS places the car
         try{if(TAXI.region()!=a.getSharedPreferences("pit_vehicle_ui",0).getInt("taxi_region",TaxiMeter.KOREA))TAXI.setRegion(a.getSharedPreferences("pit_vehicle_ui",0).getInt("taxi_region",TaxiMeter.KOREA));}catch(ClassCastException ignored){}
-        try{RetroCluster.style=RetroCluster.validStyle(a.getSharedPreferences("pit_vehicle_ui",0).getInt("retro_style",0));}catch(ClassCastException ignored){}   // 레트로: the last style
+        try{renderer.tyreView(ui().getInt("apex_tyre_view",0));}catch(ClassCastException ignored){}
+        try{renderer.apexPanel(ui().getInt("apex_panel",0));}catch(ClassCastException ignored){}
         shiftTarget=ShiftGuide.clamp(a.getSharedPreferences("pit_vehicle_ui",0).getInt("shift_target",ShiftGuide.DEFAULT)); setVisibility(GONE); }
     // ---- 네온 드라이브 (apps/neondrive) as a page: its own view over the dashboard, back button returns ----
     private com.veloster.neondrive.NeonDrivePage neon;
@@ -227,7 +238,7 @@ public final class VehicleDash extends View implements Runnable {
     /** Each frame: start the feed on 레트로 and hand its turn lamps to the renderer, the real lamp phase while a lamp is
      *  blinking, else the stalk / hazard switch on the 내 차 page's 0.75 s timer; stop it on any other page. */
     private void retroTurns(long now){
-        if(page!=DashboardPage.RETRO||retroFeedFailed){stopRetroFeed();renderer.setTurns(false,false);return;}
+        if(page!=DashboardPage.RETRO||RetroCluster.style==DashboardPage.RETRO_VFD||retroFeedFailed){stopRetroFeed();renderer.setTurns(false,false);return;}
         try{
             if(retroFeed==null)retroFeed=new com.veloster.neondrive.DriveFeed(activity);
             retroFeed.start();
@@ -250,7 +261,16 @@ public final class VehicleDash extends View implements Runnable {
     private void setPage(int value,boolean save){
         int before=page;
         page=DashboardPage.resolve(value);FloatPanel.screen=page;
-        if(page!=before){renderer.trim(page);invalidate();}   // the screen left behind lets go of its bitmaps and shapes
+        TpmsCar.showSide(activity,page==DashboardPage.APEX);
+        if(page==DashboardPage.CASSETTE)renderer.loadDeck(activity);
+        if(page!=before){
+            renderer.trim(page);
+            if(resumed&&getVisibility()==VISIBLE&&!settings){
+                introStart=0;
+                renderer.enter(page);
+            }else renderer.cancelEntry();
+            invalidate();
+        }   // the screen left behind lets go of its bitmaps and shapes
         if(page==DashboardPage.NEON){if(before!=DashboardPage.NEON)neonBack=before;if(resumed||standalone&&getVisibility()==VISIBLE)showNeon();}
         else hideNeon();
         if(page==DashboardPage.CAR3D){if(before!=DashboardPage.CAR3D)carBack=before;if(resumed||standalone&&getVisibility()==VISIBLE)showCar();}
@@ -288,12 +308,30 @@ public final class VehicleDash extends View implements Runnable {
         dash.introStart=SystemClock.elapsedRealtime();   // the welcome sweep on each start of the dashboard
         dash.backupOffer();
     }
+    /** An explicit tap on a floating shortcut returns directly to the live page, including after Activity recreation. */
+    public static void returnFromShortcut(Activity a){
+        VehicleDash d=current.get();if(d==null||d.activity!=a)return;
+        d.introStart=0;d.renderer.cancelEntry();closeSettings(a);d.invalidate();
+    }
+    /** The full-screen pages own a separate surface. Only their foreground draws the entry lights. */
+    public static boolean drawFullEntry(Canvas c,int target,int width,int height,long now){
+        VehicleDash d=current.get();
+        return d!=null&&d.resumed&&d.page==target&&d.renderer.fullEntry(c,target,width,height,now);
+    }
     /** 설정 is open (the turn card steps aside). */
-    public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&d.settings;}
+    public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&(d.settings||d.listOpen);}
     /** The page on screen (-1 none), for overlays that take its look (navigation OSD, OsdSkin). */
+    /** In the overview bar layout the RPM digits sit above the scale. */
+    public static boolean overviewRpmBar(){
+        VehicleDash d=current.get();
+        return d!=null&&d.getVisibility()==VISIBLE&&d.page==DashboardPage.OVERVIEW
+                &&!d.settings&&!d.listOpen&&d.overviewLayout.style(0)==1;
+    }
     public static int shownPage(){VehicleDash d=current.get();return d==null||d.getVisibility()!=VISIBLE?-1:d.page;}
     public static void resumeStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
+        TpmsCar.showSide(a,d.page==DashboardPage.APEX);
+        if(d.page==DashboardPage.CASSETTE)d.renderer.loadDeck(a);
         d.resumed=true;d.artwork.open();d.mediaReceiver.start(a.getApplicationContext());
         d.policy(false,"standalone-resume");d.setVisibility(VISIBLE);
         if(d.page==DashboardPage.NEON)d.showNeon();
@@ -302,11 +340,12 @@ public final class VehicleDash extends View implements Runnable {
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.resumed=false;d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.hideNeon();d.hideCar();d.stopRetroFeed();
+        TpmsCar.showSide(a,false);
         d.renderer.trim(-1);d.invalidate();   // out of sight: every screen lets go of its caches
         d.gaugeEditor.dismiss();d.graphEditor.dismiss();d.cellPicker.dismiss();if(!FloatPanel.musicShown()||FloatPanel.shape==FloatPanel.OFF)d.mediaReceiver.stop();d.artwork.close();
     }
     private void showDashboard(){setVisibility(VISIBLE);if(entry!=null)entry.setVisibility(GONE);bringToFront();}
-    private void close() { listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
+    private void close() { renderer.cancelEntry();listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
     public static void consumeEntryIntent(Activity a){entryIntent(a,a.getIntent());}
     /** Explicit opt-in only; consume once and require a live unrestricted OEM response. */
     public static void entryIntent(Activity a,android.content.Intent intent){
@@ -359,9 +398,8 @@ public final class VehicleDash extends View implements Runnable {
     public static void calculateObserved(){DATA.calculateObserved(SystemClock.elapsedRealtime());}
     public static void temperatures(byte[] data) { DATA.temperatures(data,SystemClock.elapsedRealtime()); }
     public static void gforce(byte[] data) { DATA.gforce(data,SystemClock.elapsedRealtime()); }
-    /** The G sensor for other screens (내 차): {longitudinal (+ accelerating), lateral} in g, NaN when not received. */
-    public static float[] gSensor(){long now=SystemClock.elapsedRealtime();Telemetry.Sample x=DATA.sample(11,now),y=DATA.sample(12,now);
-        return new float[]{y.valid?y.value:Float.NaN,x.valid?x.value:Float.NaN};}
+    /** My Car: longitudinal and lateral g, km/h and steering angle. Missing values are NaN. */
+    public static void carReadings(float[] out,long now){ DATA.carReadings(out,now); }
     public static void wheels(byte[] data) { DATA.wheels(data,SystemClock.elapsedRealtime()); }
     public static void rearView(int data) { DATA.rearView(data); }
     public static void units(byte[] data) { DATA.units(data,SystemClock.elapsedRealtime()); }
@@ -416,11 +454,18 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setOverviewLayout(overviewLayout);
         retroTurns(now);
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
+        // Motion uses display frames without increasing the data/sound polling rate.
+        if(resumed&&!listOpen&&!settings&&renderer.inMotion(now))postInvalidateDelayed(30);
         if(introStart>0&&now-introStart<INTRO_MS)renderer.drawIntro(c,getWidth(),getHeight(),(now-introStart)/(float)INTRO_MS);
         if(settings){
             settingsState.page=page;if(settingsState.cat==SettingsPanel.DRIVE)syncModeState();
             int saved=c.save();c.scale(getWidth()/800f,getHeight()/480f);
-            settingsPanel.draw(c,settingsState,now);
+            // The overlay service is stopped while settings are visible. Preview the current
+            // track here rather than the previous session's (possibly released) album art.
+            boolean preview=settingsState.cat==SettingsPanel.FLOAT;
+            if(preview)FloatPanel.music(track,artwork.bitmap());
+            try{settingsPanel.draw(c,settingsState,now);}
+            finally{if(preview)FloatPanel.music(null,null);}
             c.restoreToCount(saved);
         }
     }
@@ -512,8 +557,18 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(settings&&y>52)return true;
         if(tap&&!blocked&&DashboardPage.gear(x,y)&&DashboardPage.gear(downX,downY)){if(settings)closeSettings();else{listOpen=false;openSettings(settingsState.cat);}return true;}
-        if(tap&&!blocked&&y>=DashboardPage.BOTTOM+6&&renderer.screenTap(page,x,y)){   // 드래그 준비 key, cassette keys, circuit list
+        if(tap&&!blocked&&page==DashboardPage.RACE){
+            int cmd=renderer.raceCommand(x,y);
+            if(cmd!=RaceRenderer.NO_COMMAND&&cmd==renderer.raceCommand(downX,downY)){requestMedia(cmd);return true;}
+            if(RaceRenderer.musicToggle(x,y)!=RaceRenderer.musicToggle(downX,downY))return true;
+        }
+        int oldPanel=renderer.apexPanel();
+        if(tap&&!blocked&&y>=DashboardPage.BOTTOM+6&&renderer.screenTap(page,x,y)){
+            if(page==DashboardPage.RETRO||page==DashboardPage.APEX&&renderer.apexPanel()!=oldPanel)
+                renderer.enter(page);
             int kc=CassetteCluster.consumeKeyCmd();if(kc==-1||kc==1)requestMedia(kc);else if(kc!=0)requestMedia(0);   // ▶ / ■ / ❚❚: play-pause (no stop or mute here)
+            if(page==DashboardPage.APEX){playSoundEffect(android.view.SoundEffectConstants.CLICK);ui().edit().putInt("apex_panel",renderer.apexPanel())
+                    .putInt("apex_tyre_view",renderer.tyreView()).apply();}
             if(page==DashboardPage.RETRO){playSoundEffect(android.view.SoundEffectConstants.CLICK);ui().edit().putInt("retro_style",RetroCluster.style).apply();}   // 레트로: a tap moved to the next style
             invalidate();return true;}
         if(tap&&!blocked&&records&&y>=RecordsRenderer.RUN_TOP&&y<=RecordsRenderer.RUN_BOTTOM&&downY>=RecordsRenderer.RUN_TOP&&downY<=RecordsRenderer.RUN_BOTTOM){RecordsDialog.show(activity);return true;}
@@ -603,13 +658,15 @@ public final class VehicleDash extends View implements Runnable {
             patchReceiver=null;
         }
     }
+    private int naviSampleKey;
     private void syncNaviState(){settingsState.naviOsd=naviOsd;settingsState.naviTurn=naviTurn;settingsState.naviMini=naviMini;settingsState.naviSafety=naviSafety;settingsState.naviAlpha=naviAlpha;
-        if(settingsState.naviSample==null)try{settingsState.naviSample=OsdArt.turn(OsdSkin.of(DashboardPage.OVERVIEW,0,Theme.current()),NaviTurn.fromInts(new int[]{0x43,0,0,300,0,0,15,15}),null,190);}catch(RuntimeException e){settingsState.naviSample=null;}}
+        OsdSkin sampleSkin=OsdSkin.of(DashboardPage.OVERVIEW,0,Theme.current());
+        if(settingsState.naviSample==null||sampleSkin.key()!=naviSampleKey)try{naviSampleKey=sampleSkin.key();settingsState.naviSample=OsdArt.turn(sampleSkin,NaviTurn.fromInts(new int[]{0x43,0,0,300,0,0,15,15}),null,190);}catch(RuntimeException e){settingsState.naviSample=null;}}
     private void syncModeState(){settingsState.modeColor=modeColor;settingsState.modeScreen=modeScreen;System.arraycopy(modeTargets,0,settingsState.modeTargets,0,modeTargets.length);
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());settingsState.modeNow=m.valid?(int)m.value:-1;}
     private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;
         st.engine=soundEngine;st.exhaust=soundExhaust;st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
-    private void openSettings(int cat){syncModeState();syncSoundState();syncNaviState();syncPatchState();watchPatch(true);settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;settingsState.catScroll=SettingsPanel.revealCat(settingsState.cat,settingsState.catScroll);gaugeEditor.dismiss();graphEditor.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
+    private void openSettings(int cat){renderer.cancelEntry();syncModeState();syncSoundState();syncNaviState();syncPatchState();watchPatch(true);settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;settingsState.catScroll=SettingsPanel.revealCat(settingsState.cat,settingsState.catScroll);gaugeEditor.dismiss();graphEditor.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
     private void closeSettings(){watchPatch(false);settings=false;cellPicker.dismiss();invalidate();}
     /** The back key: true when it closed the open settings. */
     public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
@@ -634,7 +691,10 @@ public final class VehicleDash extends View implements Runnable {
         if(a>=SettingsPanel.SCREEN_UP&&a<=SettingsPanel.SCREEN_UP+DashboardPage.COUNT){moveScreenRow(a-SettingsPanel.SCREEN_UP,-1);return;}
         if(a>=SettingsPanel.SCREEN_DOWN&&a<=SettingsPanel.SCREEN_DOWN+DashboardPage.COUNT){moveScreenRow(a-SettingsPanel.SCREEN_DOWN,1);return;}
         if(a>=SettingsPanel.THEME_PICK&&a<SettingsPanel.THEME_PICK+Theme.IDS.length){Theme.select(Theme.IDS[a-SettingsPanel.THEME_PICK]);ui().edit().putString("theme",Theme.current().id).apply();return;}
-        if(a>=700&&a<800){floatAction(a);android.content.SharedPreferences.Editor e=ui().edit();saveFloat(e);e.apply();return;}
+        if(a>=700&&a<800){
+            floatAction(a);android.content.SharedPreferences.Editor e=ui().edit();
+            if(a>=SettingsPanel.F_PRESET&&a<SettingsPanel.F_SIZE)forgetFloatOverride(e);
+            saveFloat(e);e.apply();return;}
         if(a>=1100&&a<1200){soundAction(a);saveSound(ui());syncSoundState();return;}
         if(a==SettingsPanel.N_OSD_ON||a==SettingsPanel.N_OSD_OFF){naviOsd=a==SettingsPanel.N_OSD_ON;ui().edit().putBoolean("navi_osd",naviOsd).apply();syncNaviState();return;}
         if(a>=SettingsPanel.N_ALPHA&&a<SettingsPanel.N_ALPHA+SettingsPanel.NAVI_ALPHAS.length){naviAlpha=a-SettingsPanel.N_ALPHA;ui().edit().putInt("navi_alpha",naviAlpha).apply();syncNaviState();return;}
@@ -826,8 +886,12 @@ public final class VehicleDash extends View implements Runnable {
         else if(a>=SettingsPanel.F_SIZE&&a<SettingsPanel.F_SIZE+FloatPanel.SIZE_NAMES.length)FloatPanel.size=a-SettingsPanel.F_SIZE;
         else if(a>=SettingsPanel.F_ALPHA&&a<SettingsPanel.F_ALPHA+FloatPanel.ALPHA_NAMES.length)FloatPanel.alpha=a-SettingsPanel.F_ALPHA;
         else if(a==SettingsPanel.F_FOLLOW){if(!FloatPanel.round(shape))FloatPanel.skin=FloatPanel.AUTO;}
-        else if(a==SettingsPanel.F_OWN){if(!FloatPanel.round(shape)&&FloatPanel.skin<0)FloatPanel.setActiveSkin(FloatPanel.skinNow());}
-        else if(a>=SettingsPanel.F_DN&&a<SettingsPanel.F_DN+3){if(FloatPanel.skin>=0&&!FloatPanel.round(shape))FloatPanel.dn=a-SettingsPanel.F_DN;}
+        else if(a==SettingsPanel.F_N_STYLE){if(!FloatPanel.round(shape))FloatPanel.skin=FloatPanel.N_STYLE;}
+        else if(a>=SettingsPanel.F_CONTENT&&a<SettingsPanel.F_CONTENT+FloatPanel.CONTENT_NAMES.length)FloatPanel.selectContent(a-SettingsPanel.F_CONTENT);
+        else if(a==SettingsPanel.F_OWN){if(!FloatPanel.round(shape)){
+            if(FloatPanel.skin==FloatPanel.N_STYLE)FloatPanel.skin=0;
+            else if(FloatPanel.skin==FloatPanel.AUTO)FloatPanel.setActiveSkin(FloatPanel.skinNow());}}
+        else if(a>=SettingsPanel.F_DN&&a<SettingsPanel.F_DN+3){if(!FloatPanel.round(shape)){FloatPanel.skin=0;FloatPanel.dn=a-SettingsPanel.F_DN;}}
         else if(a==SettingsPanel.F_SKIN_DAY||a==SettingsPanel.F_SKIN_NIGHT)pickSkin(a==SettingsPanel.F_SKIN_DAY);
         else if(a==SettingsPanel.F_CELLS)pickCells();
         else if(a==SettingsPanel.F_MUSIC){if(shape!=FloatPanel.MUSIC)FloatPanel.musicStrip=!FloatPanel.musicStrip;}
@@ -844,7 +908,7 @@ public final class VehicleDash extends View implements Runnable {
     private void pickShape(){
         final int[] forms=FloatPanel.FORMS;String[] names=new String[forms.length];int at=-1;int cur=FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape;
         for(int i=0;i<forms.length;i++){names[i]=UiText.t(FloatPanel.SHAPE_NAMES[forms[i]]);if(forms[i]==cur)at=i;}
-        choose(UiText.t("모양"),names,at,new IntPick(){public void pick(int i){int f=forms[i];if(FloatPanel.shape==FloatPanel.OFF)FloatPanel.lastShape=f;else FloatPanel.shape=f;FloatPanel.count=FloatPanel.fitCount(f,FloatPanel.count);}});
+        choose(UiText.t("모양"),names,at,new IntPick(){public void pick(int i){int f=forms[i];if(FloatPanel.shape==FloatPanel.OFF)FloatPanel.lastShape=f;else FloatPanel.shape=f;forgetFloatOverride(ui().edit()).apply();FloatPanel.count=FloatPanel.fitCount(f,FloatPanel.count);}});
     }
     private void pickSkin(final boolean day){
         choose(UiText.t(day?"낮 색감":"밤 색감"),UiText.list(FloatPanel.SKIN_NAMES),day?FloatPanel.skinDay:FloatPanel.skinNight,new IntPick(){public void pick(int i){if(day)FloatPanel.skinDay=i;else FloatPanel.skinNight=i;if(FloatPanel.skin<0)FloatPanel.skin=0;}});
@@ -853,9 +917,9 @@ public final class VehicleDash extends View implements Runnable {
         int shape=FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape;final int u=FloatPanel.used(shape,FloatPanel.count);
         String[] names=new String[u];VehicleProfile prof=DATA.profile();
         for(int k=0;k<u;k++){int c0=FloatPanel.cells[k];names[k]=(k+1)+UiText.t("번 칸")+" · "+(c0<0?UiText.t("자동")+" ("+UiText.t(FloatPanel.name(FloatPanel.resolve(c0,k,prof)))+")":UiText.t(FloatPanel.name(c0)));}
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("칸 내용")).setItems(names,new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,final int k){
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("내 구성 편집")).setItems(names,new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,final int k){
             cellPicker.open(UiText.t("칸")+" "+(k+1),DATA.profile(),false,true,FloatPanel.cells[k],new TilePicker.Pick(){public void pick(int sig){
-                FloatPanel.cells[k]=sig;android.content.SharedPreferences.Editor e=ui().edit();saveFloat(e);e.apply();invalidate();}});
+                FloatPanel.selectContent(FloatPanel.CUSTOM);FloatPanel.cells[k]=sig;android.content.SharedPreferences.Editor e=ui().edit();saveFloat(e);e.apply();invalidate();}});
         }}).setNegativeButton(UiText.t("닫기"),null).show();
     }
 
@@ -935,21 +999,26 @@ public final class VehicleDash extends View implements Runnable {
             int n=p.getInt("float_count",4);FloatPanel.count=n>=1&&n<=FloatPanel.MAX_CELLS?n:4;FloatPanel.hideButton=p.getBoolean("float_hide_button",false);FloatPanel.musicStrip=p.getBoolean("float_music_strip",false);
             int last=p.getInt("float_last_shape",FloatPanel.CARD);FloatPanel.lastShape=last>=FloatPanel.CARD&&last<=FloatPanel.LAST_SHAPE?last:FloatPanel.CARD;
             FloatPanel.count=FloatPanel.fitCount(FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape,FloatPanel.count);
-            int al=p.getInt("float_alpha",1),skn=p.getInt("float_skin",FloatPanel.AUTO),dn=p.getInt("float_dn",DayNight.AUTO),sd=p.getInt("float_skin_day",FloatSkin.WHITE),sn=p.getInt("float_skin_night",0);
+            int al=p.getInt("float_alpha",1),skn=p.getInt("float_skin",p.contains("float_shape")?FloatPanel.AUTO:FloatPanel.N_STYLE),dn=p.getInt("float_dn",DayNight.AUTO),sd=p.getInt("float_skin_day",FloatSkin.WHITE),sn=p.getInt("float_skin_night",0);
             FloatPanel.alpha=al>=0&&al<FloatPanel.ALPHA_NAMES.length?al:1;
-            FloatPanel.skin=skn<0||skn>=FloatPanel.skinCount()?FloatPanel.AUTO:0;
+            FloatPanel.skin=skn==FloatPanel.N_STYLE?skn:skn<0||skn>=FloatPanel.skinCount()?FloatPanel.AUTO:0;
+            FloatPanel.selectContent(p.getInt("float_content",FloatPanel.CUSTOM));
             FloatPanel.dn=dn>=DayNight.AUTO&&dn<=DayNight.NIGHT?dn:DayNight.AUTO;
             FloatPanel.skinDay=sd>=0&&sd<FloatPanel.skinCount()?sd:FloatSkin.WHITE;FloatPanel.skinNight=sn>=0&&sn<FloatPanel.skinCount()?sn:0;
             FloatPanel.corner=FloatPanel.CORNER_THEME;FloatPanel.color=FloatPanel.COLOR_THEME;
             FloatPanel.screen=DashboardPage.normalize(p.getInt("dashboard_page",DashboardPage.OVERVIEW));
             FloatPanel.shiftTarget=p.getInt("shift_target",0);
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard
-            for(int k=0;k<FloatPanel.MAX_CELLS;k++){int v=p.getInt("float_cell_"+k,-1);FloatPanel.cells[k]=v>=0&&v<Telemetry.CORE?v:FloatPanel.pseudo(v)?v:-1;int g=p.getInt("float_graph_"+k,0);FloatPanel.graphs[k]=g>=0&&g<FloatPanel.GRAPH_NAMES.length?g:0;}}
+            for(int k=0;k<FloatPanel.MAX_CELLS;k++){int v=p.getInt("float_cell_"+k,-1);FloatPanel.cells[k]=!Telemetry.noSource(v)||FloatPanel.pseudo(v)?v:-1;int g=p.getInt("float_graph_"+k,0);FloatPanel.graphs[k]=g>=0&&g<FloatPanel.GRAPH_NAMES.length?g:0;}}
         catch(ClassCastException e){FloatPanel.shape=FloatPanel.OFF;}
+    }
+    /** Picking a new configuration in settings replaces the layout recalled by the overlay's “My layout”. */
+    private static android.content.SharedPreferences.Editor forgetFloatOverride(android.content.SharedPreferences.Editor e){
+        return e.remove("float_saved_shape").remove("float_saved_count").remove("float_saved_size");
     }
     private static void saveFloat(android.content.SharedPreferences.Editor e){
         e.putInt("float_shape",FloatPanel.shape).putInt("float_count",FloatPanel.count).putInt("float_size",FloatPanel.size).putBoolean("float_hide_button",FloatPanel.hideButton).putBoolean("float_music_strip",FloatPanel.musicStrip)
-         .putInt("float_last_shape",FloatPanel.lastShape).putInt("float_alpha",FloatPanel.alpha).putInt("float_skin",FloatPanel.skin)
+         .putInt("float_content",FloatPanel.content).putInt("float_last_shape",FloatPanel.lastShape).putInt("float_alpha",FloatPanel.alpha).putInt("float_skin",FloatPanel.skin)
          .putInt("float_dn",FloatPanel.dn).putInt("float_skin_day",FloatPanel.skinDay).putInt("float_skin_night",FloatPanel.skinNight);
         for(int k=0;k<FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,FloatPanel.cells[k]).putInt("float_graph_"+k,FloatPanel.graphs[k]);
     }

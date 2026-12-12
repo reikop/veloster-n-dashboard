@@ -31,21 +31,30 @@ import java.lang.ref.WeakReference;
 public final class QuickEntryService extends Service {
     private static final String PREFS="quick_entry",CHANNEL="vn_quick_entry",STOP="com.veloster.carplayhub.QUICK_ENTRY_OFF";
     private static final String OEM_SCREEN_OFF="com.mobis.intent.action.SCREEN_OFF",OEM_SCREEN_ON="com.mobis.intent.action.SCREEN_ON";
+    private static final String DASHBOARD_VISIBLE="com.veloster.carplayhub.DASHBOARD_VISIBLE";
     private static final int NOTICE=9117;
     /** The edge button is opaque while touched and for FADE_DELAY after, then fades to IDLE_ALPHA (i30 PD look; kept higher
      *  than its 0.06 so a driver who lost ☆ can still find it). */
     private static final float IDLE_ALPHA=0.3f;
     private static final long FADE_DELAY=3000,LONG_PRESS=500;
     private static WeakReference<Runnable> statusObserver=new WeakReference<Runnable>(null);
+    // The shortcut itself must not sit above the controls that change it.
+    private static WeakReference<QuickEntryService> running=new WeakReference<QuickEntryService>(null);
+    private static boolean picking;
+    static void picking(boolean visible){
+        picking=visible;
+        QuickEntryService service=running.get();
+        if(service!=null)service.refreshOverlay();
+    }
     private SharedPreferences prefs;
     private WindowManager windows;
     private View button;
     private WindowManager.LayoutParams layout;
-    private int width,height,size;
+    private int width,height,buttonW,buttonH,renderedStyle;
     private boolean registered,overlayFailed;
     // Either event source can veto visibility until its own ON event arrives.
     // Keep these across service starts/configuration changes within this instance.
-    private boolean androidScreenOff,oemScreenOff;
+    private boolean androidScreenOff,oemScreenOff,dashboardVisible;
     private String renderedLanguage;
     private final BroadcastReceiver screen=new BroadcastReceiver(){public void onReceive(Context context,Intent intent){
         String action=intent==null?null:intent.getAction();
@@ -53,7 +62,14 @@ public final class QuickEntryService extends Service {
         else if(OEM_SCREEN_OFF.equals(action))oemScreenOff=true;
         else if(Intent.ACTION_SCREEN_ON.equals(action))androidScreenOff=false;
         else if(OEM_SCREEN_ON.equals(action))oemScreenOff=false;
-        else if(!Intent.ACTION_USER_PRESENT.equals(action))return;
+        else if(DASHBOARD_VISIBLE.equals(action)){
+            // A visual hint only. Never change the saved style, visibility policy or launch an activity.
+            boolean visible=intent.getBooleanExtra("visible",false);
+            if(visible==dashboardVisible)return;
+            dashboardVisible=visible;
+            if(renderedStyle!=QuickEntryPolicy.WIDE)return;
+            removeOverlay();
+        }else if(!Intent.ACTION_USER_PRESENT.equals(action))return;
         refreshOverlay();
     }};
     private static SharedPreferences prefs(Context context){return context.getSharedPreferences(PREFS,Context.MODE_PRIVATE);}
@@ -61,12 +77,17 @@ public final class QuickEntryService extends Service {
         try{return QuickEntryPolicy.mode(prefs(context).getInt("mode",QuickEntryPolicy.OFF));}
         catch(ClassCastException e){return QuickEntryPolicy.OFF;}
     }
+    static int style(Context context){
+        try{return QuickEntryPolicy.style(prefs(context).getInt("style",QuickEntryPolicy.CLASSIC));}
+        catch(ClassCastException e){return QuickEntryPolicy.CLASSIC;}
+    }
     public static void observe(Runnable observer){statusObserver=new WeakReference<Runnable>(observer);}
     public static void unobserve(Runnable observer){if(statusObserver.get()==observer)statusObserver.clear();}
     public static String status(Context context){
         LanguageSettings.init(context);
         int mode=mode(context);
         String base=mode==QuickEntryPolicy.FLOATING?UiText.t("가장자리 버튼 + 알림"):mode==QuickEntryPolicy.NOTIFICATION?UiText.t("알림만"):UiText.t("사용 안 함");
+        if(mode==QuickEntryPolicy.FLOATING)base+=" · "+DashBadge.name(style(context));
         String error;
         try{error=prefs(context).getString("error","");}catch(ClassCastException ignored){error="";}
         return error.length()==0?base:base+"\n"+UiText.t(error);
@@ -76,8 +97,11 @@ public final class QuickEntryService extends Service {
         Runnable observer=statusObserver.get();if(observer!=null)observer.run();
     }
     public static boolean apply(Context context,int wanted){
+        return apply(context,wanted,style(context));
+    }
+    static boolean apply(Context context,int wanted,int style){
         int selected=QuickEntryPolicy.mode(wanted);
-        if(!prefs(context).edit().putInt("mode",selected).putString("error","").commit())return false;
+        if(!prefs(context).edit().putInt("mode",selected).putInt("style",QuickEntryPolicy.style(style)).putString("error","").commit())return false;
         if(selected==QuickEntryPolicy.OFF){
             try{context.stopService(new Intent(context,QuickEntryService.class));return true;}
             catch(RuntimeException e){error(context,"바로가기 서비스 종료 요청에 실패했습니다.");return false;}
@@ -97,11 +121,14 @@ public final class QuickEntryService extends Service {
         }catch(LinkageError e){error(context,"이 시스템에서 바로가기 서비스를 시작할 수 없습니다.");return false;}
     }
     public void onCreate(){
-        super.onCreate();LanguageSettings.init(this);prefs=prefs(this);windows=(WindowManager)getSystemService(WINDOW_SERVICE);
+        super.onCreate();running=new WeakReference<QuickEntryService>(this);LanguageSettings.init(this);prefs=prefs(this);windows=(WindowManager)getSystemService(WINDOW_SERVICE);
     }
     public int onStartCommand(Intent intent,int flags,int startId){
         LanguageSettings.init(this);
-        if(!UiText.language().equals(renderedLanguage)){removeOverlay();renderedLanguage=UiText.language();}
+        int style=style(this);
+        if(!UiText.language().equals(renderedLanguage)||renderedStyle!=style){
+            removeOverlay();renderedLanguage=UiText.language();renderedStyle=style;
+        }
         if(intent!=null&&STOP.equals(intent.getAction())){
             prefs.edit().putInt("mode",QuickEntryPolicy.OFF).commit();error(this,"");
         }
@@ -111,7 +138,7 @@ public final class QuickEntryService extends Service {
         catch(Exception e){com.veloster.diagnostics.ErrorLog.record("shortcut_notification",e);Log.e("VNQuickEntry","Notification unavailable",e);error(this,"알림 바로가기를 만들지 못했습니다. 서비스가 중지되었습니다.");stopSelf();return START_NOT_STICKY;}
         if(!registered){
             IntentFilter filter=new IntentFilter();filter.addAction(Intent.ACTION_SCREEN_OFF);filter.addAction(Intent.ACTION_SCREEN_ON);filter.addAction(Intent.ACTION_USER_PRESENT);
-            filter.addAction(OEM_SCREEN_OFF);filter.addAction(OEM_SCREEN_ON);
+            filter.addAction(OEM_SCREEN_OFF);filter.addAction(OEM_SCREEN_ON);filter.addAction(DASHBOARD_VISIBLE);
             try{registerReceiver(screen,filter);registered=true;}
             catch(RuntimeException e){error(this,"화면 잠금 상태를 추적할 수 없어 알림만 표시합니다.");overlayFailed=true;}
         }
@@ -152,30 +179,32 @@ public final class QuickEntryService extends Service {
     private void dimensions(){
         DisplayMetrics metrics=new DisplayMetrics();windows.getDefaultDisplay().getMetrics(metrics);
         width=Math.max(1,metrics.widthPixels);height=Math.max(1,metrics.heightPixels);
-        size=Math.max(1,Math.min(Math.min(width,height),Math.round(48*metrics.density)));
+        int style=dashboardVisible&&renderedStyle==QuickEntryPolicy.WIDE?QuickEntryPolicy.MINI:renderedStyle;
+        buttonW=Math.max(1,Math.min(width,Math.round(QuickEntryPolicy.buttonWidth(style)*metrics.density)));
+        buttonH=Math.max(1,Math.min(height,Math.round(QuickEntryPolicy.buttonHeight(style)*metrics.density)));
     }
     private void refreshOverlay(){
-        if(overlayFailed||!unlockedScreen()){removeOverlay();return;}
+        if(picking||overlayFailed||!unlockedScreen()){removeOverlay();return;}
         if(button!=null)return;
         try{
             if(windows==null)throw new IllegalStateException("Window manager unavailable");
             dimensions();
-            layout=new WindowManager.LayoutParams(size,size,Build.VERSION.SDK_INT>=26?2038:WindowManager.LayoutParams.TYPE_PHONE,
+            layout=new WindowManager.LayoutParams(buttonW,buttonH,Build.VERSION.SDK_INT>=26?2038:WindowManager.LayoutParams.TYPE_PHONE,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
-            layout.gravity=Gravity.TOP|Gravity.LEFT;layout.x=QuickEntryPolicy.edge(storedRight(),width,size);layout.y=QuickEntryPolicy.y(storedY(),height,size);
+            layout.gravity=Gravity.TOP|Gravity.LEFT;layout.x=QuickEntryPolicy.edge(storedRight(),width,buttonW);layout.y=QuickEntryPolicy.y(storedY(),height,buttonH);
             // A small speedometer face (DashBadge, from the i30 PD port): tap = dashboard (My Apps if it cannot open),
             // hold = My Apps, drag = move. The notification still opens My Apps.
-            final View created=new View(this){protected void onDraw(Canvas canvas){DashBadge.draw(canvas,Math.min(getWidth(),getHeight()),isPressed());}};
+            final View created=new View(this){protected void onDraw(Canvas canvas){DashBadge.draw(canvas,getWidth(),getHeight(),isPressed());}};
             final Runnable fade=new Runnable(){public void run(){created.setAlpha(IDLE_ALPHA);}};
             created.setContentDescription(UiText.t("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard"));
             created.setOnClickListener(new View.OnClickListener(){public void onClick(View view){
-                if(!unlockedScreen())return;
-                try{startActivity(dashboardIntent());}catch(RuntimeException e){openHub();}
+                if(button!=created||!unlockedScreen())return;
+                try{startActivity(dashboardIntent().putExtra("com.veloster.dashboard.FROM_FLOAT",true));}catch(RuntimeException e){openHub();}
             }});
             created.setOnTouchListener(new View.OnTouchListener(){
                 float downX,downY;int initialX,initialY;boolean dragged,held;
                 final int slop=ViewConfiguration.get(QuickEntryService.this).getScaledTouchSlop();
-                final Runnable hold=new Runnable(){public void run(){held=true;if(unlockedScreen())openHub();}};
+                final Runnable hold=new Runnable(){public void run(){held=true;if(button==created&&unlockedScreen())openHub();}};
                 public boolean onTouch(View view,MotionEvent event){
                     if(layout==null||button!=created)return false;
                     int action=event.getActionMasked();
@@ -186,15 +215,15 @@ public final class QuickEntryService extends Service {
                     if(action==MotionEvent.ACTION_MOVE){
                         float dx=event.getRawX()-downX,dy=event.getRawY()-downY;
                         if(dx*dx+dy*dy>slop*slop){dragged=true;created.removeCallbacks(hold);}
-                        if(dragged){layout.x=QuickEntryPolicy.bound(initialX+Math.round(dx),width,size);layout.y=QuickEntryPolicy.bound(initialY+Math.round(dy),height,size);updateOverlay();}
+                        if(dragged){layout.x=QuickEntryPolicy.bound(initialX+Math.round(dx),width,buttonW);layout.y=QuickEntryPolicy.bound(initialY+Math.round(dy),height,buttonH);updateOverlay();}
                         return true;
                     }
                     if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
                         created.removeCallbacks(hold);created.setPressed(false);created.invalidate();
                         if(dragged){
-                            boolean right=QuickEntryPolicy.right(layout.x,width,size);
-                            layout.x=QuickEntryPolicy.edge(right,width,size);
-                            prefs.edit().putBoolean("right",right).putFloat("relative_y",QuickEntryPolicy.relativeY(layout.y,height,size)).commit();updateOverlay();
+                            boolean right=QuickEntryPolicy.right(layout.x,width,buttonW);
+                            layout.x=QuickEntryPolicy.edge(right,width,buttonW);
+                            prefs.edit().putBoolean("right",right).putFloat("relative_y",QuickEntryPolicy.relativeY(layout.y,height,buttonH)).commit();updateOverlay();
                         }else if(action==MotionEvent.ACTION_UP&&!held)created.performClick();
                         created.postDelayed(fade,FADE_DELAY);
                         return true;
@@ -218,6 +247,7 @@ public final class QuickEntryService extends Service {
     }
     public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);removeOverlay();onStartCommand(null,0,0);}
     public void onDestroy(){
+        if(running.get()==this)running.clear();
         removeOverlay();if(registered){try{unregisterReceiver(screen);}catch(RuntimeException ignored){}registered=false;}
         stopForeground(true);super.onDestroy();
     }
