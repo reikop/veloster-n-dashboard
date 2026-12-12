@@ -381,13 +381,22 @@ public class PerformancePreview {
   UiText.configure("en","en");
   // 레트로: every style with data and without, a tap on the right half moving to the next style
   PitRenderer retro=new PitRenderer();retro.setPage(DashboardPage.RETRO);
+  retro.setRetroAssets(new android.content.Context().getAssets());
+  int faceReads=android.graphics.BitmapFactory.reads;
+  java.util.Set<Integer> trims=new java.util.HashSet<Integer>();
   for(int style=0;style<9;style++){
    for(int k=0;k<2;k++){
     Canvas c=new Canvas(800,480);retro.draw(c,800,480,true,k==0?fixture():new Telemetry(),1000);
     for(String text:c.texts){check(!text.contains("NaN")&&!text.contains("Infinity"),"retro style "+style+": "+text);check(!text.matches(".*[가-힣].*"),"retro English: "+text);}
     check(c.texts.contains("TURBO   /   VFD")==(style==8),"VFD is the ninth Retro style only");
-    if(k==0)c.write(args[0]+"/retro-"+style+".png");
+    if(k==0){
+     int hash=0;
+     for(int x=0;x<800;x+=4)hash=31*hash+c.pixel(x,58);
+     check(trims.add(hash),"distinct retro housing "+style);
+     c.write(args[0]+"/retro-"+style+".png");
+    }
    }
+   check(android.graphics.BitmapFactory.reads==faceReads+style+1,"load only the active retro face, once");
    check(retro.screenTap(DashboardPage.RETRO,400,300),"a tap changes the retro style");
   }
   // the left half goes back: from the first style to the last (its name banner shows 9/9)
@@ -395,8 +404,10 @@ public class PerformancePreview {
   Canvas back=new Canvas(800,480);retro.draw(back,800,480,true,fixture(),1000);
   boolean last=false;for(String text:back.texts)last|=text.contains("9/9")&&text.contains("VFD");
   check(last,"left half: the previous style (wraps to the last)");
+  check(android.graphics.BitmapFactory.reads==faceReads+9,"no load for an intermediate style never drawn");
   retro.trim(-1);
   Canvas resumed=new Canvas(800,425);retro.draw(resumed,800,425,false,fixture(),4000);
+  check(android.graphics.BitmapFactory.reads==faceReads+10,"reload selected retro face after trim");
   check(resumed.texts.contains("TURBO   /   VFD"),"VFD remains selected after trim");
   check(retro.screenTap(DashboardPage.RETRO,640,210),"return from VFD to the first style");
   Canvas first=new Canvas(800,480);retro.draw(first,800,480,false,fixture(),4100);
@@ -552,13 +563,22 @@ def render(folder):
             sources.append(p)
         for rel, body in (('android/content/Context.java','''package android.content;
 public class Context {
- public Context getAssets(){return this;}
+ private final android.content.res.AssetManager assets=new android.content.res.AssetManager();
+ public android.content.res.AssetManager getAssets(){return assets;}
+}'''),
+                          ('android/content/res/AssetManager.java','''package android.content.res;
+public class AssetManager {
  public java.io.InputStream open(String name)throws java.io.IOException{
   return new java.io.FileInputStream(new java.io.File(System.getProperty("vn.assets"),name));
  }
 }'''),
                           ('android/graphics/BitmapFactory.java','''package android.graphics;
 public class BitmapFactory {
+ public static class Options { public boolean inMutable; }
+ public static Bitmap decodeStream(java.io.InputStream in,Rect pad,Options opts)throws java.io.IOException{
+  if(!opts.inMutable)throw new AssertionError("face must be writable");
+  return decodeStream(in);
+ }
  public static int reads;
  public static Bitmap decodeStream(java.io.InputStream in)throws java.io.IOException{
   reads++;
@@ -577,7 +597,7 @@ public class BitmapFactory {
         p = root / 'PerformancePreview.java'
         p.write_text(HARNESS)
         sources.append(p)
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','LapTimer','TrackPath','GpsFix','RetroCluster','PixelGlyphs')]
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

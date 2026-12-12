@@ -137,6 +137,7 @@ final class PageCeremony {
                 rail(c,487,780,146,delay(t,.12f),accent);
                 break;
             case RETRO:
+                RetroFascia.align(c,retro);
                 retro(c,retro,t);
                 break;
             case APEX:

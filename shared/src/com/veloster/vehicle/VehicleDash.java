@@ -170,6 +170,7 @@ public final class VehicleDash extends View implements Runnable {
         catch(ClassCastException e){Theme.select("n");DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);}
         Fonts.load(a);
         TpmsCar.load(a);
+        renderer.setRetroAssets(a.getAssets());
         gaugeEditor=new GaugeEditor(a,gaugeLayout,new Runnable(){public void run(){invalidate();}});
         graphEditor=new GraphEditor(a,graphLayout,new Runnable(){public void run(){invalidate();}});
         for(int i=0;i<Telemetry.LABELS.length;i++)try{

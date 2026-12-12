@@ -7,14 +7,15 @@ import java.util.Locale;
 
 /** 80s digital dash: teal VFD glass with ghost segments, stepped speed bar, rising tach, TURBO lamp, gear in amber. */
 final class VfdCluster extends ClusterKit {
-    private static final int ON=0xff4ff3d3,GHOST=0xff0b211d,AMB=0xffffb23e,AMB_GHOST=0xff261b09,RED=0xffff4b3a,DIM=0xff2a8a78,BOX=0xff163a33;
+    private static final int ON=0xff4ff3d3,GHOST=0xff0b211d,AMB=0xffffb23e,AMB_GHOST=0xff261b09,RED=0xffff4b3a,DIM=0xff44ac96,BOX=0xff163a33;
+
+    void windows(Canvas c,RetroFascia fascia){
+        fascia.window(c,34,184,322,323,9,0xff031410);
+        fascia.window(c,334,184,766,323,9,0xff02100e);
+    }
 
     @Override protected void draw(Canvas c){
         float v=v(7),rpm=v(0),boost=v(Telemetry.BOOST),top=boostTop();
-        fill(c,0,52,800,480,0xff030405);
-        // Backlit hood, one continuous tach ribbon and two recessed digital displays.
-        round(c,12,60,788,472,18,0xff0b191a);outline(c,12,60,788,472,18,2,0xff365655);
-        round(c,19,67,781,465,13,0xff010807);
         float scale=prof.maxRpm;
         for(int i=0;i<80;i++){
             float x=43+9*i,f=(i+.5f)/80,h=17+58*f*f;
@@ -26,8 +27,6 @@ final class VfdCluster extends ClusterKit {
         for(int k=0;k<=scale/1000;k++)mono(c,String.valueOf(k),44+720*k*1000/scale,176,15,k*1000>=prof.redline?RED:ON,Paint.Align.CENTER);
         mono(c,"RPM × 1000",46,98,16,AMB,Paint.Align.LEFT);
         mono(c,"TURBO   /   VFD",46,119,13,DIM,Paint.Align.LEFT);
-        round(c,34,184,322,323,9,0xff031410);
-        round(c,334,184,766,323,9,0xff02100e);
         // big speed
         String sp=Float.isNaN(v)?"---":String.valueOf(Math.round(v));while(sp.length()<3)sp=" "+sp;
         seg7(c,sp,269,193,117,ON,GHOST,false);
@@ -35,7 +34,7 @@ final class VfdCluster extends ClusterKit {
         // warning words, lit only while on
         String[] w={"TCS OFF","ESC OFF","BRAKE","SHIFT","ABS"};
         boolean[] on={v(Telemetry.TCS)>0,v(Telemetry.ESC)>0,v(10)>35,rpm>prof.redline-500,v(Telemetry.ABS)>0};
-        for(int i=0;i<w.length;i++)mono(c,w[i],63+i*65,346,13,on[i]?AMB:AMB_GHOST,Paint.Align.CENTER);
+        for(int i=0;i<w.length;i++)mono(c,w[i],63+i*65,346,13,on[i]?AMB:0xff604830,Paint.Align.CENTER);
         seg7(c,Float.isNaN(rpm)?"----":Fmt.f("%4d",Math.round(rpm/10f)*10),670,196,73,AMB,AMB_GHOST,false);
         mono(c,"RPM",736,266,18,AMB,Paint.Align.RIGHT);
         for(int i=0;i<40;i++){

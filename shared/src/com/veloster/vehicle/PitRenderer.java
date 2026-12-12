@@ -71,6 +71,7 @@ public final class PitRenderer {
     private final ShowRenderer showRenderer=new ShowRenderer();
     /** 레트로: nine 1980s-style dashboards in one tab (RetroCluster). */
     private final RetroCluster retro=new RetroCluster();
+    public void setRetroAssets(android.content.res.AssetManager assets){retro.assets=assets;}
     /** 레트로's turn arrows this frame (VehicleDash reads them from Neon Drive's hscand feed). */
     public void setTurns(boolean left,boolean right){retro.turnL=left;retro.turnR=right;}
     /** The ported ClusterKit screen on a page, or null. */

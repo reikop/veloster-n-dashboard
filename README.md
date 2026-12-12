@@ -52,7 +52,7 @@ All 22 screens. The top bar shows the favourite screens as tabs; the rest are a 
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/23-apex-engine.png" alt="N APEX · Engine" width="100%"><br><b>22. N APEX</b> · Engine</td><td width="50%" valign="top"><img src="docs/images/screens/en/23-apex-tyres.png" alt="N APEX · Tyres" width="100%"><br><b>22. N APEX</b> · Tyres</td></tr>
 </table>
 
-Two-digit screen numbers stay the same when you reorder the list. **F1** puts gear and shift lights in the centre. **Performance** pairs a tachometer with a speedometer. **Night** shows engine speed as a dim arc around the speed readout. Tap the right or left half of **Retro** to cycle forward or back through eight designs.
+Two-digit screen numbers stay the same when you reorder the list. **F1** puts gear and shift lights in the centre. **Performance** pairs a tachometer with a speedometer. **Night** shows engine speed as a dim arc around the speed readout. **Retro** pairs nine digital clusters with period interiors, from walnut and brass to smoked glass. Tap the right half for the next style or the left half for the previous one.
 
 In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Pit garage or Han River. **Controls** lets you test the doors and lights on the model.
 
