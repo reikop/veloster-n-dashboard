@@ -3,6 +3,7 @@ package com.veloster.vehicle;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import com.veloster.i18n.UiText;
@@ -46,16 +47,24 @@ public final class TaxiRenderer {
         if (face != null && loadedRegion == region) return;
         trim();
         loadedRegion = region;
-        String asset = region == TaxiMeter.JAPAN ? "taxi/jp.png" : "taxi/kr.png";
+        face = loadBitmap(context, region == TaxiMeter.JAPAN ? "taxi/jp.png" : "taxi/kr.png");
+        if (region == TaxiMeter.KOREA) {
+            stride = loadBitmap(context,"taxi/stride.png");
+            if (stride != null) dots = loadBitmap(context,"taxi/dots.png");
+        }
+    }
+
+    private static Bitmap loadBitmap(android.content.Context context, String asset) {
         try {
             java.io.InputStream stream = context.getAssets().open(asset);
-            try { face = android.graphics.BitmapFactory.decodeStream(stream); }
+            try { return android.graphics.BitmapFactory.decodeStream(stream); }
             finally { stream.close(); }
         } catch (java.io.IOException e) {
             android.util.Log.w("TaxiMeter",asset,e);
         } catch (OutOfMemoryError e) {
             android.util.Log.w("TaxiMeter","Cannot load " + asset);
         }
+        return null;
     }
 
     /** Action under a touch for the region's layout, or -1. */
@@ -401,106 +410,66 @@ public final class TaxiRenderer {
     }
 
     // ------------------------------------------------------------ horse
-    /**
-     * Galloping horse as a VFD-style dot matrix: each frame of the line-art strip
-     * (res/drawable-nodpi/taxi_horse.png) is reduced once to a grid of dots (a dot is lit when any pixel of
-     * its cell is bright, so thin lines stay continuous). Lit dots glow cyan, unlit ones show faintly.
-     */
-    static final int DOT_COLS = 72;
-    static final float DOT_PITCH = 3f;
-    /** Mean cell alpha (0-255) needed to light a dot. */
-    private static final int DOT_LEVEL = 45;
-    private boolean[][] dotFrames;
-    private int dotRows;
-
-    public void setHorse(Bitmap strip, int frames) {
-        dotFrames = null; clearHorse();
-        if (strip == null) return;
-        int n = Math.max(1, frames), cw = strip.getWidth() / n, ch = strip.getHeight();
-        dotRows = Math.max(1, Math.round(DOT_COLS * ch / (float) cw));
-        int[] px = new int[cw * ch];
-        boolean[][] out = new boolean[n][DOT_COLS * dotRows];
-        for (int f = 0; f < n; f++) {
-            strip.getPixels(px, 0, cw, f * cw, 0, cw, ch);
-            for (int r = 0; r < dotRows; r++) {
-                int y0 = r * ch / dotRows, y1 = Math.max(y0 + 1, (r + 1) * ch / dotRows);
-                for (int col = 0; col < DOT_COLS; col++) {
-                    int x0 = col * cw / DOT_COLS, x1 = Math.max(x0 + 1, (col + 1) * cw / DOT_COLS);
-                    // Mean brightness of the cell: bright main contours light a dot, faint inner strokes do not.
-                    int sum = 0, count = 0;
-                    for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) { sum += px[y * cw + x] >>> 24; count++; }
-                    out[f][r * DOT_COLS + col] = sum > DOT_LEVEL * count;
-                }
-            }
-        }
-        dotFrames = out;
-    }
-
-    private Bitmap[] horseBmp;
-    private boolean horseDim;
+    // See apps/dashboard/art/HorseStride.java. A 12x12 sheet holds 48 full-stride poses
+    // followed by six groups of 16 shorter steps, starting at rest.
+    private static final int COLS = 12, DOT_W = 72, DOT_H = 48, FULL = 48, STEPS = 16, LEVELS = 6;
+    private static final double RESPONSE = .18, SETTLE = .26; // seconds
+    private Bitmap stride, dots;
+    private final Rect tile = new Rect();
     private final Paint bmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
-    /** Release the device face and rendered horse frames on exit or a region change. */
+    private final Paint phosphor = new Paint(0);
+    private double phase, cadence, reach;
+    private long horseLast = -1;
+    private boolean moving;
+
+    /** Release the visible face and its artwork on exit or a region change. */
     public void trim() {
         if (face != null) { face.recycle(); face = null; }
-        clearHorse();
-        horseLast = -1; horsePhase = 0; horseFps = 0;
+        if (stride != null) { stride.recycle(); stride = null; }
+        if (dots != null) { dots.recycle(); dots = null; }
+        horseLast = -1;
+        moving = false;
+        phase = cadence = reach = 0;
     }
 
-    private void clearHorse() {
-        if (horseBmp != null) for (int i = 0; i < horseBmp.length; i++) if (horseBmp[i] != null) { horseBmp[i].recycle(); horseBmp[i] = null; }
-        horseBmp = null;
-    }
-    /** One frame of dots at x, y (lit dots with their glow, unlit ones faint). */
-    private void dots(Canvas c, float x, float y, boolean[] dots, boolean dim) {
-        int lit = dim ? 0xff4ec6be : 0xff7bfff0, glow = dim ? 0 : 0x443bffdb;
-        float r = DOT_PITCH * 0.36f;
-        Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
-        q.setStyle(Paint.Style.FILL);
-        for (int row = 0; row < dotRows; row++) {
-            for (int col = 0; col < DOT_COLS; col++) {
-                float cx = x + col * DOT_PITCH + DOT_PITCH / 2, cy = y + row * DOT_PITCH + DOT_PITCH / 2;
-                if (dots[row * DOT_COLS + col]) {
-                    if (glow != 0) { q.setColor(glow); c.drawCircle(cx, cy, r * 1.9f, q); }
-                    q.setColor(lit); c.drawCircle(cx, cy, r * 1.1f, q);
-                } else {
-                    q.setColor(0xff0a1819); c.drawCircle(cx, cy, r * 0.75f, q);
-                }
-            }
+    /** Keep drawing through the final shortened steps without changing the data polling interval. */
+    boolean galloping() { return moving; }
+
+    private int pose(boolean running, float speed, long now) {
+        double dt = !moving || horseLast < 0 || now < horseLast ? 0 : Math.min(.25,(now-horseLast)/1000.0);
+        horseLast = now;
+        double target = running ? TaxiMeter.stridesPerSecond(speed) : 0;
+        if (!running || Float.isNaN(speed) || Float.isInfinite(speed)) {
+            reach = 0;
+        } else {
+            reach = Math.max(0,Math.min(1,reach + (target>0 ? dt : -dt)/SETTLE));
         }
-    }
-    // Hoof contact, collection, push-off and extension in the eight-pose strip.
-    private static final int[] STRIDE = {5,2,7,4,6,0,1,3};
-    private double horsePhase;
-    private float horseFps;
-    private long horseLast = -1;
+        moving = target>0 || reach>0;
+        if (!moving) {
+            phase = cadence = 0;
+            return FULL;
+        }
 
-    /** Redraw only the visible Korean horse, independently of the vehicle data polling interval. */
-    boolean galloping() { return horseFps>0; }
+        // Integrate the exponential speed response over elapsed time so a missed
+        // draw or a change of speed never restarts the footfall sequence.
+        double delta = (target-cadence)*(1-Math.exp(-dt/RESPONSE));
+        phase = (phase + target*dt - RESPONSE*delta) % 1.0;
+        cadence += delta;
+        int level = (int)Math.round(reach*LEVELS);
+        if (level == LEVELS) return (int)Math.round(phase*FULL)%FULL;
+        return FULL + level*STEPS + (int)Math.round(phase*STEPS)%STEPS;
+    }
 
     private void horse(Canvas c, float x, float y, boolean running, float speed, long now, boolean dim) {
-        if (dotFrames == null) return;
-        int n = dotFrames.length;
-        float dt = horseLast < 0 || now < horseLast ? 0f : Math.min(0.25f,(now-horseLast)/1000f);
-        horseLast = now;
-        float target = running ? TaxiMeter.gallopFps(speed) : 0f;
-        if (target==0) {
-            horsePhase=0;
-            horseFps=0;
-        } else {
-            horseFps += (target-horseFps)*Math.min(1,dt*4);
-            horsePhase = (horsePhase+dt*horseFps)%n;
-        }
-        int frame = n==STRIDE.length ? STRIDE[(int)horsePhase] : (int)horsePhase;
-        // Build each phosphor frame once. Subsequent strides take just one bitmap draw per frame.
-        if (horseBmp == null || horseDim != dim) { clearHorse(); horseBmp = new Bitmap[n]; horseDim = dim; }
-        Bitmap b = horseBmp[frame];
-        if (b == null) {
-            float pad = DOT_PITCH;   // room for the glow past the outer dots
-            b = Bitmap.createBitmap((int) Math.ceil(DOT_COLS * DOT_PITCH + 2 * pad), (int) Math.ceil(dotRows * DOT_PITCH + 2 * pad), Bitmap.Config.ARGB_8888);
-            dots(new Canvas(b), pad, pad, dotFrames[frame], dim);
-            horseBmp[frame] = b;
-        }
-        c.drawBitmap(b, x - DOT_PITCH, y - DOT_PITCH, bmpPaint);
+        if (stride == null) return;
+        int frame = pose(running,speed,now);
+        int left = frame%COLS*DOT_W, top = frame/COLS*DOT_H;
+        tile.set(left,top,left+DOT_W,top+DOT_H);
+        rect.set(x,y,x+DOT_W*3,y+DOT_H*3);
+        // Enlarge each precomputed brightness value to a 3x3 cell, then add the shared dot pattern.
+        phosphor.setAlpha(dim ? 170 : 255);
+        c.drawBitmap(stride,tile,rect,phosphor);
+        if (dots != null) c.drawBitmap(dots,x,y,bmpPaint);
     }
 
     // ------------------------------------------------------------ helpers

@@ -424,33 +424,56 @@ public class EntryChecks {
   check(c.pixel(400,31)==0,"meter never covers strip");
   return c;
  }
+ static void checkStride()throws Exception{
+  java.awt.image.BufferedImage sheet=javax.imageio.ImageIO.read(new java.io.File(System.getProperty("vn.assets"),"taxi/stride.png"));
+  check(sheet.getWidth()==12*72&&sheet.getHeight()==12*48,"taximeter stride sheet dimensions");
+  // Compare adjacent phosphor intensities, including the seam from frame 47 to 0.
+  // No frozen frames or sudden redraws of an entire horse between two poses.
+  for(int i=0;i<48;i++){
+   int next=(i+1)%48,energy=0,change=0;
+   for(int y=0;y<48;y++)for(int x=0;x<72;x++){
+    int a=(sheet.getRGB(i%12*72+x,i/12*48+y)>>8)&255;
+    int b=(sheet.getRGB(next%12*72+x,next/12*48+y)>>8)&255;
+    energy+=a;
+    change+=Math.abs(a-b);
+   }
+   check(change>0&&change*2<energy,"continuous stride at "+i);
+  }
+ }
  public static void taximeter()throws Exception{
+  checkStride();
   TaxiRenderer face=new TaxiRenderer();
   android.content.Context context=new android.content.Context();
-  java.io.InputStream in=context.getAssets().open("../res/drawable-nodpi/taxi_horse.png");
-  try{face.setHorse(android.graphics.BitmapFactory.decodeStream(in),8);}finally{in.close();}
   int reads=android.graphics.BitmapFactory.reads;
   TaxiMeter ride=new TaxiMeter();ride.start(12);
   face.load(context,TaxiMeter.KOREA);face.load(context,TaxiMeter.KOREA);
   Canvas ready=cabFrame(face,ride,0,1000);
-  check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+1,"Korean face loaded once");
+  check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+3,"Korean face, stride and glass loaded once");
   java.util.Set<Integer> frames=new java.util.HashSet<Integer>();
-  for(int i=1;i<=22;i++)frames.add(horseHash(cabFrame(face,ride,90,1000+50*i)));
-  check(face.galloping()&&frames.size()==8,"all eight poses visible");
-  check(horseHash(cabFrame(face,ride,0,2200))==horseHash(ready)&&!face.galloping(),"halt at hoof contact");
-  check(horseHash(cabFrame(face,ride,Float.NaN,2300))==horseHash(ready),"no gallop without speed");
+  check(horseHash(cabFrame(face,ride,90,1000))==horseHash(ready)&&face.galloping(),"push off from rest");
+  for(int i=1;i<=48;i++)frames.add(horseHash(cabFrame(face,ride,90,1000+25*i)));
+  check(face.galloping()&&frames.size()>=32,"smooth sequence at road speed");
+  int last=horseHash(cabFrame(face,ride,90,2200));
+  check(horseHash(cabFrame(face,ride,20,2200))==last,"speed changes preserve the current pose");
+  check(horseHash(cabFrame(face,ride,0,2250))!=horseHash(ready)&&face.galloping(),"shorten the last step");
+  check(horseHash(cabFrame(face,ride,0,2475))==horseHash(ready)&&!face.galloping(),"settle at rest");
+  check(horseHash(cabFrame(face,ride,90,2575))==horseHash(ready),"waiting does not advance the first step");
+  check(horseHash(cabFrame(face,ride,90,2600))!=horseHash(ready),"moving off");
+  check(horseHash(cabFrame(face,ride,Float.NaN,2600))==horseHash(ready)&&!face.galloping(),"no gallop without speed");
+  for(int i=0;i<=12;i++)cabFrame(face,ride,90,2600+100*i);
+  check(horseHash(cabFrame(face,ride,90,3800))==last,"same phase after 1.2 seconds at 10 and 40 fps");
   for(int i=0;i<4;i++)check(TaxiRenderer.hit(125+183*i,414,TaxiMeter.KOREA)==i,"KR action "+i);
   check(TaxiRenderer.hit(708,110,TaxiMeter.KOREA)==TaxiRenderer.REGION_BUTTON,"JP switch");
   ride.setRegion(TaxiMeter.JAPAN);face.load(context,ride.region());
-  Canvas jp=cabFrame(face,ride,90,2500);
+  Canvas jp=cabFrame(face,ride,90,3900);
   check(!face.galloping()&&jp.texts.contains("賃走")&&jp.texts.contains("円")&&
-        android.graphics.BitmapFactory.reads==reads+2&&jp.pixel(9,90)!=ready.pixel(9,90),"Japanese panel");
+        android.graphics.BitmapFactory.reads==reads+4&&jp.pixel(9,90)!=ready.pixel(9,90),"Japanese panel");
   int[] keys={0,1,3,3,5};
   for(int i=0;i<5;i++)check(TaxiRenderer.hit(710,136+69*i,TaxiMeter.JAPAN)==keys[i],"JP action "+i);
   check(TaxiRenderer.hit(130,429,TaxiMeter.JAPAN)==0&&TaxiRenderer.hit(315,429,TaxiMeter.JAPAN)==2
      &&TaxiRenderer.hit(488,423,TaxiMeter.JAPAN)==TaxiRenderer.REGION_BUTTON,"JP bottom key row");
   face.trim();ride.setRegion(TaxiMeter.KOREA);face.load(context,ride.region());ride.stop();
-  check(horseHash(cabFrame(face,ride,90,2800))==horseHash(ready)&&!face.galloping(),"paid horse rests after reload");
+  check(horseHash(cabFrame(face,ride,90,4000))==horseHash(ready)&&!face.galloping(),"paid horse rests after reload");
   face.trim();
  }
  static void lights(PageCeremony entry,int page,int variant){

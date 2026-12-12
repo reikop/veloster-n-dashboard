@@ -170,8 +170,6 @@ public final class PitRenderer {
     private boolean taxiReceipt;
     public void setTaxi(TaxiMeter meter,float speed,int hour,boolean receipt,int pressed){taxi=meter;taxiSpeed=speed;taxiHour=hour;taxiReceipt=receipt;taxiRenderer.setPressed(pressed);}
     public void loadTaxi(android.content.Context context,int region){taxiRenderer.load(context,region);}
-    /** Horse animation strip for the taxi page (frames side by side). */
-    public void setTaxiHorse(android.graphics.Bitmap strip,int frames){taxiRenderer.setHorse(strip,frames);}
     public void setArtwork(Bitmap value){artwork=value;ClusterKit.artwork=value;}
     public void setGaugeLayout(GaugeLayout value){gaugeLayout=value;}
     public void setGraphLayout(GraphLayout value){graphLayout=value;}

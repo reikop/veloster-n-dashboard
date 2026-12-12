@@ -50,7 +50,7 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 ## 택시 미터기
 
-한국형과 일본형 미터기의 본체와 키캡 이미지(`apps/dashboard/assets/taxi/kr.png`, `jp.png`)는 OpenAI 이미지 생성 도구로 제작했습니다. 표시창의 숫자와 키 문자는 앱이 그립니다. 한국형의 달리는 말은 기존 `res/drawable-nodpi/taxi_horse.png`의 여덟 동작을 도트로 표시합니다.
+한국형과 일본형 미터기의 본체와 키캡 이미지(`apps/dashboard/assets/taxi/kr.png`, `jp.png`)는 OpenAI 이미지 생성 도구로 제작했습니다. 표시창의 숫자와 키 문자는 앱이 그립니다. 한국형의 달리는 말은 [Eadweard Muybridge의 연속사진 626번](https://www.nga.gov/artworks/167044-plate-number-626-annie-g-galloping)에서 발을 딛는 순서를 참고해 `apps/dashboard/art/HorseStride.java`로 그렸습니다. `stride.png`에 한 보폭 48장과 출발·정차 자세를 담고 `dots.png`를 겹쳐 전광판처럼 표시합니다.
 
 ## 카세트 덱
 

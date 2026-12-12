@@ -116,8 +116,11 @@ public final class TaxiMeterTest {
         check(busy.state() == TaxiMeter.VACANT && busy.fare() == 0 && busy.startWall() == 0 && busy.steps() == 0,
             "clearing either view clears the trip");
 
-        check(TaxiMeter.gallopFps(0) == 0f && TaxiMeter.gallopFps(Float.NaN) == 0f, "horse stands when stopped");
-        check(TaxiMeter.gallopFps(5) < 5f && TaxiMeter.gallopFps(100) > 18f && TaxiMeter.gallopFps(200) == TaxiMeter.gallopFps(100), "gallop rate spans slow to fast and caps at 100 km/h");
+        check(TaxiMeter.stridesPerSecond(.9f) == 0f && TaxiMeter.stridesPerSecond(Float.NaN) == 0f &&
+              TaxiMeter.stridesPerSecond(Float.POSITIVE_INFINITY) == 0f, "horse stands without valid motion");
+        float slowRide = TaxiMeter.stridesPerSecond(5), fastRide = TaxiMeter.stridesPerSecond(100);
+        check(slowRide > .7f && slowRide < 1f && fastRide > 1.6f && fastRide < 2f &&
+              TaxiMeter.stridesPerSecond(200) == fastRide, "cadence increases and caps at 100 km/h");
         System.out.println("PASS: taxi meter base, distance, time, night, out-of-city, payment and pauses");
     }
 }

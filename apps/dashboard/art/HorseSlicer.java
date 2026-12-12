@@ -5,9 +5,9 @@ import java.io.File;
 import java.util.*;
 
 /**
- * Splits a generated row of glowing horse frames into an aligned, alpha-keyed sprite strip.
+ * Legacy eight-frame strip. The dashboard now uses HorseStride.java.
  * Used: java apps/dashboard/art/HorseSlicer.java apps/dashboard/art/taxi-horse-gallop8-qwen.png \
- *   apps/dashboard/res/drawable-nodpi/taxi_horse.png 8 0.62 1   (8-frame sheet taxi-horse-gallop8-qwen.png)
+ *   build/taxi_horse.png 8 0.62 1   (8-frame sheet taxi-horse-gallop8-qwen.png)
  */
 public class HorseSlicer {
     public static void main(String[] a) throws Exception {

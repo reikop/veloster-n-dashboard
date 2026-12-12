@@ -135,10 +135,10 @@ public final class TaxiMeter {
     private int zone = -1, startZone = -1, flip;
     private boolean zoneFresh, waitStop;
 
-    /** Horse animation rate (frames per second) for a speed: 0 when stopped, about 4 at 5 km/h, 19 from 100 km/h. */
-    public static float gallopFps(float kmh) {
-        if (Float.isNaN(kmh) || kmh < 1f) return 0f;
-        return 3.2f + Math.min(kmh, 100f) * 0.158f;
+    /** Complete strides per second, independent of the display rate and artwork frame count. */
+    public static float stridesPerSecond(float kmh) {
+        if (Float.isNaN(kmh) || Float.isInfinite(kmh) || kmh < 1f) return 0f;
+        return 0.75f + Math.min(kmh, 100f) * 0.0105f;
     }
 
     /** Seoul night surcharge for an hour of the day (0..23). */

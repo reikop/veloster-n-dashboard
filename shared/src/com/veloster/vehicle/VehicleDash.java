@@ -186,7 +186,6 @@ public final class VehicleDash extends View implements Runnable {
                 ui().edit().putInt("dashboard_page",page).putInt("retro_style",RetroCluster.style).apply();
             }
         }catch(ClassCastException ignored){setPage(DashboardPage.OVERVIEW,false);}
-        loadTaxiHorse(a);
         try{TAXI.setArea(a.getSharedPreferences("pit_vehicle_ui",0).getString("taxi_area","서울"));}catch(ClassCastException ignored){}   // the last area until the GPS places the car
         try{if(TAXI.region()!=a.getSharedPreferences("pit_vehicle_ui",0).getInt("taxi_region",TaxiMeter.KOREA))TAXI.setRegion(a.getSharedPreferences("pit_vehicle_ui",0).getInt("taxi_region",TaxiMeter.KOREA));}catch(ClassCastException ignored){}
         try{renderer.tyreView(ui().getInt("apex_tyre_view",0));}catch(ClassCastException ignored){}
@@ -417,7 +416,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void hscanJsn(int cid,int funcLow,byte[] data){DATA.hscanJsn(cid,funcLow,data,SystemClock.elapsedRealtime());}
     public static void hscanJsn(int cid,int funcLow,byte[] data,long receivedAt){DATA.hscanJsn(cid,funcLow,data,receivedAt);}
     protected void onAttachedToWindow() { super.onAttachedToWindow(); Gps.start(activity.getApplicationContext()); artwork.open();mediaReceiver.start(activity.getApplicationContext()); post(this); }
-    protected void onDetachedFromWindow() { Gps.stop();removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(stripHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();cellPicker.dismiss();if(floatArt==null)mediaReceiver.stop();artwork.close();super.onDetachedFromWindow(); }
+    protected void onDetachedFromWindow() { Gps.stop();removeCallbacks(this);removeCallbacks(taxiFrame);taxiFramePending=false;removeCallbacks(editHold);removeCallbacks(stripHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();cellPicker.dismiss();if(floatArt==null)mediaReceiver.stop();artwork.close();super.onDetachedFromWindow(); }
     public void run() {
         long delay=100;
         long tick=SystemClock.elapsedRealtime();
@@ -434,7 +433,9 @@ public final class VehicleDash extends View implements Runnable {
         savedShift=shiftTarget;soundTick(resumed&&getVisibility()==VISIBLE);
         boolean covered=page==DashboardPage.NEON&&neon!=null||page==DashboardPage.CAR3D&&car!=null;   // their own full-screen views draw
         if(getVisibility()==VISIBLE&&!covered) {
-            invalidate();long now=SystemClock.elapsedRealtime();
+            // The pending meter frame will also display this tick's speed and fare.
+            if(!taxiPage||!taxiFramePending)invalidate();
+            long now=SystemClock.elapsedRealtime();
             if(graphs)delay=250;
             else if((page==DashboardPage.OVERVIEW||page==DashboardPage.F1&&!media||page==DashboardPage.GAUGES)&&!settings&&mediaState.snapshot(now).notice)delay=16;
             else if(page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||PitRenderer.animated(page))delay=50;   // shift lights blink, needles glide
@@ -443,6 +444,13 @@ public final class VehicleDash extends View implements Runnable {
         }
         postDelayed(this,delay);
     }
+    // Keep one redraw in flight. A 100 ms data tick or a tap must not start
+    // another independent redraw chain during a long ride.
+    private boolean taxiFramePending;
+    private final Runnable taxiFrame = new Runnable(){
+        public void run(){taxiFramePending=false;invalidate();}
+    };
+
     protected void onDraw(Canvas c) {
         long now=SystemClock.elapsedRealtime();
         MediaState.Snapshot track=mediaState.snapshot(now);artwork.request(track);
@@ -457,7 +465,10 @@ public final class VehicleDash extends View implements Runnable {
         retroTurns(now);
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
         // Motion uses display frames without increasing the data/sound polling rate.
-        if(resumed&&!listOpen&&!settings&&renderer.inMotion(now))postInvalidateDelayed(30);
+        if(resumed&&!listOpen&&!settings&&renderer.inMotion(now)){
+            if(!taxiPage)postInvalidateDelayed(30);
+            else if(!taxiFramePending)taxiFramePending=postDelayed(taxiFrame,25);
+        }
         if(introStart>0&&now-introStart<INTRO_MS)renderer.drawIntro(c,getWidth(),getHeight(),(now-introStart)/(float)INTRO_MS);
         if(settings){
             settingsState.page=page;if(settingsState.cat==SettingsPanel.DRIVE)syncModeState();
@@ -478,18 +489,6 @@ public final class VehicleDash extends View implements Runnable {
         if(GpsFix.fresh()&&TaxiZones.ready())z=TaxiZones.at(GpsFix.lat,GpsFix.lon);   // the areas decode off the UI thread first (Gps.start)
         if(TAXI.place(z,z>=0?TaxiZones.tariff(z):null))activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString("taxi_area",TAXI.area()).apply();
     }
-    /** Number of gallop frames in res/drawable-nodpi/taxi_horse.png. */
-    private static final int TAXI_HORSE_FRAMES=8;
-    /** Loads the taxi horse strip by name, so shared code needs no app R class; missing art leaves no horse. */
-    private void loadTaxiHorse(Activity a){
-        try{
-            int id=a.getResources().getIdentifier("taxi_horse","drawable",a.getPackageName());
-            if(id!=0){android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();o.inScaled=false;
-                renderer.setTaxiHorse(android.graphics.BitmapFactory.decodeResource(a.getResources(),id,o),TAXI_HORSE_FRAMES);}
-        }catch(RuntimeException e){android.util.Log.w("VehicleDash","Taxi horse art unavailable",e);}
-        catch(OutOfMemoryError e){android.util.Log.w("VehicleDash","Taxi horse art too large");}
-    }
-    /** Received vehicle speed in km/h, NaN when unknown or stale. */
     /**
      * Speed for the taxi meter, km/h: the mean of the two rear wheel speeds (WHL_SPD11, about every 40 ms and
      * 0.03 km/h steps; the rear wheels are not driven, so they do not spin). The cluster speed only arrives
