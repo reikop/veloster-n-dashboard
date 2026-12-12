@@ -315,7 +315,7 @@ public class PerformancePreview {
     Canvas view=new Canvas(800,480);dial.draw(view,800,480,false,data,1000);
     check(view.save()==1,"balanced layout canvas "+page);view.restore();
     if(page==DashboardPage.CIRCUIT)check(view.texts.contains("LAP —"),"GPS wait panel");
-    if(page==DashboardPage.TAXI)check(view.texts.contains("TAXI")&&view.texts.contains("4,800"),"grouped vacant fare");
+    if(page==DashboardPage.TAXI)check(view.texts.contains("Vacant")&&view.texts.contains("4,800"),"grouped vacant fare");
     for(String t:view.texts){
      check(!t.contains("NaN")&&!t.contains("Infinity"),"non-finite display on page "+page);
      check(!t.matches(".*[가-힣].*"),"untranslated on page "+page+" "+t);
@@ -403,6 +403,7 @@ public class PerformancePreview {
   boolean wrapped=false;for(String text:first.texts)wrapped|=text.contains("1/9");
   check(wrapped&&!first.texts.contains("TURBO   /   VFD"),"right from VFD wraps to first");
   EntryChecks.run(fixture());
+  EntryChecks.taximeter();
   System.out.println("PASS "+rendered+" performance renders, 4 existing page renders, 9 retro styles, 3 Apex panels and 3 tyre views");
  }
 }'''
@@ -412,6 +413,46 @@ import static com.veloster.vehicle.DashboardPage.*;
 import android.graphics.Canvas;
 public class EntryChecks {
  static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
+ static int horseHash(Canvas c){
+  int hash=1;
+  for(int y=143;y<286;y++)for(int x=57;x<273;x++)hash=hash*31+c.pixel(x,y);
+  return hash;
+ }
+ static Canvas cabFrame(TaxiRenderer face,TaxiMeter meter,float speed,long now){
+  Canvas c=new Canvas(800,480);
+  face.draw(c,meter,speed,12,now,false);
+  check(c.pixel(400,31)==0,"meter never covers strip");
+  return c;
+ }
+ public static void taximeter()throws Exception{
+  TaxiRenderer face=new TaxiRenderer();
+  android.content.Context context=new android.content.Context();
+  java.io.InputStream in=context.getAssets().open("../res/drawable-nodpi/taxi_horse.png");
+  try{face.setHorse(android.graphics.BitmapFactory.decodeStream(in),8);}finally{in.close();}
+  int reads=android.graphics.BitmapFactory.reads;
+  TaxiMeter ride=new TaxiMeter();ride.start(12);
+  face.load(context,TaxiMeter.KOREA);face.load(context,TaxiMeter.KOREA);
+  Canvas ready=cabFrame(face,ride,0,1000);
+  check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+1,"Korean face loaded once");
+  java.util.Set<Integer> frames=new java.util.HashSet<Integer>();
+  for(int i=1;i<=22;i++)frames.add(horseHash(cabFrame(face,ride,90,1000+50*i)));
+  check(face.galloping()&&frames.size()==8,"all eight poses visible");
+  check(horseHash(cabFrame(face,ride,0,2200))==horseHash(ready)&&!face.galloping(),"halt at hoof contact");
+  check(horseHash(cabFrame(face,ride,Float.NaN,2300))==horseHash(ready),"no gallop without speed");
+  for(int i=0;i<4;i++)check(TaxiRenderer.hit(125+183*i,414,TaxiMeter.KOREA)==i,"KR action "+i);
+  check(TaxiRenderer.hit(708,110,TaxiMeter.KOREA)==TaxiRenderer.REGION_BUTTON,"JP switch");
+  ride.setRegion(TaxiMeter.JAPAN);face.load(context,ride.region());
+  Canvas jp=cabFrame(face,ride,90,2500);
+  check(!face.galloping()&&jp.texts.contains("賃走")&&jp.texts.contains("円")&&
+        android.graphics.BitmapFactory.reads==reads+2&&jp.pixel(9,90)!=ready.pixel(9,90),"Japanese panel");
+  int[] keys={0,1,3,3,5};
+  for(int i=0;i<5;i++)check(TaxiRenderer.hit(710,136+69*i,TaxiMeter.JAPAN)==keys[i],"JP action "+i);
+  check(TaxiRenderer.hit(130,429,TaxiMeter.JAPAN)==0&&TaxiRenderer.hit(315,429,TaxiMeter.JAPAN)==2
+     &&TaxiRenderer.hit(488,423,TaxiMeter.JAPAN)==TaxiRenderer.REGION_BUTTON,"JP bottom key row");
+  face.trim();ride.setRegion(TaxiMeter.KOREA);face.load(context,ride.region());ride.stop();
+  check(horseHash(cabFrame(face,ride,90,2800))==horseHash(ready)&&!face.galloping(),"paid horse rests after reload");
+  face.trim();
+ }
  static void lights(PageCeremony entry,int page,int variant){
   Canvas c=new Canvas(800,480);
   if(page==NEON||page==CAR3D)entry.full(c,page,.4f);

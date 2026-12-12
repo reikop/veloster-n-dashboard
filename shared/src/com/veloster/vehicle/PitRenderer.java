@@ -23,7 +23,8 @@ public final class PitRenderer {
     void enter(int target){motion.enter(target);}
     void cancelEntry(){motion.cancelEntry();}
     boolean inMotion(long now){
-        return motion.active(now)||motion.entering(page)&&page!=DashboardPage.CAR3D&&page!=DashboardPage.NEON;
+        return motion.active(now) || (motion.entering(page)&&page!=DashboardPage.CAR3D&&page!=DashboardPage.NEON)
+                || (page==DashboardPage.TAXI&&taxiRenderer.galloping()&&!taxiReceipt);
     }
     boolean fullEntry(Canvas c,int target,int w,int h,long now){
         if(!motion.advance(target,now))return false;
@@ -168,6 +169,7 @@ public final class PitRenderer {
     /** Taxi page: meter to show (null hides the page), received speed km/h (NaN unknown), wall-clock hour. */
     private boolean taxiReceipt;
     public void setTaxi(TaxiMeter meter,float speed,int hour,boolean receipt,int pressed){taxi=meter;taxiSpeed=speed;taxiHour=hour;taxiReceipt=receipt;taxiRenderer.setPressed(pressed);}
+    public void loadTaxi(android.content.Context context,int region){taxiRenderer.load(context,region);}
     /** Horse animation strip for the taxi page (frames side by side). */
     public void setTaxiHorse(android.graphics.Bitmap strip,int frames){taxiRenderer.setHorse(strip,frames);}
     public void setArtwork(Bitmap value){artwork=value;ClusterKit.artwork=value;}

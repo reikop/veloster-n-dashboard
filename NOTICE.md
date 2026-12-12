@@ -48,6 +48,10 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 공기압 화면의 `apps/dashboard/assets/tyres/side.png`·`top.png`와 ‘내 차’의 360도 배경 `apps/dashboard/assets/car3d/bg_*.jpg`는 OpenAI 이미지 생성 도구로 별도 제작한 비공식 이미지입니다. 실제 차량이나 장소를 촬영한 사진이 아니며 현대자동차의 공식 자료가 아닙니다. 배경은 차량 모델과 독립된 이미지이며 앱의 수평 반복과 반사에 맞춰 변환했습니다.
 
+## 택시 미터기
+
+한국형과 일본형 미터기의 본체와 키캡 이미지(`apps/dashboard/assets/taxi/kr.png`, `jp.png`)는 OpenAI 이미지 생성 도구로 제작했습니다. 표시창의 숫자와 키 문자는 앱이 그립니다. 한국형의 달리는 말은 기존 `res/drawable-nodpi/taxi_horse.png`의 여덟 동작을 도트로 표시합니다.
+
 ## 카세트 덱
 
 카세트 몸체와 VU 미터 배경, 금속 키, 재생 표시창(`apps/dashboard/assets/deck/`)은 OpenAI 이미지 생성 도구로 제작했습니다. 릴과 테이프, 눈금과 바늘, 버튼 기호, 곡 정보와 시간 표시는 앱이 그립니다. 설명서의 카세트 예시 화면에 쓰인 앨범 표지도 같은 도구로 만든 시연용 그림입니다. 앱에서는 재생 소스가 제공하는 표지를 표시합니다.

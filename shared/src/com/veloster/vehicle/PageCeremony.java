@@ -74,9 +74,7 @@ final class PageCeremony {
                 rails(c,18,576,340,delay(t,.15f),accent);
                 break;
             case TAXI:
-                rails(c,235,774,63,t,0xffffc429);
-                rail(c,240,768,282,delay(t,.13f),0xffffc429);
-                rail(c,21,778,387,delay(t,.23f),GOLD);
+                glint(c,53,124,611,332,t);
                 break;
             case RECORDS:
                 for(int i=0;i<5;i++)rim(c,91.2f+i*154.4f,367,69,135,270,delay(t,i*.048f),i==1?GOLD:i==3?MINT:accent);

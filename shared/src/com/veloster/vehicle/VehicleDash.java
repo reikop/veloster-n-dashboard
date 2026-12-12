@@ -263,6 +263,7 @@ public final class VehicleDash extends View implements Runnable {
         page=DashboardPage.resolve(value);FloatPanel.screen=page;
         TpmsCar.showSide(activity,page==DashboardPage.APEX);
         if(page==DashboardPage.CASSETTE)renderer.loadDeck(activity);
+        if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,TAXI.region());
         if(page!=before){
             renderer.trim(page);
             if(resumed&&getVisibility()==VISIBLE&&!settings){
@@ -332,6 +333,7 @@ public final class VehicleDash extends View implements Runnable {
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         TpmsCar.showSide(a,d.page==DashboardPage.APEX);
         if(d.page==DashboardPage.CASSETTE)d.renderer.loadDeck(a);
+        if(d.page==DashboardPage.TAXI)d.renderer.loadTaxi(a,TAXI.region());
         d.resumed=true;d.artwork.open();d.mediaReceiver.start(a.getApplicationContext());
         d.policy(false,"standalone-resume");d.setVisibility(VISIBLE);
         if(d.page==DashboardPage.NEON)d.showNeon();
@@ -591,6 +593,7 @@ public final class VehicleDash extends View implements Runnable {
                 else if(button==TaxiRenderer.PAY_BUTTON){if(TAXI.state()==TaxiMeter.HIRED)TAXI.stop();if(TAXI.state()==TaxiMeter.PAID&&TaxiRenderer.payShowsReceipt(region))taxiReceipt=true;}   // pressing again re-opens the receipt
                 else if(button==TaxiRenderer.RECEIPT_BUTTON){if(TAXI.state()==TaxiMeter.PAID)taxiReceipt=true;}
                 else if(button==TaxiRenderer.REGION_BUTTON&&TAXI.setRegion(TAXI.region()==TaxiMeter.JAPAN?TaxiMeter.KOREA:TaxiMeter.JAPAN)){
+                    renderer.loadTaxi(activity,TAXI.region());
                     taxiReceipt=false;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("taxi_region",TAXI.region()).apply();
                 }
                 invalidate();return true;
