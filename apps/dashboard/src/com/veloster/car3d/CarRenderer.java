@@ -32,6 +32,7 @@ final class CarRenderer {
     private final float[] hinge = new float[CarState.OPENINGS];
     private final float[][] hingeAt = new float[CarModel.HINGES][3];
     private final float[] hingeM = new float[16 * CarState.OPENINGS];
+    private float handwheelDeg, frameHandwheel;
     private float wheelDeg, rollDeg, blur, bodyPitch, bodyRoll, distance;
     private int scene = CarScene.STUDIO;
     /** CPU preparation on the loader thread. Only texture upload needs the GL context. */
@@ -77,6 +78,7 @@ final class CarRenderer {
     void setState(CarState s, boolean moving) {
         synchronized (lock) {
             motion = moving;
+            handwheelDeg = s.handwheelDeg;
             System.arraycopy(s.glow, 0, glow, 0, glow.length); wheelDeg = s.wheelDeg; rollDeg = s.rollDeg; blur = s.blur; bodyPitch = s.pitchDeg; bodyRoll = s.rollBodyDeg; distance = s.distanceM;
             for (int h = 0; h < CarState.OPENINGS; h++) hinge[h] = s.hingeDeg(h);
         }
@@ -126,6 +128,7 @@ final class CarRenderer {
         ByteBuffer[] faces = null;
         synchronized (lock) {
             yaw = camera.yaw; pitch = camera.pitch; dist = camera.dist; wd = wheelDeg; roll = rollDeg; bl = blur; road = distance; sc = scene;
+            frameHandwheel = handwheelDeg;
             bodyMatrix(bodyPitch, bodyRoll); hingeMatrices(); pOn = paintOn; pGloss = paintGloss;
             System.arraycopy(glow, 0, g, 0, g.length); System.arraycopy(paint, 0, pc, 0, 3);
             m = model;
@@ -190,6 +193,8 @@ final class CarRenderer {
         GLES20.glUniform3f(body.u("uEye"), eye[0], eye[1], eye[2]);
         GLES20.glUniform3f(body.u("uEyeV"), eye[0], eye[1], eye[2]);
         env(body, sc);
+        // Expose the dark rim and spokes against the bright windscreen without lifting the road or sky.
+        if (currentShot == CarCamera.DRIVER) GLES20.glUniform1f(body.u("uAmbient"), CarScene.AMBIENT[sc] + .95f);
         GLES20.glUniform3f(body.u("uPaint"), pc[0], pc[1], pc[2]);
         GLES20.glUniform1f(body.u("uPaintOn"), pOn ? 1f : 0f);
         GLES20.glUniform1f(body.u("uPaintGloss"), pGloss);
@@ -341,9 +346,7 @@ final class CarRenderer {
             if (c.corner == CarModel.FL || c.corner == CarModel.FR) Matrix.rotateM(modelM, 0, wheel, 0, 1, 0);
             if (c.motion == CarModel.WHEEL) Matrix.rotateM(modelM, 0, roll, 1, 0, 0);
         }
-        Matrix.multiplyMM(mvp, 0, vp, 0, modelM, 0);
-        GLES20.glUniformMatrix4fv(p.u("uMVP"), 1, false, mvp, 0);
-        GLES20.glUniformMatrix4fv(p.u("uModel"), 1, false, modelM, 0);
+        uploadTransform(p);
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vbo[i]);
         boolean reduced = drawMotion && motionIbo[i] != 0;
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, reduced ? motionIbo[i] : ibo[i]);
@@ -352,10 +355,27 @@ final class CarRenderer {
         p.attrib("aGroup", 1, GLES20.GL_UNSIGNED_SHORT, false, 18);
         p.attrib("aCol", 4, GLES20.GL_UNSIGNED_BYTE, true, 20);
         p.attrib("aUV", 2, GLES20.GL_UNSIGNED_SHORT, true, 24);
-        GLES20.glDrawElements(GLES20.GL_TRIANGLES, reduced ? c.motionData.capacity() / 2 : c.indices, GLES20.GL_UNSIGNED_SHORT, 0);
+        int count = reduced ? c.motionData.capacity() / 2 : c.indices;
+        int steering = frameHandwheel == 0 ? 0 : (reduced ? c.motionSteeringIndices : c.steeringIndices);
+        GLES20.glDrawElements(GLES20.GL_TRIANGLES, count - steering, GLES20.GL_UNSIGNED_SHORT, steering * 2);
+        if (steering > 0) {
+            // Local hub centre and 20-degree column tilt measured on the mesh. Keep body pitch and roll.
+            final float x = .360f, y = .88965f, z = .2758f;
+            Matrix.translateM(modelM, 0, x, y, z);
+            Matrix.rotateM(modelM, 0, frameHandwheel, 0f, -.34202014f, .93969262f);
+            Matrix.translateM(modelM, 0, -x, -y, -z);
+            uploadTransform(p);
+            GLES20.glDrawElements(GLES20.GL_TRIANGLES, steering, GLES20.GL_UNSIGNED_SHORT, 0);
+        }
         p.disableAttribs();
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0);
+    }
+
+    private void uploadTransform(Program p) {
+        Matrix.multiplyMM(mvp, 0, vp, 0, modelM, 0);
+        GLES20.glUniformMatrix4fv(p.u("uMVP"), 1, false, mvp, 0);
+        GLES20.glUniformMatrix4fv(p.u("uModel"), 1, false, modelM, 0);
     }
 
     /** Key light, ambient and the reflected backdrop (texture unit 2). */

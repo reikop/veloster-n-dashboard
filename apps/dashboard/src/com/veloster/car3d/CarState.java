@@ -47,6 +47,8 @@ public final class CarState {
     private final float[] target = new float[GROUPS];
     /** Road-wheel steer angle, degrees, positive = the wheels point left (rotation about +Y). */
     public float wheelDeg;
+    /** Cabin wheel around the steering column, positive clockwise from the driver's seat. */
+    public float handwheelDeg;
     /** Accumulated wheel roll of the drawn wheel mesh, degrees (positive = rolling forward); capped at ROLL_CAP_DPS. */
     public float rollDeg;
     /** Metres driven (the 야간 도로 lane marks scroll by it), wrapped at 1 km. */
@@ -115,6 +117,7 @@ public final class CarState {
             steer = (float) (Math.sin(t * Math.PI / 3.0) * 420.0);
             speed = Math.max(speed, (float) (32.5 - 27.5 * Math.cos(t * Math.PI / 5.0)));
         }
+        if (Float.isInfinite(steer)) steer = Float.NaN;
         steerDeg = steer; speedKmh = live || (tests & TEST_STEER) != 0 ? speed : Float.NaN;
 
         target[NONE] = 0;
@@ -131,8 +134,10 @@ public final class CarState {
             glow[g] = dt <= 0 ? target[g] : glow[g] + (target[g] - glow[g]) * Math.min(1f, dt / tau);
         }
 
-        float want = Float.isNaN(steer) ? 0f : clamp(-steer / STEER_RATIO, -MAX_WHEEL_DEG, MAX_WHEEL_DEG);
-        wheelDeg = dt <= 0 ? want : wheelDeg + (want - wheelDeg) * Math.min(1f, dt / 0.08f);
+        float angle = Float.isNaN(steer) ? 0f : steer;
+        float response = dt <= 0 ? 1f : Math.min(1f, dt / 0.08f);
+        handwheelDeg += (angle - handwheelDeg) * response;
+        wheelDeg += (clamp(-angle / STEER_RATIO, -MAX_WHEEL_DEG, MAX_WHEEL_DEG) - wheelDeg) * response;
         float dps = (float) Math.toDegrees(speed / 3.6f / TYRE_RADIUS_M);
         float drawn = Math.min(dps, ROLL_CAP_DPS) * (reverse ? -1f : 1f);
         rollDeg = (float) ((rollDeg + drawn * dt) % 360.0);
@@ -175,8 +180,9 @@ public final class CarState {
         for (int h = 0; h < OPENINGS; h++) if (open[h] != (openTarget[h] ? 1f : 0f)) return true;
         if (Math.abs(pitchVel) > 0.02f || Math.abs(rollVel) > 0.02f || Math.abs(longG) > 0.01f || Math.abs(latG) > 0.01f) return true;
         for (int g = 0; g < GROUPS; g++) if (Math.abs(glow[g] - target[g]) > 0.002f) return true;
-        float want = Float.isNaN(steerDeg) ? 0f : clamp(-steerDeg / STEER_RATIO, -MAX_WHEEL_DEG, MAX_WHEEL_DEG);
-        return Math.abs(want - wheelDeg) > 0.01f;
+        float angle = Float.isNaN(steerDeg) ? 0f : steerDeg;
+        float want = clamp(-angle / STEER_RATIO, -MAX_WHEEL_DEG, MAX_WHEEL_DEG);
+        return Math.abs(angle - handwheelDeg) > 0.1f || Math.abs(want - wheelDeg) > 0.01f;
     }
 
     static float clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }

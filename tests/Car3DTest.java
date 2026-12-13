@@ -43,6 +43,22 @@ public class Car3DTest {
         check(m.triangles > 50000 && m.triangles < 125000, "triangle budget for the head unit: " + m.triangles);
         byte[] motion = Files.readAllBytes(Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets/car3d/motion.idx"));
         int reduced = m.readMotion(new java.io.ByteArrayInputStream(motion));
+        CarModel.Chunk body = m.chunks[0];
+        check(body.motion == CarModel.FIXED && body.program == CarModel.BODY, "steering is in the body frame");
+        check(body.steeringIndices == 896 * 3 && body.motionSteeringIndices == 537 * 3, "both steering ranges");
+        for (ByteBuffer indices : new ByteBuffer[] {body.indexData, body.motionData}) {
+            int split = indices == body.indexData ? body.steeringIndices : body.motionSteeringIndices;
+            for (int j = 0; j < indices.capacity() / 2; j++) {
+                int v = indices.getShort(2 * j) & 65535;
+                check((j < split) == (v < 1527), "disjoint steering and stationary geometry");
+                if (j >= split) continue;
+                int at = v * CarModel.STRIDE;
+                float x = body.vertexData.getFloat(at), y = body.vertexData.getFloat(at + 4), z = body.vertexData.getFloat(at + 8);
+                check(x > .175f && x < .545f && y > .718f && y < 1.061f && z > .194f && z < .38f, "inside steering assembly");
+            }
+        }
+        for (int i = 1; i < m.chunks.length; i++)
+            check(m.chunks[i].steeringIndices == 0 && m.chunks[i].motionSteeringIndices == 0, "only the steering wheel rotates");
         check(reduced > 85000 && reduced < m.triangles * 0.82f, "motion budget");
         for (CarModel.Chunk chunk : m.chunks) {
             if (chunk.program == CarModel.GLASS || chunk.program == CarModel.PLATE
@@ -208,6 +224,25 @@ public class Car3DTest {
         check(live.left && !live.right, "live: the real left lamp phase");
         check(live.steerDeg < 0 && live.wheelDeg > 0, "steering left turns the front wheels left (+Y rotation)");
         check(Math.abs(live.wheelDeg - 30f / CarState.STEER_RATIO) < 0.01f, "road wheel angle = steering / ratio");
+        check(live.handwheelDeg == -30f, "driver sees 30 degrees counterclockwise");
+        CarState cabin = new CarState();
+        DriveSignals.Snapshot angle = new DriveSignals.Snapshot();
+        angle.live = true;
+        long tick = t0;
+        for (float degrees : new float[] {90f, -90f, 420f, -420f, 510f, 540f}) {
+            angle.steerDeg = degrees;
+            cabin.update(angle, 0, tick += 100);
+            check(cabin.handwheelDeg == degrees, "steering stays one to one even beyond one turn without speed");
+            check(Math.abs(cabin.wheelDeg + Math.copySign(Math.min(38f, Math.abs(degrees) / 13f), degrees)) < .001f,
+                "only the front wheels use ratio and lock limit");
+        }
+        cabin.update(null, 0, tick += 20);
+        check(cabin.handwheelDeg > 0f && cabin.handwheelDeg < 540f && cabin.animating(), "ease towards centre on signal loss");
+        cabin.update(null, 0, tick += 100);
+        check(cabin.handwheelDeg == 0f && cabin.wheelDeg == 0f, "no stale angle");
+        cabin.update(null, CarState.TEST_STEER, tick);
+        cabin.update(null, CarState.TEST_STEER, tick + 1500);
+        check(cabin.handwheelDeg == 420f && cabin.wheelDeg < 0f, "test control drives both angles");
         cgw[2] = 0; sig.record(DriveSignals.CGW1, cgw, t0 + 400);
         live.update(sig.snapshot(t0 + 400), 0, t0 + 400);
         check(!live.left && live.leftActive, "lamp off phase while still blinking");

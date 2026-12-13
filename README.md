@@ -104,7 +104,7 @@ Tap **Arm** in **Drag** to see a safety reminder before each run. Check your sur
 
 In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Racetrack or Han River. In development builds after 1.18.0, the outdoor Racetrack replaces Pit garage. During longer switches, the current scene stays visible with a loading indicator and the name of the next scene. **Controls** lets you test the doors and lights on the model.
 
-Choose **Auto** for six moving camera views, including a low wheel shot and a view from the driver’s seat. The sequence starts at 4 km/h. Stopping, reversing, applying the parking brake or losing speed data returns you to the manual view until the conditions allow it to resume. Tap the screen when the toolbar is hidden, drag the car or select a fixed view to turn Auto off. The app remembers your choice. This feature controls the 3D camera only.
+Choose **Auto** for six moving camera views, including a low wheel shot and a view from the driver’s seat. The steering wheel follows the measured steering angle. The front wheels turn according to the steering ratio. The sequence starts at 4 km/h. Stopping, reversing, applying the parking brake or losing speed data returns you to the manual view until the conditions allow it to resume. Tap the screen when the toolbar is hidden, drag the car or select a fixed view to turn Auto off. The app remembers your choice. This feature controls the 3D camera only.
 
 ### N APEX and Race
 

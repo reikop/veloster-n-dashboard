@@ -80,7 +80,7 @@ final class CarView extends FrameLayout implements Runnable {
     private long downAt;
     private boolean dragging, pinching, touchDown;
     private final float[] lastGlow = new float[CarState.GROUPS], lastOpen = new float[CarState.OPENINGS];
-    private float lastWheel = Float.NaN, lastRoll = Float.NaN;
+    private float lastWheel = Float.NaN, lastHandwheel = Float.NaN, lastRoll = Float.NaN;
 
     CarView(Context context, DriveSignals signals, boolean feedAvailable) {
         super(context);
@@ -270,10 +270,10 @@ final class CarView extends FrameLayout implements Runnable {
         // Only fresh sensor data can start a tour. Never use the steering test's simulated speed.
         boolean signal = feedAvailable && snap.live;
         float speed = signal && !Float.isNaN(snap.speedKmh) ? snap.speedKmh : readings[2];
-        if (!Float.isNaN(speed)) {
-            snap.speedKmh = speed; snap.live = true;
-            if (Float.isNaN(snap.steerDeg)) snap.steerDeg = readings[3];
-        }
+        // Steering can arrive independently of road speed, including while stationary.
+        if (Float.isNaN(snap.steerDeg)) snap.steerDeg = readings[3];
+        snap.speedKmh = speed;
+        snap.live |= !Float.isNaN(speed) || !Float.isNaN(snap.steerDeg);
         state.update(snap.live ? snap : null, readings[0], readings[1], tests, now);
         int previous = tour.shot;
         boolean tracking = tour.update(auto && frameGate.ready() && !chipsShown && !snap.parkBrake && snap.gear != DriveSignals.GEAR_R, speed, readings[1], now);
@@ -321,8 +321,8 @@ final class CarView extends FrameLayout implements Runnable {
     private boolean stateChanged() {
         boolean tilt = Math.abs(lastPitch - state.pitchDeg) > 0.025f || Math.abs(lastRollBody - state.rollBodyDeg) > 0.025f;
         if (tilt) { lastPitch = state.pitchDeg; lastRollBody = state.rollBodyDeg; }
-        boolean c = tilt || state.wheelDeg != lastWheel || state.rollDeg != lastRoll;
-        lastWheel = state.wheelDeg; lastRoll = state.rollDeg;
+        boolean c = tilt || state.wheelDeg != lastWheel || state.handwheelDeg != lastHandwheel || state.rollDeg != lastRoll;
+        lastWheel = state.wheelDeg; lastHandwheel = state.handwheelDeg; lastRoll = state.rollDeg;
         for (int g = 0; g < CarState.GROUPS; g++) if (state.glow[g] != lastGlow[g]) { c = true; hudDirty = true; lastGlow[g] = state.glow[g]; }
         for (int h = 0; h < CarState.OPENINGS; h++) if (state.open[h] != lastOpen[h]) { c = true; hudDirty = true; lastOpen[h] = state.open[h]; }
         return c;
