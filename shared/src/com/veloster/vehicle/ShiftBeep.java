@@ -177,16 +177,27 @@ final class ShiftBeep implements Runnable {
     private static short[] build(int sound,int rate,int leadMs){
         return build(SOUNDS[sound],rate,leadMs);
     }
+    private static int samples(int rate,double ms){
+        long count=Math.round(rate*ms/1000.0);
+        if(count<0||count>Integer.MAX_VALUE)throw new IllegalArgumentException("Invalid note length");
+        return (int)count;
+    }
     private static short[] build(double[][] notes,int rate,int leadMs){
-        int lead=Math.round(rate*leadMs/1000f),n=lead;double fade=rate*5/1000.0;
-        for(double[] t:notes)n+=Math.round(rate*t[1]/1000)+Math.round(rate*t[2]/1000);
-        short[] s=new short[n];int o=lead;
-        for(double[] t:notes){int len=(int)Math.round(rate*t[1]/1000);double ph=0;
+        int lead=samples(rate,leadMs);
+        long total=lead;
+        for(double[] t:notes){
+            total+=samples(rate,t[1]);
+            total+=samples(rate,t[2]);
+            if(total>Integer.MAX_VALUE)throw new IllegalArgumentException("Sound too long");
+        }
+        double fade=rate*5/1000.0;
+        short[] s=new short[(int)total];int o=lead;
+        for(double[] t:notes){int len=samples(rate,t[1]);double ph=0;
             for(int i=0;i<len;i++){ph+=2*Math.PI*t[0]/rate;
                 double env=Math.min(1,Math.min(i,len-1-i)/fade);if(t[4]>0)env*=Math.exp(-(i*1000.0/rate)/t[4]);
                 double w=t[3]>0?square(ph):Math.sin(ph);
                 s[o+i]=(short)Math.round(Math.max(-1,Math.min(1,w*env*t[5]))*32767);}
-            o+=len+(int)Math.round(rate*t[2]/1000);}
+            o+=len+samples(rate,t[2]);}
         return s;
     }
     /** Band-limited square: odd harmonics up to the 9th. */
