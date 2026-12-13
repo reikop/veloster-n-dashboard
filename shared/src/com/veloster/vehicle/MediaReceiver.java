@@ -4,11 +4,20 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 
-/** Passive subscription to the same OEM broadcasts consumed by the home widget. Shared with Neon Drive. */
+/** Shared OEM widget subscription. Cassette can request a fresh snapshot without a playback command. */
 public final class MediaReceiver extends BroadcastReceiver {
     private static final String MODE_CHANGED="com.hkmc.intent.action.MODE_CHANGED";
+    private static final String REFRESH="com.hkmc.request.widgetupdate";
+    // MediaState.ACTIONS order. Target only the active, already listening OEM player.
+    private static final String[] PLAYERS={"com.daudio.av.app.usbmusic","com.daudio.av.app.btaudio.ui",
+        "com.daudio.av.app.ipodmusic","com.daudio.app.dipo","com.google.android.projection.sink"};
+    private final Handler handler=new Handler(Looper.getMainLooper());
+    private boolean cassette;
+    private final Runnable retry=new Runnable(){public void run(){requestTrack(false);}};
     private final MediaState state;
     private Context registered;
     public MediaReceiver(MediaState state){this.state=state;}
@@ -18,19 +27,41 @@ public final class MediaReceiver extends BroadcastReceiver {
         filter.addAction(MODE_CHANGED);
         try{
             Intent sticky=context.registerReceiver(this,filter);registered=context;
-            // If a producer sent its widget update sticky, the last one comes back here: show the current track at once.
-            // (Whether the OEM producers use sticky broadcasts is unverified; for normal broadcasts this is null.)
-            if(sticky!=null)onReceive(context,sticky);
-            for(String action:MediaState.ACTIONS){Intent last=context.registerReceiver(null,new IntentFilter(action));if(last!=null&&last!=sticky)onReceive(context,last);}
+            // Resolve the source before merging any sticky metadata. The filter also delivers
+            // matching sticky broadcasts asynchronously, so no per-player queries are needed.
             try{
                 Class<?> type=Class.forName("com.hkmc.mode.ModeManager");
                 Object manager=type.getConstructor(Context.class).newInstance(context);
                 state.mode(((Integer)type.getMethod("getCurrentMode").invoke(manager)).intValue());
-            }catch(Exception e){android.util.Log.i("VehicleDash","Initial media mode unavailable; waiting for mode broadcast");}
-        }
-        catch(RuntimeException e){android.util.Log.e("VehicleDash","Media receiver unavailable",e);}
+            }catch(Exception e){
+                state.mode(-1); // A mode from before suspension may no longer be current.
+                android.util.Log.i("VehicleDash","Initial media mode unavailable; waiting for mode broadcast");
+            }
+            if(sticky!=null&&!MODE_CHANGED.equals(sticky.getAction()))onReceive(context,sticky);
+            if(cassette)requestTrack(true);
+        }catch(RuntimeException e){android.util.Log.e("VehicleDash","Media receiver unavailable",e);}
+    }
+    void cassetteVisible(boolean visible){
+        if(cassette==visible)return;
+        cassette=visible;
+        handler.removeCallbacks(retry);
+        if(visible)requestTrack(true);
+    }
+    private void requestTrack(boolean allowRetry){
+        if(!cassette||registered==null)return;
+        int source=state.selectedSource();
+        if(source==MediaState.NO_MEDIA)return;
+        Intent request=new Intent(REFRESH).addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY);
+        // If the mode API isn't available, use the launcher's unscoped widget request.
+        if(source>=0)request.setPackage(PLAYERS[source]);
+        try{
+            registered.sendBroadcast(request);
+            // The player may still be connecting at startup. Never poll during playback.
+            if(allowRetry)handler.postDelayed(retry,1500);
+        }catch(RuntimeException e){android.util.Log.i("VehicleDash","Media refresh unavailable; listening for updates");}
     }
     public void stop(){
+        cassetteVisible(false);
         if(registered==null)return;
         try{registered.unregisterReceiver(this);}
         catch(RuntimeException e){android.util.Log.e("VehicleDash","Media receiver detach failed",e);}
@@ -39,7 +70,15 @@ public final class MediaReceiver extends BroadcastReceiver {
     public void onReceive(Context context,Intent intent){
         if(intent==null)return;
         if(MODE_CHANGED.equals(intent.getAction())){
-            if(intent.hasExtra("com.hkmc.mode.EXTRA_MODE_TYPE"))state.mode(intent.getIntExtra("com.hkmc.mode.EXTRA_MODE_TYPE",-1));
+            int before=state.selectedSource();
+            if(isInitialStickyBroadcast()&&before!=MediaState.UNKNOWN_SOURCE)return;
+            int mode=intent.getIntExtra("com.hkmc.mode.EXTRA_MODE_TYPE",-1);
+            if(mode<0)return;
+            state.mode(mode);
+            if(cassette&&before!=state.selectedSource()){
+                handler.removeCallbacks(retry);
+                requestTrack(true);
+            }
             return;
         }
         int source=MediaState.source(intent.getAction());if(source<0)return;
@@ -47,11 +86,17 @@ public final class MediaReceiver extends BroadcastReceiver {
             // Android Auto uses start_time/end_time; the other widget producers use audio_*.
             String position=source==4?"start_time":"audio_current_time";
             String duration=source==4?"end_time":"audio_total_time";
-            state.update(source,intent.hasExtra("filename"),intent.getStringExtra("filename"),
+            String title=intent.getStringExtra("filename");
+            boolean hidden=intent.getBooleanExtra("invisible",false);
+            state.update(source,intent.hasExtra("filename"),title,
                 intent.hasExtra("artist"),intent.getStringExtra("artist"),
                 intent.hasExtra(position),intent.getLongExtra(position,-1),
                 intent.hasExtra(duration),intent.getLongExtra(duration,-1),
-                intent.getBooleanExtra("invisible",false),SystemClock.elapsedRealtime());
+                hidden,SystemClock.elapsedRealtime());
+            if(cassette&&!isInitialStickyBroadcast()&&!hidden&&title!=null&&title.trim().length()>0){
+                int selected=state.selectedSource();
+                if(selected==source||selected==MediaState.UNKNOWN_SOURCE)handler.removeCallbacks(retry);
+            }
             state.artwork(source,intent.hasExtra("artwork_uri"),intent.getStringExtra("artwork_uri"),
                 intent.getByteArrayExtra("artwork_raw_image"),intent.getBooleanExtra("default",false));
             if(source==1&&intent.hasExtra("playing_state"))state.playback(source,intent.getBooleanExtra("playing_state",false)?1:0);

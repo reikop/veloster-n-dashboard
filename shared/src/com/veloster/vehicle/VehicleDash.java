@@ -297,6 +297,7 @@ public final class VehicleDash extends View implements Runnable {
         if(page==DashboardPage.CASSETTE)renderer.loadDeck(activity);
         if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,TAXI.region());
         if(page!=before){
+            if(resumed)mediaReceiver.cassetteVisible(page==DashboardPage.CASSETTE);
             cellPicker.dismiss();removeCallbacks(tileHold);removeCallbacks(editHold);touching=false;
             renderer.trim(page);
             if(resumed&&getVisibility()==VISIBLE&&!settings){
@@ -376,13 +377,15 @@ public final class VehicleDash extends View implements Runnable {
         if(d.page==DashboardPage.DRAG)d.renderer.loadDrag(a);
         if(d.page==DashboardPage.CASSETTE)d.renderer.loadDeck(a);
         if(d.page==DashboardPage.TAXI)d.renderer.loadTaxi(a,TAXI.region());
-        d.resumed=true;d.artwork.open();d.mediaReceiver.start(a.getApplicationContext());
+        d.resumed=true;d.artwork.open();mediaReceiver.start(a.getApplicationContext());
+        mediaReceiver.cassetteVisible(d.page==DashboardPage.CASSETTE);
         d.policy(false,"standalone-resume");d.setVisibility(VISIBLE);
         if(d.page==DashboardPage.NEON)d.showNeon();
         if(d.page==DashboardPage.CAR3D)d.showCar();
     }
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
+        mediaReceiver.cassetteVisible(false);   // the floating music window may keep the subscription
         d.resumed=false;d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.hideNeon();d.hideCar();d.stopRetroFeed();
         TpmsCar.showSide(a,false);
         d.renderer.trim(-1);d.invalidate();   // out of sight: every screen lets go of its caches

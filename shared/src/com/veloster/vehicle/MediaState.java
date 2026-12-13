@@ -7,9 +7,11 @@ public final class MediaState {
     private static final String[] SOURCES={"USB","Bluetooth","iPod","CarPlay","Android Auto"};
     private static final int[] MODES={0x31,0x36,0x34,0x73,0x74};
     public static int modeForSource(String source){for(int i=0;i<SOURCES.length;i++)if(SOURCES[i].equals(source))return MODES[i];return -1;}
+    // A missing mode reading allows a widget fallback. A known non-music mode (radio) does not.
+    static final int UNKNOWN_SOURCE=-2, NO_MEDIA=-1;
     private static final long SETTLE_MS=600,NOTICE_MS=5000;
     private final Track[] tracks=new Track[ACTIONS.length];
-    private int active=-1;
+    private int active=NO_MEDIA;
     private boolean modeKnown;
     private String announced="";
     private long pendingAt=-1,noticeUntil;
@@ -48,9 +50,13 @@ public final class MediaState {
         pendingAt=-1;noticeUntil=0;
     }
     public static int source(String action){for(int i=0;i<ACTIONS.length;i++)if(ACTIONS[i].equals(action))return i;return -1;}
+    synchronized int selectedSource(){return modeKnown?active:UNKNOWN_SOURCE;}
     public synchronized void mode(int mode){
-        int next=mode==0x31?0:mode==0x36?1:mode==0x34?2:mode==0x73?3:mode==0x74?4:-1;
-        if(!modeKnown || active!=next){
+        if(mode<0){modeKnown=false;return;}
+        int next=NO_MEDIA;
+        for(int i=0;i<MODES.length;i++)if(mode==MODES[i]){next=i;break;}
+        // The first mode report can confirm a track already received from the same source.
+        if(active!=next){
             active=next;pendingAt=-1;noticeUntil=0;announced="";
             if(next>=0){tracks[next]=new Track();tracks[next].artworkRevision=++artSerial;}
         }
