@@ -41,6 +41,16 @@ Select a set under **Readings**, or use the lower row that appears after you dra
 | Temps | Oil, coolant, intake and outside temperatures | Oil temperature |
 | Tyres | Front left, front right, rear left and rear right pressures | Four pressures in a 2×2 grid |
 
+**Music only** was added after 1.18.0. Open **Settings → Floating → Presets → Music only**, or drag and release the window over another app and tap **Music only**. The player shows the title, artist, cover and source. Playback state, elapsed time, duration and the progress bar depend on what the source sends. Vehicle readings, gear and shift lights are hidden. Choose **1 cell** or **2 cells** under **Cells** to add instruments.
+
+Drag and release the player to select **Small / Normal / Large / Extra large** or use **− / +** to step through the sizes. The player remembers its size separately. If you switched to the player from another layout in the floating menu, tap **My layout** to return to it.
+
+| Music only · 150% | Drive · 100% |
+| --- | --- |
+| ![Music window with artwork, playback details and four sizes](images/float-player-en.png) | ![N style driving gauges with the readings menu](images/float-drive-en.png) |
+
+Captured on an 800×480 emulator using a sample track and simulated readings. The top row shows the selected scale and actual window dimensions. Tap **×** to close just the controls. You can also resize the window with **− / +** under the preview in Settings.
+
 Switching sets keeps your custom values. Selecting a value in **Edit custom readings** switches back to Custom. Enable the music strip to see the track and progress below the window. The Music layout includes cover art and playback information when the source supplies them. Tap the song at the bottom left of F1 to expand the artwork and progress bar.
 
 - Tap the floating window to open the dashboard. Hold it to open My Apps.

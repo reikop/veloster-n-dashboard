@@ -8,14 +8,16 @@ import android.graphics.Typeface;
 
 /**
  * Music on the floating window (FloatPanel): the 음악 띠 under any shape (album art or play state, 가수 - 제목, a thin progress
- * line) and the 음악 shape (album art, title, artist, progress, then cell 0 large with the gear and cell 1 small). The track is
+ * line) and the 음악 shape (track alone, or combined with readings and gear). The track is
  * the OEM widget broadcasts' (MediaState) that VehicleDash and FloatService hand over before each tick and draw, in the
  * window's plain colours; the strip takes the 색감 (FloatSkin) body and ink. The strip reads 가수 - 제목 and scrolls when it
- * does not fit (the window then redraws every tick, about 20 a second, only while it scrolls); the shape cuts with an ellipsis.
+ * does not fit (the window then redraws every tick, about 20 a second, only while it scrolls). The player scrolls long titles, the combined card uses an ellipsis.
  */
 final class FloatMusic {
     /** The strip's height under the body and the gap above it, the music shape's size, at size 보통. */
     static final int STRIP_H=30,GAP=4,W=262,H=118,NARROW=150;   // NARROW: under this width the strip is words only
+    static int width(int n){return n==0?276:W;}
+    static int height(int n){return n==0?92:H;}
     static volatile MediaState.Snapshot track;
     static volatile Bitmap art;
     private static final Paint p=new Paint(3);private static final RectF r=new RectF();
@@ -25,16 +27,18 @@ final class FloatMusic {
     /** Keep the clock consistent with the dashboard, including pause/resume without a new timestamp. */
     static long position(MediaState.Snapshot t){return Math.min(t.durationMs,t.positionMs);}
     static float progress(MediaState.Snapshot t){return t!=null&&t.hasProgress()?Math.max(0,Math.min(1,position(t)/(float)t.durationMs)):0;}
-    /** What the music part shows, for FloatPanel.tick's change hash: the texts, play state, the second and the art. */
     /** The track as the settings' sheets show it (title, artist, play state, art), without the position: the sheets are kept as a
      *  bitmap and should not be drawn again every second while a song plays. */
     static int sheetKey(){MediaState.Snapshot t=track;if(t==null)return 0;Bitmap a=art;
         return ((t.title.hashCode()*31+t.artist.hashCode())*31+t.playState)*31+(a==null?0:System.identityHashCode(a));}
+    /** Include the source and duration even if the visible second hasn't changed. */
     static int key(long now){MediaState.Snapshot t=track;if(t==null)return 0;
-        int h=t.title.hashCode()*31+t.artist.hashCode();h=h*31+t.playState;h=h*31+(t.hasProgress()?(int)(position(t)/1000):-1);
+        int h=t.title.hashCode()*31+t.artist.hashCode();h=h*31+t.playState;
+        h=h*31+t.source.hashCode();h=h*31+(int)t.durationMs;
+        h=h*31+(t.hasProgress()?(int)(position(t)/1000):-1);
         if(now>=0&&marquee)h=h*31+(int)(now/50);   // the strip's line is scrolling: a new frame each tick
         Bitmap a=art;return h*31+(a==null?0:System.identityHashCode(a));}
-    /** The strip's line was wider than its room at the last draw, so it scrolls. */
+    /** The live music label was wider than its room at the last draw, so it scrolls. */
     static volatile boolean marquee;
     /** The strip's line: 가수 - 제목, or whichever of the two there is. */
     static String line(MediaState.Snapshot t){return t.artist.isEmpty()?t.title:t.title.isEmpty()?t.artist:t.artist+" - "+t.title;}
@@ -51,7 +55,7 @@ final class FloatMusic {
     private static void look(int skin){
         int acc=Theme.current().map(0xff5bc8f5);sFace=Typeface.DEFAULT_BOLD;sShadow=false;sPad=true;sBar=1;
         switch(skin){
-            case FloatSkin.N:sInk=0xfff5fbff;sMut=0xffb3c9d8;sAcc=0xff97ddff;sTrack=0xff243746;return;
+            case FloatSkin.N:sInk=0xfff7fcff;sMut=0xffb7cddd;sAcc=0xff97ddff;sTrack=0xff304758;sBar=0;return;
             case FloatSkin.RACE:sInk=0xfff2f6f8;sMut=0xff8fa0a8;sAcc=acc;sTrack=0xff26323a;return;
             case FloatSkin.F1:sInk=0xffffffff;sMut=0xff8fa0a8;sAcc=0xff2fe06a;sTrack=0xff1d2428;sPad=false;sBar=0;return;
             case FloatSkin.RETRO:sInk=0xffffb347;sMut=0xffc46a1c;sAcc=0xffff9a2e;sTrack=0xff2a1606;sFace=Typeface.MONOSPACE;return;
@@ -121,8 +125,63 @@ final class FloatMusic {
         bar(c,lx,by,right,2.5f*k,progress(t));
         c.restore();
     }
-    /** The music shape at 0,0 for size k: n cells (1 or 2) of signals sigs, slots from first; rec feeds the peaks and line graphs. */
+    /** Only moving text needs extra frames. Restart at the first letter on a new track or resize. */
+    private static String scrollTitle="";
+    private static float scrollScale;
+    private static long scrollStart;
+    private static void player(Canvas c,float k,long now){
+        MediaState.Snapshot t=track;
+        boolean on=playing(t),still=FloatPanel.stillNow();
+        float w=width(0)*k,h=height(0)*k,a=h-18*k,x=h+3*k,right=w-13*k,room=right-x;
+        int sk=FloatPanel.skinNow();look(sk);back(c,sk,w,h,k);
+        Bitmap b=art;
+        // Recess the sleeve. Keep a non-square cover centred at its native aspect ratio.
+        r.set(7*k,7*k,h-7*k,h-7*k);p.setStyle(Paint.Style.FILL);p.setColor(sTrack);
+        c.drawRoundRect(r,4*k,4*k,p);
+        if(on&&b!=null&&!b.isRecycled())cover(c,b,9*k,9*k,a);
+        else{
+            float cx=h/2,cy=h/2;
+            p.setColor(0xff08121b);c.drawCircle(cx,cy,32*k,p);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(k);p.setColor(0xff253642);
+            for(int i=16;i<=29;i+=4)c.drawCircle(cx,cy,i*k,p);
+            p.setStyle(Paint.Style.FILL);p.setColor(sk==FloatSkin.N?0xffef4056:sAcc);
+            c.drawCircle(cx,cy,11*k,p);p.setColor(0xff08121b);c.drawCircle(cx,cy,3*k,p);
+        }
+        String title=on?(t.title.isEmpty()?t.artist:t.title):"";
+        float ts=18*k,lw=width(title,ts,sFace);
+        if(!still){
+            marquee=lw>room;
+            if(!title.equals(scrollTitle)||scrollScale!=k){scrollTitle=title;scrollScale=k;scrollStart=now;}
+        }
+        if(!on){
+            say(c,fit(com.veloster.i18n.UiText.t("재생 중인 곡 없음"),14*k,sFace,room),x,h/2+5*k,14*k,sMut,Paint.Align.LEFT,sFace);
+            return;
+        }
+        boolean artist=!t.title.isEmpty()&&!t.artist.isEmpty();
+        float base=(artist?44:53)*k;
+        if(!still&&marquee){
+            float span=lw+ROUND_GAP*k,off=offset(now-scrollStart,span,k);
+            c.save();c.clipRect(x,23*k,right,base+6*k);
+            say(c,title,x-off,base,ts,sInk,Paint.Align.LEFT,sFace);
+            say(c,title,x-off+span,base,ts,sInk,Paint.Align.LEFT,sFace);
+            c.restore();
+        }else say(c,fit(title,ts,sFace,room),x,base,ts,sInk,Paint.Align.LEFT,sFace);
+        if(artist)say(c,fit(t.artist,13*k,sFace,room),x,62*k,13*k,sMut,Paint.Align.LEFT,sFace);
+        float sourceX=x,sourceEnd=right;
+        if(t.playState>=0){glyph(c,x,15*k,4.5f*k,t.playState==1,sAcc);sourceX+=13*k;}
+        if(t.hasProgress()){
+            String clock=fit(MediaState.time(position(t))+" / "+MediaState.time(t.durationMs),11*k,sFace,room-16*k);
+            say(c,clock,right,19*k,11*k,sMut,Paint.Align.RIGHT,sFace);
+            sourceEnd-=width(clock,11*k,sFace)+6*k;
+            float f=progress(t);
+            bar(c,x,75*k,right,3*k,f);
+            p.setColor(sAcc);c.drawCircle(x+room*f,76.5f*k,3.5f*k,p);
+        }
+        say(c,fit(t.source,11*k,sFace,sourceEnd-sourceX),sourceX,19*k,11*k,sAcc,Paint.Align.LEFT,sFace);
+    }
+    /** The music shape at 0,0. Zero cells is the player without vehicle readings. */
     static void shape(Canvas c,float k,int n,Telemetry.Sample[] q,int[] sigs,int first,boolean rec,long now){
+        if(n==0){player(c,k,now);return;}
         MediaState.Snapshot t=track;boolean on=playing(t);float w=W*k,h=H*k;int sk=FloatPanel.skinNow();look(sk);
         back(c,sk,w,h,k);
         float a=h-20*k,x=a+20*k,right=w-10*k;Bitmap b=art;
@@ -193,10 +252,13 @@ final class FloatMusic {
         float rad=sBar==0?h/2:0;p.setColor(sTrack);r.set(l,t,rt,t+h);c.drawRoundRect(r,rad,rad,p);
         if(f>0){p.setColor(sAcc);r.set(l,t,l+(rt-l)*f,t+h);c.drawRoundRect(r,rad,rad,p);}}
     private static final android.graphics.Path PLAY=new android.graphics.Path();
-    static{PLAY.moveTo(0,-1);PLAY.lineTo(1.6f,0);PLAY.lineTo(0,1);PLAY.close();}
     /** ▶ while it plays, ❚❚ when paused. */
     private static void glyph(Canvas c,float x,float y,float s,boolean play,int col){p.setStyle(Paint.Style.FILL);p.setColor(col);
-        if(play){c.save();c.translate(x,y);c.scale(s,s);c.drawPath(PLAY,p);c.restore();}
+        if(play){
+            // Older hardware renderers enlarge a cached 2 px mask when scaling a unit path.
+            PLAY.reset();PLAY.moveTo(x,y-s);PLAY.lineTo(x+1.6f*s,y);PLAY.lineTo(x,y+s);PLAY.close();
+            c.drawPath(PLAY,p);
+        }
         else{c.drawRect(x,y-s,x+s*.55f,y+s,p);c.drawRect(x+s*.95f,y-s,x+s*1.5f,y+s,p);}}
     /** s, or as much of it as fits in max followed by an ellipsis. */
     static String fit(String s,float size,Typeface f,float max){if(max<=0)return "";if(width(s,size,f)<=max)return s;

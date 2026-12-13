@@ -17,7 +17,7 @@ public final class FloatPanel {
     public static final int OFF=0,CARD=1,STRIP=2,SIDE=3,ROUND=4;
     /** The rectangular layouts with their own inside (FloatLayouts). */
     public static final int PILL=FloatLayouts.PILL,HERO=FloatLayouts.HERO,GEARBOX=FloatLayouts.GEAR,DIAG=FloatLayouts.DIAG,DIAL=FloatLayouts.DIAL,SHIFT=FloatLayouts.SHIFT,TICK=FloatLayouts.TICK,FILLS=FloatLayouts.FILLS,BARS=FloatLayouts.BARS,TWIN=FloatLayouts.TWIN,WEDGE=FloatLayouts.WEDGE,TOWER=FloatLayouts.TOWER;
-    /** 음악: album art, the track and its progress, with one or two readings and the gear (FloatMusic). */
+    /** 음악: album art, the track and its progress, alone or with one or two readings and the gear (FloatMusic). */
     public static final int MUSIC=FloatLayouts.LAST+1;
     /** 세로 띠 + RPM: six readings stacked, a full-height rpm bar on the right (FloatLayouts.VRPM; numbered after 음악 so saved choices keep their meaning). */
     public static final int VRPM=FloatLayouts.VRPM;
@@ -45,7 +45,13 @@ public final class FloatPanel {
     public static boolean graphsUsed(){int s=shape==OFF?lastShape:shape;return skinNow()==0&&!layout(s)&&s!=ROUND&&s!=MUSIC;}
     /** The cell counts shape s fills without a hole; the settings offer these only. */
     public static int[] counts(int s){return layout(s)?FloatLayouts.counts(s):s==MUSIC?MUSIC_COUNTS:COUNTS;}
-    private static final int[] MUSIC_COUNTS={1,2};
+    private static final int[] MUSIC_COUNTS={0,1,2};
+    public static boolean musicOnly(int shape,int n){return shape==MUSIC&&n==0;}
+    /** Zero cells is deliberate only for the music card. Preserve older one- and two-cell layouts. */
+    public static int restoredCount(int shape,int n){
+        if(musicOnly(shape,n))return 0;
+        return fitCount(shape,n>=1&&n<=MAX_CELLS?n:4);
+    }
     public static boolean fits(int s,int n){for(int v:counts(s))if(v==n)return true;return false;}
     /** n, or the next count up that shape s takes (its largest when there is none). */
     public static int fitCount(int s,int n){int[] cs=counts(s);for(int v:cs)if(v>=n)return v;return cs[cs.length-1];}
@@ -102,14 +108,19 @@ public final class FloatPanel {
     public static volatile int skin=N_STYLE;
     public static int skinCount(){return FloatSkin.NAMES.length;}
     /** 추천 presets (SettingsLayout.F_PRESETS order): shape, count, look (FloatSkin index), size, transparency.
-     *  기본 = 카드 4 · 가로형 = 가로 띠 4 · 소형 = 캡슐 1 · 레이스 = 변속등 2 · 음악 = 음악 2. */
-    private static final int[][] PRESETS={{CARD,4,0,1,1},{STRIP,4,0,1,1},{PILL,1,0,0,2},{SHIFT,2,1,2,0},{MUSIC,2,0,1,1}};
+     *  기본 = 카드 4 · 가로형 = 가로 띠 4 · 소형 = 캡슐 1 · 레이스 = 변속등 2 · 음악만 = 음악 0. */
+    private static final int[][] PRESETS={{CARD,4,0,1,1},{STRIP,4,0,1,1},{PILL,1,0,0,2},{SHIFT,2,1,2,0},{MUSIC,0,0,1,1}};
     /** Sets preset i and turns the window on; each cell keeps the reading picked for it. */
     public static void applyPreset(int i){if(i<0||i>=PRESETS.length)return;int[] p=PRESETS[i];
-        shape=p[0];count=fitCount(p[0],p[1]);if(skin!=N_STYLE||i==3)setActiveSkin(p[2]);size=p[3];alpha=p[4];}
+        shape=p[0];count=fitCount(p[0],p[1]);
+        if(musicOnly(shape,count))return; // the player uses the current colours and opacity
+        if(skin!=N_STYLE||i==3)setActiveSkin(p[2]);
+        size=p[3];alpha=p[4];}
     /** Whether the window is on and set exactly as preset i (the look: the one seen now). */
     public static boolean presetMatch(int i){if(i<0||i>=PRESETS.length||shape==OFF)return false;int[] p=PRESETS[i];
-        return shape==p[0]&&count==fitCount(p[0],p[1])&&(skin==N_STYLE&&i!=3||skin>=0&&skinNow()==p[2])&&size==p[3]&&alpha==p[4];}
+        if(shape!=p[0]||count!=fitCount(p[0],p[1]))return false;
+        if(musicOnly(shape,count))return true;
+        return (skin==N_STYLE&&i!=3||skin>=0&&skinNow()==p[2])&&size==p[3]&&alpha==p[4];}
     /** The round gauge shape is on: square cells, a disc each, no window body. */
     public static boolean round(){return round(shape==OFF?lastShape:shape);}
     public static boolean round(int s){return s==ROUND;}
@@ -183,7 +194,7 @@ public final class FloatPanel {
         return gFrom[i]+(gTo[i]-gFrom[i])*t;}
     /** A bar is still on its way: the window keeps drawing every frame until it lands. */
     public static boolean gliding(long now){
-        if(!glideOn)return false;for(int i=0;i<GLIDES;i++)if(gAt[i]!=0&&!Float.isNaN(gTo[i])&&now-gAt[i]<GLIDE_MS)return true;return false;}
+        if(!glideOn||musicOnly(shape,count))return false;for(int i=0;i<GLIDES;i++)if(gAt[i]!=0&&!Float.isNaN(gTo[i])&&now-gAt[i]<GLIDE_MS)return true;return false;}
     /** Adds the cell's value to its line graph once every HIST_MS, and to its peak every time (called on every draw). */
     static void record(int k,int sig,float v,long now){
         if(peakSig[k]!=sig||now<peakAt[k]||now-peakAt[k]>PEAK_IDLE_MS){peakSig[k]=sig;peak[k]=Float.NaN;peakAt[k]=now;}
@@ -212,11 +223,11 @@ public final class FloatPanel {
             float pk=peak(i,sig);if(!Float.isNaN(pk))h=h*31+key(sig,pk);
             if(quad(sig)){quadTexts(q,sig);for(int w=0;w<4;w++)h=h*31+QV[w].hashCode()+QL[w]+QT[w].hashCode()*7;}}
         int s=shape==OFF?lastShape:shape;
-        h=h*31+shiftStep(q,prof,now);   // the shift light on the window's edge
+        if(!musicOnly(s,n))h=h*31+shiftStep(q,prof,now);   // the shift light on the window's edge
         if(s==PILL||s==GEARBOX||s==SHIFT||s==WEDGE||s==TOWER||s==VRPM||s==VCAP){Telemetry.Sample rm=q[0],gm=q[8];float rf=rm!=null&&rm.valid?Tiles.fraction(0,rm.value):Float.NaN;
             h=h*31+(Float.isNaN(rf)?-1:Math.round(Math.max(0,Math.min(1,rf))*120));h=h*31+(gm!=null&&gm.valid?key(8,gm.value):0);
             Telemetry.Sample sm=q.length>Telemetry.GEAR_SELECTOR?q[Telemetry.GEAR_SELECTOR]:null;h=h*31+(sm!=null&&sm.valid?(int)sm.value+1:0);}   // P / R / N come from the selector
-        if(s==MUSIC||strip(s))h=h*31+FloatMusic.key(strip(s)?now:-1);   // a scrolling 음악 띠 line moves every tick
+        if(s==MUSIC||strip(s))h=h*31+FloatMusic.key(strip(s)||musicOnly(s,n)?now:-1);   // a scrolling 음악 띠 line moves every tick
         if((s==VRPM||s==VCAP)&&musicStrip)h=h*31+(vrMusic(s)?FloatMusic.key(now):7);
         h=h*31+s;boolean changed=h!=lastLook;lastLook=h;return changed;
     }
@@ -224,13 +235,13 @@ public final class FloatPanel {
     private FloatPanel(){}
     /** Columns of a shape with n cells: a card is 2 wide from 2 cells, the strip one row, the side one column. */
     public static int cols(int shape,int n){return shape==STRIP?n:shape==SIDE?1:Math.min(2,n);}
-    public static int rows(int shape,int n){return (n+cols(shape,n)-1)/cols(shape,n);}
+    public static int rows(int shape,int n){return n==0?0:(n+cols(shape,n)-1)/cols(shape,n);}
     public static int cellW(int shape,int size){return Math.round((round(shape)?GAUGE:CELL_W)*SIZES[clampSize(size)]);}
     public static int cellH(int shape,int size){return Math.round((round(shape)?GAUGE:CELL_H)*SIZES[clampSize(size)]);}
-    public static int width(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.W*SIZES[clampSize(size)]):layout(shape)?Math.round(FloatLayouts.w(shape,n)*SIZES[clampSize(size)]):cols(shape,n)*cellW(shape,size);}
+    public static int width(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.width(n)*SIZES[clampSize(size)]):layout(shape)?Math.round(FloatLayouts.w(shape,n)*SIZES[clampSize(size)]):cols(shape,n)*cellW(shape,size);}
     /** The window's height: the body, and the 음악 띠 under it when that is on. */
     public static int height(int shape,int n,int size){return bodyH(shape,n,size)+(strip(shape)?Math.round((FloatMusic.STRIP_H+FloatMusic.GAP)*SIZES[clampSize(size)]):0);}
-    private static int bodyH(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.H*SIZES[clampSize(size)]):layout(shape)?Math.round(FloatLayouts.h(shape,n)*SIZES[clampSize(size)]):rows(shape,n)*cellH(shape,size);}
+    private static int bodyH(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.height(n)*SIZES[clampSize(size)]):layout(shape)?Math.round(FloatLayouts.h(shape,n)*SIZES[clampSize(size)]):rows(shape,n)*cellH(shape,size);}
     /** Each shown cell's rectangle in the window (l, t, r, b at the size): taps and the settings' outline. */
     public static float[][] cellRects(int shape,int n,int size){int u=used(shape,n);float[][] o=new float[u][];float k=SIZES[clampSize(size)];
         for(int i=0;i<u;i++){if(layout(shape)||shape==MUSIC){float[] b=shape==MUSIC?FloatMusic.rect(n,i):FloatLayouts.rect(shape,n,i);o[i]=new float[]{b[0]*k,b[1]*k,b[2]*k,b[3]*k};}
@@ -416,7 +427,7 @@ public final class FloatPanel {
         for(int i=0;i<n;i++){SIG[i]=signal(i,prof);G[i]=graphs[i];}
         gearProf=prof;
         draw(c,shape,n,size,q,SIG,G,0,true,now);
-        float sl=shape>OFF?shiftLevel(q,prof):Float.NaN;
+        float sl=shape>OFF&&!musicOnly(shape,n)?shiftLevel(q,prof):Float.NaN;
         if(!Float.isNaN(sl))shiftEdge(c,shape,width(shape,n,size),bodyH(shape,n,size),SIZES[clampSize(size)],sl,now);
     }
     /** The window as draw does, but without recording (the settings' preview and sheets: example values must not reach

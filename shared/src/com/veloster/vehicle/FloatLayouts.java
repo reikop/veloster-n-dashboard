@@ -75,11 +75,11 @@ final class FloatLayouts extends ClusterKit {
     }
 
     // ---- this frame's palette -------------------------------------------------------------------------------------
-    private int bg,edge,div,txt,mut,track,acc,box,boxInk;private Typeface face,bold;private boolean plain,greenRed,pix;
+    private int bg,edge,div,txt,mut,track,acc,box,boxInk;private Typeface face,bold;private boolean plain,greenRed,pix,nStyle;
     private static Typeface chakra(){return Fonts.MEDIUM!=null?Fonts.MEDIUM:Typeface.DEFAULT;}
     private static Typeface chakraBold(){return Fonts.BOLD!=null?Fonts.BOLD:Typeface.DEFAULT_BOLD;}
     private void palette(int skin,float af){
-        plain=false;greenRed=true;pix=skin==FloatSkin.PIXEL;face=chakra();bold=chakraBold();box=0xffa8dcf2;boxInk=0xff061015;
+        plain=false;greenRed=true;nStyle=skin==FloatSkin.N;pix=skin==FloatSkin.PIXEL;face=chakra();bold=chakraBold();box=0xffa8dcf2;boxInk=0xff061015;
         switch(skin){
             case FloatSkin.N:set(0xf209131e,0xff365366,0xfff5fbff,0xffb3c9d8,0xff243746,0xff97ddff);greenRed=false;break;
             case FloatSkin.RACE:set(0xeb0e1316,0xff2a353c,0xfff2f6f8,0xff8fa0a8,0xff26323a,Theme.current().map(0xff5bc8f5));box=Theme.current().map(0xffa4d9ef);break;
@@ -102,6 +102,7 @@ final class FloatLayouts extends ClusterKit {
     private int warn(int lv,int normal){return FloatSkin.warn(lv,normal,FloatSkin.light(FloatPanel.skinNow()));}
 
     private void body(Canvas c,float w,float h,float k,float rad){
+        if(nStyle&&rad<0){FloatN.body(c,w,h,k,FloatPanel.alphaF());return;}
         if(pix){fill(c,0,0,w,h,bg);int o=Math.max(1,Math.round(k));frame(c,2*o,2*o,w-2*o,h-2*o,2*o);frame(c,6*o,6*o,w-6*o,h-6*o,o);return;}   // the 8-bit dialog box
         if(plain&&rad<0){FloatPanel.outline(c,w,h,k,bg,edge);return;}
         float rr=rad<0?6*k:rad;round(c,0,0,w,h,rr,bg);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(edge);r.set(.5f,.5f,w-.5f,h-.5f);c.drawRoundRect(r,rr,rr,p);p.setStyle(Paint.Style.FILL);

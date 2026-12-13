@@ -204,6 +204,55 @@ public class PerformancePreview {
   check(FloatPanel.content==FloatPanel.CUSTOM&&FloatPanel.signal(0,prof)==Telemetry.BAT_VOLTAGE,"restore custom");
   FloatPanel.applyPreset(4);
   check(FloatPanel.skin==FloatPanel.N_STYLE,"music retains the N look");
+  check(FloatPanel.musicShown()&&FloatPanel.musicOnly(FloatPanel.shape,FloatPanel.count),"music preset without telemetry");
+  check(FloatPanel.restoredCount(FloatPanel.CARD,0)==4,"only music accepts zero cells");
+  for(int n=0;n<=2;n++){
+   check(FloatPanel.restoredCount(FloatPanel.MUSIC,n)==n,"restore player or mixed card");
+   check(FloatPanel.cellRects(FloatPanel.MUSIC,n,1).length==n,"only real cells are editable");
+  }
+  check(FloatPanel.rows(FloatPanel.MUSIC,0)==0,"no gauge rows");
+  FloatPanel.musicStrip=true;
+  Telemetry.Sample[] high=FloatPanel.example().clone();
+  high[0]=new Telemetry.Sample(7900,true,false,true,false,0);
+  high[8]=new Telemetry.Sample(2,true,false,true,false,0);
+  MediaState solo=new MediaState();
+  solo.update(1,true,"Drive",true,"Artist",true,12000,true,190000,false,100);
+  solo.playback(1,1);
+  FloatPanel.music(solo.snapshot(1100),new android.graphics.Bitmap(180,90));
+  for(int z=0;z<FloatPanel.SIZES.length;z++){
+   FloatPanel.size=z;
+   int w=FloatPanel.width(FloatPanel.MUSIC,0,z),h=FloatPanel.height(FloatPanel.MUSIC,0,z);
+   check(w==Math.round(276*FloatPanel.SIZES[z])&&h==Math.round(92*FloatPanel.SIZES[z]),"player scales without extra strip");
+   check(FloatPanel.presetMatch(4),"player remains selected after resize");
+   Canvas preview=new Canvas(w,h),player=new Canvas(w,h);
+   FloatPanel.drawStill(preview,FloatPanel.MUSIC,0,z,FloatPanel.example(),prof,1100);
+   FloatPanel.draw(player,FloatPanel.MUSIC,0,z,high,prof,1100);
+   check(player.texts.size()==4&&player.texts.contains("Drive")&&player.texts.contains("Artist")&&
+       player.texts.contains("Bluetooth")&&player.texts.contains("0:12 / 3:10"),"only song information");
+   check(player.texts.equals(preview.texts),"player preview matches live information");
+   for(int x=0;x<w;x++)for(int y=0;y<h;y++)
+    check(preview.pixel(x,y)==player.pixel(x,y),"no shift border or vehicle overlay");
+   FloatPanel.tick(0,z,high,prof,1100);
+   check(!FloatPanel.tick(0,z,FloatPanel.example(),prof,1210),"ignore shift flash when only music is visible");
+  }
+  solo.playback(1,0);FloatPanel.music(solo.snapshot(1300),null);
+  check(FloatPanel.tick(0,3,high,prof,1300),"pause refresh");
+  solo.update(1,false,null,false,null,false,-1,true,200000,false,1400);
+  FloatPanel.music(solo.snapshot(1400),null);
+  check(FloatPanel.tick(0,3,high,prof,1400),"duration update without changing position");
+  solo.update(1,true,"A very long song name which has to scroll",false,null,false,-1,false,-1,false,1500);
+  FloatPanel.music(solo.snapshot(1500),null);
+  Canvas longSong=new Canvas(276,92);
+  FloatPanel.draw(longSong,FloatPanel.MUSIC,0,1,high,prof,1500);
+  check(!longSong.texts.contains("Artist")&&!longSong.texts.contains("0:12 / 3:20"),"clear stale fields");
+  check(longSong.save()==1,"restore clip after scrolling");longSong.restore();
+  FloatPanel.tick(0,1,high,prof,1500);
+  check(FloatPanel.tick(0,1,high,prof,3200),"long titles keep scrolling");
+  FloatPanel.music(null,null);
+  Canvas idlePlayer=new Canvas(276,92);
+  FloatPanel.draw(idlePlayer,FloatPanel.MUSIC,0,1,high,prof,3500);
+  check(idlePlayer.texts.contains("재생 중인 곡 없음")&&!idlePlayer.texts.contains("Bluetooth"),"empty player");
+  FloatPanel.musicStrip=false;
   for(int source=0;source<MediaState.ACTIONS.length;source++){
    MediaState audio=new MediaState();
    audio.update(source,true,"Studio",true,"Veloster",true,7000,true,48000,false,100);
