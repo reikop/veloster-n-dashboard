@@ -695,6 +695,18 @@ public class EntryChecks {
   c.drawColor(0xff123456);
   check(c.pixel(0,0)==0xff123456&&c.pixel(799,479)==0xff123456,"restore canvas on "+page);
  }
+ static void checkDecals(Canvas screen,FormulaSkin team){
+  // At 18 degrees a 38 x 18 label spans just under 42 x 30 pixels.
+  int bezel=team.standard()?95:106;
+  check(team.decalX-21>=52&&team.decalX+21<bezel&&team.decalY+15<team.yTop-34,
+        "RPM labels clear the grips, LCD and button rims on "+team.name);
+  for(int x:new int[]{team.decalX,800-team.decalX}){
+   int vinyl=0;
+   for(int i=x-21;i<=x+21;i++)for(int j=team.decalY-15;j<=team.decalY+15;j++)
+    if(screen.pixel(i,j)==0xfff3f1e7)vinyl++;
+   check(vinyl>100,"printed label at "+x+" on "+team.name);
+  }
+ }
  static void formulaWheel(Telemetry data){
   android.content.Context context=new android.content.Context();
   PitRenderer dial=new PitRenderer();dial.setPage(F1);
@@ -735,6 +747,7 @@ public class EntryChecks {
     Canvas screen=new Canvas(800,480);
     face.load(context);
     dial.draw(screen,800,480,true,data,1000,6100,media,audio.snapshot(1000));
+    checkDecals(screen,team);
     check(screen.texts.contains("75")&&screen.texts.contains("2190")&&screen.texts.contains("6100"),"live instruments");
     check(screen.texts.contains(team.name)&&!screen.texts.contains("스킨")&&!screen.texts.contains("Skin"),"badge and team name only");
     if(media)check(screen.texts.contains("Midnight Run"),"expanded player");

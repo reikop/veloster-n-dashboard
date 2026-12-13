@@ -61,10 +61,10 @@ final class FormulaCluster extends ClusterKit {
         if(wheel!=null)return;
         wheel=read(context,skin.id+".jpg");
         if(wheel!=null){
-            // Bake the metal and glass into the native-size housing, once per visit.
+            // Bake the lenses and vinyl labels into the native-size housing, once per visit.
             Canvas plate=new Canvas(wheel);
             plate.translate(0,-52);
-            sockets(plate);
+            hardware(plate);
         }
         if(!skin.standard())logo=read(context,"marks/"+skin.id+".png");
     }
@@ -149,7 +149,7 @@ final class FormulaCluster extends ClusterKit {
         if(picking){gallery(c);return;}
         phase=motion.entering(DashboardPage.F1)?motion.phase():1;
         if(wheel!=null)c.drawBitmap(wheel,0,52,photo);
-        else{fill(c,0,52,800,480,0xff121c26);sockets(c);}
+        else{fill(c,0,52,800,480,0xff121c26);hardware(c);}
         lights(c);
         controls(c);
         c.save();
@@ -179,7 +179,23 @@ final class FormulaCluster extends ClusterKit {
         p.setStyle(Paint.Style.FILL);p.setColor(0xffffffff);p.setShader(shader);
         c.drawCircle(0,0,radius,p);p.setShader(null);
     }
-    private void sockets(Canvas c){
+    private void rpmSticker(Canvas c,int side){
+        c.save();
+        c.translate(side<0?skin.decalX:800-skin.decalX,skin.decalY);
+        c.rotate(side*18);
+        round(c,-19,-7,19,10,2,0x99000000);
+        round(c,-19,-9,19,9,2,0xff101217);
+        round(c,-18,-8,18,8,1.5f,0xfff3f1e7);
+        line(c,-16,-7,16,-7,1,0xffffffff);
+        // A narrow fold on the outer corner of each label.
+        path.reset();path.moveTo(side*18,3);path.lineTo(side*18,8);
+        path.lineTo(side*13,8);path.close();poly(c,0xffaaa99f);
+        line(c,side*13,7.5f,side*17.5f,3,1,0xffffffff);
+        bold(c,"RPM",0,4.5f,13,0xff111317,C);
+        c.restore();
+    }
+    private void hardware(Canvas c){
+        rpmSticker(c,-1);rpmSticker(c,1);
         round(c,102,62,698,109,22,0xff060709);
         outline(c,102,62,698,109,22,1.5f,0xff474e56);
         for(int i=0;i<15;i++){
@@ -219,8 +235,6 @@ final class FormulaCluster extends ClusterKit {
                 dot(c,x,a,24,0xff8f1926);
                 dot(c,x,b,24,0xff114a8c);
             }
-            round(c,x-20,a-54,x+20,a-35,6,0xe0050a10);
-            bold(c,"RPM",x,a-40,12,TX,C);
             line(c,x-9,a,x+9,a,3,skin.topInk);
             if(side>0)line(c,x,a-9,x,a+9,3,skin.topInk);
             line(c,x+side*8,b-8,x+side*8,b+8,2.5f,skin.lowerInk);

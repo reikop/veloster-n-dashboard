@@ -19,6 +19,8 @@ final class FormulaSkin {
     };
     final String id,name;
     final int panel,ink,accent,topInk,lowerInk,x,yTop,yBottom;
+    // Centres on the sloped carbon shoulders, clear of the grip seam and button bezels.
+    final int decalX,decalY;
     private final int inset,offset;
     private final float scale;
     FormulaSkin(String id,String name,int body,int panel,int ink,int accent,int topInk,int lowerInk){
@@ -28,6 +30,8 @@ final class FormulaSkin {
         offset=body==1||body==2?5:0;
         scale=(800-2*inset)/800f;
         x=body==0?52:body==2?66:62;
+        decalX=body==0?73:body==2?84:81;
+        decalY=body==0?115:body==2?121:body==1?117:111;
         yTop=body==0?167:body==1?172:body==2?179:166;
         yBottom=body==0?302:body==2?321:310;
     }
