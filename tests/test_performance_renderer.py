@@ -432,6 +432,62 @@ public class EntryChecks {
   dial.draw(c,800,480,false,model,now);
   return c;
  }
+ static Canvas tachFrame(PitRenderer dial,int rpm,int gear,int speed,int target,long age){
+  Canvas c=new Canvas(800,480);
+  Telemetry model=new Telemetry();
+  model.units(new byte[]{2,60,108},2000);model.speed(speed,2000);
+  byte[] g=new byte[40];g[4]=(byte)gear;model.additional(g,2000);
+  model.rpm(new byte[]{0,(byte)(rpm*4>>8),(byte)(rpm*4),0,0,0,0,0},2000-age);
+  dial.draw(c,800,480,false,model,2000,target);
+  return c;
+ }
+ static void shiftLights(){
+  PitRenderer dial=new PitRenderer();dial.setPage(DRAG);
+  Canvas idle=tachFrame(dial,800,1,0,6000,0);
+  Canvas filling=tachFrame(dial,5500,2,70,6000,0);
+  Canvas target=tachFrame(dial,6100,2,70,6000,0);
+  Canvas higher=tachFrame(dial,6100,2,70,6500,0);
+  Canvas stale=tachFrame(dial,6100,2,70,6000,501);
+  for(int i=0;i<15;i++){
+   int x=360+22*i+4*(i/5);
+   check((filling.pixel(x,106)!=idle.pixel(x,106))==(i<11),"progressive shift LED "+i);
+   check(stale.pixel(x,106)==idle.pixel(x,106),"old RPM never lights a segment");
+  }
+  check(target.texts.contains("SHIFT ↑")&&target.texts.contains("6,100"),"F1 shift point and current RPM");
+  check(!higher.texts.contains("SHIFT ↑")&&!stale.texts.contains("SHIFT ↑"),"saved target and stale RPM");
+  check(!tachFrame(dial,6200,6,80,6000,0).texts.contains("SHIFT ↑"),"no extra gear in sixth");
+  check(!tachFrame(dial,6200,1,0,6000,0).texts.contains("SHIFT ↑"),"no shift prompt at rest");
+ }
+ static Canvas gearFrame(PitRenderer dial,int gear,long time){
+  Telemetry m=new Telemetry();m.units(new byte[]{2,60,108},time);m.speed(25,time);
+  m.rpm(new byte[]{0,62,(byte)128,0,0,0,0,0},time);
+  byte[] packet=new byte[40];packet[4]=(byte)gear;m.additional(packet,time-40);
+  Canvas c=new Canvas(800,480);dial.draw(c,800,480,false,m,time);
+  return c;
+ }
+ static void shiftPlot(){
+  PitRenderer dial=new PitRenderer();dial.setPage(DRAG);
+  dragFrame(dial,0,1000);dial.screenTap(DRAG,120,420);dragFrame(dial,0,2550);
+  dragFrame(dial,0,4000);gearFrame(dial,1,4600);
+  gearFrame(dial,1,5800);gearFrame(dial,0,6000);
+  Canvas mark=gearFrame(dial,2,6140);
+  check(mark.texts.contains("1→2  1.50 s"),"label from gear packet time since launch");
+  check(mark.pixel(376,414)!=mark.pixel(372,414),"vertical marker at the shift timestamp");
+  gearFrame(dial,3,7100);gearFrame(dial,4,8100);
+  Canvas done=dragFrame(dial,0,8500);
+  check(done.texts.contains("2→3"),"compact adjacent labels retained after the run "+done.texts);
+  dial.screenTap(DRAG,120,420);dragFrame(dial,0,10100);dragFrame(dial,0,11400);
+  Canvas next=gearFrame(dial,2,12200);
+  check(!next.texts.contains("2→3")&&next.texts.contains("Track use only"),"new launch clears old marks");
+ }
+ static void entryLamps(Canvas frame,Canvas dark,int count){
+  int[] y={94,131,171,220,270,320,371};
+  for(int i=0;i<y.length;i++)for(int side:new int[]{-1,1}){
+   int x=134+side*(i<2?33:36);
+   boolean changed=frame.pixel(x,y[i])!=dark.pixel(x,y[i]);
+   check(changed==(i<count),"entry row "+i+" count "+count+" side "+side);
+  }
+ }
  static void lightsOn(Canvas frame,Canvas dark,int row){
   int[] y={171,220,270,320,371};
   for(int x:new int[]{98,170})for(int i=0;i<y.length;i++){
@@ -443,10 +499,18 @@ public class EntryChecks {
   com.veloster.i18n.UiText.configure("en","en");
   PitRenderer dial=new PitRenderer();
   dial.setPage(DRAG);dial.loadDrag(new android.content.Context());dial.enter(DRAG);
-  Canvas start=dragFrame(dial,0,1000),intro=dragFrame(dial,0,1500),idle=dragFrame(dial,0,2100);
+  Canvas start=dragFrame(dial,0,1000);
+  for(int i=1;i<=7;i++){
+   long time=1000+144*i;
+   Canvas step=dragFrame(dial,0,time);
+   entryLamps(step,start,i);
+   check(dial.dragCue(time)==0&&step.texts.contains("Arm"),"lamp test never arms or beeps");
+  }
+  entryLamps(dragFrame(dial,0,2300),start,7);
+  Canvas idle=dragFrame(dial,0,2440);
   check(idle.texts.contains("Arm")&&idle.pixel(26,200)!=idle.pixel(26,330),"track art and arm button");
-  lightsOn(start,idle,-1);lightsOn(intro,idle,-1);
-  check(dial.dragCue(2100)==0,"no cue during the entry sweep");
+  entryLamps(idle,start,0);
+  check(!dial.inMotion(2440)&&dial.dragCue(2440)==0,"no cue after the entry sweep");
   check(dial.screenTap(DRAG,447,74)&&!dial.dragAudio(),"speaker mutes drag only");
   check(dial.screenTap(DRAG,447,74)&&dial.dragAudio(),"speaker restores drag audio");
   check(!dial.screenTap(DRAG,123,317)&&dial.screenTap(DRAG,125,421),"only arm key stages the tree");
@@ -486,6 +550,15 @@ public class EntryChecks {
   check(dial.dragCue(11850)==DragCluster.AMBER,"next new lamp after unmute");
   dial.screenTap(DRAG,125,421);
   check(dial.dragCue(11851)==0,"cancel drops retry");
+  dial.enter(DRAG);
+  dragFrame(dial,0,12000);
+  entryLamps(dragFrame(dial,0,12500),idle,4);
+  dial.screenTap(DRAG,125,421);
+  lightsOn(dragFrame(dial,0,12550),idle,-1);
+  dial.screenTap(DRAG,125,421);
+  entryLamps(dragFrame(dial,0,12800),idle,0);
+  check(!dial.inMotion(12800)&&dial.dragCue(12800)==0,"arm and cancel never resume the lamp test");
+  shiftLights();shiftPlot();
   StartupBadge badge=new StartupBadge();
   for(int step=0;step<4;step++){
    Canvas loading=new Canvas(800,480);
@@ -677,7 +750,7 @@ public class BitmapFactory {
         p = root / 'PerformancePreview.java'
         p.write_text(HARNESS)
         sources.append(p)
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','PixelGlyphs')]
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

@@ -102,7 +102,10 @@ public final class PitRenderer {
     public boolean screenTap(int p,float x,float y){
         if(p==DashboardPage.APEX)return apex.tap(x,y);
         if(p==DashboardPage.RACE&&RaceRenderer.musicToggle(x,y)){raceMusic=!raceMusic;return true;}
-        ClusterKit k=kit(p);return k!=null&&k.tap(x,y);
+        ClusterKit k=kit(p);
+        if(k==null||!k.tap(x,y))return false;
+        if(k==drag&&drag.armed())cancelEntry();
+        return true;
     }
     /** Ported screens that animate (needles, stars, the G tail): redraw about 20 times a second. */
     public static boolean animated(int p){return p==DashboardPage.APEX||p==DashboardPage.HUD||p==DashboardPage.GCIRCLE||p==DashboardPage.WARP||p==DashboardPage.DRAG||p==DashboardPage.CASSETTE||p==DashboardPage.SHOW||p==DashboardPage.CIRCUIT||p==DashboardPage.RETRO;}
@@ -249,7 +252,10 @@ public final class PitRenderer {
         else if(page==DashboardPage.TACHO){tacho.shiftTarget=shiftTarget;tacho.frame(c,samples,model,stats,model.profile(),now,null);}
         else if(page==DashboardPage.SHOW)showRenderer.draw(c,samples,now,model.profile());
         else if(kit(page)!=null){
-            if(page==DashboardPage.DRAG)drag.entryPhase=entering?motion.phase():1;
+            if(page==DashboardPage.DRAG){
+                drag.entryPhase=entering?motion.phase():1;
+                drag.shift=cue;
+            }
             if(page==DashboardPage.CASSETTE)cassette.entryPhase=entering?motion.phase():1;
             kit(page).frame(c,samples,model,stats,model.profile(),now,page==DashboardPage.CASSETTE?music:null);
         }

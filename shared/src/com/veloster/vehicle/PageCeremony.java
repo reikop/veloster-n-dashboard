@@ -122,8 +122,8 @@ final class PageCeremony {
                     trace(c,134+side*75,349,134+side*134,389,delay(t,.07f),ICE);
                 }
                 trace(c,268,480,268,52,t,accent);
-                rail(c,286,782,188,delay(t,.12f),ICE);
-                rail(c,286,782,368,delay(t,.23f),accent);
+                rail(c,286,782,193,delay(t,.12f),ICE);
+                rail(c,286,782,343,delay(t,.23f),accent);
                 break;
             case CASSETTE:
                 if(t>.49f)glint(c,38,70,509,344,delay(t,.49f));

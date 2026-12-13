@@ -54,6 +54,10 @@ All 22 screens. The top bar shows the favourite screens as tabs; the rest are a 
 
 Two-digit screen numbers stay the same when you reorder the list. **F1** puts gear and shift lights in the centre. **Performance** pairs a tachometer with a speedometer. **Night** shows engine speed as a dim arc around the speed readout. **Retro** pairs nine digital clusters with period interiors, from walnut and brass to smoked glass. Tap the right half for the next style or the left half for the previous one.
 
+When you open **Drag**, the pairs of lamps light up in order from top to bottom, then fade out together without sound. The 15 shift lights above the speed readout fill from green through amber to red as you approach the RPM target set in **F1**. When an upshift is due, they pulse blue and **SHIFT ↑** appears.
+
+The graph records the first 12 seconds after launch. Read speed in blue on the left scale and RPM in amber on the right. A white line marks each new gear signal. **1→2  2.81 s** means the change from first to second was detected 2.81 seconds after launch. Labels shorten when shifts are close together.
+
 At the track, tap **Arm** in **Drag** and stay stopped. Each of the three amber lights gives a short beep. Green gives a longer, higher tone. Two low notes signal a false start. Tap the speaker next to **DRAG** to mute just the start tones. The app remembers your choice. Adjust the level in **Settings → Sound → Effects volume**.
 
 In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Pit garage or Han River. **Controls** lets you test the doors and lights on the model.
