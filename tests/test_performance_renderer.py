@@ -435,6 +435,16 @@ public class EntryChecks {
   check(c.pixel(400,31)==0,"meter never covers strip");
   return c;
  }
+ static void checkHooves(Canvas frame,int pose){
+  // Fixed tip positions in screen pixels, with a gap between each leg and its hoof.
+  int[][] tips={{3,171,234},{3,202,258},{4,144,257},{4,155,258}};
+  for(int[] tip:tips){
+   int blue=frame.pixel(tip[1],tip[2])&255;
+   check(pose==tip[0] ? blue>200 : blue>24&&blue<90,"hoof follows folded leg in pose "+pose);
+  }
+  for(int x:new int[]{75,105,135,166,195})
+   check((frame.pixel(x,257)&255)<100,"no travelling ground light");
+ }
  public static void taximeter()throws Exception{
   TaxiRenderer face=new TaxiRenderer();
   android.content.Context context=new android.content.Context();
@@ -444,22 +454,20 @@ public class EntryChecks {
   Canvas ready=cabFrame(face,ride,0,1000);
   check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+1,"only the Korean face needs a bitmap");
   java.util.Set<Integer> frames=new java.util.HashSet<Integer>();
-  int[] groundX={105,135,166,195,75};
-  int[] step=new int[groundX.length];
+  checkHooves(ready,0);
+  int[] step=new int[5];
   for(int i=0;i<step.length;i++){
    int t=1100+i*100;
    Canvas frame=cabFrame(face,ride,90,t);
    // Compare the lit outline, allowing the glow from the raised tail to reach the edge.
    for(int y=143;y<205;y++)for(int x=57;x<210;x++)
     check(((ready.pixel(x,y)&255)>200)==((frame.pixel(x,y)&255)>200),"fixed outline even on first step");
-   int lit=0;
+   // Sample above the raised front hoof when the knees tuck up.
+   int row=i==2 ? 226 : 232, lit=0;
    for(int x=57;x<262;x++)
-    if((frame.pixel(x,232)&255)>200&&(frame.pixel(x-1,232)&255)<=200)lit++;
-   check(lit==2,"one foreleg and one hind leg on each step");
-   for(int j=0;j<groundX.length;j++){
-    int blue=frame.pixel(groundX[j],257)&255;
-    check(i==j ? blue>200 : blue>24&&blue<90,"one-way ground marks and visible unlit segments");
-   }
+    if((frame.pixel(x,row)&255)>200&&(frame.pixel(x-1,row)&255)<=200)lit++;
+   check(lit==2,"one foreleg and one hind leg on step "+(i+1));
+   checkHooves(frame,i+1);
    int foreleg=frame.pixel(108,233)&255;
    check(i==4 ? foreleg>200 : foreleg>24&&foreleg<90,"leg electrode stays visible between steps");
    step[i]=horseHash(frame);
@@ -486,6 +494,7 @@ public class EntryChecks {
   check(horseHash(cabFrame(face,ride,90,4000))==horseHash(ready),"paid horse rests after reload");
   ride.reset();
   Canvas vacant=cabFrame(face,ride,90,4100);
+  checkHooves(vacant,0);
   check(horseHash(vacant)==horseHash(cabFrame(face,ride,0,4300)),"vacant horse rests");
   check((vacant.pixel(108,233)&255)>20&&(ready.pixel(108,233)&255)>24,"glass remains visible at rest");
   face.trim();

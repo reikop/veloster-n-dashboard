@@ -38,8 +38,8 @@ final class TaxiHorse {
         outline.moveTo(48,29); outline.quadTo(52,31,56,29);
         outline.moveTo(52,34); outline.quadTo(56,36,60,33);
 
-        // Only one foreleg, one hind leg and one ground mark light up per step.
-        // The first position shares its outline with the others to avoid a flash.
+        // Hoof electrodes belong to the inward folds of the legs.
+        // Straight or outward-reaching legs have no separate lit hoof.
         for (int i=0; i<legs.length; i++) legs[i] = new Path();
         Path rest = legs[0];
         plantedForeleg(rest);
@@ -51,30 +51,28 @@ final class TaxiHorse {
         reach.moveTo(34,76); reach.quadTo(25,85,20,93);
         plantedHindLeg(reach);
         reach.moveTo(120,42); reach.quadTo(135,41,139,34);
-        mark(reach,34);
 
         Path push = legs[2];
         plantedForeleg(push);
         push.moveTo(115,63); push.lineTo(124,66); push.lineTo(132,81);
-        mark(push,57);
 
-        // Follow the running meter: the ground marks move from nose to tail.
         Path tuck = legs[3];
         tuck.moveTo(63,71); tuck.lineTo(64,84); tuck.quadTo(74,85,79,81);
+        hoof(tuck,5,-2);
         tuck.moveTo(112,69); tuck.lineTo(115,73); tuck.lineTo(110,92);
-        mark(tuck,80);
+        hoof(tuck,-2,5);
         tail(tuck);
 
         Path fold = legs[4];
         fold.moveTo(55,71); fold.lineTo(52,83); fold.quadTo(59,92,63,91);
+        hoof(fold,1,5);
         fold.moveTo(95,67); fold.lineTo(93,75); fold.lineTo(75,93);
-        mark(fold,102);
+        hoof(fold,-3,4);
         tail(fold);
 
         Path land = legs[5];
         land.moveTo(43,63); land.lineTo(37,66); land.lineTo(36,86);
         land.moveTo(103,70); land.lineTo(101,83); land.lineTo(90,105);
-        mark(land,11);
         tail(land);
 
         // All electrodes remain visible under the glass. Rest reuses two of them.
@@ -89,8 +87,10 @@ final class TaxiHorse {
         path.moveTo(119,71); path.lineTo(123,76); path.lineTo(124,105);
     }
 
-    private static void mark(Path path, int x) {
-        path.moveTo(x-1,97); path.lineTo(x+1,95);
+    /** Leave a small gap from the tip of the leg, in the direction it folds. */
+    private static void hoof(Path leg, int dx, int dy) {
+        leg.rMoveTo(dx-1,dy+1);
+        leg.rLineTo(2,-2);
     }
 
     private static void tail(Path path) {
