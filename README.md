@@ -10,19 +10,39 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 The car apps have no internet permission. Release files are built by GitHub Actions with signed provenance, and the car APKs rebuild byte-for-byte from these sources. [How to check](SECURITY.md)
 
+## v1.18.0 · Dashboard and My Apps
+
+[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.18.0) · [Full release notes (Korean)](docs/releases/v1.18.0.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+
+| 12 F1 wheel layouts | My Apps |
+| --- | --- |
+| ![N Carbon and the team wheel picker](docs/images/f1-wheels-en.png) | ![Dashboard shortcut and favourite apps](docs/images/my-apps-en.png) |
+| Tap the logo to choose a wheel. Hold a small instrument to change its reading. | Open the dashboard on the left. Pick an app or a tool on the right. |
+
+Both screenshots come from an emulator. The dashboard uses simulated driving data.
+
+- **N APEX** groups data by Corner, Engine and Tyres. **Drag** plots speed, rpm and gear changes over the first 12 seconds of a run.
+- **My Car** cycles through six camera angles in Auto. Retro has nine interiors including VFD, and Cassette matches the tape colour to the album cover.
+- **Floating gauges** over other apps and **navigation guidance** inside the dashboard can each be moved. [Floating window and shortcut setup](docs/QUICK_ENTRY.md)
+
+<details>
+<summary>See an earlier version in the owner's car</summary>
+
 <img src="docs/images/dashboard-overview-in-car.jpg" alt="N Dashboard overview on the Korean Veloster N factory head unit" width="480">
 
 Owner-provided in-car photo. Missing readings display a dash. Location/camera metadata has been removed; image pixels are unchanged.
+
+</details>
 
 ## Features
 
 | N Dashboard | My Apps |
 | --- | --- |
-| 22 screens: overview, F1, gauges, graphs, performance, taxi meter, records, race, Λ, tacho, Neon Drive, night, HUD, G circle, warp, drag, cassette, show, circuit (lap timer at six Korean tracks), My Car (3D Veloster N with live lamps and steering; its doors, bonnet and hatch open and the mirrors fold; Korean number plates in five styles), Retro (nine digital dashes including VFD), N APEX (Corner, Engine, Tyres) | Dashboard and installed-app launcher |
-| Screen list (show/hide/order), 20 themes, hold-to-change tiles, drive-mode colours and screens | Opt-in edge button and notification shortcut |
-| Floating window over other apps, settings backup, records room (best runs kept), [system font changer](docs/FONTS.md) | Engineering mode, USB debugging and Android utilities |
-| Taxi meter with 17 regional fares picked from GPS; engine sound, shift beep, speed chime | Bluetooth pairing and restart confirmation |
-| RPM, speed, temperatures, TPMS, TCS/ESC/ABS; media controls and artwork | Editable app list and Korean/English selection |
+| 22 screens with entry animations, N APEX, 12 F1 wheels and nine Retro interiors | Dashboard tile, four apps per page and an editable list |
+| 3D My Car, five Korean plate styles, automatic camera and lap timer for six Korean tracks | Default apps, tools, Bluetooth pairing and connection checks |
+| Editable gauges and graphs, 20 themes, favourites, screen order and drive-mode switching | Classic, Wide and Mini edge buttons and notification shortcut |
+| RPM, temperatures, TPMS, TCS/ESC/ABS, floating instruments, navigation and media controls | Star button status and USB update |
+| Korean and Japanese fares, best runs, engine sound, shift alert, speed chime, settings backup and [fonts](docs/FONTS.md) | Language choice, engineering mode, USB debugging and restart confirmation |
 
 Floating window, settings backup, records room, themes, screen list, race/Λ/tacho screens, sounds, regional taxi fares and the owner installers are adapted from the i30 PD port [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard) (MIT). Owner install guide: [INSTALL.md](INSTALL.md).
 
@@ -33,14 +53,14 @@ Vehicle telemetry uses existing receive paths without adding ECU diagnostic requ
 All 22 screens. The top bar shows the favourite screens as tabs; the rest are a tap away in the list (the nine-dot button). Show, hide, reorder them and pick the favourites in Settings → Screens. These are **screenshots of the real dashboard app on an Android emulator (800×480)**. The emulator has no car data, so a screenshot-only build replays one minute of synthetic driving. They are not photos of the car, and the text uses Android's default font rather than the head unit's. Neon Drive runs its demo without car signals, the circuit screen's GPS wait is how the current app behaves, My Car's headlamps, doors, bonnet and hatch were switched on and opened with its test buttons (the doors and hatch are not yet linked to car signals), and Retro's turn arrows stay dark because the emulator has no car feed. Retake with `scripts/emulator_screens.py`.
 
 <table>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · F1-style cluster</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/03-gauges.png" alt="Gauges" width="100%"><br><b>3. Gauges</b> · Your chosen gauges</td><td width="50%" valign="top"><img src="docs/images/screens/en/04-graphs.png" alt="Graphs" width="100%"><br><b>4. Graphs</b> · Values over time</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/05-performance.png" alt="Performance" width="100%"><br><b>5. Performance</b> · N Performance screen</td><td width="50%" valign="top"><img src="docs/images/screens/en/06-taxi.png" alt="Taxi" width="100%"><br><b>6. Taxi</b> · The horse on the Korean meter gallops with vehicle speed. Switch to the <a href="docs/images/screens/en/06-taxi-jp.png">Japanese meter</a> at any time. Both fares keep running.</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/07-records.png" alt="Records" width="100%"><br><b>7. Records</b> · Acceleration runs and peaks</td><td width="50%" valign="top"><img src="docs/images/screens/en/08-race.png" alt="Race" width="100%"><br><b>8. Race</b> · Shift lights · tyres · G-ball</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/09-lambda.png" alt="Lambda" width="100%"><br><b>9. Lambda</b> · Λ rpm and speed</td><td width="50%" valign="top"><img src="docs/images/screens/en/10-tacho.png" alt="Tacho" width="100%"><br><b>10. Tacho</b> · Round rpm · downshift</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/11-neon.png" alt="Neon Drive" width="100%"><br><b>11. Neon Drive</b> · Pixel-art drive screen</td><td width="50%" valign="top"><img src="docs/images/screens/en/12-night.png" alt="Night" width="100%"><br><b>12. Night</b> · Night minimal</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/14-hud.png" alt="HUD" width="100%"><br><b>13. HUD</b> · Fighter HUD</td><td width="50%" valign="top"><img src="docs/images/screens/en/15-gcircle.png" alt="G circle" width="100%"><br><b>14. G circle</b> · Friction circle · G trail</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/16-warp.png" alt="Warp" width="100%"><br><b>15. Warp</b> · Starship warp</td><td width="50%" valign="top"><img src="docs/images/screens/en/17-drag.png" alt="Drag" width="100%"><br><b>16. Drag</b> · Drag tree · 0-100</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/16-warp.png" alt="Warp" width="100%"><br><b>15. Warp</b> · Starship warp</td><td width="50%" valign="top"><img src="docs/images/screens/en/17-drag.png" alt="Drag" width="100%"><br><b>16. Drag</b> · Starting lights, 0–100 km/h, rpm and shift times</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/18-cassette.png" alt="Cassette" width="100%"><br><b>17. Cassette</b> · Album cover, moving tape and playback counter · Pedal (%) and boost (bar)</td><td width="50%" valign="top"><img src="docs/images/screens/en/19-show.png" alt="Show" width="100%"><br><b>18. Show</b> · Powerband · boost · G circle</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/20-circuit.png" alt="Circuit" width="100%"><br><b>19. Circuit</b> · Circuit map · lap times</td><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d.png" alt="My Car" width="100%"><br><b>20. My Car</b> · 3D model with live lamps and steering</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d-doors.png" alt="My Car" width="100%"><br><b>20. My Car</b> · doors and bonnet open (test buttons)</td><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d-hatch.png" alt="My Car" width="100%"><br><b>20. My Car</b> · right doors and hatch open (test buttons)</td></tr>
@@ -54,11 +74,15 @@ All 22 screens. The top bar shows the favourite screens as tabs; the rest are a 
 
 Two-digit screen numbers stay the same when you reorder the list. **Performance** pairs a tachometer with a speedometer. **Night** shows engine speed as a dim arc around the speed readout. **Retro** pairs nine digital clusters with period interiors, from walnut and brass to smoked glass. Tap the right half for the next style or the left half for the previous one.
 
+### F1 wheels and instrument editing
+
 On **F1**, tap the **logo or team name** at the bottom centre to choose between N Carbon and 11 designs inspired by the 2026 F1 teams. The app remembers your wheel. The gear indicator moves with the layout. The 15 shift lights fill from green through red to blue. Use the upper **− / +** buttons to adjust the shift target in 100 rpm steps. The lower side buttons skip tracks. Tap the song at bottom left to expand the cover art and progress bar.
 
 Every wheel has a different instrument layout and default readings. Ferrari groups three engine temperatures, Mercedes pairs power and torque with battery data, Williams shows all four tyre pressures and Alpine plots G forces alongside steering angle. Red Bull’s TO TARGET shows the rpm remaining to the selected threshold. These are original layouts designed around the available vehicle data. Power, torque and boost are calculated.
 
 **Hold a field** on F1, a gauge or a graph to edit it. Choose a category on the left, compare live readings and tap the one you want. Each wheel remembers its own fields, including when the music panel is open. **Back to the default** restores just that field. Gauges also offer live dial, bar and number previews, slot swapping and a separate confirmation before resetting the full layout.
+
+### Drag starts and timing
 
 When you open **Drag**, the pairs of lamps light up in order from top to bottom, then fade out together without sound. The 15 shift lights above the speed readout fill from green through amber to red as you approach the RPM target set in **F1**. When an upshift is due, they pulse blue and **SHIFT ↑** appears.
 
@@ -66,19 +90,35 @@ The graph records the first 12 seconds after launch. Read speed in blue on the l
 
 Tap **Arm** in **Drag** to see a safety reminder before each run. Check your surroundings, tap **Confirm and arm** and stay stopped. **Cancel** or Back closes the reminder without arming the timer. Each of the three amber lights gives a short beep. Green gives a longer, higher tone. Two low notes signal a false start. Tap the speaker next to **DRAG** to mute just the start tones. The app remembers your choice. Adjust the level in **Settings → Sound → Effects volume**.
 
+### My Car in 3D
+
 In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Pit garage or Han River. **Controls** lets you test the doors and lights on the model.
 
 Choose **Auto** for six moving camera views, including a low wheel shot and a view from the driver’s seat. The sequence starts at 4 km/h. Stopping, reversing, applying the parking brake or losing speed data returns you to the manual view until the conditions allow it to resume. Tap the screen when the toolbar is hidden, drag the car or select a fixed view to turn Auto off. The app remembers your choice. This feature controls the 3D camera only.
+
+### N APEX and Race
 
 Open **N APEX** from the nine-dot screen list. Speed, gear and rpm stay on the left. Select Corner for the two-second G trace, steering angle, throttle and brake pressure. Engine shows ten seconds of boost, power, torque and four temperatures. Tyres pairs each wheel’s pressure with its speed and shows battery voltage and charge. On Tyres, choose **Side** (default), **Top** or **Number**. Number hides the car and enlarges the pressures. The app remembers your panel and tyre view. The smaller tyre displays on Performance, Race and the floating panel use the top view. Power, torque and boost are calculated. The red band on the tachometer follows the shift alert target set on F1.
 
 On **Race**, tap the speed cell to open the music panel. Use previous, play/pause and next with supported sources. Tap speed again to return to the tyre and steering instruments.
 
+### Cassette and Taxi
+
+**Cassette** picks one of 14 colour families when the source supplies cover art. As the song advances, tape moves from the left reel to the right. The left needle shows accelerator position (%) and the right shows calculated boost (bar). The boost scale starts at 1.0 bar and expands in 0.5 bar steps when needed.
+
+**Taxi** starts two estimates together using the Korean region at departure and the Tokyo tariff. Switch between KR and JP without losing the distance, time or fares. Payment finalises both amounts. Vacant or Cancel clears both.
+
+### Floating window and navigation
+
+In **Settings → Floating**, choose the N look and a driving, temperature, tyre or custom set. Drag the window over another app and release it to show size and content controls for five seconds. Tap to return to the dashboard or hold to open My Apps.
+
+Drag the **navigation card** inside the dashboard to save its position for that screen. Tap it to dismiss the current turn while keeping lane and camera information. Live guidance needs the existing navigation patch. Neon Drive keeps the pixel-style turn cue at the top within 300 m of a turn.
+
 ## Compatibility
 
 The guarded installer supports **Korean Veloster N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental build `eng.vmadmin.20250902.081552` (`250902`, `STD_H`). The dashboard requires the factory `automotive` library. Other models, regions, firmware and ordinary Android devices are not validated.
 
-**2026-11-25:** the Android installer on a tablet (USB OTG) installed N Dashboard v25 and My Apps v11 in the owner's car; the owner confirmed the ☆ button opening the dashboard and the purple N CUSTOM colour. Releases since (1.11.x: unified version, USB debugging in the dashboard, new screens) are tested on hosts and CI, not yet in the car. [Evidence and current status](docs/STATUS.md)
+**v1.18.0** has host test and emulator coverage. Installation in the car, sustained performance and shortcut restoration after a full restart remain unverified for this version. [Verification by version](docs/STATUS.md)
 
 ## Install
 

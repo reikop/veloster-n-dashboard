@@ -6,17 +6,17 @@ See [Language settings](LANGUAGES.md) for Korean/English selection. Button label
 
 **English** | [한국어](MY_APPS_ko.md) | [Project](../README.md)
 
-**My Apps (내 앱)** is a separate companion app for opening N Dashboard, other installed apps, and selected head-unit settings. It is not required for telemetry decoding, and it does not replace the factory home screen. The current release is **`1.11.0`** (versionCode 12), package `com.veloster.carplayhub`. The historical package name does not mean that wireless CarPlay is implemented.
+**My Apps (내 앱)** is a separate companion app for opening N Dashboard, other installed apps, and selected head-unit settings. It is not required for telemetry decoding, and it does not replace the factory home screen. The current release is **`1.18.0`** (versionCode 27), package `com.veloster.carplayhub`. The historical package name does not mean that wireless CarPlay is implemented.
 
-[Download My Apps v10](../apks/My-Apps-v10-API17.apk) · [Installation guide](INSTALL_EN.md) · [Quick-entry setup](QUICK_ENTRY.md) · [Reopening after reboot](INSTALL_EN.md#after-reboot)
+[Download the installer for both apps](https://github.com/reikop/veloster-n-dashboard/releases/latest) · [Installation guide](INSTALL_EN.md) · [Quick-entry setup](QUICK_ENTRY.md) · [Reopening after reboot](INSTALL_EN.md#after-reboot)
 
-**v10 installation/readback and owner-observed HOME edge-button reopening were confirmed on 2026-10-27; full power-off restoration remains unverified.** [Current verification](STATUS.md). It adds an opt-in standard Android shortcut so that opening My Apps need not depend on a modified OEM menu. This design does not establish compatibility with every head unit.
+Installation hashes and reopening from the factory home screen were checked with v10. Shortcut recovery after a full power cycle still needs an in-car check for 1.18.0. [Verification by version](STATUS.md)
 
 ## My Apps home
 
 ![My Apps home with shortcuts](images/my-apps-en.png)
 
-This branch was captured in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. Earlier releases may have a different layout.
+The 1.18.0 layout was captured in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. Earlier releases may have a different layout.
 
 - Tap **N Dashboard** on the left to launch it. The animated needle is decorative.
 - The right side shows up to four apps per page. Change pages with the arrows. Use **Edit app list** to choose apps or **Add your favorite apps** if the list is empty.
@@ -43,7 +43,7 @@ This branch was captured in an 800×480 Android emulator. The apps are examples.
 
 After [installation and first ADB launch](INSTALL_EN.md), select **Shortcut button → Button + notification → Save**. Return to HOME and hold the gauge button to reopen My Apps. Tap it briefly for N Dashboard. Drag the edge button to move it. See the [full quick-entry guide](QUICK_ENTRY.md).
 
-The default is OFF. When enabled, v10 requests restoration of the shortcut service after boot; it never automatically opens a full-screen app. It hides the floating button while the screen is off or keyguard is locked. Overlay denial keeps the notification fallback, but an OEM UI may also hide notification access. Force-stop and system policies can prevent restoration. Actual screen testing and a separate parked reboot check remain necessary.
+The default is OFF. When enabled, My Apps requests restoration of the shortcut service after boot; it never automatically opens a full-screen app. It hides the floating button while the screen is off or keyguard is locked. Overlay denial keeps the notification fallback, but an OEM UI may also hide notification access. Force-stop and system policies can prevent restoration. Actual screen testing and a separate parked reboot check remain necessary.
 
 A compatible launcher is another option. The research vehicle's separately modified OEM route was **HOME → All menus → page 2 → Information (정보) → My Apps (내 앱)**. The ordinary APK does not create that menu. If both the standard shortcuts and other launchers are inaccessible, the [optional OEM-menu procedure](MENU_ENTRY.md) is available only for matching originals. If no entry works, use the [ADB fallback](INSTALL_EN.md#after-reboot); the installed app does not need a PC cable once running.
 
@@ -76,4 +76,4 @@ The **연결 점검** page retains hotspot test, credentials display, and settin
 
 This is an actual head-unit capture from **2026-10-20**, showing an earlier build. Its **새 N모드** label predates the separate **N 계기판** shortcut, and Bluetooth/restart controls had not yet been added to this screen. It illustrates the native appearance, not the current v10 feature set. This curated image contains no visible map, device addresses, or personal app list; the raw session logs are not published.
 
-The v8 previews were prepared on 2026-10-25 from the then-current public source. This guide was revised for v10 on 2026-10-26; the images remain historical v8 previews. Neither this documentation revision nor the v10 host checks involved a new vehicle connection, installation, radio action, or reboot.
+The v8 restart preview was prepared from the source available on 2026-10-25.

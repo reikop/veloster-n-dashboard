@@ -1,4 +1,4 @@
-# My Apps v10: reopen without modifying the factory home menu
+# My Apps shortcuts and floating dashboard
 
 [Documentation / 문서 안내](README.md) · [Status / 확인 범위](STATUS.md)
 
@@ -6,9 +6,9 @@ See [Language settings](LANGUAGES.md) for Korean/English selection. Button label
 
 **English** | [한국어](QUICK_ENTRY_ko.md) | [Installation](INSTALL_EN.md)
 
-My Apps v10 adds an **optional edge button and persistent notification**. These use standard Android services/windows rather than vehicle-specific OEM menu hooks. They do not replace the factory home screen. “Generic entry” describes this design; it does **not** establish compatibility with every head unit or Android version.
+My Apps offers an **optional edge button and persistent notification**. These use standard Android services/windows rather than vehicle-specific OEM menu hooks. They do not replace the factory home screen. “Generic entry” describes this design; it does **not** establish compatibility with every head unit or Android version.
 
-**v10 remains a prerelease.** On 2026-10-27, installation/readback hashes matched and the owner confirmed reopening My Apps from the HOME edge button. Restoration after full power-off remains unverified. [Current verification](STATUS.md). The dashboard's vehicle interfaces retain their own compatibility requirements.
+Version 1.18.0 offers three edge button sizes. Restoration after a full power cycle remains unverified in the car. [Verification by version](STATUS.md)
 
 ## First installation — finish before disconnecting
 
@@ -41,7 +41,7 @@ Select a set under **Readings**, or use the lower row that appears after you dra
 | Temps | Oil, coolant, intake and outside temperatures | Oil temperature |
 | Tyres | Front left, front right, rear left and rear right pressures | Four pressures in a 2×2 grid |
 
-Switching sets keeps your custom values. Selecting a value in **Edit custom readings** switches back to Custom. Enable the music strip to see the track and progress below the window. The Music layout includes cover art and playback information when the source supplies them. Tap the lower-left cover on F1 for playback controls on supported sources.
+Switching sets keeps your custom values. Selecting a value in **Edit custom readings** switches back to Custom. Enable the music strip to see the track and progress below the window. The Music layout includes cover art and playback information when the source supplies them. Tap the song at the bottom left of F1 to expand the artwork and progress bar.
 
 - Tap the floating window to open the dashboard. Hold it to open My Apps.
 - Drag the window and release it to show the controls for five seconds. Use **− / +** to resize, **Wide / Mini** to switch styles, and **My layout** to bring back the shape, cell count and size from before that switch.

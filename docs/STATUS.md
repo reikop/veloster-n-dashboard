@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-11-25**. The latest vehicle session was **2026-11-25** (v25 / My Apps v11 from the Android installer on a tablet). Releases are named **MAJOR.MINOR.PATCH**; both apps and every installer carry the same version (now **1.11.0**).
+Reviewed **2026-12-13**. Both car apps and all installers use **1.18.0**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -18,6 +18,10 @@ Reviewed **2026-11-25**. The latest vehicle session was **2026-11-25** (v25 / My
 The installer checks the live product, SDK and incremental build. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.18.0 (versionCode 41) and My Apps 1.18.0 (versionCode 27)](releases/v1.18.0.md) update the dashboard layouts, instruments, navigation card, 3D camera, floating window and launcher. Host tests cover simulated inputs and the installer flows. The UI was exercised on an 800×480 API 24 emulator with a separate dashboard build using simulated readings. The release still requires the factory automotive library. Installation, frame times, audio, live navigation and shortcut recovery after a power cycle remain unverified on the API 17 head unit for this release.
+
+## Earlier vehicle checks and release history
 
 | Artifact | Vehicle evidence | Still unverified |
 | --- | --- | --- |
@@ -43,7 +47,7 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 1.12.0 adds the 내 차 (My Car) screen: a 3D Veloster N whose lamps, front wheels, wheel roll and body pitch/roll follow the car's turn lamps, light switch, brake, reverse, steering, speed and G sensor. Checked on hosts and an Android 7.0 emulator only; frame rate on the head unit's GPU, the turn-lamp bits and the steering / lateral-G signs on the car are unverified.
 
-Releases ship only the one-click installers (Windows, macOS, Linux, Android phone); each carries both APKs. Older release metadata (`release.json`, `SHA256SUMS`, `VALIDATION.json`, `SOURCE_SHA256SUMS`) describes the 2026-10 snapshots.
+The Windows, macOS, Linux and Android installers each include both car APKs. The release also includes the [USB update](USB_UPDATE.md#english), Windows and macOS USB tools, and SHA-256 checksums. Older release metadata (`release.json`, `SHA256SUMS`, `VALIDATION.json`, `SOURCE_SHA256SUMS`) describes the October 2026 snapshots.
 
 ## Removed work
 
@@ -51,10 +55,16 @@ The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module,
 
 ## 한국어
 
-점검일 **2026-11-25**, 최근 실차 확인 **2026-11-25**(태블릿 OTG로 폰 설치 앱 설치, 계기판 v25·'내 앱' v11). 릴리스 버전은 **MAJOR.MINOR.PATCH** 하나로 통일했고, 두 앱과 모든 설치기가 같은 버전(현재 **1.11.0**)을 씁니다.
+**2026-12-13 · [1.18.0 변경 내역](releases/v1.18.0.md)**
+
+계기판 1.18.0(버전 코드 41)과 내 앱 1.18.0(27), 설치기의 버전을 맞췄습니다. 호스트에서 모의 입력과 설치기 동작을 시험했고, API 24 에뮬레이터에서 800×480 화면을 확인했습니다. 계기판 촬영용 빌드에는 모의 데이터를 사용했습니다. 배포용 계기판은 순정 자동차 라이브러리가 필요합니다. 이번 버전의 실차 설치, 장시간 3D 성능, 오디오 출력, 내비 안내와 재시동 후 바로가기 복원은 아직 확인하지 않았습니다.
+
+### 지원 대상과 이전 버전 확인 기록
+
+- 2026-12-10에 이전 빌드에서 내비 패치가 재부팅 후에도 유지되는 것을 실차에서 확인했습니다.
 
 - 대상은 국내 벨로스터 N JSN의 `250902 / STD_H`, Android 4.2.2/API17, `tcc893x`입니다. 설치기는 실차의 `jsn_kr`, API17을 확인하고, 빌드가 `eng.vmadmin.20250902.081552`와 다르면 경고 후 설치합니다(1.11.5).
 - **실차 확인:** GPS 택시 요금 지역(대전), 주행 모드 값 N/N CUSTOM/NORMAL(6/4/0)과 글자, 경고 채널 소리, F1 칸 바꾸기 저장, 네온 드라이브 화면과 나가기, 중립 위치. 11/25 태블릿(폰 설치 앱, OTG)으로 v25·v11 설치, ☆ 버튼 → 계기판과 N CUSTOM 보라색 동작 확인(차주). 1.11.0은 계기판 설정 → 정보에 '내 앱'의 USB 디버깅 ON/OFF를 넣었습니다. 설정 → 글꼴([글꼴 관리](FONTS.md))은 1.11.1부터 배포했고, 1.11.4에서 앱 포함 글꼴을 10종(Asta Sans·프리텐다드·나눔스퀘어 네오·부산단디고딕/명조/손글씨·이서윤체·나눔손글씨 펜/붓·서툰이야기)으로 바꿨습니다. 호스트 시험만 했습니다. amossu 루트는 차주가 확인했고 이 화면에서의 적용·재부팅 후 표시는 실차 미확인입니다.
 - **미확인:** 1.11.0 실차 설치와 계기판의 USB 디버깅 버튼, 플로팅 창, 레이스·람다·타코 화면, 다운시프트 학습 목표, 백업 복원, SPORT/ECO 값, DCT 추정, ABS/TCS/ESC 실제 개입, 배기온·e-LSD. JSN에는 클러치 신호가 없습니다.
-- 릴리스에는 한방 설치기(Windows·맥·리눅스·안드로이드 폰)만 올리며, 설치기마다 두 APK가 들어 있습니다.
+- Windows·맥·리눅스·안드로이드 설치기는 각각 두 앱을 포함합니다. [USB 업데이트](USB_UPDATE.md#한국어) 파일, Windows·맥용 USB 도구와 SHA-256 목록도 제공합니다.
 - 무선 CarPlay·USB Wi-Fi·앱 자동 업데이트·HTTPS·SSH 터미널·시스템 DNS 미리보기와 앨범아트·SystemUI 실험은 2026-11-24에 저장소에서 삭제했습니다. 배포 APK에 들어간 적은 없습니다.
