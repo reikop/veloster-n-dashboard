@@ -444,17 +444,24 @@ public class EntryChecks {
   Canvas ready=cabFrame(face,ride,0,1000);
   check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+1,"only the Korean face needs a bitmap");
   java.util.Set<Integer> frames=new java.util.HashSet<Integer>();
-  int[] step=new int[5];
+  int[] groundX={105,135,166,195,75};
+  int[] step=new int[groundX.length];
   for(int i=0;i<step.length;i++){
    int t=1100+i*100;
    Canvas frame=cabFrame(face,ride,90,t);
-   // The raised tail starts just beyond this area. Keep the head and back steady.
+   // Compare the lit outline, allowing the glow from the raised tail to reach the edge.
    for(int y=143;y<205;y++)for(int x=57;x<210;x++)
-    check(ready.pixel(x,y)==frame.pixel(x,y),"fixed outline even on first step");
+    check(((ready.pixel(x,y)&255)>200)==((frame.pixel(x,y)&255)>200),"fixed outline even on first step");
    int lit=0;
    for(int x=57;x<262;x++)
     if((frame.pixel(x,232)&255)>200&&(frame.pixel(x-1,232)&255)<=200)lit++;
    check(lit==2,"one foreleg and one hind leg on each step");
+   for(int j=0;j<groundX.length;j++){
+    int blue=frame.pixel(groundX[j],257)&255;
+    check(i==j ? blue>200 : blue>24&&blue<90,"one-way ground marks and visible unlit segments");
+   }
+   int foreleg=frame.pixel(108,233)&255;
+   check(i==4 ? foreleg>200 : foreleg>24&&foreleg<90,"leg electrode stays visible between steps");
    step[i]=horseHash(frame);
    check(step[i]!=horseHash(ready)&&frames.add(step[i]),"distinct leg pattern "+i);
    check(horseHash(cabFrame(face,ride,90,t+99))==step[i],"lamps held without intermediate frames");
@@ -478,7 +485,9 @@ public class EntryChecks {
   face.trim();ride.setRegion(TaxiMeter.KOREA);face.load(context,ride.region());ride.stop();
   check(horseHash(cabFrame(face,ride,90,4000))==horseHash(ready),"paid horse rests after reload");
   ride.reset();
-  check(horseHash(cabFrame(face,ride,90,4100))==horseHash(cabFrame(face,ride,0,4300)),"vacant horse rests");
+  Canvas vacant=cabFrame(face,ride,90,4100);
+  check(horseHash(vacant)==horseHash(cabFrame(face,ride,0,4300)),"vacant horse rests");
+  check((vacant.pixel(108,233)&255)>20&&(ready.pixel(108,233)&255)>24,"glass remains visible at rest");
   face.trim();
  }
  static void lights(PageCeremony entry,int page,int variant){

@@ -7,7 +7,7 @@ import android.graphics.Path;
 /** Five switched leg patterns and a steady outline, like a Pro-1 meter. */
 final class TaxiHorse {
     private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path outline = new Path();
+    private final Path outline = new Path(), unlit = new Path();
     private final Path[] legs = new Path[6]; // Rest, followed by the five running positions.
     private int pose;
     private long switchedAt;
@@ -42,39 +42,51 @@ final class TaxiHorse {
         // The first position shares its outline with the others to avoid a flash.
         for (int i=0; i<legs.length; i++) legs[i] = new Path();
         Path rest = legs[0];
-        rest.moveTo(49,71); rest.lineTo(44,100);
-        rest.moveTo(107,70); rest.lineTo(110,100);
+        plantedForeleg(rest);
+        plantedHindLeg(rest);
         tail(rest);
 
         Path reach = legs[1];
         reach.moveTo(48,66); reach.lineTo(43,70);
         reach.moveTo(34,76); reach.quadTo(25,85,20,93);
-        reach.moveTo(119,71); reach.lineTo(123,76); reach.lineTo(124,105);
+        plantedHindLeg(reach);
         reach.moveTo(120,42); reach.quadTo(135,41,139,34);
         mark(reach,34);
 
         Path push = legs[2];
-        push.moveTo(49,71); push.lineTo(44,98); push.lineTo(41,101);
+        plantedForeleg(push);
         push.moveTo(115,63); push.lineTo(124,66); push.lineTo(132,81);
         mark(push,57);
 
-        Path fold = legs[3];
-        fold.moveTo(55,71); fold.lineTo(52,83); fold.quadTo(59,92,63,91);
-        fold.moveTo(95,67); fold.lineTo(93,75); fold.lineTo(75,93);
-        mark(fold,102);
-        tail(fold);
-
-        Path tuck = legs[4];
+        // Follow the running meter: the ground marks move from nose to tail.
+        Path tuck = legs[3];
         tuck.moveTo(63,71); tuck.lineTo(64,84); tuck.quadTo(74,85,79,81);
         tuck.moveTo(112,69); tuck.lineTo(115,73); tuck.lineTo(110,92);
         mark(tuck,80);
         tail(tuck);
+
+        Path fold = legs[4];
+        fold.moveTo(55,71); fold.lineTo(52,83); fold.quadTo(59,92,63,91);
+        fold.moveTo(95,67); fold.lineTo(93,75); fold.lineTo(75,93);
+        mark(fold,102);
+        tail(fold);
 
         Path land = legs[5];
         land.moveTo(43,63); land.lineTo(37,66); land.lineTo(36,86);
         land.moveTo(103,70); land.lineTo(101,83); land.lineTo(90,105);
         mark(land,11);
         tail(land);
+
+        // All electrodes remain visible under the glass. Rest reuses two of them.
+        for (int i=1; i<legs.length; i++) unlit.addPath(legs[i]);
+    }
+
+    private static void plantedForeleg(Path path) {
+        path.moveTo(49,71); path.lineTo(44,98); path.lineTo(41,101);
+    }
+
+    private static void plantedHindLeg(Path path) {
+        path.moveTo(119,71); path.lineTo(123,76); path.lineTo(124,105);
     }
 
     private static void mark(Path path, int x) {
@@ -102,11 +114,16 @@ final class TaxiHorse {
         c.save();
         c.translate(60,130);
         c.scale(1.32f,1.32f);
-        if (state != TaxiMeter.VACANT) {
-            trace(c,7,0x1010dcff);
-            trace(c,4.5f,0x3023eaff);
+        boolean vacant = state == TaxiMeter.VACANT;
+        pen.setColor(vacant ? 0xff19282b : 0xff25373b);
+        pen.setStrokeWidth(2.6f);
+        c.drawPath(unlit,pen);
+        if (!vacant) {
+            trace(c,10,0x0b10dcff);
+            trace(c,6.5f,0x1910dcff);
+            trace(c,4.5f,0x3923eaff);
         }
-        trace(c,2.6f,state == TaxiMeter.VACANT ? 0xff438b98 : 0xff78f6ff);
+        trace(c,2.6f,vacant ? 0xff438b98 : 0xff78f6ff);
         c.restore();
     }
 
