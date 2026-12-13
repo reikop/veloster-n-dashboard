@@ -8,7 +8,7 @@ See [Language settings](LANGUAGES.md) for Korean/English selection. Button label
 
 My Apps offers an **optional edge button and persistent notification**. These use standard Android services/windows rather than vehicle-specific OEM menu hooks. They do not replace the factory home screen. “Generic entry” describes this design; it does **not** establish compatibility with every head unit or Android version.
 
-Version 1.18.0 offers three edge button sizes. Restoration after a full power cycle remains unverified in the car. [Verification by version](STATUS.md)
+Version 1.18.1 offers three edge button sizes. Restoration after a full power cycle remains unverified in the car. [Verification by version](STATUS.md)
 
 ## First installation — finish before disconnecting
 
@@ -41,7 +41,7 @@ Select a set under **Readings**, or use the lower row that appears after you dra
 | Temps | Oil, coolant, intake and outside temperatures | Oil temperature |
 | Tyres | Front left, front right, rear left and rear right pressures | Four pressures in a 2×2 grid |
 
-**Music only** was added after 1.18.0. Open **Settings → Floating → Presets → Music only**, or drag and release the window over another app and tap **Music only**. The player shows the title, artist, cover and source. Playback state, elapsed time, duration and the progress bar depend on what the source sends. Vehicle readings, gear and shift lights are hidden. Choose **1 cell** or **2 cells** under **Cells** to add instruments.
+Open **Settings → Floating → Presets → Music only**, or drag and release the window over another app and tap **Music only**. The player shows the title, artist, cover and source. Playback state, elapsed time, duration and the progress bar depend on what the source sends. Vehicle readings, gear and shift lights are hidden. Choose **1 cell** or **2 cells** under **Cells** to add instruments.
 
 Drag and release the player to select **Small / Normal / Large / Extra large** or use **− / +** to step through the sizes. The player remembers its size separately. If you switched to the player from another layout in the floating menu, tap **My layout** to return to it.
 
