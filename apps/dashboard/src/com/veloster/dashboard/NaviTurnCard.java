@@ -12,6 +12,10 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewConfiguration;
+import com.veloster.vehicle.DashboardPage;
+import com.veloster.vehicle.GuideLayout;
+import com.veloster.vehicle.RoadAhead;
 import android.widget.FrameLayout;
 import com.veloster.vehicle.NaviLanes;
 import com.veloster.vehicle.NaviSafety;
@@ -21,13 +25,12 @@ import com.veloster.vehicle.OsdSkin;
 import com.veloster.vehicle.VehicleDash;
 
 /**
- * The navigation's next turn (arrow, distance, turn point name) as a small card in the dashboard's bottom-right
- * corner while route guidance runs, in the look of the page on screen (OsdSkin); on Neon Drive a rally game pace note
+ * A guidance card that can be moved independently on each dashboard page. Neon Drive keeps its rally pace note
  * at the top centre instead. 설정 → 내비 → 회전 안내 turns it off.
  *
  * Needs the patched OEM navigation (VnOsdBridge), which copies the guidance it sends to the instrument cluster to
  * this app (com.veloster.navi.CLUSTER: the 0x4E message, or sendClusterData type 0 / 100). Without it nothing comes
- * and the card never shows. A tap hides the card until the next turn.
+ * and the card never shows. A tap hides the turn while keeping lane and safety information.
  */
 final class NaviTurnCard extends View {
     static final String ACTION_CLUSTER = "com.veloster.navi.CLUSTER";
@@ -40,6 +43,13 @@ final class NaviTurnCard extends View {
     private static final int RALLY_TOP = 96, RALLY_GAP = 2;
     private View osd;
     private boolean rallyNow;
+    private int page = -1, screenW, screenH, anchor = -1;
+    private GuideLayout.Bounds bounds;
+    private float downX, downY;
+    private int startLeft, startTop;
+    private boolean touching, dragging;
+    private final int slop;
+    private final android.content.SharedPreferences prefs;
     /** No guidance message for this long (stopped at a light is fine): the card goes. */
     private static final long STALE_MS = 10 * 60 * 1000L;
 
@@ -65,9 +75,13 @@ final class NaviTurnCard extends View {
     private static final long WARN_MS = 15 * 1000L;
     /** The lane count last drawn, to redraw when the road's count changes. */
     private int drawnLanes;
+    private boolean drewTurn, drewAlert, drewMap;
+    private final NaviSafety roadLimit = new NaviSafety();
 
     private NaviTurnCard(Context c) {
         super(c);
+        slop = ViewConfiguration.get(c).getScaledTouchSlop();
+        prefs = c.getSharedPreferences("pit_vehicle_ui", 0);
         setVisibility(GONE);
     }
 
@@ -106,6 +120,7 @@ final class NaviTurnCard extends View {
             receiver = null;
         }
         removeCallbacks(watch);
+        touching = dragging = false;
         setVisibility(GONE);   // the last turn stays known for the next visit
     }
 
@@ -117,7 +132,7 @@ final class NaviTurnCard extends View {
             if ("A".equals(in.getStringExtra("src"))) com.veloster.vehicle.RoadAhead.shared().adas(in.getIntExtra("type", -1), in.getByteArrayExtra("data"), t0);
             NaviLanes l = neon() ? null : lanesNow();
             if (VehicleDash.naviTurn && !neon() && (l == null ? 0 : l.count) != drawnLanes) refresh();   // the road's lane count changed
-            else if (VehicleDash.naviMini && getVisibility() == VISIBLE && t0 - miniAt > 500) { miniAt = t0; refresh(); }   // the mini card follows the road
+            else if (VehicleDash.naviMini && !neon() && getVisibility() == VISIBLE && t0 - miniAt > 500) { miniAt = t0; refresh(); }   // the mini card follows the road
             return;
         }
         if (!in.hasExtra("fn") && in.hasExtra("type"))
@@ -199,7 +214,9 @@ final class NaviTurnCard extends View {
 
     /** 설정 → 내비: 안내 카드 (turn + lanes) and 제한속도·카메라 (the badge) are separate switches. */
     private boolean wanted() {
-        if (VehicleDash.settingsOpen() || neon() && com.veloster.neondrive.NeonRenderer.panelShown) return false;
+        if (VehicleDash.settingsOpen()) return false;
+        if (neon()) return !com.veloster.neondrive.NeonRenderer.panelShown && VehicleDash.naviTurn
+                && turnWanted() && turnMetres() <= RALLY_NEAR_M;
         return VehicleDash.naviTurn && (turnWanted() || lanesWanted()) || VehicleDash.naviSafety && safetyWanted();
     }
 
@@ -209,7 +226,7 @@ final class NaviTurnCard extends View {
     }
 
     /** Neon Drive keeps only its pace note (no lanes, limits or cameras there). */
-    private static boolean neon() { return OsdArt.skinNow().kind == OsdSkin.PIXEL; }
+    private static boolean neon() { return VehicleDash.shownPage() == DashboardPage.NEON; }
 
     /** The lane row stays on screen (설정 → 내비 → 안내 카드), also after a tap and between junctions. */
     private boolean lanesWanted() {
@@ -233,7 +250,7 @@ final class NaviTurnCard extends View {
      * last CAMERA_FRESH_MS, and no turn the card does not show).
      */
     boolean cameraShown() {
-        return cameraAnnounced() && VehicleDash.naviSafety && safetyWanted();   // Neon Drive shows no camera
+        return getVisibility() == VISIBLE && cameraAnnounced() && VehicleDash.naviSafety && safetyWanted();   // Neon Drive shows no camera
     }
 
     /**
@@ -255,13 +272,7 @@ final class NaviTurnCard extends View {
     static final int TURN_NEAR_M = 1000;
 
     private int turnMetres() {
-        if (turn == null) return -1;
-        switch (turn.unit) {
-            case NaviTurn.KM: return turn.distanceInt * 1000 + turn.distanceDecimal * 100;
-            case NaviTurn.MI: return Math.round((turn.distanceInt + turn.distanceDecimal / 10f) * 1609.3f);
-            case NaviTurn.FT: return Math.round(turn.distanceInt * 0.3048f);
-            default: return turn.distanceInt;
-        }
+        return turn == null ? -1 : turn.metres();
     }
 
     /** A camera or a curve / merge warning on its own; the limit sign otherwise only next to guidance. */
@@ -271,29 +282,54 @@ final class NaviTurnCard extends View {
         return !neon() && recent && (safety.cameraAhead() || safety.warning() != null);
     }
 
+    private boolean hasMap() {
+        RoadAhead road = RoadAhead.shared();
+        return VehicleDash.naviMini && road.hasRoad(SystemClock.elapsedRealtime());
+    }
+
     private void refresh() {
-        if (!wanted()) { setVisibility(GONE); art = null; drawnLanes = 0; return; }
+        if (!wanted()) {
+            setVisibility(GONE);
+            art = null;
+            drawnLanes = 0;
+            touching = dragging = false;
+            return;
+        }
         OsdSkin s = OsdArt.skinNow();
         View parent = (View) getParent();
-        int width = parent != null && parent.getWidth() > 0 ? parent.getWidth() : 800;
+        screenW = parent != null && parent.getWidth() > 0 ? parent.getWidth() : 800;
+        screenH = parent != null && parent.getHeight() > 0 ? parent.getHeight() : 480;
         boolean rally = s.kind == OsdSkin.PIXEL;
+        int currentPage = VehicleDash.shownPage();
+        if (currentPage != page) {
+            page = currentPage;
+            anchor = prefs.getInt("nav_anchor_" + page, -1);
+            touching = dragging = false;
+        }
         try {
-            int room = rally ? width - 2 * MARGIN : width / 2 - 2 * MARGIN;
-            if (rally) art = turnWanted() && VehicleDash.naviTurn && turnMetres() <= RALLY_NEAR_M ? OsdArt.turnRally(s, turn, room) : null;   // Neon Drive: the pace note only
-            else {   // one card: road mini, turn, lanes, limit / camera / warning
-                boolean showTurn = VehicleDash.naviTurn && turnWanted(), showLanes = VehicleDash.naviTurn && lanesWanted();
-                NaviLanes laneRow = showLanes ? lanesNow() : null;
-                drawnLanes = laneRow == null ? 0 : laneRow.count;
-                boolean guiding = showTurn || showLanes;
-                boolean showSafety = VehicleDash.naviSafety && (safetyWanted() || guiding && safety.shownLimit() > 0);
-                String warn = VehicleDash.naviSafety && safetyWanted() && safety.warning() != null ? com.veloster.i18n.UiText.t(safety.warning()) : null;
-                art = OsdArt.guide(s, showTurn ? turn : null, showTurn ? name : null, laneRow, showSafety ? safety : null, warn,
-                        guiding && VehicleDash.naviMini ? com.veloster.vehicle.RoadAhead.shared() : null, SystemClock.elapsedRealtime(), Math.max(380, room));
+            int room = screenW - 2 * MARGIN;
+            if (rally) art = OsdArt.turnRally(s, turn, room);
+            else {
+                drewTurn = VehicleDash.naviTurn && turnWanted();
+                drewAlert = VehicleDash.naviSafety && safetyWanted();
+                drewMap = hasMap();
+                NaviLanes row = VehicleDash.naviTurn ? lanesNow() : null;
+                drawnLanes = row == null ? 0 : row.count;
+                // After the alert expires, keep only the road limit. A continuing turn must not revive a camera.
+                roadLimit.limit = safety.limit;
+                roadLimit.roadLimit = safety.roadLimit;
+                NaviSafety badge = !VehicleDash.naviSafety ? null : drewAlert ? safety : roadLimit;
+                String warn = drewAlert && safety.warning() != null ? com.veloster.i18n.UiText.t(safety.warning()) : null;
+                art = OsdArt.guide(s, drewTurn ? turn : null, drewTurn ? name : null, row, badge, warn,
+                        drewMap ? RoadAhead.shared() : null, SystemClock.elapsedRealtime(), Math.min(384, room));
             }
         } catch (RuntimeException | OutOfMemoryError e) {
             art = null;
         }
-        place(rally);
+        if (art != null) {
+            bounds = new GuideLayout.Bounds(screenW, screenH, art.getWidth() + 2 * MARGIN, art.getHeight() + 2 * MARGIN);
+            place(rally);
+        }
         artKey = s.key();
         setVisibility(art == null ? GONE : VISIBLE);
         requestLayout();
@@ -305,35 +341,65 @@ final class NaviTurnCard extends View {
         osd = banner;
         banner.addOnLayoutChangeListener(new OnLayoutChangeListener() {
             public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                if (rallyNow) post(new Runnable() { public void run() { place(true); } });
+                if (rallyNow) post(new Runnable() { public void run() { if (rallyNow) place(true); } });
             }
         });
     }
 
-    /** Bottom right, or the top centre for Neon Drive's pace note. */
+    /** Keep the cassette transport and cover clear by default. A saved drag always takes priority. */
     private void place(boolean rally) {
-        ViewGroup.LayoutParams l = getLayoutParams();
-        if (!(l instanceof FrameLayout.LayoutParams)) return;
-        FrameLayout.LayoutParams f = (FrameLayout.LayoutParams) l;
         rallyNow = rally;
-        int below = osd != null && osd.getVisibility() == VISIBLE && osd.getHeight() > 0 ? osd.getBottom() - 8 + RALLY_GAP : RALLY_TOP;
-        int gravity = rally ? Gravity.TOP | Gravity.CENTER_HORIZONTAL : Gravity.BOTTOM | Gravity.RIGHT, top = rally ? Math.max(0, below - MARGIN) : 0;
-        if (f.gravity == gravity && f.topMargin == top) return;
+        if (rally) {
+            int below = osd != null && osd.getVisibility() == VISIBLE && osd.getHeight() > 0
+                    ? osd.getBottom() - MARGIN + RALLY_GAP : RALLY_TOP;
+            move(Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, Math.max(0, below - MARGIN));
+        } else if (dragging) {
+            position(getLeft(), getTop());
+        } else if (anchor >= 0) {
+            position(bounds.left(anchor), bounds.upper(anchor));
+        } else if (page == DashboardPage.CASSETTE) {
+            position(bounds.right - screenW * 280 / 800, bounds.bottom - screenH * 132 / 480);
+        } else {
+            position(bounds.right, bounds.bottom);
+        }
+    }
+
+    private void position(int x, int y) {
+        move(Gravity.TOP | Gravity.LEFT, bounds.x(x), bounds.y(y));
+    }
+
+    private void move(int gravity, int left, int top) {
+        FrameLayout.LayoutParams f = (FrameLayout.LayoutParams) getLayoutParams();
+        if (f.gravity == gravity && f.leftMargin == left && f.topMargin == top) return;
         f.gravity = gravity;
+        f.leftMargin = left;
         f.topMargin = top;
         setLayoutParams(f);
+    }
+
+    private boolean changed(View parent) {
+        if (art == null || getVisibility() != VISIBLE || OsdArt.skinNow().key() != artKey
+                || VehicleDash.shownPage() != page || parent != null && (parent.getWidth() != screenW || parent.getHeight() != screenH)) return true;
+        if (rallyNow) return false;
+        NaviLanes row = VehicleDash.naviTurn ? lanesNow() : null;
+        return drawnLanes != (row == null ? 0 : row.count) || drewTurn != (VehicleDash.naviTurn && turnWanted())
+                || drewAlert != (VehicleDash.naviSafety && safetyWanted()) || drewMap != hasMap();
     }
 
     /** A page change redraws the card in the new look; it stays above full-screen pages; a stale turn goes. */
     private final Runnable watch = new Runnable() {
         public void run() {
             if (turn != null || lanes != null || safety.trapAt > 0 || safety.camAt > 0 || drawnLanes > 0 || lanesNow() != null) {
+                ViewGroup parent = (ViewGroup) getParent();
                 if (rallyNow && getVisibility() == VISIBLE) place(true);   // the banner went (no layout call for GONE)
                 if (!wanted()) { if (getVisibility() == VISIBLE) refresh(); }
-                else if (art == null || OsdArt.skinNow().key() != artKey) refresh();
+                else if (changed(parent)) refresh();
                 else if (drawnAlpha != VehicleDash.naviAlphaValue()) invalidate();
-                ViewGroup parent = (ViewGroup) getParent();
-                if (getVisibility() == VISIBLE && parent != null && parent.getChildAt(parent.getChildCount() - 1) != NaviTurnCard.this) bringToFront();
+                if (getVisibility() == VISIBLE && parent != null) {
+                    int last = parent.getChildCount() - 1;
+                    if (parent.getChildAt(last) == osd) last--;
+                    if (parent.getChildAt(last) != NaviTurnCard.this) bringToFront();
+                }
             }
             postDelayed(this, rallyNow ? 150 : 400);
         }
@@ -351,9 +417,36 @@ final class NaviTurnCard extends View {
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (art == null) return false;
-        if (e.getAction() == MotionEvent.ACTION_UP && turn != null) {
-            dismissedCode = turn.code;
-            refresh();
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            downX = e.getRawX();
+            downY = e.getRawY();
+            startLeft = getLeft();
+            startTop = getTop();
+            touching = true;
+            dragging = false;
+            return true;
+        }
+        if (!touching) return true;
+        if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
+            touching = dragging = false;
+            place(rallyNow);
+            return true;
+        }
+        float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+        if (dx * dx + dy * dy > slop * slop) dragging = true;
+        int x = startLeft + Math.round(dx), y = startTop + Math.round(dy);
+        if (dragging && !rallyNow) position(x, y);
+        if (action == MotionEvent.ACTION_UP) {
+            touching = false;
+            if (dragging && !rallyNow) {
+                anchor = bounds.anchor(x, y);
+                prefs.edit().putInt("nav_anchor_" + page, anchor).apply();
+            } else if (!dragging && turn != null) {
+                dismissedCode = turn.code;
+                refresh();
+            }
+            dragging = false;
         }
         return true;
     }

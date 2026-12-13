@@ -19,11 +19,11 @@ public final class SettingsPanel {
     public static final int SCREENS=0,THEME=1,FLOAT=2,DRIVE=3,SOUND=4,RECORDS=5,BACKUP=6,FONT=7,NAVI=8,INFO=9,CATS=10;
     public static final String[] CAT_NAMES={"화면","테마","플로팅","주행 모드","사운드","기록","백업","글꼴","내비","정보"};
     public static final String[] THEME_NAMES={"N","레드","와인","코퍼","앰버","샴페인","네이비","람보","그린","세이지","에메랄드","틸","아이스","그라파이트","BMW","나이트","퍼플","마젠타","로즈","모노"};
-    public static final String[] PRESET_NAMES={"기본","레이스","미니","음악"};
+    public static final String[] PRESET_NAMES={"기본","가로형","소형","레이스","음악"};
     public static final String[] DN_NAMES={"자동","낮","밤"};
     // Action codes returned by hit().
     public static final int NONE=-1,CAT=100,SCREEN_TOGGLE=200,SCREEN_UP=300,SCREEN_DOWN=400,THEME_PICK=600,
-        F_ON=700,F_OFF=701,F_SHAPE=702,F_PRESET=710,F_COUNT=720,F_SIZE=730,F_ALPHA=740,F_FOLLOW=750,F_OWN=751,F_DN=760,
+        F_ON=700,F_OFF=701,F_SHAPE=702,F_PRESET=710,F_COUNT=720,F_SIZE=730,F_ALPHA=740,F_FOLLOW=750,F_OWN=751,F_N_STYLE=752,F_CONTENT=790,F_DN=760,
         F_SKIN_DAY=770,F_SKIN_NIGHT=771,F_CELLS=772,F_MUSIC=780,F_HIDE=781,R_LIST=800,R_CLEAR=801,B_SAVE=900,B_RESTORE=901,
         D_COLOR_ON=1000,D_COLOR_OFF=1001,D_SCREEN_ON=1002,D_SCREEN_OFF=1003,D_TARGET=1010,
         S_ENGINE_ON=1100,S_ENGINE_OFF=1101,S_ENGINE=1102,S_EXHAUST=1103,S_VOL=1110,S_BEEP_ON=1120,S_BEEP_OFF=1121,S_BEEP_SOUND=1122,S_BEEP_VOL=1130,
@@ -166,7 +166,13 @@ public final class SettingsPanel {
         for(int i=0;i<n;i++)if(x>=chipL(i,n)&&x<=chipL(i,n)+chipW(n))return base+i;
         return NONE;
     }
+    private static float contentX(int i){return PREVIEW_L+10+(i%2)*98;}
+    private static float contentY(int i){return 234+(i/2)*42;}
     private static int floatHit(float x,float y){
+        for(int i=0;i<FloatPanel.CONTENT_NAMES.length;i++){
+            float l=contentX(i),t=contentY(i);
+            if(in(x,y,l,t,l+92,t+36))return F_CONTENT+i;
+        }
         int shape=FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape;
         int a;
         if((a=chips(x,y,0,2,F_ON))!=NONE)return a;
@@ -175,7 +181,7 @@ public final class SettingsPanel {
         if((a=chips(x,y,3,FloatPanel.counts(shape).length,F_COUNT))!=NONE)return a;
         if((a=chips(x,y,4,FloatPanel.SIZE_NAMES.length,F_SIZE))!=NONE)return a;
         if((a=chips(x,y,5,FloatPanel.ALPHA_NAMES.length,F_ALPHA))!=NONE)return a;
-        if((a=chips(x,y,6,2,F_FOLLOW))!=NONE)return a;
+        if((a=chips(x,y,6,3,F_FOLLOW))!=NONE)return a;
         if((a=chips(x,y,7,DN_NAMES.length,F_DN))!=NONE)return a;
         if((a=chips(x,y,8,2,F_SKIN_DAY))!=NONE)return a;
         if(in(x,y,F_CTRL_L,fRow(9),F_CTRL_R,fRow(9)+F_ROW_H))return F_CELLS;
@@ -330,8 +336,9 @@ public final class SettingsPanel {
         float l=PREVIEW_L,t=PREVIEW_T,r=PANE_R,b=PREVIEW_T+170;
         panel(c,l,t,r-l,b-t,0xff0b0f12,LINE);
         text(c,UiText.t("미리보기"),l+12,t+22,12,MUTED,true,Paint.Align.LEFT);
-        text(c,"103",l+(r-l)/2,t+112,64,WHITE,true,Paint.Align.CENTER);
-        text(c,"km/h",l+(r-l)/2,t+136,13,MUTED,false,Paint.Align.CENTER);
+        fitted(c,UiText.t("카드를 끌어 위치 변경"),l+12,t+40,13,r-l-24,MUTED);
+        text(c,"103",l+(r-l)/2,t+103,64,WHITE,true,Paint.Align.CENTER);
+        text(c,"km/h",l+(r-l)/2,t+127,13,MUTED,false,Paint.Align.CENTER);
         Bitmap sample=s.naviSample;
         if(sample!=null){
             Paint q=new Paint();q.setAlpha(NAVI_ALPHAS[Math.max(0,Math.min(NAVI_ALPHAS.length-1,s.naviAlpha))]);
@@ -375,30 +382,39 @@ public final class SettingsPanel {
         label(c,1,UiText.t("추천"));int pre=-1;for(int i=0;i<PRESET_NAMES.length;i++)if(FloatPanel.presetMatch(i))pre=i;chipRow(c,1,UiText.list(PRESET_NAMES),pre);
         label(c,2,UiText.t("모양"));button(c,shapeName(shape)+"  ›",F_CTRL_L,fRow(2),F_CTRL_R-F_CTRL_L,F_ROW_H,false,14);
         int[] counts=FloatPanel.counts(shape);String[] cn=new String[counts.length];int ci=-1;
-        for(int i=0;i<counts.length;i++){cn[i]=counts[i]+UiText.t("칸");if(counts[i]==FloatPanel.count)ci=i;}
+        for(int i=0;i<counts.length;i++){cn[i]=counts[i]==1&&"en".equals(UiText.language())?"1 cell":counts[i]+UiText.t("칸");if(counts[i]==FloatPanel.count)ci=i;}
         label(c,3,UiText.t("칸 수"));chipRow(c,3,cn,ci);
         label(c,4,UiText.t("크기"));chipRow(c,4,UiText.list(FloatPanel.SIZE_NAMES),FloatPanel.size);
         label(c,5,UiText.t("투명도"));chipRow(c,5,UiText.list(FloatPanel.ALPHA_NAMES),FloatPanel.alpha);
-        label(c,6,UiText.t("색감"));chipRow(c,6,new String[]{UiText.t("계기판 따라"),UiText.t("직접 고르기")},round?-1:pick?1:0);
+        label(c,6,UiText.t("색감"));chipRow(c,6,new String[]{UiText.t("계기판 따라"),UiText.t("직접 고르기"),UiText.t("N 스타일")},round?-1:FloatPanel.skin==FloatPanel.N_STYLE?2:pick?1:0);
         label(c,7,UiText.t("낮/밤"));chipRow(c,7,UiText.list(DN_NAMES),pick&&!round?FloatPanel.dn:-1);
         label(c,8,UiText.t("낮·밤 색감"));
         chipRow(c,8,new String[]{UiText.t("낮")+" · "+UiText.t(FloatPanel.SKIN_NAMES[FloatPanel.skinDay])+" ›",UiText.t("밤")+" · "+UiText.t(FloatPanel.SKIN_NAMES[FloatPanel.skinNight])+" ›"},-1);
-        label(c,9,UiText.t("칸 내용"));button(c,UiText.t("칸마다 보일 값 고르기")+"  ›",F_CTRL_L,fRow(9),F_CTRL_R-F_CTRL_L,F_ROW_H,false,14);
+        label(c,9,UiText.t("칸 내용"));button(c,UiText.t("내 구성 편집")+"  ›",F_CTRL_L,fRow(9),F_CTRL_R-F_CTRL_L,F_ROW_H,false,14);
         // preview with example readings, scaled into its box
         panel(c,PREVIEW_L,PREVIEW_T,PANE_R-PREVIEW_L,PREVIEW_B-PREVIEW_T,0xff0b0f12,LINE);
         text(c,UiText.t("미리보기"),PREVIEW_L+10,PREVIEW_T+18,11,MUTED,true,Paint.Align.LEFT);
-        int n=FloatPanel.count,size=FloatPanel.size;float w=FloatPanel.width(shape,n,size),h=FloatPanel.height(shape,n,size);
+        int n=FloatPanel.count,size=FloatPanel.size;
+        int w=FloatPanel.width(shape,n,size),h=FloatPanel.height(shape,n,size);
         if(w>0&&h>0){
-            float bw=PANE_R-PREVIEW_L-20,bh=PREVIEW_B-PREVIEW_T-36,k=Math.min(1,Math.min(bw/w,bh/h));
+            FloatBounds bounds=new FloatBounds(w,h);
+            text(c,bounds.w+" × "+bounds.h, PANE_R-12,PREVIEW_T+20,13,BLUE,true,Paint.Align.RIGHT);
+            float bw=PANE_R-PREVIEW_L-20,bh=119,k=Math.min(1,Math.min(bw/w,bh/h));
             int saved=c.save();
             c.translate(PREVIEW_L+10+(bw-w*k)/2,PREVIEW_T+28+(bh-h*k)/2);c.scale(k,k);
             try{FloatPanel.drawStill(c,shape,n,size,FloatPanel.example(),VehicleProfile.VELOSTER_N,now);}
             catch(RuntimeException e){android.util.Log.w("VehicleDash","floating preview",e);}
             c.restoreToCount(saved);
         }
-        if(off)text(c,UiText.t("꺼짐"),PREVIEW_L+(PANE_R-PREVIEW_L)/2,PREVIEW_B-10,12,MUTED,true,Paint.Align.CENTER);
+        text(c,UiText.t("표시 항목"),PREVIEW_L+10,226,12,MUTED,true,Paint.Align.LEFT);
+        if(off)text(c,UiText.t("꺼짐"),PANE_R-12,226,12,MUTED,true,Paint.Align.RIGHT);
+        for(int i=0;i<FloatPanel.CONTENT_NAMES.length;i++)
+            button(c,UiText.t(FloatPanel.CONTENT_NAMES[i]),contentX(i),contentY(i),92,36,i==FloatPanel.content,14);
+        p.setColor(LINE);c.drawRect(PREVIEW_L+10,PREVIEW_B-60,PANE_R-10,PREVIEW_B-59,p);
+        fitted(c,UiText.t("한 번 누르면 계기판"),PREVIEW_L+12,PREVIEW_B-36,14,PANE_R-PREVIEW_L-24,WHITE);
+        fitted(c,UiText.t("길게 누르면 내 앱"),PREVIEW_L+12,PREVIEW_B-14,14,PANE_R-PREVIEW_L-24,MUTED);
         toggle(c,UiText.t("음악 띠"),PREVIEW_L,TOGGLE_T1,FloatPanel.musicStrip||shape==FloatPanel.MUSIC);
-        fitted(c,UiText.t("창을 누르면 계기판, 길게 누르면 내 앱, 끌면 이동"),PREVIEW_L+4,TOGGLE_T2+24,12,PANE_R-PREVIEW_L-8,MUTED);
+        fitted(c,UiText.t("창을 끌어 크기·항목 조절"),PREVIEW_L+4,TOGGLE_T2+24,14,PANE_R-PREVIEW_L-8,BLUE);
     }
     private void records(Canvas c){
         float w=(PANE_R-PANE_L-16)/3;
@@ -518,7 +534,12 @@ public final class SettingsPanel {
         float max=catMaxScroll(),sc=max>0?clampCatScroll(s.catScroll):0;
         if(max>0){c.save();c.clipRect(0,CAT_T,PANE_L-7,CAT_B);}
         for(int i=0;i<CATS;i++){float t=catTop(i)-sc;if(t+CAT_H<CAT_T||t>CAT_B)continue;
-            button(c,UiText.t(CAT_NAMES[i]),CAT_L,t,CAT_R-CAT_L,CAT_H,i==s.cat,16);}
+            boolean selected=i==s.cat;
+            if(selected){
+                panel(c,CAT_L,t,CAT_R-CAT_L,CAT_H,DIM,DIM);
+                p.setColor(BLUE);c.drawRect(CAT_L+2,t+7,CAT_L+5,t+CAT_H-7,p);
+            }
+            text(c,UiText.t(CAT_NAMES[i]),CAT_L+17,t+CAT_H/2+6,16,selected?BLUE:MUTED,true,Paint.Align.LEFT);}
         if(max>0){c.restore();
             if(sc>0.5f)catArrow(c,CAT_T+2,true);
             if(sc<max-0.5f)catArrow(c,CAT_B-2,false);}
@@ -531,17 +552,17 @@ public final class SettingsPanel {
     }
     private void button(Canvas c,String s,float x,float y,float w,float h,boolean on,float size){
         panel(c,x,y,w,h,on?DIM:OFFCELL,on?BLUE:LINE);
-        if(on){p.setColor(BLUE);c.drawRect(x+9,y+h-3,x+w-9,y+h-1,p);}
+
         p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(size);float m=p.measureText(s);float k=m>w-16?(w-16)/m:1;
         text(c,s,x+w/2,y+h/2+size*k*0.36f,size*k,on?BLUE:MUTED,true,Paint.Align.CENTER);
     }
     private void panel(Canvas c,float x,float y,float w,float h,int fill,int edge){
         if(ThemeShapes.cell(c,p,path,rect,x,y,x+w,y+h,fill,edge))return;
-        float k=Math.min(10,Math.min(w,h)/3);
-        path.reset();path.moveTo(x,y);path.lineTo(x+w-k,y);path.lineTo(x+w,y+k);
-        path.lineTo(x+w,y+h);path.lineTo(x+k,y+h);path.lineTo(x,y+h-k);path.close();
-        p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawPath(path,p);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(edge);c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
+        rect.set(x,y,x+w,y+h);p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawRoundRect(rect,8,8,p);
+        if(edge!=LINE&&edge!=fill){
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(edge);c.drawRoundRect(rect,8,8,p);
+            p.setStyle(Paint.Style.FILL);
+        }
     }
     private void fitted(Canvas c,String s,float x,float y,float size,float width,int color){
         p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);float m=p.measureText(s);

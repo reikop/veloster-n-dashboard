@@ -15,6 +15,8 @@ import android.graphics.Typeface;
 final class RecordsRenderer {
     static final float RUN_TOP=60,RUN_BOTTOM=250;
     private static final int PANEL=0xff101315,LINE=0xff303638,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,GREEN=0xff3ddc84,AMBER=0xffffb347;
+    private static final int[] PEAK_INK={BLUE,0xffff7182,AMBER,0xff9fafff,0xff52dfba};
+    private static final float[] PEAK_SCALE={1.5f,1.5f,2,8000,260};
     private final ThemedPaint p=new ThemedPaint(3);
     private final KeyPath path=new KeyPath();   // draw path.kept(): the panel outlines repeat every frame
     private final RectF rect=new RectF();
@@ -24,27 +26,38 @@ final class RecordsRenderer {
         float l0=18,r0=782,w=(r0-l0-16)/3;
         for(int i=0;i<3;i++){
             float l=l0+i*(w+8),r=l+w;boolean live=st!=null&&st.running[i];
-            panel(c,l,RUN_TOP,r-l,RUN_BOTTOM-RUN_TOP,live?0xff12212a:PANEL,live?BLUE:LINE);
-            p.setColor(BLUE);c.drawRect(l+10,RUN_TOP,l+53,RUN_TOP+2,p);
-            text(c,run(i)+" km/h",l+12,RUN_TOP+26,16,MUTED,false,Paint.Align.LEFT);
+            int tint=live?AMBER:i==0?BLUE:i==1?0xff52dfba:0xffbca5ff;
+            panel(c,l,RUN_TOP,r-l,RUN_BOTTOM-RUN_TOP,live?0xff172634:0xff0f1a24,live?AMBER:LINE);
+            p.setColor(tint);c.drawRect(l+12,70,r-20,100,p);
+            for(int j=0;j<3;j++)for(int k=0;k<6;k++)if((j+k)%2==0){
+                float x=r-80+10*k,y=70+10*j;p.setColor(0xff0f1a24);c.drawRect(x,y,x+10,y+10,p);
+            }
+            text(c,run(i)+" km/h",l+22,91,18,0xff04111a,true,Paint.Align.LEFT);
             float best=st==null?Float.NaN:st.best[i];
-            text(c,"BEST "+fmt("%.2f",best),r-12,RUN_TOP+26,15,Float.isNaN(best)?MUTED:GREEN,true,Paint.Align.RIGHT);
-            text(c,UiText.t("역대")+" "+fmt("%.2f",Records.best(Records.runKey(i))),r-12,RUN_TOP+48,13,MUTED,false,Paint.Align.RIGHT);
             float shown=st==null?Float.NaN:live?(now-st.runStart[i])/1000f:st.last[i];
-            text(c,"s",r-12,RUN_TOP+146,16,MUTED,false,Paint.Align.RIGHT);
-            text(c,fmt(live?"%.1f":"%.2f",shown),r-30,RUN_TOP+146,66,live?AMBER:WHITE,true,Paint.Align.RIGHT);
-            text(c,live?UiText.t("측정 중"):i==0?UiText.t("정차 후 출발하면 측정"):UiText.t("가속해 들어가면 측정"),l+12,RUN_BOTTOM-14,13,live?AMBER:MUTED,false,Paint.Align.LEFT);
+            DialArt.label(c,fmt(live?"%.1f":"%.2f",shown),l+w/2,162,68,Theme.current().map(live?AMBER:WHITE),193);
+            text(c,"s",r-13,160,18,MUTED,false,Paint.Align.RIGHT);
+            text(c,"BEST "+fmt("%.2f",best),l+14,197,15,Float.isNaN(best)?MUTED:GREEN,true,Paint.Align.LEFT);
+            text(c,UiText.t("역대")+" "+fmt("%.2f",Records.best(Records.runKey(i))),r-14,197,13,MUTED,false,Paint.Align.RIGHT);
+            p.setColor(LINE);c.drawRect(l+12,208,r-12,209,p);
+            DialArt.label(c,live?UiText.t("측정 중"):i==0?UiText.t("정차 후 출발하면 측정"):UiText.t("가속해 들어가면 측정"),l+w/2,235,14,live?AMBER:MUTED,w-18);
         }
         String[] name={UiText.t("최대 횡G"),UiText.t("최대 감속G"),UiText.t("최대 부스트"),UiText.t("최고 RPM"),UiText.t("최고 속도")};
         String[] val=st==null?new String[]{"—","—","—","—","—"}:new String[]{fmt("%.2f",st.maxLat),fmt("%.2f",st.maxDecel),fmt("%+.2f",st.maxBoost),fmt("%.0f",st.maxRpm),fmt("%.0f",st.maxSpeed)};
+        float[] peak=st==null?null:new float[]{st.maxLat,st.maxDecel,st.maxBoost,st.maxRpm,st.maxSpeed};
         String[] unit={"G","G","bar","rpm","km/h"};
         float w5=(r0-l0-8*4)/5;
         for(int i=0;i<5;i++){
             float l=l0+i*(w5+8);
-            panel(c,l,258,w5,190,PANEL,LINE);
-            text(c,name[i],l+12,282,13,MUTED,false,Paint.Align.LEFT);
-            text(c,val[i],l+w5-12,400,42,WHITE,true,Paint.Align.RIGHT);
-            text(c,unit[i],l+w5-12,428,13,MUTED,false,Paint.Align.RIGHT);
+            int ink=Theme.current().map(PEAK_INK[i]);
+            float x=l+w5/2;
+            DialArt.label(c,name[i],x,285,16,ink,w5-6);
+            DialArt.lens(c,x,367,66);
+            DialArt.arc(c,x,367,61,135,270,6,LINE);
+            if(peak!=null)DialArt.arc(c,x,367,61,135,270*Math.max(0,Math.min(1,peak[i]/PEAK_SCALE[i])),6,ink);
+            DialArt.ticks(c,x,367,54,135,270,24,4,8,MUTED);
+            DialArt.label(c,val[i],x,381,36,Theme.current().map(WHITE),95);
+            DialArt.label(c,unit[i],x,409,15,ink,82);
         }
         text(c,UiText.t("BEST·최대값은 이번 주행 기준 · 측정 칸을 누르면 기록실"),r0,470,12,MUTED,false,Paint.Align.RIGHT);
     }
@@ -57,6 +70,8 @@ final class RecordsRenderer {
     }
     private void text(Canvas c,String t,float x,float y,float size,int color,boolean bold,Paint.Align align){
         p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);p.setTextSize(size);
+        if(bold&&size>=30&&Fonts.BOLD!=null)p.setTypeface(Fonts.BOLD);
+        if(size>=30){float max=size>50?197:125;float w=p.measureText(t);if(w>max)p.setTextSize(size*max/w);}
         p.setTextAlign(align);c.drawText(t,x,y,p);p.setTextAlign(Paint.Align.LEFT);
     }
 }

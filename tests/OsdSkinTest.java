@@ -7,7 +7,8 @@ public class OsdSkinTest {
   Theme n=Theme.current();
   check(OsdSkin.of(DashboardPage.NEON,0,n).kind==OsdSkin.PIXEL,"Neon Drive draws the OSD in pixels");
   check(OsdSkin.of(DashboardPage.NEON,0,n).edge==OsdSkin.NEON_CYAN,"in Neon Drive's cyan / pink");
-  OsdSkin vfd=OsdSkin.of(DashboardPage.VFD,0,n);
+  OsdSkin vfd=OsdSkin.of(DashboardPage.RETRO,DashboardPage.RETRO_VFD,n);
+  check(vfd.key()==OsdSkin.of(DashboardPage.LEGACY_VFD,0,n).key(),"legacy VFD palette retained in Retro");
   check(vfd.kind==OsdSkin.PHOSPHOR&&vfd.ink==0xff4ff3d3,"VFD glows in its teal");
   check(vfd.textColor(OsdSkin.STYLE_WARNING)==0xffffb23e&&vfd.textColor(OsdSkin.STYLE_PLAIN)==vfd.ink,"VFD warnings in its amber");
   check(OsdSkin.of(DashboardPage.HUD,0,n).kind==OsdSkin.HUD&&OsdSkin.of(DashboardPage.NIGHT,0,n).kind==OsdSkin.NIGHT,"HUD and 나이트 looks");

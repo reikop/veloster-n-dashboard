@@ -7,6 +7,13 @@ public class TilesTest {
     static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
     public static void main(String[] a){
         VehicleProfile p=VehicleProfile.VELOSTER_N;
+        check(!Tiles.available(Telemetry.ELSD,p)&&Telemetry.pickerRow(Telemetry.ELSD)==-1,"e-LSD has no live source");
+        check(Telemetry.CORE_LABELS.length==29&&Telemetry.pickerSignal(28)==Telemetry.INTAKE,"intake retains id 29");
+        for(int row=0;row<Telemetry.CORE_LABELS.length;row++){
+            int id=Telemetry.pickerSignal(row);
+            check(!Telemetry.noSource(id)&&Telemetry.pickerRow(id)==row,"gauge and graph signal mapping");
+            check(Telemetry.CORE_LABELS[row].equals(Telemetry.LABELS[id]),"correct name for saved signal");
+        }
         int n=0;
         for(int g:Tiles.groups(p,false))for(int s:Tiles.group(g,p,false)){n++;
             check(s>=0&&s<Telemetry.CORE||s==Telemetry.DRIVE_MODE,"only received signals are offered: "+s);}

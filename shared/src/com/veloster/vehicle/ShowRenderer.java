@@ -48,9 +48,9 @@ public final class ShowRenderer {
         long dt=last==0?16:Math.max(1,Math.min(200,now-last));last=now;
         int accent=accent();
         p.setStyle(Paint.Style.FILL);p.setColor(T(BG));c.drawRect(0,48,800,480,p);
-        powerband(c,12,56,256,432,accent);
-        boostGauge(c,268,56,532,432,accent,dt);
-        traction(c,544,56,788,432,accent);
+        powerband(c,10,78,217,415,accent);
+        traction(c,583,78,790,415,accent);
+        boostGauge(c,226,56,574,432,accent,dt);
         strip(c,accent);
         edgeGlow(c);
     }
@@ -82,7 +82,12 @@ public final class ShowRenderer {
         float rpm=v(0);
         text(c,Float.isNaN(rpm)?"—":Fmt.f("%.0f",rpm),r-16,t+26,20,WHITE,Paint.Align.RIGHT);
         text(c,"rpm",r-16,t+42,11,MUTED,Paint.Align.RIGHT);
-        float gl=l+20,gr=r-20,gt=t+70,gb=b-52;                  // curve plot box
+        float gl=l+20,gr=r-20,gt=t+70,gb=b-52;
+        p.setStrokeWidth(1);p.setColor(T(LINE));
+        for(int j=0;j<7;j++){
+            float y=gt+j*(gb-gt)/6;
+            c.drawLine(gl,y,gr,y,p);
+        }                  // curve plot box
         // stylised 1.6 T-GDI torque feel: rises, broad plateau, tapers past the power peak.
         int N=64;float[] cx=new float[N+1],cy=new float[N+1];
         for(int i=0;i<=N;i++){float f=i/(float)N;float shape=curve(f);cx[i]=gl+(gr-gl)*f;cy[i]=gb-(gb-gt)*shape;}
@@ -128,6 +133,9 @@ public final class ShowRenderer {
             if(peakBoost==Float.NEGATIVE_INFINITY||boost>peakBoost){peakBoost=boost;peakAt=now;}
             else if(now-peakAt>1800)peakBoost=Math.max(boost,peakBoost-dt*0.0006f);
         }
+        DialArt.lens(c,cx,cy,rad+18);
+        DialArt.arc(c,cx,cy,rad+16,A0,SW,2,T(accent));
+        DialArt.ticks(c,cx,cy,rad-12,A0,SW,50,5,13,T(MUTED));
         text(c,"TURBO BOOST",cx,t+26,13,MUTED,Paint.Align.CENTER);
         // track arc
         oval.set(cx-rad,cy-rad,cx+rad,cy+rad);
@@ -185,6 +193,8 @@ public final class ShowRenderer {
         float cx=(l+r)/2,cy=t+(b-t)*0.50f,rad=Math.min((r-l),(b-t))*0.40f;
         float lat=v(11),lon=v(12);                 // g, signed
         float scale=rad/1.2f;                       // 1.2 g to the edge
+        DialArt.halo(c,cx,cy,rad+19);
+        DialArt.ticks(c,cx,cy,rad+6,0,354,59,5,5,T(accent));
         // rings
         p.setStyle(Paint.Style.STROKE);p.setColor(T(LINE));p.setStrokeWidth(1.5f);
         c.drawCircle(cx,cy,rad,p);c.drawCircle(cx,cy,rad*0.5f,p);

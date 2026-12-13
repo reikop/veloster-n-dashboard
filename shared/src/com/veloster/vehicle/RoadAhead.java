@@ -97,13 +97,11 @@ public final class RoadAhead {
     /** The guidance messages (sendClusterData copies): 0 turn, 1 / 40 limits, 4 camera, 6127 lanes. */
     public synchronized void cluster(int type, int[] w, byte[] b, long now) {
         if (type == 0 && w != null && w.length >= 8) {
-            int code = w[0];
-            boolean active = code != 0 && code != 2 && code != 8 && code != 9 && w[3] != 0xffff;
-            if (!active) { turnDistM = -1; return; }
-            turnCode = code;
-            turnDistM = w[4] == 1 ? w[3] * 1000 + Math.max(0, Math.min(9, w[7])) * 100 : w[3];
-            float a = w[2] >= 0 && w[2] < 48 ? w[2] * 7.5f : 0;
-            turnAngle = Math.round(a > 180 ? a - 360 : a);
+            NaviTurn turn = NaviTurn.fromInts(w);
+            turnDistM = turn.metres();
+            if (turnDistM < 0) return;
+            turnCode = turn.code;
+            turnAngle = Math.round(turn.angle);
             turnAt = now;
         } else if (type == 4 && w != null && w.length >= 1) {
             cameraDistM = w[0] == 65535 ? -1 : w[0]; cameraAt = now;
@@ -157,6 +155,11 @@ public final class RoadAhead {
     // ---- reading ----
 
     public synchronized boolean live(long now) { return pos >= 0 && now - posAt < STALE_MS; }
+
+    /** A position alone gives no road geometry to draw. */
+    public synchronized boolean hasRoad(long now) {
+        return live(now) && (!segs.isEmpty() || !stubs.isEmpty() || !curves.isEmpty());
+    }
 
     /** Curvature (1/m, + right) at d metres ahead: linear within a curvature profile entry, 0 elsewhere. */
     synchronized double curvatureAt(float d) {

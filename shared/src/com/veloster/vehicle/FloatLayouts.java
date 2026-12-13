@@ -81,6 +81,7 @@ final class FloatLayouts extends ClusterKit {
     private void palette(int skin,float af){
         plain=false;greenRed=true;pix=skin==FloatSkin.PIXEL;face=chakra();bold=chakraBold();box=0xffa8dcf2;boxInk=0xff061015;
         switch(skin){
+            case FloatSkin.N:set(0xf209131e,0xff365366,0xfff5fbff,0xffb3c9d8,0xff243746,0xff97ddff);greenRed=false;break;
             case FloatSkin.RACE:set(0xeb0e1316,0xff2a353c,0xfff2f6f8,0xff8fa0a8,0xff26323a,Theme.current().map(0xff5bc8f5));box=Theme.current().map(0xffa4d9ef);break;
             case FloatSkin.F1:set(0xed080a0c,0xff2a343b,0xffffffff,0xff8fa0a8,0xff1d2428,0xff2fe06a);box=0xffffffff;break;
             case FloatSkin.RETRO:set(0xf0060402,0xffb4500f,0xffffb347,0xffc46a1c,0xff2a1606,0xffff9a2e);face=Typeface.MONOSPACE;bold=Typeface.MONOSPACE;box=0xffb4500f;boxInk=0xff140800;greenRed=false;break;

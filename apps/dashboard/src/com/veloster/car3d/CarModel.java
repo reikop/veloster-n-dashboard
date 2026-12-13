@@ -27,6 +27,7 @@ public final class CarModel {
         /** Wheel / calliper pivot (the wheel centre) or hinge point; vertices are relative to it. */
         public float px, py, pz;
         public ByteBuffer vertexData, indexData;
+        public ByteBuffer motionData;   // Optional indices into the same VBO. Null keeps this chunk at full detail.
     }
 
     /** Where a lamp group glows (for the halo sprites). */
@@ -43,7 +44,10 @@ public final class CarModel {
     public final Spot[] spots;
     public final int triangles;
 
-    private CarModel(Chunk[] chunks, Spot[] spots) {
+    private final int checksum;
+
+    private CarModel(Chunk[] chunks, Spot[] spots, int checksum) {
+        this.checksum = checksum;
         this.chunks = chunks; this.spots = spots;
         int t = 0; for (Chunk c : chunks) t += c.indices / 3;
         triangles = t;
@@ -91,12 +95,48 @@ public final class CarModel {
                 spots[i] = s;
             }
             if (in.hasRemaining()) throw new IOException("trailing bytes");
-            return new CarModel(chunks, spots);
+            return new CarModel(chunks, spots, checksum(data, data.length));
         } catch (java.nio.BufferUnderflowException e) {
             throw new IOException("truncated car mesh");
         } catch (IndexOutOfBoundsException e) {
             throw new IOException("truncated car mesh");
         }
+    }
+
+    private static int checksum(byte[] data, int size) {
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(data, 0, size);
+        return (int) crc.getValue();
+    }
+
+    /** Parse before publishing to GL. An absent, old or corrupt index file leaves the original mesh intact. */
+    public int readMotion(InputStream source) throws IOException {
+        byte[] data = new byte[triangles * 6 + chunks.length * 4 + 16];
+        int size = 0;
+        while (size < data.length) {
+            int n = source.read(data, size, data.length - size);
+            if (n < 0) break;
+            size += n;
+        }
+        if (size < 16 || source.read() != -1) throw new IOException("Motion file length");
+        ByteBuffer input = ByteBuffer.wrap(data, 0, size).order(ByteOrder.LITTLE_ENDIAN);
+        if (input.getInt() != 0x314c4e56 || input.getInt() != checksum || input.getInt() != chunks.length
+                || input.getInt(size - 4) != checksum(data, size - 4)) throw new IOException("Motion mesh mismatch");
+        ByteBuffer[] buffers = new ByteBuffer[chunks.length];
+        int total = 0;
+        for (int i = 0; i < chunks.length; i++) {
+            if (input.remaining() < 8) throw new IOException("Motion chunk missing");
+            int n = input.getInt();
+            if (n < 0 || n > chunks[i].indices || n % 3 != 0) throw new IOException("Motion triangle count");
+            total += (n == 0 ? chunks[i].indices : n) / 3;
+            if (n == 0) continue;
+            ByteBuffer b = buffers[i] = slice(data, input, n * 2);
+            for (int j = 0; j < n; j++) if ((b.getShort(j * 2) & 65535) >= chunks[i].vertices)
+                throw new IOException("Motion vertex index");
+        }
+        if (input.remaining() != 4) throw new IOException("Motion file tail");
+        for (int i = 0; i < chunks.length; i++) chunks[i].motionData = buffers[i];
+        return total;
     }
 
     private static ByteBuffer slice(byte[] data, ByteBuffer in, int length) {

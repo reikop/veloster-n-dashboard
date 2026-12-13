@@ -1,4 +1,6 @@
 import com.veloster.car3d.CarModel;
+import com.veloster.car3d.CarFrameGate;
+import com.veloster.car3d.CarCamera;
 import com.veloster.car3d.PlateText;
 import com.veloster.car3d.CarState;
 import com.veloster.neondrive.DriveSignals;
@@ -12,9 +14,64 @@ public class Car3DTest {
     static void check(boolean v, String message) { if (!v) throw new AssertionError(message); }
 
     public static void main(String[] args) throws Exception {
+        CarFrameGate gate = new CarFrameGate();
+        gate.surfaceCreated();
+        check(!gate.ready() && gate.drawn(false) < 0, "partial scene stays behind loader");
+        int old = gate.drawn(true);
+        check(!gate.ready() && gate.drawn(true) < 0, "drawing alone cannot advance the entry");
+        gate.surfaceCreated();
+        check(!gate.present(old) && !gate.ready(), "stale GL swap ignored");
+        int ticket = gate.drawn(true);
+        check(gate.present(ticket) && gate.ready(), "first complete swap releases the HUD");
+        check(!gate.present(ticket) && gate.drawn(true) < 0, "no repeat on later frames");
+        gate.surfaceCreated();
+        check(!gate.ready(), "surface recreation needs a fresh buffer");
+
         byte[] data = Files.readAllBytes(Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets/car3d/veloster_n.bin"));
         CarModel m = CarModel.parse(data);
         check(m.triangles > 50000 && m.triangles < 125000, "triangle budget for the head unit: " + m.triangles);
+        byte[] motion = Files.readAllBytes(Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets/car3d/motion.idx"));
+        int reduced = m.readMotion(new java.io.ByteArrayInputStream(motion));
+        check(reduced > 85000 && reduced < m.triangles * 0.82f, "motion budget");
+        for (CarModel.Chunk chunk : m.chunks) {
+            if (chunk.program == CarModel.GLASS || chunk.program == CarModel.PLATE
+                    || chunk.motion == CarModel.WHEEL || chunk.motion == CarModel.CALLIPER)
+                check(chunk.motionData == null, "glass, plates, wheels and callipers retain full detail");
+            if (chunk.motionData != null && chunk.program == CarModel.BODY) {
+                boolean[] used = new boolean[chunk.vertices];
+                for (int k = 0; k < chunk.motionData.capacity(); k += 2) used[chunk.motionData.getShort(k) & 65535] = true;
+                for (int k = 0; k < chunk.indices; k++) {
+                    int vertex = chunk.indexData.getShort(2 * k) & 65535;
+                    if (chunk.vertexData.getShort(vertex * CarModel.STRIDE + 18) == 8)
+                        check(used[vertex], "paint vertex preserved " + vertex);
+                }
+            }
+            if (chunk.motionData != null)
+                check(chunk.motionData.isDirect() && chunk.motionData.remaining() % 6 == 0, "motion GL buffer");
+        }
+        motion[motion.length - 5] ^= 1;
+        try {
+            m.readMotion(new java.io.ByteArrayInputStream(motion));
+            throw new AssertionError("bad motion indices accepted");
+        } catch (java.io.IOException expected) { /* original data still available */ }
+        System.out.println("3D detail triangles " + m.triangles + " / moving " + reduced);
+        CarCamera tour = new CarCamera();
+        check(!tour.update(false, 95, 0, 0) && !tour.update(true, 0, 0, 500), "manual and stationary");
+        check(tour.update(true, 5, 0, 1000), "moving");
+        for (int i = 0; i < CarCamera.LABELS.length; i++) {
+            for (int time = CarCamera.CUTS[i]; time < CarCamera.CUTS[i+1]; time += 33) {
+                check(tour.update(true, 45, Float.NaN, 1000 + time) && tour.shot == i, "shot timing");
+                for (float f : tour.pose) check(!Float.isNaN(f) && !Float.isInfinite(f), "finite camera transform");
+                float[] p = tour.pose;
+                check(Math.hypot(p[0] - p[3], p[2] - p[5]) > .4 && p[1] > .1f, "valid camera above road");
+                if (i == CarCamera.WHEEL) check(p[0] > 2 && p[1] < .6f, "low angle clear of wheel");
+                if (i == CarCamera.DRIVER) check(p[0] > 0 && p[0] < .65f && p[5] > p[2], "forward left seat");
+            }
+        }
+        check(tour.update(true, 2, 1, 34600) && tour.shot == 0, "wrap and moving deadband");
+        check(!tour.update(true, 0, 0, 35100) && tour.shot < 0, "stopped");
+        check(!tour.update(true, 2, 0, 35200) && tour.update(true, 30, .2f, 36000), "resume after stop");
+        check(!tour.update(true, Float.NaN, 0, 37000), "missing speed stops camera");
         int[] wheels = new int[4], callipers = new int[4]; boolean lamp = false, glass = false;
         float minY = 9, maxY = -9, minZ = 9, maxZ = -9, minX = 9, maxX = -9;
         int[] groups = new int[CarState.GROUPS];

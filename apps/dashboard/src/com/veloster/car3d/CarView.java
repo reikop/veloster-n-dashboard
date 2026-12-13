@@ -28,7 +28,7 @@ import javax.microedition.khronos.opengles.GL10;
  */
 final class CarView extends FrameLayout implements Runnable {
     static final String PREFS = "car3d";
-    static final long FRAME_MS = 33, IDLE_MS = 200;
+    static final long IDLE_MS = 200;
     private static final float DEFAULT_YAW = 35, DEFAULT_PITCH = 5, DEFAULT_DIST = 6.0f;   // a low camera, like a car photo: the backdrop shows
     private static final float[][] VIEWS = {{35, 5, 6.0f}, {215, 6, 6.0f}, {90, 3, 6.4f}, {180, 82, 10.4f}};
     private static final String[] VIEW_NAMES = {"앞", "뒤", "옆", "위"};
@@ -50,10 +50,18 @@ final class CarView extends FrameLayout implements Runnable {
     private final SharedPreferences prefs;
     private Runnable onExit;
     private boolean running, feedAvailable;
-    private volatile boolean loaded;
+    private final CarFrameGate firstFrame = new CarFrameGate();
+    private volatile boolean meshPrepared;
+    private boolean environmentPrepared;
     private volatile String failure;
     private int tests, paint;
-    private float gLong = Float.NaN, gLat = Float.NaN;
+    private final float[] readings = {Float.NaN, Float.NaN, Float.NaN, Float.NaN};
+    private boolean motionDetail, cameraChanged = true, auto;
+    private final CarCamera tour = new CarCamera();
+    private long titleUntil, cinemaStart;
+    private boolean titleVisible;
+    private long settleAt;
+    private int backdropRequest;
     private long lastFrame = Long.MIN_VALUE;
     /** The factory colour list under the swatch is open. */
     private boolean paletteOpen;
@@ -72,24 +80,25 @@ final class CarView extends FrameLayout implements Runnable {
         super(context);
         this.signals = signals; this.feedAvailable = feedAvailable;
         prefs = context.getSharedPreferences(PREFS, 0);
+        auto = prefs.getBoolean("automatic_camera", false);
         yaw = prefs.getFloat("yaw", DEFAULT_YAW); pitch = prefs.getFloat("pitch", DEFAULT_PITCH); dist = prefs.getFloat("dist", DEFAULT_DIST);
         paint = Math.max(0, Math.min(CarPaint.COUNT - 1, prefs.getInt("paint", 0)));
         applyPaint();
         applyPlate();
         scene = CarScene.valid(prefs.getInt("scene", CarScene.STUDIO));
         renderer.setScene(scene);
-        loadBackdrop(context.getApplicationContext(), scene);
         renderer.setCamera(yaw, pitch, dist);
         gl = new GLSurfaceView(context);
         gl.setEGLContextClientVersion(2);
         gl.setEGLConfigChooser(new CarRenderer.ConfigChooser());
         gl.setPreserveEGLContextOnPause(true);
+        hud = new Hud(context);
         gl.setRenderer(new Safe());
         gl.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
         addView(gl, new LayoutParams(-1, -1));
-        hud = new Hud(context);
         addView(hud, new LayoutParams(-1, -1));
         setKeepScreenOn(true);
+        loadBackdrop(context.getApplicationContext(), scene);
         load(context.getApplicationContext());
     }
 
@@ -146,9 +155,15 @@ final class CarView extends FrameLayout implements Runnable {
                 InputStream in = app.getAssets().open("car3d/veloster_n.bin");
                 CarModel m;
                 try { m = CarModel.read(in); } finally { in.close(); }
+                try {
+                    InputStream motion = app.getAssets().open("car3d/motion.idx");
+                    try { m.readMotion(motion); } finally { motion.close(); }
+                } catch (java.io.IOException e) {
+                    android.util.Log.w("Car3D", "Using detailed model only", e);
+                }
                 Bitmap base = bitmap(app, "car3d/lamp_base.png"), glow = bitmap(app, "car3d/lamp_glow.png");
                 renderer.setModel(m, base, glow);
-                loaded = true;
+                meshPrepared = true;
                 android.util.Log.i("Car3D", "mesh " + m.chunks.length + " chunks, " + m.triangles + " triangles");
             } catch (Exception e) {
                 failure = UiText.t("3D 모델을 불러오지 못했습니다");
@@ -163,16 +178,30 @@ final class CarView extends FrameLayout implements Runnable {
 
     /** Decodes a backdrop panorama off the UI thread, plus a 512 x 128 blurred copy (halved step by step) for reflections. */
     private void loadBackdrop(final Context app, final int which) {
+        final int request = ++backdropRequest;
         Thread t = new Thread(new Runnable() { public void run() {
             try {
-                Bitmap sharp = bitmap(app, CarScene.FILES[which]), small = sharp;
+                final Bitmap sharp = bitmap(app, CarScene.FILES[which]);
+                Bitmap small = sharp;
                 while (small.getWidth() > 512) small = Bitmap.createScaledBitmap(small, small.getWidth() / 2, small.getHeight() / 2, true);
-                if (which == scene) { renderer.setScene(which); renderer.setBackdrop(sharp, small); }
+                final java.nio.ByteBuffer[] faces = CarRenderer.prepareCube(small, which);
+                post(new Runnable() { public void run() {
+                    if (request != backdropRequest) return;
+                    renderer.setBackdrop(which, sharp, faces);
+                    environmentPrepared = true;
+                    scene = which;
+                    prefs.edit().putInt("scene", which).apply();
+                    gl.requestRender(); hud.invalidate();
+                }});
             } catch (Exception e) {
                 com.veloster.diagnostics.ErrorLog.record("car3d_backdrop", e);
-                android.util.Log.e("Car3D", "backdrop load failed", e);
+                post(new Runnable() { public void run() {
+                    if (request == backdropRequest && !environmentPrepared) {
+                        failure = UiText.t("3D 화면을 그릴 수 없습니다");
+                        hud.invalidate();
+                    }
+                }});
             }
-            post(new Runnable() { public void run() { gl.requestRender(); } });
         }}, "car3d-backdrop");
         t.setDaemon(true);
         t.start();
@@ -183,7 +212,9 @@ final class CarView extends FrameLayout implements Runnable {
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inScaled = false;
-            return BitmapFactory.decodeStream(in, null, o);
+            Bitmap image = BitmapFactory.decodeStream(in, null, o);
+            if (image == null) throw new java.io.IOException("Invalid texture " + name);
+            return image;
         } finally { in.close(); }
     }
 
@@ -209,35 +240,62 @@ final class CarView extends FrameLayout implements Runnable {
         float dt = lastFrame == Long.MIN_VALUE ? 0 : Math.min(0.25f, (now - lastFrame) / 1000f);
         lastFrame = now;
         signals.snapshot(now, snap);
-        float[] g = com.veloster.vehicle.VehicleDash.gSensor();   // the dashboard's own G sensor feed (OEM listener)
-        gLong = g[0]; gLat = g[1];
-        state.update(feedAvailable ? snap : null, g[0], g[1], tests, now);
+        com.veloster.vehicle.VehicleDash.carReadings(readings, now);
+        // Only fresh sensor data can start a tour. Never use the steering test's simulated speed.
+        boolean signal = feedAvailable && snap.live;
+        float speed = signal && !Float.isNaN(snap.speedKmh) ? snap.speedKmh : readings[2];
+        if (!Float.isNaN(speed)) {
+            snap.speedKmh = speed; snap.live = true;
+            if (Float.isNaN(snap.steerDeg)) snap.steerDeg = readings[3];
+        }
+        state.update(snap.live ? snap : null, readings[0], readings[1], tests, now);
+        int previous = tour.shot;
+        boolean tracking = tour.update(auto && firstFrame.ready() && !chipsShown && !snap.parkBrake && snap.gear != DriveSignals.GEAR_R, speed, readings[1], now);
+        if (previous != tour.shot) {
+            if (previous < 0) cinemaStart = now;
+            titleUntil = now + 1550;
+            cameraChanged = hudDirty = true;
+        }
         boolean moving = false;
-        if (!touchDown && (Math.abs(yawVel) > 0.5f || Math.abs(pitchVel) > 0.5f)) {   // fling
+        if (!tracking && !touchDown && (Math.abs(yawVel) > 0.5f || Math.abs(pitchVel) > 0.5f)) {   // fling
             yaw += yawVel * dt; pitch = clampPitch(pitch + pitchVel * dt);
             float decay = (float) Math.exp(-dt * 3.5);
             yawVel *= decay; pitchVel *= decay; moving = true;
         }
-        renderer.setCamera(yaw, pitch, dist);
-        renderer.setState(state);
-        boolean changed = moving || dragging || pinching || state.animating() || stateChanged();
-        if (changed) gl.requestRender();
-        // The HUD is a view in the dashboard's window: every redraw is a window frame (the GPU plays the window back and the
-        // compositor blends it over the 3D surface). Redrawn when its status line or a lamp / opening changes, while
-        // touched, or every 0.5 s; it was every loop, 30 a second. From the i30 PD build (fork commit dc3a405 by sung9155,
-        // MIT) — thank you.
-        String st = hud.status();
-        if (touchDown || hudDirty || !st.equals(lastStatus) || now - lastHud >= 500) { hud.invalidate(); lastHud = now; lastStatus = st; hudDirty = false; }
-        postDelayed(this, changed || touchDown ? FRAME_MS : IDLE_MS);
+        boolean animating = state.animating();
+        boolean changed = stateChanged() || tracking || moving || cameraChanged;
+        if (tracking || moving || dragging || pinching || Math.abs(state.speedKmh) > 0.1f) settleAt = now + 280;
+        boolean useMotion = now < settleAt;
+        if (changed || motionDetail != useMotion) {
+            motionDetail = useMotion; cameraChanged = false;
+            if (tracking) renderer.track(tour); else renderer.setCamera(yaw, pitch, dist);
+            renderer.setState(state, useMotion);
+            if (meshPrepared && environmentPrepared) gl.requestRender();
+        }
+        // The GL scene can move without recreating the toolbar and text on every frame.
+        boolean showTitle = now < titleUntil;
+        if ((hudDirty && chipsShown) || titleVisible != showTitle || cinematic != cinemaReady(now) || (!tracking && now - lastHud >= 500)) {
+            titleVisible = showTitle; hud.invalidate(); lastHud = now; hudDirty = false;
+        }
+        // At 60 Hz wait for the second vsync. A 33 ms timer after the work finishes drifts
+        // across vsync boundaries and periodically misses a frame even on an idle render thread.
+        if (moving || animating || touchDown || useMotion) postOnAnimationDelayed(this, 20);
+        else postDelayed(this, IDLE_MS);
     }
 
+    private boolean cinematic;
+    private boolean cinemaReady(long now) {
+        return tour.shot >= 0 && now - cinemaStart >= 2300 && !sceneOpen && !paletteOpen;
+    }
     private long lastHud;
-    private String lastStatus;
+    private float lastPitch, lastRollBody;
     /** A lamp or an opening changed: the HUD's test chips show them. */
     private boolean hudDirty;
 
     private boolean stateChanged() {
-        boolean c = state.wheelDeg != lastWheel || state.rollDeg != lastRoll;
+        boolean tilt = Math.abs(lastPitch - state.pitchDeg) > 0.025f || Math.abs(lastRollBody - state.rollBodyDeg) > 0.025f;
+        if (tilt) { lastPitch = state.pitchDeg; lastRollBody = state.rollBodyDeg; }
+        boolean c = tilt || state.wheelDeg != lastWheel || state.rollDeg != lastRoll;
         lastWheel = state.wheelDeg; lastRoll = state.rollDeg;
         for (int g = 0; g < CarState.GROUPS; g++) if (state.glow[g] != lastGlow[g]) { c = true; hudDirty = true; lastGlow[g] = state.glow[g]; }
         for (int h = 0; h < CarState.OPENINGS; h++) if (state.open[h] != lastOpen[h]) { c = true; hudDirty = true; lastOpen[h] = state.open[h]; }
@@ -249,11 +307,27 @@ final class CarView extends FrameLayout implements Runnable {
     /** The renderer behind a guard: a GPU or shader failure shows a message instead of taking the dashboard down. */
     private final class Safe implements GLSurfaceView.Renderer {
         private boolean broken;
-        @Override public void onSurfaceCreated(GL10 g, EGLConfig c) { if (!broken) try { renderer.onSurfaceCreated(g, c); } catch (RuntimeException e) { fail(e); } }
+        @Override public void onSurfaceCreated(GL10 g, EGLConfig c) {
+            firstFrame.surfaceCreated();
+            hud.postInvalidate();
+            if (!broken) try { renderer.onSurfaceCreated(g, c); } catch (RuntimeException e) { fail(e); }
+        }
         @Override public void onSurfaceChanged(GL10 g, int w, int h) { if (!broken) try { renderer.onSurfaceChanged(g, w, h); } catch (RuntimeException e) { fail(e); } }
         @Override public void onDrawFrame(GL10 g) {
             if (broken) { android.opengl.GLES20.glClearColor(0.035f, 0.04f, 0.055f, 1); android.opengl.GLES20.glClear(android.opengl.GLES20.GL_COLOR_BUFFER_BIT); return; }
-            try { renderer.onDrawFrame(g); } catch (RuntimeException e) { fail(e); }
+            try {
+                final int ticket = firstFrame.drawn(renderer.drawFrame());
+                if (ticket < 0) return;
+                // GLSurfaceView swaps after this callback. Run on its next loop, then on the
+                // next display tick. No glFinish, readback or second 3D pass on the head unit.
+                gl.queueEvent(new Runnable() { public void run() {
+                    hud.postOnAnimation(new Runnable() { public void run() {
+                        if (!running || failure != null || !firstFrame.present(ticket)) return;
+                        com.veloster.vehicle.VehicleDash.carFrameReady(CarView.this);
+                        hud.invalidate();
+                    }});
+                }});
+            } catch (RuntimeException e) { fail(e); }
         }
         private void fail(RuntimeException e) {
             broken = true;
@@ -265,16 +339,28 @@ final class CarView extends FrameLayout implements Runnable {
     }
 
     // ---- HUD -----------------------------------------------------------------------------------------------------
-    private static final int WHITE = 0xffffffff, MUTED = 0xff8d97a8, BLUE = 0xff4aa3ff, PANEL = 0xb0101620, EDGE = 0x40ffffff;
+    private static final int WHITE = 0xffffffff, MUTED = 0xffb7c7d7, BLUE = 0xff91dbff, PANEL = 0xdf0c1926, EDGE = 0x40ffffff;
     private static final int AMBER = 0xffffa41a, RED = 0xffff3b30, TAILC = 0xffff6a4d, HEADC = 0xffd6e8ff, REVC = 0xfff2f2f2;
     private static final float CHIP_Y = 420, CHIP_H = 46, CHIP_GAP = 8, CHIP_L = 12;
-    private static final float BACK_L = 12, BACK_T = 10, BACK_W = 48, BACK_H = 40;
-    private static final float BG_X = 458, BG_W = 56, BGL_L = 400, BGL_R = 570;
-    /** 번호판 button, under 배경. */
-    private static final float PLATE_T = 56;
-    private static final float PAL_L = 540, PAL_R = 790, PAL_T = 58, PAL_ROW = 44;
+    // One shared layout for drawing and touch hit testing.
+    private static final float BAR_H = 64, TOP = 9, KEY_H = 46;
+    private static final int BACK = 0, PAINT = 1, SCENE = 2, PLATE = 3, CONTROLS = 4, CAMERA = 5, AUTO = 9;
+    private static final int[] KEY_X = {8, 142, 221, 292, 369, 466, 530, 594, 658, 722};
+    private static final int[] KEY_W = {46, 73, 65, 71, 84, 58, 58, 58, 58, 70};
+    private static final float BGL_L = 217, BGL_R = 425, PAL_L = 138, PAL_R = 434, PAL_T = 67, PAL_ROW = 46;
     private static float paletteRow(int i) { return PAL_T + 6 + i * PAL_ROW; }
-    private static final float VIEW_L = 520, VIEW_T = 10, VIEW_W = 50, VIEW_H = 40, SWATCH_X = 762, SWATCH_Y = 30, SWATCH_R = 18;
+
+    private static int barKey(float x, float y) {
+        if (y >= TOP - 4 && y <= TOP + KEY_H + 4)
+            for (int i = 0; i < KEY_X.length; i++) if (x >= KEY_X[i] && x < KEY_X[i] + KEY_W[i]) return i;
+        return -1;
+    }
+
+    private boolean preset(int i) {
+        float[] view = VIEWS[i];
+        return Math.abs(Math.IEEEremainder(yaw - view[0], 360)) < 0.5f && Math.abs(pitch - view[1]) < 0.5f
+            && Math.abs(dist - view[2]) < 0.05f;
+    }
 
     private static float chipW() { return (800 - 2 * CHIP_L - 7 * CHIP_GAP) / 8f; }
     private static float chipX(int i) { return CHIP_L + i * (chipW() + CHIP_GAP); }
@@ -289,45 +375,105 @@ final class CarView extends FrameLayout implements Runnable {
         private final Path path = new Path();
         private final android.graphics.LinearGradient top = new android.graphics.LinearGradient(0, 0, 0, 90, 0x99000000, 0x00000000, android.graphics.Shader.TileMode.CLAMP);
         private final android.graphics.LinearGradient bottom = new android.graphics.LinearGradient(0, 380, 0, 480, 0x00000000, 0x88000000, android.graphics.Shader.TileMode.CLAMP);
+        private com.veloster.vehicle.StartupBadge loader;
+        private long loadingSince;
         Hud(Context c) { super(c); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); }
 
         @Override protected void onDraw(Canvas c) {
             float s = getWidth() / 800f;
             c.save(); c.scale(s, getHeight() / 480f);
+            if (!firstFrame.ready() || failure != null) {
+                if (failure == null) {
+                    long now = SystemClock.elapsedRealtime();
+                    if (loader == null) {
+                        loader = new com.veloster.vehicle.StartupBadge();
+                        loadingSince = now;
+                    }
+                    loader.garage(c, now - loadingSince, meshPrepared, environmentPrepared);
+                    if (running) postInvalidateDelayed(40);
+                } else {
+                    loader = null;
+                    c.drawColor(0xff080f19);
+                    text(c, failure, 400, 250, 19, RED, Paint.Align.CENTER);
+                }
+                back(c);
+                c.restore();
+                return;
+            }
+            loader = null;
             // scrims so the text reads over a bright sky / floor
             p.setShader(top); c.drawRect(0, 0, 800, 90, p);
-            if (chipsShown) { p.setShader(bottom); c.drawRect(0, 320, 800, 480, p); }
+            p.setShader(bottom); c.drawRect(0, 320, 800, 480, p);
             p.setShader(null);
-            // back + title
-            panel(c, BACK_L, BACK_T, BACK_W, BACK_H, false);
-            p.setColor(WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3.5f); p.setStrokeCap(Paint.Cap.ROUND);
-            c.drawLine(BACK_L + 28, BACK_T + 10, BACK_L + 19, BACK_T + 20, p); c.drawLine(BACK_L + 19, BACK_T + 20, BACK_L + 28, BACK_T + 30, p);
-            p.setStyle(Paint.Style.FILL);
-            text(c, UiText.t("내 차"), 72, 32, 22, WHITE, Paint.Align.LEFT);
-            text(c, status(), 72, 52, 13, state.live ? BLUE : MUTED, Paint.Align.LEFT);
-            // backdrop
-            panel(c, BG_X, VIEW_T, BG_W, VIEW_H, sceneOpen);
-            text(c, UiText.t("배경"), BG_X + BG_W / 2, VIEW_T + 26, 15, WHITE, Paint.Align.CENTER);
-            if (!sceneOpen) { panel(c, BG_X, PLATE_T, BG_W, VIEW_H, false); fit(c, UiText.t("번호판"), BG_X + BG_W / 2, PLATE_T + 26, BG_W - 8, WHITE); }
-            // view presets
-            for (int i = 0; i < VIEWS.length; i++) {
-                float x = VIEW_L + i * (VIEW_W + 6);
-                panel(c, x, VIEW_T, VIEW_W, VIEW_H, false);
-                text(c, UiText.t(VIEW_NAMES[i]), x + VIEW_W / 2, VIEW_T + 26, 15, WHITE, Paint.Align.CENTER);
-            }
-            // factory colour swatch
-            p.setColor(PANEL); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R + 4, p);
-            p.setColor(CarPaint.RGB[paint]); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(EDGE); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R + 4, p); p.setStyle(Paint.Style.FILL);
-            if (paletteOpen) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f); p.setColor(BLUE); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R + 4, p); p.setStyle(Paint.Style.FILL); }
-            // message (loading / failure)
-            String msg = failure != null ? failure : !loaded ? UiText.t("불러오는 중…") : null;
-            if (msg != null) text(c, msg, 400, 250, 18, failure != null ? RED : MUTED, Paint.Align.CENTER);
+            cinematic = cinemaReady(SystemClock.elapsedRealtime());
+            if (cinematic) {
+                p.setColor(0xff040609);
+                c.drawRect(0, 0, 800, 28, p); c.drawRect(0, 452, 800, 480, p);
+            } else toolbar(c);
+            if (!chipsShown) caption(c);
             // chips
             if (chipsShown) { for (int i = 0; i < CHIP_TESTS.length; i++) chip(c, i); for (int i = 0; i < OPEN_TESTS.length; i++) openChip(c, i); }
             if (paletteOpen) palette(c);
             if (sceneOpen) scenes(c);
             c.restore();
+            if (!paletteOpen && !sceneOpen &&
+                    com.veloster.vehicle.VehicleDash.drawFullEntry(c, com.veloster.vehicle.DashboardPage.CAR3D,
+                            getWidth(), getHeight(), SystemClock.elapsedRealtime())) postInvalidateDelayed(32);
+        }
+
+        private void back(Canvas c) {
+            panel(c, KEY_X[BACK], TOP, KEY_W[BACK], KEY_H, false);
+            p.setColor(WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3.5f); p.setStrokeCap(Paint.Cap.ROUND);
+            path.reset(); path.moveTo(39,21); path.lineTo(28,32); path.lineTo(39,43);
+            c.drawPath(path,p); p.setStyle(Paint.Style.FILL);
+            text(c, UiText.t("내 차"), 63, 29, 19, WHITE, Paint.Align.LEFT);
+            text(c, "VELOSTER N", 63, 48, 11, BLUE, Paint.Align.LEFT);
+        }
+
+        private void toolbar(Canvas c) {
+            p.setColor(0xf208121e); c.drawRect(0, 0, 800, BAR_H, p);
+            p.setColor(BLUE); c.drawRect(0, 62, 107, BAR_H, p);
+            p.setColor(RED); c.drawRect(107, 62, 133, BAR_H, p);
+            back(c);
+            key(c, PAINT, "색상", paletteOpen);
+            key(c, SCENE, "배경", sceneOpen);
+            key(c, PLATE, "번호판", false);
+            key(c, CONTROLS, chipsShown ? "닫기" : "모형 조작", chipsShown);
+            p.setColor(EDGE); c.drawRect(459, 15, 460, 49, p);
+            for (int i = 0; i < VIEWS.length; i++) key(c, CAMERA + i, VIEW_NAMES[i], !auto && preset(i));
+            key(c, AUTO, "자동", auto);
+        }
+
+        private void key(Canvas c, int index, String label, boolean active) {
+            float x = KEY_X[index], width = KEY_W[index];
+            if (active) {
+                r.set(x, TOP, x + width, TOP + KEY_H);
+                p.setColor(BLUE); c.drawRoundRect(r, 9, 9, p);
+            } else panel(c, x, TOP, width, KEY_H, false);
+            if (index == PAINT) {
+                p.setColor(0xff0a121c); c.drawCircle(x + 19, 32, 12, p);
+                p.setColor(CarPaint.RGB[paint]); c.drawCircle(x + 19, 32, 10, p);
+                x += 25; width -= 25;
+            }
+            fit(c, UiText.t(label), x + width / 2, 38, width - 10, active ? 0xff081322 : WHITE);
+            if (index == CONTROLS && tests != 0) {
+                p.setColor(AMBER); c.drawCircle(x + width - 8, TOP + 8, 4, p);
+            }
+        }
+
+        private void caption(Canvas c) {
+            if (auto) {
+                if (tour.shot >= 0 && !titleVisible) return;
+                String label = tour.shot >= 0 ? CarCamera.LABELS[tour.shot] : "주행 대기";
+                p.setColor(BLUE); c.drawRect(22, 400, 26, 427, p);
+                text(c, UiText.t(label), 39, 422, 21, WHITE, Paint.Align.LEFT);
+                return;
+            }
+            String color = "ko".equals(UiText.language()) ? CarPaint.NAME_KO[paint] : CarPaint.NAME_EN[paint];
+            p.setColor(CarPaint.RGB[paint]); c.drawCircle(29, 443, 9, p);
+            text(c, color + "  ·  " + UiText.t(CarScene.NAMES[scene]), 49, 449, 17, WHITE, Paint.Align.LEFT);
+            String status = tests != 0 ? "시험 중" : !feedAvailable ? "미리보기" : state.live ? "실시간" : "신호 없음";
+            text(c, UiText.t(status), 777, 449, 16, tests != 0 ? AMBER : BLUE, Paint.Align.RIGHT);
         }
 
         /** The backdrops in a list under the 배경 button. */
@@ -372,18 +518,6 @@ final class CarView extends FrameLayout implements Runnable {
             }
         }
 
-        private String status() {
-            String g = Float.isNaN(gLong) || Float.isNaN(gLat) ? "" : String.format(java.util.Locale.US, " · G %+.2f / %+.2f", gLong, gLat);
-            if (!state.live) return (feedAvailable ? UiText.t("차량 신호 없음 · 화면을 누르면 시험 버튼") : UiText.t("미리보기 · 화면을 누르면 시험 버튼")) + g;
-            StringBuilder b = new StringBuilder(UiText.t("실시간"));
-            if (!Float.isNaN(state.steerDeg)) b.append(" · ").append(UiText.t("핸들")).append(' ').append(signed(state.steerDeg)).append('°');
-            b.append(" · ").append(UiText.t("앞바퀴")).append(' ').append(String.format(java.util.Locale.US, "%+.1f°", -state.wheelDeg));
-            if (!Float.isNaN(state.speedKmh)) b.append(" · ").append(Math.round(state.speedKmh)).append(" km/h");
-            return b.append(g).toString();
-        }
-
-        private String signed(float v) { int r = Math.round(v); return r > 0 ? "+" + r : String.valueOf(r); }
-
         private void chip(Canvas c, int i) {
             float x = chipX(i), w = chipW();
             int test = CHIP_TESTS[i];
@@ -424,7 +558,9 @@ final class CarView extends FrameLayout implements Runnable {
             float o = state.open[OPEN_PART[i]];
             boolean on = o > 0.5f, held = (tests & OPEN_TESTS[i]) != 0, moving = o > 0 && o < 1;
             r.set(x, OPEN_Y, x + w, OPEN_Y + CHIP_H);
-            p.setColor(on ? 0x384aa3ff : PANEL); c.drawRoundRect(r, 10, 10, p);
+            p.setColor(on ? 0xef133853 : PANEL); c.drawRoundRect(r, 10, 10, p);
+            p.setColor(on ? BLUE : 0xff334859);
+            c.drawRect(x + 14, OPEN_Y + CHIP_H - 7, x + 14 + (w - 28) * Math.max(.06f, o), OPEN_Y + CHIP_H - 4, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(held || moving ? 2.5f : 1.2f); p.setColor(held || moving ? BLUE : EDGE);
             c.drawRoundRect(r, 10, 10, p); p.setStyle(Paint.Style.FILL);
             fit(c, UiText.t(OPEN_NAMES[i]), x + w / 2, OPEN_Y + CHIP_H / 2 + 6, w - 10, on ? BLUE : held ? WHITE : MUTED);
@@ -432,7 +568,7 @@ final class CarView extends FrameLayout implements Runnable {
 
         private void panel(Canvas c, float x, float y, float w, float h, boolean lit) {
             r.set(x, y, x + w, y + h);
-            p.setColor(PANEL); c.drawRoundRect(r, 10, 10, p);
+            p.setColor(lit ? 0xff1a4a66 : PANEL); c.drawRoundRect(r, 10, 10, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f); p.setColor(lit ? BLUE : EDGE); c.drawRoundRect(r, 10, 10, p);
             p.setStyle(Paint.Style.FILL);
         }
@@ -446,7 +582,7 @@ final class CarView extends FrameLayout implements Runnable {
 
         private void text(Canvas c, String t, float x, float y, float size, int color, Paint.Align align) {
             p.setTextSize(size); p.setColor(color); p.setTextAlign(align);
-            p.setShadowLayer(3, 0, 1, 0xc0000000);
+            if (color != 0xff081322) p.setShadowLayer(3, 0, 1, 0xc0000000);
             c.drawText(t, x, y, p);
             p.clearShadowLayer();
         }
@@ -455,7 +591,25 @@ final class CarView extends FrameLayout implements Runnable {
     }
 
     // ---- touch -------------------------------------------------------------------------------------------------------
+    private void automatic(boolean enable) {
+        if (auto == enable) return;
+        auto = enable; cameraChanged = hudDirty = true;
+        if (enable) { chipsShown = false; tests = 0; }
+        prefs.edit().putBoolean("automatic_camera", enable).apply();
+    }
+
+    private boolean loadingTouch;
     private boolean touch(MotionEvent e, float sx, float sy) {
+        // Never let a press on the loading screen land on a newly revealed control.
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            loadingTouch = !firstFrame.ready() || failure != null;
+            if (loadingTouch) { downX = e.getX(); downY = e.getY(); }
+        }
+        if (loadingTouch) {
+            if (e.getActionMasked() == MotionEvent.ACTION_UP && onExit != null &&
+                    barKey(downX / sx, downY / sy) == BACK && barKey(e.getX() / sx, e.getY() / sy) == BACK) onExit.run();
+            return true;
+        }
         long now = SystemClock.elapsedRealtime();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -464,17 +618,19 @@ final class CarView extends FrameLayout implements Runnable {
                 removeCallbacks(this); post(this);
                 return true;
             case MotionEvent.ACTION_POINTER_DOWN:
-                if (e.getPointerCount() == 2) { pinching = true; pinchStart = spread(e); distStart = dist; }
+                if (e.getPointerCount() == 2) { automatic(false); pinching = true; pinchStart = spread(e); distStart = dist; }
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (pinching && e.getPointerCount() >= 2) {
                     float sp = spread(e);
+                    cameraChanged = true;
                     if (pinchStart > 10) dist = Math.max(4.0f, Math.min(12f, distStart * pinchStart / sp));
                     return true;
                 }
                 float dx = e.getX() - lastX, dy = e.getY() - lastY;
                 if (!dragging && Math.hypot(e.getX() - downX, e.getY() - downY) > 12 * sx && !onControl(downX / sx, downY / sy)) dragging = true;
                 if (dragging) {
+                    automatic(false); cameraChanged = true;
                     float dts = Math.max(0.008f, (now - downAt) / 1000f); downAt = now;
                     float dyaw = -dx / sx * 0.45f, dpitch = dy / sy * 0.3f;
                     yaw += dyaw; pitch = clampPitch(pitch + dpitch);
@@ -487,7 +643,9 @@ final class CarView extends FrameLayout implements Runnable {
             case MotionEvent.ACTION_UP:
                 touchDown = false;
                 if (!dragging && !pinching) {
-                    tap(e.getX() / sx, e.getY() / sy, now);
+                    tap(e.getX() / sx, e.getY() / sy);
+                    hud.invalidate();
+                    if (running) { removeCallbacks(this); post(this); }
                     yawVel = pitchVel = 0;
                 } else if (now - downAt > 80) { yawVel = pitchVel = 0; }   // released after holding still: no fling
                 dragging = pinching = false;
@@ -504,49 +662,36 @@ final class CarView extends FrameLayout implements Runnable {
     private boolean onControl(float x, float y) {
         if (paletteOpen && x >= PAL_L && x <= PAL_R && y >= PAL_T && y <= PAL_T + 12 + CarPaint.COUNT * PAL_ROW) return true;
         if (sceneOpen && x >= BGL_L && x <= BGL_R && y >= PAL_T && y <= PAL_T + 12 + CarScene.COUNT * PAL_ROW) return true;
-        if (!sceneOpen && x >= BG_X - 4 && x <= BG_X + BG_W + 4 && y >= PLATE_T - 4 && y <= PLATE_T + VIEW_H + 4) return true;
-        return chipsShown && y >= OPEN_Y - 4 || (y <= VIEW_T + VIEW_H + 4 && (x <= BACK_L + BACK_W + 4 || x >= BG_X - 4));
+        return chipsShown && y >= OPEN_Y - 4 || y <= BAR_H;
     }
 
-    private void tap(float x, float y, long now) {
-        if (sceneOpen) {   // pick a backdrop, or tap anywhere else to close the list
-            sceneOpen = false;
-            if (x >= BGL_L && x <= BGL_R) for (int i = 0; i < CarScene.COUNT; i++) {
-                float top = paletteRow(i);
-                if (y >= top && y < top + PAL_ROW) {
-                    scene = i; loadBackdrop(getContext().getApplicationContext(), i);
-                    prefs.edit().putInt("scene", i).apply();
-                    gl.requestRender();
-                    return;
-                }
+    private void tap(float x, float y) {
+        if (cinematic) { automatic(false); return; }
+        int key = barKey(x, y);
+        if (y <= BAR_H) {
+            boolean showPaint = key == PAINT && !paletteOpen, showScene = key == SCENE && !sceneOpen;
+            paletteOpen = showPaint; sceneOpen = showScene;
+            if (key == BACK) { if (onExit != null) onExit.run(); }
+            else if (key == PLATE) plateDialog();
+            else if (key == CONTROLS) { automatic(false); chipsShown = !chipsShown; }
+            else if (key == AUTO) automatic(!auto);
+            else if (key >= CAMERA) {
+                automatic(false);
+                float[] view = VIEWS[key - CAMERA];
+                yaw = view[0]; pitch = view[1]; dist = view[2]; cameraChanged = true;
             }
-            if (x >= BG_X && x <= BG_X + BG_W && y >= VIEW_T && y <= VIEW_T + VIEW_H) return;
-            if (x >= BGL_L && x <= BGL_R && y >= PAL_T && y <= PAL_T + 12 + CarScene.COUNT * PAL_ROW) return;
             return;
         }
-        if (x >= BG_X && x <= BG_X + BG_W && y >= VIEW_T && y <= VIEW_T + VIEW_H) { paletteOpen = false; sceneOpen = true; return; }
-        if (!paletteOpen && x >= BG_X && x <= BG_X + BG_W && y >= PLATE_T && y <= PLATE_T + VIEW_H) { plateDialog(); return; }
-        if (paletteOpen) {   // pick a colour, or tap anywhere else to close the list
-            paletteOpen = false;
-            if (x >= PAL_L && x <= PAL_R) for (int i = 0; i < CarPaint.COUNT; i++) {
-                float top = paletteRow(i);
-                if (y >= top && y < top + PAL_ROW) {
-                    paint = i; applyPaint();
-                    prefs.edit().putInt("paint", paint).apply();
-                    gl.requestRender();
-                    return;
-                }
+        if (sceneOpen || paletteOpen) {
+            int row = (int) Math.floor((y - paletteRow(0)) / PAL_ROW);
+            if (sceneOpen && x >= BGL_L && x <= BGL_R && row >= 0 && row < CarScene.COUNT) {
+                loadBackdrop(getContext().getApplicationContext(), row);
+            } else if (paletteOpen && x >= PAL_L && x <= PAL_R && row >= 0 && row < CarPaint.COUNT) {
+                paint = row; applyPaint();
+                prefs.edit().putInt("paint", paint).apply();
+                gl.requestRender();
             }
-            if (Math.hypot(x - SWATCH_X, y - SWATCH_Y) <= SWATCH_R + 8) return;
-            return;   // a tap elsewhere only closes the list
-        }
-        if (x >= BACK_L && x <= BACK_L + BACK_W && y >= BACK_T && y <= BACK_T + BACK_H) { if (onExit != null) onExit.run(); return; }
-        for (int i = 0; i < VIEWS.length; i++) {
-            float vx = VIEW_L + i * (VIEW_W + 6);
-            if (x >= vx && x <= vx + VIEW_W && y >= VIEW_T && y <= VIEW_T + VIEW_H) { yaw = VIEWS[i][0]; pitch = VIEWS[i][1]; dist = VIEWS[i][2]; return; }
-        }
-        if (Math.hypot(x - SWATCH_X, y - SWATCH_Y) <= SWATCH_R + 8) {
-            paletteOpen = true; sceneOpen = false;
+            sceneOpen = paletteOpen = false;
             return;
         }
         if (chipsShown && y >= OPEN_Y && y <= OPEN_Y + CHIP_H) {
@@ -565,6 +710,7 @@ final class CarView extends FrameLayout implements Runnable {
             }
             return;
         }
+        if (auto) { automatic(false); return; }
         chipsShown = !chipsShown;   // a tap on the car / empty screen shows or hides the test buttons
     }
 

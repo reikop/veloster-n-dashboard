@@ -6,21 +6,20 @@ package com.veloster.car3d;
  */
 public final class CarScene {
     public static final int STUDIO = 0, SUNSET = 1, GARAGE = 2, NIGHT_ROAD = 3, COUNT = 4;
-    public static final String[] NAMES = {"스튜디오", "노을", "차고", "야간 도로"};
+    public static final String[] NAMES = {"블루 쇼룸", "해안 노을", "서킷 피트", "한강 야경"};
 
-    /** The 360-degree panorama of each backdrop (scripts/car3d_backdrops.py), drawn behind the car and reflected by it. */
+    /** Each panorama has its own horizon and vertical field of view. The sky and reflection use the same projection. */
+    static final float[] HORIZON = {.80f,.714f,.743f,.727f};
+    static final float[] V_PER_DEG = {.0125f,.024f,.021f,.031f};
     public static final String[] FILES = {"car3d/bg_studio.jpg", "car3d/bg_sunset.jpg", "car3d/bg_garage.jpg", "car3d/bg_night.jpg"};
-    /** List swatch: sky, horizon, floor. */
-    static final float[][] SKY_TOP = {{0.03f, 0.035f, 0.05f}, {0.10f, 0.07f, 0.22f}, {0.09f, 0.09f, 0.10f}, {0.008f, 0.012f, 0.035f}};
-    static final float[][] SKY_HORIZON = {{0.5f, 0.5f, 0.52f}, {1.0f, 0.50f, 0.25f}, {0.36f, 0.36f, 0.38f}, {0.9f, 0.6f, 0.3f}};
-    /** Floor near the car. */
-    static final float[][] FLOOR = {{0.10f, 0.105f, 0.125f}, {0.075f, 0.06f, 0.07f}, {0.24f, 0.24f, 0.25f}, {0.045f, 0.045f, 0.05f}};
-    /** How mirror-like the floor is (polished studio floor, dusty road, epoxy, wet asphalt) and the reflection strength on the car. */
-    static final float[] FLOOR_REFLECT = {0.35f, 0.12f, 0.16f, 0.55f};
-    static final float[] ENV_GAIN = {1.0f, 1.0f, 0.9f, 1.5f};
-    /** Key light colour (its direction stays) and how much ambient light there is. */
-    static final float[][] KEY = {{1f, 1f, 1f}, {1.0f, 0.72f, 0.5f}, {1.0f, 0.97f, 0.9f}, {0.32f, 0.35f, 0.48f}};
-    static final float[] AMBIENT = {1f, 0.9f, 1.1f, 0.7f};
+    /** Preview colours and lighting match the four panorama assets. */
+    static final float[][] SKY_TOP = {{0.02f,0.14f,0.42f}, {0.42f,0.35f,0.6f}, {0.15f,0.17f,0.19f}, {0.04f,0.07f,0.15f}};
+    static final float[][] SKY_HORIZON = {{0.5f,0.84f,1f}, {1f,0.52f,0.2f}, {0.88f,0.22f,0.14f}, {0.96f,0.63f,0.26f}};
+    static final float[][] FLOOR = {{0.045f,0.075f,0.125f}, {0.30f,0.23f,0.22f}, {0.45f,0.46f,0.49f}, {0.07f,0.075f,0.10f}};
+    static final float[] FLOOR_REFLECT = {0.48f,0.11f,0.32f,0.57f};
+    static final float[] ENV_GAIN = {1.05f,0.95f,0.82f,1.40f};
+    static final float[][] KEY = {{0.96f,1.01f,1.1f}, {1.09f,0.83f,0.68f}, {1f,1f,1f}, {0.62f,0.75f,0.98f}};
+    static final float[] AMBIENT = {1f,0.83f,1.03f,0.65f};
 
     private CarScene() {}
 
@@ -28,12 +27,16 @@ public final class CarScene {
 
     /**
      * One face (GL order +X -X +Y -Y +Z -Z) of the reflection cube map, RGBA bytes, n x n, sampled (bilinear) from the
-     * blurred panorama (ARGB, w x h: u = atan2(x, z) / 2pi + 0.5, v = elevation +64 (top) to -16 deg, clamped below). The
+     * blurred panorama (ARGB, w x h: u = atan2(x, z) / 2pi + 0.5, v = scene horizon minus elevation times V_PER_DEG). The
      * shader then reads the reflection with one textureCube instead of atan / asin per pixel. Face directions as in the
      * GLES 2.0 spec's cube map table; row 0 is t = 0. From the i30 PD build (fork commit 195169d by sung9155, MIT) —
      * thank you.
      */
     public static byte[] cubeFace(int[] pano, int w, int h, int face, int n) {
+        return cubeFace(pano,w,h,face,n,STUDIO);
+    }
+
+    static byte[] cubeFace(int[] pano, int w, int h, int face, int n, int scene) {
         byte[] out = new byte[n * n * 4];
         for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
             float s = 2f * (i + 0.5f) / n - 1, t = 2f * (j + 0.5f) / n - 1, x, y, z;
@@ -47,7 +50,7 @@ public final class CarScene {
             }
             double len = Math.sqrt(x * x + y * y + z * z);
             double u = Math.atan2(x, z) / (2 * Math.PI) + 0.5, e = Math.toDegrees(Math.asin(y / len));
-            double v = Math.max(0.004, Math.min(0.996, (64 - e) / 80));
+            double v = Math.max(0.004, Math.min(0.996, HORIZON[scene] - e * V_PER_DEG[scene]));
             double px = u * w - 0.5, py = v * h - 0.5;
             int x0 = (int) Math.floor(px), y0 = (int) Math.floor(py);
             double fx = px - x0, fy = py - y0;

@@ -11,7 +11,7 @@ import android.graphics.Typeface;
  * 5 x 7 font. Each skin has its own bar, so a cell's graph choice applies to the plain window only (숫자만 still hides it).
  */
 final class FloatSkin extends ClusterKit {
-    static final int PLAIN=0,RACE=1,F1=2,RETRO=3,VFD=4,HUD=5,PIXEL=6,VU=7,NIGHT=8,CARD=9,WHITE=10,OEM=11;
+    static final int PLAIN=0,RACE=1,F1=2,RETRO=3,VFD=4,HUD=5,PIXEL=6,VU=7,NIGHT=8,CARD=9,WHITE=10,OEM=11,N=12;
     static final String[] NAMES={"기본","레이스","F1","레트로","80년대","HUD","8비트","카세트","야간","카드","화이트","순정"};
     private static final FloatSkin K=new FloatSkin();
     /** The skin that goes with a dashboard screen (DashboardPage id), PLAIN for screens without one of their own. */
@@ -36,6 +36,7 @@ final class FloatSkin extends ClusterKit {
 
     private void bodyImpl(Canvas c,int skin,float w,float h,float k,float af){
         switch(skin){
+            case N:FloatN.body(c,w,h,k,af);break;
             case RACE:fill(c,0,0,w,h,a(0xeb0e1316,af));break;
             case F1:round(c,0,0,w,h,6*k,a(0xed080a0c,af));break;
             case RETRO:fill(c,0,0,w,h,a(0xf0060402,af));break;

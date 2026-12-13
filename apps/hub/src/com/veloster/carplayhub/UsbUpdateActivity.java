@@ -48,6 +48,7 @@ public final class UsbUpdateActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        com.veloster.i18n.LanguageSettings.init(this);
         installer = new UsbInstaller(this);
         open(getIntent());
     }
@@ -61,7 +62,13 @@ public final class UsbUpdateActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        QuickEntryService.hubVisible(true);
         if (fallbackNext >= 0 && state == HANDOFF) nextFallback();   // back from the system installer: the next app, or the result
+    }
+
+    @Override protected void onPause() {
+        QuickEntryService.hubVisible(false);
+        super.onPause();
     }
 
     @Override public void onBackPressed() { if (state != RUN) super.onBackPressed(); }   // not in the middle of an install
@@ -119,9 +126,14 @@ public final class UsbUpdateActivity extends Activity {
     private void render() {
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(16, 8, 16, 12); root.setBackgroundColor(Look.BG);
         TextView title = Look.label(this, t("USB 업데이트"), 24, Look.TXT, true); title.setGravity(Gravity.CENTER_VERTICAL);
-        root.addView(title, new LinearLayout.LayoutParams(-1, 48));
+        Look.icon(title, HubIcon.Kind.UPDATE, Look.ICE, 29);
+        root.addView(title, new LinearLayout.LayoutParams(-1, 50));
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL); card.setPadding(26, 20, 26, 16);
-        card.setBackgroundDrawable(Look.shape(Look.CARD, 0, 14));
+        android.widget.ScrollView viewport = new android.widget.ScrollView(this);
+        viewport.setFillViewport(true);
+        viewport.setBackgroundDrawable(Look.shape(Look.CARD, Look.LINE, 14));
+        viewport.addView(card);
+        if (pkg.length == 0) card.setGravity(Gravity.CENTER);
         String h, n = "";
         int ink = Look.TXT;
         switch (state) {
@@ -133,13 +145,25 @@ public final class UsbUpdateActivity extends Activity {
             case FAIL: h = t("업데이트하지 못했습니다"); n = note; ink = Look.RED; break;
             default: h = head; n = note;
         }
-        card.addView(Look.label(this, h, 28, ink, true));
+        if (pkg.length == 0) {
+            android.widget.ImageView symbol = new android.widget.ImageView(this);
+            HubIcon.Kind kind = state == SCAN ? HubIcon.Kind.UPDATE
+                    : state == FAIL ? HubIcon.Kind.CLOSE
+                    : state == NONE && installer.current != null ? HubIcon.Kind.CHECK : HubIcon.Kind.USB;
+            symbol.setImageDrawable(new HubIcon(kind, state == FAIL ? Look.RED : Look.ICE, 54));
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(54, 54);
+            size.bottomMargin = 14;
+            card.addView(symbol, size);
+        }
+        TextView headline = Look.label(this, h, 26, ink, true);
+        if (pkg.length == 0) headline.setGravity(Gravity.CENTER);
+        card.addView(headline);
         for (int i = 0; i < pkg.length; i++) row(card, i);
         barOn = null;
         if (state == RUN || state == DONE) bar(card, state == DONE ? 100 : Math.max(pct, 0));
-        if (n.length() > 0) { TextView v = Look.label(this, n, 19, Look.MUT, false); v.setPadding(0, 14, 0, 0); v.setLineSpacing(5, 1); card.addView(v); }
-        if (detail.length() > 0 && (state == FAIL || state == NONE)) { TextView v = Look.label(this, detail, 14, 0xff6a7078, false); v.setPadding(0, 8, 0, 0); card.addView(v); }
-        root.addView(card, new LinearLayout.LayoutParams(-1, 0, 1));
+        if (n.length() > 0) { TextView v = Look.label(this, n, 19, Look.MUT, false); v.setPadding(0, 14, 0, 0); v.setLineSpacing(5, 1); if (pkg.length == 0) v.setGravity(Gravity.CENTER); card.addView(v); }
+        if (detail.length() > 0 && (state == FAIL || state == NONE)) { TextView v = Look.label(this, detail, 15, Look.MUT, false); v.setPadding(0, 8, 0, 0); card.addView(v); }
+        root.addView(viewport, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout buttons = new LinearLayout(this);
         Runnable close = new Runnable() { public void run() { finish(); } }, again = new Runnable() { public void run() { scan(UsbUpdateActivity.this.root); } };
         Runnable hub = new Runnable() { public void run() { openHub(); } };
@@ -177,7 +201,7 @@ public final class UsbUpdateActivity extends Activity {
     private void bar(LinearLayout card, int p) {
         LinearLayout line = new LinearLayout(this); line.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout track = new LinearLayout(this); track.setBackgroundDrawable(Look.shape(Look.LINE, 0, 9));
-        barOn = new View(this); barOn.setBackgroundDrawable(Look.shape(p >= 100 ? Look.ON : Look.ACC, 0, 9)); barOff = new View(this);
+        barOn = new View(this); barOn.setBackgroundDrawable(Look.shape(p >= 100 ? Look.ON : Look.ICE, 0, 9)); barOff = new View(this);
         track.addView(barOn, new LinearLayout.LayoutParams(0, -1, p)); track.addView(barOff, new LinearLayout.LayoutParams(0, -1, 100 - p));
         line.addView(track, new LinearLayout.LayoutParams(0, 18, 1));
         barText = Look.label(this, p + " %", 22, Look.TXT, true); barText.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
@@ -195,8 +219,8 @@ public final class UsbUpdateActivity extends Activity {
 
     /** A bottom button, 76 px tall: the main one filled with the accent, the other an outline. */
     private void big(LinearLayout parent, String text, boolean main, float weight, final Runnable action) {
-        TextView v = Look.label(this, text, 26, Look.TXT, true); v.setGravity(Gravity.CENTER);
-        v.setBackgroundDrawable(Look.look(main ? Look.ACC : 0, main ? 0 : Look.LINE, 14)); v.setClickable(true);
+        TextView v = Look.label(this, text, 23, main ? Look.BG : Look.TXT, true); v.setGravity(Gravity.CENTER);
+        v.setBackgroundDrawable(Look.look(main ? Look.ICE : Look.CARD, main ? 0 : Look.LINE, 14)); v.setFocusable(true);
         v.setOnClickListener(new View.OnClickListener() { public void onClick(View view) { action.run(); } });
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, weight); if (parent.getChildCount() > 0) p.leftMargin = 12;
         parent.addView(v, p);

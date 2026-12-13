@@ -3,7 +3,10 @@ public class DashboardPageTest {
  static void check(boolean v,String message){if(!v)throw new AssertionError(message);}
  public static void main(String[] args){
   DashboardPage.configure(null,0,DashboardPage.COUNT);   // every screen a favourite: every one has a tab
-  for(int i=0;i<DashboardPage.COUNT;i++){
+  check(DashboardPage.COUNT==22&&DashboardPage.tabs().length==22,"22 active screens");
+  int number=0;
+  for(int i:DashboardPage.naturalOrder()){
+   check(i!=12&&DashboardPage.number(i)==++number,"stable IDs and consecutive display numbers");
    float scroll=DashboardPage.reveal(i,0),center=DashboardPage.left(i,scroll)+DashboardPage.width(i)/2;
    check(DashboardPage.tap(center,20,center,21,scroll)==i,"tap selects every page once revealed: "+i);
    check(DashboardPage.tap(center,55,center,21,scroll)==-1,"drag from content is not page switch");
@@ -25,12 +28,33 @@ public class DashboardPageTest {
   DashboardPage.configure(null,h);
   check(!DashboardPage.isShown(DashboardPage.TAXI)&&DashboardPage.hit(DashboardPage.left(DashboardPage.TAXI,0)+5,20,0)!=DashboardPage.TAXI,"hidden page has no tab");
   check(DashboardPage.resolve(DashboardPage.TAXI)==DashboardPage.RECORDS,"a hidden page opens the next shown one");
-  int all=0;for(int i=1;i<DashboardPage.COUNT;i++)all|=1<<i;
+  int all=0;for(int i:DashboardPage.naturalOrder())if(i!=0)all|=1<<i;
   check(DashboardPage.toggle(all,DashboardPage.OVERVIEW)==all,"the last shown page cannot be hidden");
-  check(DashboardPage.validHidden((1<<DashboardPage.COUNT)-1)==0,"a mask hiding everything reads as all shown");
+  check(DashboardPage.validHidden(all|1)==0,"a mask hiding everything reads as all shown");
   int[] o=DashboardPage.move(DashboardPage.naturalOrder(),0,1);
   check(o[0]==DashboardPage.F1&&o[1]==DashboardPage.OVERVIEW,"move swaps neighbours");
   check(DashboardPage.move(DashboardPage.naturalOrder(),0,-1)[0]==DashboardPage.OVERVIEW,"move at the end does nothing");
+  int[] previous=new int[22];for(int i=0;i<22;i++)previous[i]=i;
+  int[] upgraded=DashboardPage.validOrder(previous);
+  check(upgraded.length==22&&upgraded[12]==13&&upgraded[20]==21&&upgraded[21]==22,"skip old VFD and append Apex");
+  check(DashboardPage.normalize(12)==DashboardPage.RETRO&&DashboardPage.resolve(12)==DashboardPage.RETRO,"restore standalone VFD as Retro");
+  int retro=DashboardPage.RETRO;
+  DashboardPage.configureSaved(previous,0,13);
+  check(DashboardPage.order()[12]==retro&&DashboardPage.fav()==13&&DashboardPage.starred(retro),"VFD favourite slot passes to Retro");
+  DashboardPage.setCurrent(12);
+  check(DashboardPage.tabs().length==13&&DashboardPage.tabs()[12]==retro,"do not duplicate Retro in the strip");
+  DashboardPage.configureSaved(previous,1<<12,14);
+  check(DashboardPage.fav()==13&&DashboardPage.isShown(retro)&&DashboardPage.starred(13)&&!DashboardPage.starred(14),"old hidden entry does not shift favourites");
+  DashboardPage.configureSaved(previous,1<<retro,7);
+  check(DashboardPage.isShown(retro)&&DashboardPage.order()[12]==retro,"VFD visible, Retro previously hidden");
+  DashboardPage.configureSaved(previous,(1<<retro)|(1<<12),7);
+  check(!DashboardPage.isShown(retro),"both entries hidden");
+  DashboardPage.configureSaved(DashboardPage.order(),DashboardPage.hidden(),DashboardPage.fav());
+  check(!DashboardPage.isShown(retro)&&DashboardPage.fav()==7,"a saved new order remains unchanged");
+  DashboardPage.configureSaved(previous,0,22);
+  check(DashboardPage.fav()==21&&!DashboardPage.starred(DashboardPage.APEX),"both old favourites merge, new page not implicitly starred");
+  DashboardPage.configureSaved(null,0,-1);
+  check(DashboardPage.fav()==7&&DashboardPage.NAMES[retro].equals("레트로")&&DashboardPage.DESC[retro].contains("VFD"),"default list advertises the ninth style");
   int[] old=DashboardPage.validOrder(new int[]{5,4,3,2,1,0});
   check(old.length==DashboardPage.COUNT&&old[0]==5&&old[6]==DashboardPage.RECORDS,"an order saved before RECORDS keeps its arrangement, new page last");
   check(DashboardPage.validOrder(new int[]{0,0,1})[1]==1,"a corrupt order falls back to natural");
@@ -61,7 +85,7 @@ public class DashboardPageTest {
   DashboardPage.configure(null,0,7);
   DashboardPage.Layout lay=DashboardPage.layout();
   check(lay.page.length==DashboardPage.COUNT&&lay.label.length==DashboardPage.GROUPS,"every screen and group in the list");
-  check(lay.page[0]==DashboardPage.OVERVIEW&&DashboardPage.group(lay.page[4])==DashboardPage.G_RACE,"주행 데이터 first, then 레이스");
+  check(lay.page[0]==DashboardPage.OVERVIEW&&lay.page[4]==DashboardPage.APEX&&DashboardPage.group(lay.page[5])==DashboardPage.G_RACE,"주행 데이터 first, then 레이스");
   for(int i=0;i<lay.page.length;i++){
    check(lay.left[i]+DashboardPage.TILE_W<=800&&lay.top[i]+DashboardPage.TILE_H<=452&&lay.top[i]>=52,"tile on the screen above the hint: "+lay.page[i]);
    check(DashboardPage.tileAt(lay.left[i]+5,lay.top[i]+5)==lay.page[i],"tile hit: "+lay.page[i]);

@@ -87,29 +87,29 @@ public final class FloatPanel {
     static float alphaF(){return ALPHAS[Math.max(0,Math.min(ALPHAS.length-1,alpha))]/(float)0xd8;}
     public static volatile int alpha=1;
     /** 스킨: the cells drawn like a dashboard layout (FloatSkin.NAMES); 0 = the plain window with its corners and colours;
-     *  AUTO (계기판 따라, the default) = the skin of the dashboard screen last shown (screen, a ClusterPicker index); 0 = picked here:
+     *  AUTO (계기판 따라) = the skin of the dashboard screen last shown (screen, a ClusterPicker index); 0 = picked here:
      *  the day look or the night look (skinDay / skinNight) as dn (DayNight.AUTO / DAY / NIGHT) says. */
-    public static final int AUTO=-1;
+    public static final int AUTO=-1,N_STYLE=-2;   // dedicated N look without replacing the two day/night picks
     public static volatile int screen=0;
     public static volatile int dn=DayNight.NIGHT,skinDay=FloatSkin.WHITE,skinNight=0;
     /** The day look is in use now (DayNight.HOLD: the car's day / night, held). */
     public static boolean dayNow(){return DayNight.pick(dn,DayNight.HOLD.night);}
     /** The skin drawn now. */
-    public static int skinNow(){if(skin<0)return FloatSkin.forScreen(screen);int s=dayNow()?skinDay:skinNight;return s<0||s>=FloatSkin.NAMES.length?0:s;}
+    public static int skinNow(){if(skin==N_STYLE)return FloatSkin.N;if(skin<0)return FloatSkin.forScreen(screen);int s=dayNow()?skinDay:skinNight;return s<0||s>=FloatSkin.NAMES.length?0:s;}
     /** Picks look s for the side in use now (day or night) and stops following the screen. */
     public static void setActiveSkin(int s){if(dayNow())skinDay=s;else skinNight=s;skin=0;}
     public static final String[] SKIN_NAMES=FloatSkin.NAMES;
-    public static volatile int skin=AUTO;
+    public static volatile int skin=N_STYLE;
     public static int skinCount(){return FloatSkin.NAMES.length;}
     /** 추천 presets (SettingsLayout.F_PRESETS order): shape, count, look (FloatSkin index), size, transparency.
-     *  기본 = 카드 4 · 레이스 = 변속등 2 레이스 크게 진하게 · 미니 = 캡슐 1 작게 연하게 · 음악 = 음악 2. */
-    private static final int[][] PRESETS={{CARD,4,0,1,1},{SHIFT,2,1,2,0},{PILL,1,0,0,2},{MUSIC,2,0,1,1}};
+     *  기본 = 카드 4 · 가로형 = 가로 띠 4 · 소형 = 캡슐 1 · 레이스 = 변속등 2 · 음악 = 음악 2. */
+    private static final int[][] PRESETS={{CARD,4,0,1,1},{STRIP,4,0,1,1},{PILL,1,0,0,2},{SHIFT,2,1,2,0},{MUSIC,2,0,1,1}};
     /** Sets preset i and turns the window on; each cell keeps the reading picked for it. */
     public static void applyPreset(int i){if(i<0||i>=PRESETS.length)return;int[] p=PRESETS[i];
-        shape=p[0];count=fitCount(p[0],p[1]);setActiveSkin(p[2]);size=p[3];alpha=p[4];}
+        shape=p[0];count=fitCount(p[0],p[1]);if(skin!=N_STYLE||i==3)setActiveSkin(p[2]);size=p[3];alpha=p[4];}
     /** Whether the window is on and set exactly as preset i (the look: the one seen now). */
     public static boolean presetMatch(int i){if(i<0||i>=PRESETS.length||shape==OFF)return false;int[] p=PRESETS[i];
-        return shape==p[0]&&count==fitCount(p[0],p[1])&&skin>=0&&skinNow()==p[2]&&size==p[3]&&alpha==p[4];}
+        return shape==p[0]&&count==fitCount(p[0],p[1])&&(skin==N_STYLE&&i!=3||skin>=0&&skinNow()==p[2])&&size==p[3]&&alpha==p[4];}
     /** The round gauge shape is on: square cells, a disc each, no window body. */
     public static boolean round(){return round(shape==OFF?lastShape:shape);}
     public static boolean round(int s){return s==ROUND;}
@@ -243,9 +243,30 @@ public final class FloatPanel {
     public static int defaultY(int shape,int n,int size){return shape==VRPM||shape==VCAP?(480-height(shape,n,size))/2:bottom(shape)?480-height(shape,n,size)-10:62;}
     /** The next cell count after the current one (1, 2, 4, 1 ...). */
     public static int nextCount(int n){return n>=4?1:n>=2?4:2;}
-    /** The signal cell k shows: its choice, or the automatic one when it has none or this car lacks it (a DPF value on a
-     *  petrol, the DCT clutches on a 6MT). */
-    public static int signal(int k,VehicleProfile p){return resolve(cells[k],k,p);}
+    public static final int CUSTOM=0,DRIVE=1,TEMPS=2,TYRES=3;
+    public static final String[] CONTENT_NAMES={"내 구성","주행 / Drive","온도 / Temps","타이어"};
+    public static volatile int content=CUSTOM;
+    // Presets are read-only views. Switching views never overwrites the owner's cell choices.
+    private static final int[] DRIVE_VALUES={7,0,8,Telemetry.BOOST,1,2,Telemetry.INTAKE};
+    private static final int[] TEMP_VALUES={1,2,Telemetry.INTAKE,Telemetry.AMBIENT,Telemetry.BOOST,0,7};
+    private static final int[] TYRE_VALUES={Telemetry.TPMS_FL,Telemetry.TPMS_FR,Telemetry.TPMS_RL,Telemetry.TPMS_RR,7,Telemetry.AMBIENT,0};
+    public static void selectContent(int id){
+        int next=id>=0&&id<CONTENT_NAMES.length?id:CUSTOM;
+        if(content!=next){
+            content=next;
+            java.util.Arrays.fill(gTo,Float.NaN);
+            java.util.Arrays.fill(gAt,0);
+        }
+    }
+    public static int signal(int k,VehicleProfile p){
+        int s=cells[k];
+        switch(content){
+            case DRIVE:s=DRIVE_VALUES[k];break;
+            case TEMPS:s=TEMP_VALUES[k];break;
+            case TYRES:s=count<4?(k==0?QUAD_P:7):TYRE_VALUES[k];break;
+        }
+        return resolve(s,k,p);
+    }
     // ---- 타이어 4개: one cell with all four wheels (pressure or temperature) -------------------------------------------
     public static final int QUAD_P=2000,QUAD_T=2001;
     public static boolean quad(int s){return s==QUAD_P||s==QUAD_T;}
@@ -330,7 +351,7 @@ public final class FloatPanel {
     /** The next choice for a cell: automatic, then CHOICES in order, then automatic again. */
     public static int next(int current){if(current<0)return CHOICES[0];for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==current)return i+1<CHOICES.length?CHOICES[i+1]:-1;return -1;}
     /** The name as the window shows it (translated). */
-    static String label(int sig){return com.veloster.i18n.UiText.t(name(sig));}
+    static String label(int sig){return com.veloster.i18n.UiText.t(sig==8?"기어":name(sig));}
     public static String name(int sig){if(sig==DCT2)return "DCT 클러치";if(sig==QUAD_P)return "타이어 공기압";if(sig==QUAD_T)return "타이어 온도";if(sig<0||sig>=Telemetry.LABELS.length)return "—";for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==sig)return CHOICE_NAMES[i];return Telemetry.LABELS[sig];}
 
     private static final Paint p=new Paint(3);private static final RectF r=new RectF();
@@ -410,9 +431,11 @@ public final class FloatPanel {
     public static Telemetry.Sample[] example(){
         if(demo!=null)return demo;Telemetry.Sample[] d=new Telemetry.Sample[Telemetry.LABELS.length];
         for(int i=0;i<d.length;i++){float f0=Tiles.fraction(i,0),f1=Tiles.fraction(i,1),v=Float.isNaN(f0)||Float.isNaN(f1)||f1==f0?0:(.55f-f0)/(f1-f0);
-            if(i==0)v=3500;else if(i==1||i==2)v=88;else if(i==7)v=87;else if(i==8)v=3;else if(i==9)v=35;else if(i==Telemetry.BOOST)v=.42f;
+            if(i==0)v=3500;else if(i==1)v=96;else if(i==2)v=88;
+            else if(i>=Telemetry.TPMS_FL&&i<=Telemetry.TPMS_RR)v=i==Telemetry.TPMS_FR?37:i==Telemetry.TPMS_RL?35:36;
+            else if(Telemetry.noSource(i))v=Float.NaN;else if(i==7)v=87;else if(i==8)v=3;else if(i==9)v=35;else if(i==Telemetry.BOOST)v=.42f;
             else if(i==Telemetry.INTAKE)v=34;else if(i==Telemetry.BAT_VOLTAGE)v=13.8f;else if(i==Telemetry.AMBIENT)v=14;
-            d[i]=new Telemetry.Sample(v,true,false,true,false,0);}
+            d[i]=new Telemetry.Sample(v,!Float.isNaN(v),false,true,false,0);}
         return demo=d;
     }
     /** One cell showing sig with graph g at 0,0 (the settings' value chooser); its line graph is cell k's memory. */
@@ -435,8 +458,10 @@ public final class FloatPanel {
         // look, alpha, theme, language, or a cell's reading, graph, mode (a value or none yet, a peak or none, a line with history) or warning
         FloatLayouts.vrMusic=vrMusic(shape);
         int key=17;key=key*31+shape;key=key*31+(FloatLayouts.vrMusic?1:0);key=key*31+n;key=key*31+size;key=key*31+skinNow();key=key*31+alpha;key=key*31+first;key=key*31+Theme.current().id.hashCode();
+        // FloatN draws the peak marker dynamically. Recording the first peak does not change its backing layer.
+        boolean dynamicPeak=skinNow()==FloatSkin.N&&(shape==CARD||shape==STRIP||shape==SIDE||shape==PILL);
         for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);key=key*31+sig;key=key*31+gs[j];key=key*31+label(sig).hashCode();
-            key=key*31+(Float.isNaN(frac(sig,v))?1:0)+(Float.isNaN(peak(i,sig))?2:0)+(gs[j]==LINE&&drawn(i,sig)?4:0)+8*Tiles.level(fmt(sig),v);}
+            key=key*31+(Float.isNaN(frac(sig,v))?1:0)+(!dynamicPeak&&Float.isNaN(peak(i,sig))?2:0)+(gs[j]==LINE&&drawn(i,sig)?4:0)+8*Tiles.level(fmt(sig),v);}
         int bw=Math.max(1,width(shape,n,size)),bh=Math.max(1,bodyH(shape,n,size));
         if(layer==null||layerKey!=key||layer.getWidth()!=bw||layer.getHeight()!=bh){
             if(layer==null||layer.getWidth()!=bw||layer.getHeight()!=bh)layer=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);
@@ -452,6 +477,19 @@ public final class FloatPanel {
                 gauge(c,(j%cols)*cw,(j/cols)*ch,cw,k,sig,v,peak(i,sig),i);}
             return;}
         int sk=skinNow();
+        if(sk==FloatSkin.N&&(!layout(shape)||shape==PILL)){
+            for(int j=0;j<n;j++){
+                int i=first+j,sig=sigs[j];float v=value(q,sig);
+                if(rec)record(i,sig,v,now);
+                fillCell(LCELLS[j],i,sig,v,gs[j],j==0);
+            }
+            if(shape==PILL){
+                Telemetry.Sample rm=q[0];
+                float rpm=glide(GLIDES-1,rm!=null&&rm.valid?Tiles.fraction(0,rm.value):Float.NaN);
+                FloatN.pill(c,n,k,LCELLS,rpm,gear(q));
+            }else FloatN.grid(c,n,cols,cw,ch,k,LCELLS);
+            return;
+        }
         if(layout(shape)){   // a layout: its own inside, the skin's colours
             int u=FloatLayouts.used(shape,n);
             for(int j=0;j<u;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);if(rec)record(i,sig,v,now);fillCell(LCELLS[j],i,sig,v,gs[j],j==0&&n>1);}
@@ -560,22 +598,23 @@ public final class FloatPanel {
     static void quad(Canvas c,float x,float y,float cw,float ch,float k,int ink,int line,Typeface face){
         tyres(c,x+4*k,y+20*k,cw-8*k,ch-22*k,k,QV,QL,QT,ink,line,face);
     }
-    /** A car seen from above, an H on its side: the front axle on top, the rear below, a spine between, a tyre at each end; each
-     *  wheel's pressure beside its tyre (amber / red when low) and, when known, its temperature under it, small. Fits the box x,y,w,h. */
+    /** Four pressures beside the projected wheels. Low readings use the skin's warning colours. */
     static void tyres(Canvas c,float x,float y,float w,float h,float k,String[] v,int[] lv,String[] t,int ink,int line,Typeface face){
         boolean lt=FloatSkin.light(skinNow());boolean temps=t!=null&&(t[0].length()+t[1].length()+t[2].length()+t[3].length())>0;
-        float s=Math.min(18*k,h/2.35f),aw=Math.min(w*.09f,8*k);
+        float s=Math.min(18*k,h/2.35f),height=Math.min(h,w*.44f),aw=height*.25f;
         // fit the width: the temperatures go first (a narrow column), then the numbers shrink
-        float need=2*aw+2*(Math.max(width(v[0],s,face),width(v[1],s,face))+Math.max(3*k,s*.3f)+4*k);
+        float room=(w-2*aw)*.5f-2*k,required=0;
+        for(int i=0;i<4;i++)required=Math.max(required,width(v[i],s,face));
         float tws=0;if(temps)for(int i=0;i<4;i++)tws=Math.max(tws,width(t[i],s*.62f,Typeface.DEFAULT));
-        if(temps&&need+2*(tws+2*k)>w)temps=false;else if(temps)need+=2*(tws+2*k);
-        if(need>w)s*=w/need;
-        float ts=s*.62f,cx=x+w/2,tw=Math.max(3*k,s*.3f),th=s*1.05f;
-        float ty=y+h*.30f,by=y+h*.78f;   // the axles' heights; each wheel's numbers sit on its axle's line, the temperature on the outside
-        float lw=Math.max(1,1.4f*k);fill(c,cx-aw,ty-lw/2,cx+aw,ty+lw/2,line);fill(c,cx-aw,by-lw/2,cx+aw,by+lw/2,line);fill(c,cx-lw/2,ty,cx+lw/2,by,line);   // the H on its side
-        for(int i=0;i<4;i++){boolean right=i%2==1;float ay=i<2?ty:by,tx=right?cx+aw:cx-aw;int col=lt?FloatSkin.warn(lv[i],ink,true):lv[i]==2?HOT:lv[i]==1?WARM:ink;
-            r.set(tx-tw/2,ay-th/2,tx+tw/2,ay+th/2);p.setStyle(Paint.Style.FILL);p.setColor(lv[i]>0?col:line);c.drawRoundRect(r,tw/2,tw/2,p);
-            float lx=right?tx+tw/2+3*k:tx-tw/2-3*k,base=ay+s*.36f,pw=width(v[i],s,face);Paint.Align al=right?Paint.Align.LEFT:Paint.Align.RIGHT;
+        if(temps&&required+tws+2*k>room)temps=false;
+        if(required>room&&required>0)s*=Math.max(0,room)/required;
+        float ts=s*.62f,cx=x+w/2;
+        TpmsCar.draw(c,cx,y+(h-height)/2,height);
+        for(int i=0;i<4;i++){
+            boolean right=i%2==1;
+            int col=lt?FloatSkin.warn(lv[i],ink,true):lv[i]==2?HOT:lv[i]==1?WARM:ink;
+            float lx=cx+(right?1:-1)*(aw+2*k),base=y+h*(i<2?.27f:.74f)+s*.36f,pw=width(v[i],s,face);
+            Paint.Align al=right?Paint.Align.LEFT:Paint.Align.RIGHT;
             text(c,v[i],lx,base,s,col,al,face);
             if(temps&&!t[i].isEmpty())text(c,t[i],right?lx+pw+2*k:lx-pw-2*k,base,ts,lt?0xff6e6e73:MUT,al,Typeface.DEFAULT);}
     }

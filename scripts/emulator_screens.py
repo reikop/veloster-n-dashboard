@@ -21,8 +21,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# File prefixes use the persistent page IDs plus one. Retire slot 12 without shifting saved IDs.
 SLUGS = ["overview", "f1", "gauges", "graphs", "performance", "taxi", "records", "race", "lambda", "tacho", "neon",
-         "night", "vfd", "hud", "gcircle", "warp", "drag", "cassette", "show", "circuit", "car3d", "retro"]
+         "night", None, "hud", "gcircle", "warp", "drag", "cassette", "show", "circuit", "car3d", "retro", "apex"]
 PATCHES = [
     ("apps/dashboard/AndroidManifest.xml",
      '<uses-library android:name="automotive" android:required="true" />',
@@ -92,11 +93,18 @@ def main():
         adb("shell", "am", "broadcast", "-a", "com.veloster.dashboard.DEMO", "--es", "lang", lang, "--ei", "page", "0")
         time.sleep(2)
         for i, slug in enumerate(SLUGS):
+            if slug is None:
+                continue
             adb("shell", "am", "broadcast", "-a", "com.veloster.dashboard.DEMO", "--ei", "page", str(i))
             time.sleep(7 if slug == "car3d" else 4)
             shot = lambda name: (args.out / lang / f"{i + 1:02d}-{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
-            if slug == "retro":   # all eight styles: a tap on the body moves to the next (after its name banner fades)
-                for k in range(1, 9):
+            if slug == "apex":
+                for j, panel in enumerate(("corner", "engine", "tyres")):
+                    tap(477 + 124 * j, 87); time.sleep(0.6)
+                    shot(f"apex-{panel}")
+                continue
+            if slug == "retro":   # all nine styles: a tap on the body moves to the next (after its name banner fades)
+                for k in range(1, 10):
                     shot(f"retro-{k}"); tap(400, 300); time.sleep(2.7)
                 continue
             if slug == "car3d":   # headlamps on by the test button (the emulator has no car signal), the buttons hidden again
@@ -105,9 +113,9 @@ def main():
             if slug == "car3d":   # the parts that open, by the test buttons: driver door + bonnet, then (from behind) the right doors + hatch
                 tap(400, 240); time.sleep(1)
                 tap(73, 389); tap(465, 389); time.sleep(2.6); shot("car3d-doors")
-                tap(73, 389); tap(465, 389); time.sleep(0.3); tap(601, 30); time.sleep(1)
+                tap(73, 389); tap(465, 389); time.sleep(0.3); tap(559, 30); time.sleep(1)
                 tap(204, 389); tap(335, 389); tap(596, 389); time.sleep(2.6); shot("car3d-hatch")
-                tap(204, 389); tap(335, 389); tap(596, 389); time.sleep(1.2); tap(545, 30); time.sleep(0.5); tap(351, 443); tap(400, 240)
+                tap(204, 389); tap(335, 389); tap(596, 389); time.sleep(1.2); tap(495, 30); time.sleep(0.5); tap(351, 443); tap(400, 240)
     print("wrote", args.out)
 
 

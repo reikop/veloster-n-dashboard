@@ -36,7 +36,7 @@ final class NaviOsd extends View {
     static final int RESULT_HANDLED = 1;
 
     /** Gap around the banner, and the extra gap from the top edge of the screen. */
-    private static final int MARGIN = 8, TOP_GAP = 42;   // banner starts 50 px below the top edge
+    private static final int MARGIN = 8, TOP_GAP = 48;   // leave the 52 px tab strip clear
     private final OsdSlots slots = new OsdSlots();
     /** The one drawn now (OsdSlots.IMAGE / TEXT), its request, and the image slot's picture. */
     private int shown = OsdSlots.NONE;
@@ -215,8 +215,28 @@ final class NaviOsd extends View {
             art = null;
         }
         artKey = s.key();
+        placeBanner();
         requestLayout();
         invalidate();
+    }
+
+    /** Fit short alerts over the overview scale, clear of the speed, gear and RPM numbers. */
+    private void placeBanner() {
+        View parent = (View) getParent();
+        if (parent == null || art == null) return;
+        FrameLayout.LayoutParams f = (FrameLayout.LayoutParams) getLayoutParams();
+        int w = parent.getWidth(), h = parent.getHeight();
+        int top = TOP_GAP, left = 0, gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        if (VehicleDash.overviewRpmBar() && art.getWidth() <= 280 * w / 800 && art.getHeight() <= 84 * h / 480) {
+            gravity = Gravity.TOP | Gravity.LEFT;
+            left = 453 * w / 800 - art.getWidth() / 2 - MARGIN;
+            top = 128 * h / 480 - MARGIN;
+        }
+        if (f.leftMargin == left && f.topMargin == top && f.gravity == gravity) return;
+        f.gravity = gravity;
+        f.leftMargin = left;
+        f.topMargin = top;
+        setLayoutParams(f);
     }
 
     /** While shown: a page change redraws the banner in the new look, and it stays above full-screen pages. */
@@ -232,6 +252,7 @@ final class NaviOsd extends View {
             }
             else if (OsdArt.skinNow().key() != artKey) render();
             else if (drawnAlpha != VehicleDash.naviAlphaValue()) invalidate();
+            placeBanner();
             ViewGroup parent = (ViewGroup) getParent();
             if (parent != null && parent.getChildAt(parent.getChildCount() - 1) != NaviOsd.this) bringToFront();
             postDelayed(this, 300);

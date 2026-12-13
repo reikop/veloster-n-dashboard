@@ -20,7 +20,7 @@ import android.graphics.Typeface;
  * at its own 12 px grid so every glyph pixel becomes one block.
  */
 public final class OsdArt {
-    private static final int PAD = 14, ICON = 30, TEXT = 22, LINE = 28;
+    private static final int PAD = 10, ICON = 28, TEXT = 21, LINE = 27;
     /** The LED matrix's dot (and largest text block); Neon Drive's sizes are set in draw(). */
     private static final int PX = 3, DOT = 3;
     /** Galmuri11 Bold: 1200 units per em, 100 per pixel, so 12 px is its pixel grid; a line is 12 up and 2 down. */
@@ -185,10 +185,9 @@ public final class OsdArt {
                 c.drawRoundRect(box, 6, 6, p);
                 break;
             default:   // plain and night
-                p.setColor(style == OsdSkin.STYLE_SOS && s.kind == OsdSkin.PLAIN ? 0xf0000000 | (s.sos & 0xffffff) : s.fill);
-                c.drawRoundRect(box, 10, 10, p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(s.edge);
-                c.drawRoundRect(box, 10, 10, p);
+                int base = style == OsdSkin.STYLE_SOS && s.kind == OsdSkin.PLAIN ? 0xf0000000 | (s.sos & 0xffffff) : s.fill;
+                int rim = style == OsdSkin.STYLE_WARNING ? s.warn : style == OsdSkin.STYLE_SOS ? s.sos : s.edge;
+                GuideArt.surface(c, p, w, h, base | 0xff000000, rim);
         }
         p.setStyle(Paint.Style.FILL);
     }
@@ -401,86 +400,9 @@ public final class OsdArt {
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
     }
 
-    // ---- the next turn (NaviTurn) as a card ----
-
-    /** The turn card: icon, distance and the turn point's name (may be null), in the skin's look. */
+    /** Keep the settings preview on the same drawing path as live navigation. */
     public static Bitmap turn(OsdSkin s, NaviTurn t, String name, int maxWidth) {
-        String dist = t.distanceText(), label = name == null ? "" : name.trim();
-        int max = Math.max(160, maxWidth);
-        boolean blocks = s.kind == OsdSkin.PIXEL || s.kind == OsdSkin.DOTS;
-        int arrow = s.kind == OsdSkin.PIXEL ? OsdSkin.NEON_CYAN : s.kind == OsdSkin.PLAIN || s.kind == OsdSkin.PANEL ? s.edge | 0xff000000 : s.ink;
-        int distInk = s.kind == OsdSkin.PIXEL ? OsdSkin.NEON_YELLOW : s.ink;
-        int nameInk = s.kind == OsdSkin.PIXEL ? OsdSkin.NEON_WHITE : s.kind == OsdSkin.PLAIN || s.kind == OsdSkin.PANEL || s.kind == OsdSkin.NIGHT
-                ? s.ghost : (s.ink & 0x00ffffff) | 0xb0000000;
-        if (blocks) {
-            int cell = 2, pad = 4, icon = 28, gap = 5;
-            Paint p = new Paint();
-            blockText(p, cell);
-            int textW = (int) Math.ceil(Math.max(p.measureText(dist), p.measureText(label)));
-            int lmax = max / cell;
-            int lw = Math.min(lmax, pad + icon + gap + textW + pad + 1), lh = pad + icon + pad;
-            Bitmap low = Bitmap.createBitmap(lw + 1, lh + 1, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(low);
-            if (s.kind == OsdSkin.PIXEL) {
-                stepped(c, p, 1, 1, lw, lh, OsdSkin.NEON_SHADE & 0x99ffffff);
-                stepped(c, p, 0, 0, lw - 1, lh - 1, s.fill);
-                outline(c, p, 0, 0, lw - 1, lh - 1, s.ghost);
-                outline(c, p, 1, 1, lw - 2, lh - 2, s.edge);
-            } else {
-                p.setColor(0xf0050302);
-                c.drawRect(0, 0, lw, lh, p);
-            }
-            turnIcon(c, p, t, pad, pad, icon, arrow, false);
-            blockText(p, cell);
-            float x = pad + icon + gap, room = lw - pad - 1 - x;
-            if (label.length() == 0) {
-                p.setColor(distInk);
-                c.drawText(fit(p, dist, room), x, Math.round(lh / 2f + 5), p);
-            } else {
-                p.setColor(distInk);
-                c.drawText(fit(p, dist, room), x, pad + 13, p);
-                p.setColor(nameInk);
-                c.drawText(fit(p, label, room), x, pad + 28, p);
-            }
-            return s.kind == OsdSkin.DOTS ? dotted(low, s, cell) : enlarge(low, cell);
-        }
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        int icon = 56, h = 76, x0 = PAD + icon + 12;
-        p.setTypeface(Typeface.DEFAULT_BOLD);
-        p.setTextSize(28);
-        float dw = p.measureText(dist);
-        p.setTextSize(16);
-        float nw = p.measureText(label);
-        int w = Math.min(max, Math.max(150, x0 + (int) Math.ceil(Math.max(dw, nw)) + PAD));
-        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(out);
-        panel(c, p, s, w, h, OsdSkin.STYLE_PLAIN);
-        boolean glows = s.kind == OsdSkin.PHOSPHOR || s.kind == OsdSkin.HUD;
-        if (glows) {
-            p.setMaskFilter(new BlurMaskFilter(5, BlurMaskFilter.Blur.NORMAL));
-            turnIcon(c, p, t, PAD, (h - icon) / 2f, icon, arrow & 0x99ffffff, true);
-            p.setMaskFilter(null);
-        }
-        turnIcon(c, p, t, PAD, (h - icon) / 2f, icon, arrow, true);
-        float room = w - PAD - x0;
-        p.setStyle(Paint.Style.FILL);
-        p.setTypeface(Typeface.DEFAULT_BOLD);
-        String[] texts = label.length() == 0 ? new String[] {dist} : new String[] {dist, label};
-        float[] sizes = {28, 16}, ys = label.length() == 0 ? new float[] {h / 2f + 10} : new float[] {h / 2f + 1, h / 2f + 24};
-        int[] inks = {distInk, nameInk};
-        for (int i = 0; i < texts.length; i++) {
-            p.setTextSize(sizes[i]);
-            String line = fit(p, texts[i], room);
-            if (glows) {
-                p.setColor(inks[i] & 0x99ffffff);
-                p.setMaskFilter(new BlurMaskFilter(5, BlurMaskFilter.Blur.NORMAL));
-                c.drawText(line, x0, ys[i], p);
-                p.setMaskFilter(null);
-            }
-            p.setColor(inks[i]);
-            c.drawText(line, x0, ys[i], p);
-        }
-        return out;
+        return guide(s, t, name, null, null, null, null, 0, maxWidth);
     }
 
     // ---- the guidance card (guide): road ahead, turn, lanes, limit / camera, from the cluster and ADAS data ----
@@ -511,17 +433,23 @@ public final class OsdArt {
     }
 
     /** The road ahead drawn into a box (l, t, w, h) of a card: the car at the bottom heading up. */
-    static void roadInto(Canvas c, Paint p, OsdSkin s, RoadAhead ra, long now, float l, float t, float w, float h) {
+    static void roadInto(Canvas c, Paint p, OsdSkin s, RoadAhead ra, NaviTurn turn, NaviSafety camera, float l, float t, float w, float h) {
         float view = Math.min(350f, ra.knownAhead());
         RoadAhead.Shape sh = ra.shape(view);
         c.save();
         c.clipRect(l, t, l + w, t + h);
         int lit = s.kind == OsdSkin.PIXEL ? OsdSkin.NEON_CYAN : s.kind == OsdSkin.PLAIN || s.kind == OsdSkin.PANEL ? s.edge | 0xff000000 : s.ink;
-        int road = (s.ink & 0x00ffffff) | 0x4a000000, side = (s.ink & 0x00ffffff) | 0x2a000000;
+        // Segment caps overlap at this scale. Opaque colours keep the line weight independent of point density.
+        int road = blend(s.fill, s.ink, .24f), side = blend(s.fill, s.ink, .14f);
         // heading up: the car fixed at the bottom centre, the way it faces straight up; the road fitted around it
         float reach = 1, maxY = 1;
         for (int i = 0; i < sh.n; i++) { reach = Math.max(reach, Math.abs(sh.x[i])); maxY = Math.max(maxY, sh.y[i]); }
-        float k = Math.min((h - 22) / maxY, (w / 2f - 8) / reach);
+        int distance = turn == null ? -1 : turn.metres();
+        boolean hasTurn = distance >= 0 && distance <= view;
+        // Reserve the arrowhead at the edges and shorten the stem on a shallow lane-only map.
+        float tip = Math.min(20, Math.min(w * .3f, h * .26f));
+        float margin = hasTurn ? tip + 2 : 9;
+        float k = Math.min((h - 10 - margin) / maxY, (w / 2f - margin) / reach);
         float cx = l + w / 2f, cy = t + h - 10;
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
@@ -537,22 +465,22 @@ public final class OsdArt {
             int[] seg = ra.segmentAt(i * RoadAhead.STEP_M);
             int lanes = seg == null || seg[0] < 1 || seg[0] > 6 ? 2 : seg[0];
             p.setStrokeWidth(4 + lanes * 2.5f);
-            p.setColor(seg != null && seg[3] == 1 ? (road & 0x00ffffff) | 0x26000000 : road);
+            p.setColor(seg != null && seg[3] == 1 ? side : road);
             c.drawLine(cx + sh.x[i - 1] * k, cy - sh.y[i - 1] * k, cx + sh.x[i] * k, cy - sh.y[i] * k, p);
         }
-        if (ra.turnDistM >= 0 && now - ra.turnAt < 120_000 && ra.turnDistM <= view) {
-            int ti = sh.at(ra.turnDistM);
-            p.setStrokeWidth(3);
+        if (hasTurn) {
+            int ti = sh.at(distance);
+            p.setStrokeWidth(4);
             p.setColor(lit);
             for (int i = 1; i <= ti; i++) c.drawLine(cx + sh.x[i - 1] * k, cy - sh.y[i - 1] * k, cx + sh.x[i] * k, cy - sh.y[i] * k, p);
             float tx = cx + sh.x[ti] * k, ty = cy - sh.y[ti] * k;
-            double dir = sh.h[ti] + Math.toRadians(ra.turnAngle);
-            float ex = tx + (float) Math.sin(dir) * 16, ey = ty - (float) Math.cos(dir) * 16;
+            double dir = sh.h[ti] + Math.toRadians(turn.angle);
+            float ex = tx + (float) Math.sin(dir) * tip * .76f, ey = ty - (float) Math.cos(dir) * tip * .76f;
             c.drawLine(tx, ty, ex, ey, p);
-            head(c, p, ex, ey, (float) Math.toDegrees(dir), 36, lit);
+            head(c, p, ex, ey, (float) Math.toDegrees(dir), tip * 1.8f, lit);
         }
-        if (ra.cameraDistM >= 0 && now - ra.cameraAt < 15_000 && ra.cameraDistM <= view) {
-            int ci = sh.at(ra.cameraDistM);
+        if (camera != null && camera.camScale == 0 && camera.camDistance >= 0 && camera.camDistance <= view) {
+            int ci = sh.at(camera.camDistance);
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xffff5a4a);
             c.drawCircle(cx + sh.x[ci] * k + 8, cy - sh.y[ci] * k, 4, p);
@@ -560,7 +488,7 @@ public final class OsdArt {
         Path car = new Path();   // the car, pointing straight up (the way it faces), outlined so it stands out on the route
         car.moveTo(cx, cy - 9); car.lineTo(cx + 6, cy + 5); car.lineTo(cx, cy + 2); car.lineTo(cx - 6, cy + 5); car.close();
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0xffffffff);
+        p.setColor(s.ink);
         c.drawPath(car, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(0xcc000000);
         c.drawPath(car, p);
@@ -575,105 +503,7 @@ public final class OsdArt {
      */
     public static Bitmap guide(OsdSkin s, NaviTurn turn, String name, NaviLanes lanes, NaviSafety safety, String warning,
                                RoadAhead ra, long now, int maxWidth) {
-        boolean hasTurn = turn != null && turn.active();
-        boolean hasLanes = lanes != null && lanes.count > 0;
-        boolean hasRoad = ra != null && ra.live(now) && (hasTurn || hasLanes);
-        int limit = safety == null ? 0 : safety.shownLimit();
-        String cam = safety != null && safety.cameraAhead() ? safety.cameraText() : "";
-        if (!hasTurn && !hasLanes && limit <= 0 && cam.length() == 0 && warning == null) return null;
-        int lit = s.kind == OsdSkin.PIXEL ? OsdSkin.NEON_CYAN : s.kind == OsdSkin.PLAIN || s.kind == OsdSkin.PANEL ? s.edge | 0xff000000 : s.ink;
-        int nameInk = s.kind == OsdSkin.PLAIN || s.kind == OsdSkin.PANEL || s.kind == OsdSkin.NIGHT ? s.ghost : (s.ink & 0x00ffffff) | 0xb0000000;
-        String dist = hasTurn ? turn.distanceText() : "", label = name == null ? "" : name.trim();
-        // ---- grid: padding G; left the road box, then the middle column (icon + text over the lane row), then the sign
-        final int G = 12, ROAD_W = 88, ICON = 46, ICON_GAP = 10, SIGN_W = 50, COL_GAP = 12, LANE_W = 28, LANE_H = 34, LANE_GAP = 8;
-        final int DIST_LINE = 30, TEXT_LINE = 20;   // distance line height, name / warning line height
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setTypeface(Typeface.DEFAULT_BOLD);
-        p.setTextSize(28); float dw = hasTurn ? p.measureText(dist) : 0;
-        p.setTextSize(15); float nw = Math.max(label.length() > 0 ? p.measureText(label) : 0, warning == null ? 0 : p.measureText(warning));
-        // text block: the distance, the name, the warning, one under another
-        int lines = (label.length() > 0 && hasTurn ? 1 : 0) + (warning != null ? 1 : 0);
-        int textH = (hasTurn ? DIST_LINE : 0) + lines * TEXT_LINE;
-        int iconW = hasTurn ? ICON + ICON_GAP : 0;
-        int textW = (int) Math.ceil(Math.max(dw, nw));
-        int laneRowW = hasLanes ? lanes.count * LANE_W : 0;
-        int midW = Math.max(iconW + textW, laneRowW);
-        boolean hasSign = limit > 0 || cam.length() > 0;
-        int signW = hasSign ? SIGN_W : 0;
-        int topH = Math.max(Math.max(textH, hasTurn ? ICON : 0), hasSign ? (limit > 0 ? 48 : 0) + (cam.length() > 0 ? 18 : 0) : 0);
-        int innerH = topH + (hasLanes ? LANE_GAP + LANE_H : 0);
-        int h = G + Math.max(innerH, hasRoad ? 84 : 0) + G;
-        int w = G + (hasRoad ? ROAD_W + COL_GAP : 0) + midW + (hasSign ? COL_GAP + signW : 0) + G;
-        w = Math.max(120, Math.min(maxWidth, w));
-        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(out);
-        p.setStyle(Paint.Style.FILL);
-        if (s.kind != OsdSkin.HUD) { p.setColor(0x99000000); c.drawRoundRect(new RectF(1, 1, w - 1, h - 1), 10, 10, p); }   // keep the page behind from showing through
-        panel(c, p, s, w, h, safety != null && safety.cameraAhead() && !hasTurn ? OsdSkin.STYLE_WARNING : OsdSkin.STYLE_PLAIN);
-        int x = G;
-        if (hasRoad) {   // the road ahead, full height of the card's inside
-            p.setStyle(Paint.Style.FILL);
-            p.setColor((s.ink & 0x00ffffff) | 0x14000000);
-            c.drawRoundRect(new RectF(x, G, x + ROAD_W, h - G), 6, 6, p);
-            roadInto(c, p, s, ra, now, x + 2, G + 2, ROAD_W - 4, h - 2 * G - 4);
-            x += ROAD_W + COL_GAP;
-        }
-        int right = w - G - (hasSign ? signW + COL_GAP : 0);
-        // the top block is centred in the space above the lane row
-        int blockTop = G + (topH - Math.max(textH, hasTurn ? ICON : 0)) / 2;
-        if (hasLanes) blockTop = G + Math.max(0, (topH - Math.max(textH, hasTurn ? ICON : 0)) / 2);
-        else blockTop = (h - Math.max(textH, hasTurn ? ICON : 0)) / 2;
-        int tx = x + iconW;
-        float distBase = blockTop + 26, nameBase = distBase + TEXT_LINE + 1, warnBase = (label.length() > 0 && hasTurn ? nameBase + TEXT_LINE : (hasTurn ? nameBase : blockTop + 16));
-        if (hasTurn) {
-            float iconTop = blockTop + (Math.min(textH, DIST_LINE + TEXT_LINE) - ICON) / 2f;   // centred on the distance + name lines
-            turnIcon(c, p, turn, x, Math.max(G, iconTop), ICON, lit, true);
-            p.setStyle(Paint.Style.FILL); p.setTypeface(Typeface.DEFAULT_BOLD);
-            p.setTextSize(28); p.setColor(s.ink); c.drawText(fit(p, dist, right - tx), tx, distBase, p);
-            p.setTextSize(15);
-            if (label.length() > 0) { p.setColor(nameInk); c.drawText(fit(p, label, right - tx), tx, nameBase, p); }
-        }
-        if (warning != null) {
-            p.setStyle(Paint.Style.FILL); p.setTextSize(15); p.setColor(s.warn);
-            c.drawText(fit(p, warning, right - (hasTurn ? tx : x)), hasTurn ? tx : x, warnBase, p);
-        }
-        if (hasLanes) {   // the lane row: centred in the middle column, its bottom on the road box's bottom line
-            float rowBottom = h - G, rowTop = rowBottom - LANE_H;
-            int dim = (s.ink & 0x00ffffff) | 0x50000000, line = (s.ink & 0x00ffffff) | 0x40000000;
-            float lw = Math.min(LANE_W, (right - x) / (float) lanes.count);
-            float row0 = x + ((right - x) - lw * lanes.count) / 2f;   // centred in the middle column
-            for (int i = 0; i < lanes.count; i++) {
-                float lx = row0 + i * lw;
-                if (i > 0) { p.setStyle(Paint.Style.FILL); p.setColor(line); for (float yy = rowTop + 2; yy < rowBottom - 2; yy += 7) c.drawRect(lx - 1, yy, lx + 1, yy + 4, p); }
-                boolean take = lanes.take(i);
-                for (int k = 0; k < 3; k++) {
-                    int ic = lanes.icons[i][k];
-                    if (ic < 0) continue;
-                    laneArrow(c, p, lx + lw / 2, rowBottom - 4, Math.min(lw - 4, 26), NaviLanes.angle(ic), take && lanes.poss[i][k] >= 2 ? lit : dim);
-                }
-                if (lanes.has(lanes.bus, i)) { p.setStyle(Paint.Style.FILL); p.setColor(0xff3d8bff); c.drawRect(lx + 4, rowBottom - 1, lx + lw - 4, rowBottom + 1, p); }
-            }
-        }
-        if (hasSign) {   // the limit sign with the camera distance under it, centred top to bottom in the card
-            float sx = w - G - signW / 2f, r = 21, camGap = 18;
-            float pairH = (limit > 0 ? 2 * r : 0) + (cam.length() > 0 ? (limit > 0 ? camGap : 14) : 0);
-            float top = (h - pairH) / 2f;
-            if (limit > 0) {
-                float sy = top + r;
-                p.setStyle(Paint.Style.FILL); p.setColor(0xffffffff); c.drawCircle(sx, sy, r, p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * 0.22f); p.setColor(0xffe0201a); c.drawCircle(sx, sy, r - r * 0.11f, p);
-                p.setStyle(Paint.Style.FILL); p.setColor(0xff111111);
-                String num = String.valueOf(limit);
-                p.setTextSize(num.length() >= 3 ? 15 : 18); p.setTextAlign(Paint.Align.CENTER);
-                c.drawText(num, sx, sy + p.getTextSize() * 0.36f, p);
-            }
-            if (cam.length() > 0) {
-                p.setStyle(Paint.Style.FILL); p.setTextSize(13); p.setColor(s.warn); p.setTextAlign(Paint.Align.CENTER);
-                c.drawText(cam, sx, top + pairH - 2, p);
-            }
-            p.setTextAlign(Paint.Align.LEFT);
-        }
-        return out;
+        return new GuideArt(s).draw(turn, name, lanes, safety, warning, ra, now, maxWidth);
     }
 
     /**
@@ -686,46 +516,24 @@ public final class OsdArt {
         if (safety == null || !safety.cameraAhead()) return null;
         int limit = safety.shownLimit();
         String dist = safety.cameraText();
-        final int H = 84, G = 14, ICON_W = 56, SIGN = 56;
+        final int height = 76, x = 68, amber = 0xffffc248;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setTypeface(Typeface.DEFAULT_BOLD);
-        p.setTextSize(24); float kw = p.measureText(kind);
-        p.setTextSize(30); float dw = dist.length() > 0 ? p.measureText(dist) : 0;
-        int textW = (int) Math.ceil(Math.max(kw, dw));
-        int w = G + ICON_W + G + textW + (limit > 0 ? G + SIGN : 0) + G;
-        Bitmap out = Bitmap.createBitmap(Math.max(200, w), H, Bitmap.Config.ARGB_8888);
-        w = out.getWidth();
+        p.setTextSize(19);
+        float label = p.measureText(kind);
+        p.setTextSize(29);
+        int width = x + (int) Math.ceil(Math.max(label, p.measureText(dist))) + (limit > 0 ? 82 : 16);
+        Bitmap out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(0xe6141414);
-        c.drawRoundRect(new RectF(1, 1, w - 1, H - 1), 12, 12, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(0xffff5a3c);
-        c.drawRoundRect(new RectF(2, 2, w - 2, H - 2), 11, 11, p);
-        // the camera: a body, a lens and a mount, in the warning orange
-        float ix = G, iy = (H - 40) / 2f;
-        p.setStyle(Paint.Style.FILL); p.setColor(0xffff5a3c);
-        c.drawRoundRect(new RectF(ix, iy + 6, ix + 44, iy + 30), 5, 5, p);
-        c.drawRect(ix + 8, iy + 2, ix + 20, iy + 8, p);
-        Path lens = new Path();
-        lens.moveTo(ix + 44, iy + 12); lens.lineTo(ix + 56, iy + 6); lens.lineTo(ix + 56, iy + 30); lens.lineTo(ix + 44, iy + 24); lens.close();
-        c.drawPath(lens, p);
-        c.drawRect(ix + 18, iy + 30, ix + 24, iy + 40, p);
-        p.setColor(0xff141414); c.drawCircle(ix + 22, iy + 18, 7, p);
-        p.setColor(0xffff5a3c); c.drawCircle(ix + 22, iy + 18, 4, p);
-        float tx = G + ICON_W + G;
-        p.setColor(0xffffffff); p.setTextSize(24);
-        c.drawText(kind, tx, dist.length() > 0 ? 36 : 52, p);
-        if (dist.length() > 0) { p.setColor(0xffffc83c); p.setTextSize(30); c.drawText(dist, tx, 70, p); }
-        if (limit > 0) {
-            float r = SIGN / 2f, sx = w - G - r, sy = H / 2f;
-            p.setStyle(Paint.Style.FILL); p.setColor(0xffffffff); c.drawCircle(sx, sy, r, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * 0.2f); p.setColor(0xffe0201a); c.drawCircle(sx, sy, r - r * 0.1f, p);
-            p.setStyle(Paint.Style.FILL); p.setColor(0xff111111);
-            String num = String.valueOf(limit);
-            p.setTextSize(num.length() >= 3 ? 20 : 25); p.setTextAlign(Paint.Align.CENTER);
-            c.drawText(num, sx, sy + p.getTextSize() * 0.36f, p);
-            p.setTextAlign(Paint.Align.LEFT);
-        }
+        GuideArt.surface(c, p, width, height, 0xff081016, amber);
+        GuideArt.camera(c, p, 34, height / 2, 42, amber);
+        p.setColor(0xffffffff);
+        p.setTextSize(19);
+        c.drawText(kind, x, 28, p);
+        p.setTextSize(29);
+        p.setColor(amber);
+        c.drawText(dist, x, 60, p);
+        if (limit > 0) GuideArt.sign(c, p, width - 40, height / 2, 27, limit, false);
         return out;
     }
 
@@ -779,6 +587,23 @@ public final class OsdArt {
         p.setStrokeJoin(Paint.Join.ROUND);
         float jx = x + size * 0.5f, jy = y + size * 0.5f, bottom = y + size * 0.96f;
         int side = t.side();
+        if (aa && Math.abs(t.angle) == 90 && (t.kind == NaviTurn.TURN || t.kind == NaviTurn.UNKNOWN)) {
+            // Centre the whole bent arrow, including the head, in its tile.
+            float dir = t.angle > 0 ? 1 : -1;
+            float start = jx - dir * size * .29f, top = y + size * .32f;
+            float end = jx + dir * size * .25f;
+            stroke(c, p, color);
+            p.setStrokeWidth(size * .16f);
+            Path bend = new Path();
+            bend.moveTo(start, y + size * .86f);
+            bend.lineTo(start, top + size * .22f);
+            bend.quadTo(start, top, start + dir * size * .22f, top);
+            bend.lineTo(end, top);
+            c.drawPath(bend, p);
+            head(c, p, end, top, t.angle, size * 1.48f, color);
+            p.setStyle(Paint.Style.FILL);
+            return;
+        }
         switch (t.kind) {
             case NaviTurn.UTURN: {
                 float r = size * 0.17f, cx = x + size * 0.47f, top = y + size * 0.34f;
@@ -906,17 +731,19 @@ public final class OsdArt {
         p.setStyle(st);
     }
 
-    private static int blend(int a, int b, float t) {
+    static int blend(int a, int b, float t) {
         int ar = a >> 16 & 255, ag = a >> 8 & 255, ab = a & 255, br = b >> 16 & 255, bg = b >> 8 & 255, bb = b & 255;
         return 0xff000000 | (int) (ar + (br - ar) * t) << 16 | (int) (ag + (bg - ag) * t) << 8 | (int) (ab + (bb - ab) * t);
     }
 
     private static int lighten(int c, float t) { return blend(c, 0xffffffff, t); }
 
-    private static String fit(Paint p, String s, float room) {
+    static String fit(Paint p, String s, float room) {
         if (p.measureText(s) <= room) return s;
-        int n = s.length();
-        while (n > 0 && p.measureText(s.substring(0, n) + "…") > room) n--;
+        float left = room - p.measureText("…");
+        if (left < 0) return "";
+        int n = p.breakText(s, true, left, null);
+        if (n > 0 && Character.isHighSurrogate(s.charAt(n - 1))) n--;
         return s.substring(0, n) + "…";
     }
 }

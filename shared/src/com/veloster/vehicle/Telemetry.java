@@ -16,10 +16,10 @@ public final class Telemetry {
     public static final int TIRE_TEMP_FL=70,TIRE_TEMP_FR=71,TIRE_TEMP_RL=72,TIRE_TEMP_RR=73;
     public static final int DCT_LIFE_A_ODD=74,DCT_LIFE_A_EVEN=75,DCT_LIFE_B_ODD=76,DCT_LIFE_B_EVEN=77;
     public static final int MIL=78,ENGINE_RUNTIME=79,ENGINE_IDLE=80,ENGINE_DRIVE=81;
-    /** Signals this build receives (0..CORE-1); every list a driver picks from offers only these. */
+    /** Stable ID range used for saved telemetry selections. ELSD is reserved. */
     public static final int CORE=30;
     /** No reception path in this build. */
-    public static boolean noSource(int s){return s!=DRIVE_MODE&&(s<0||s>=CORE);}   // the drive mode comes from the N-mode service (DriveModes)
+    public static boolean noSource(int s){return s!=DRIVE_MODE&&(s<0||s>=CORE||s==ELSD);}   // the drive mode comes from the N-mode service (DriveModes)
     public static final float CLUTCH_WARM=150,CLUTCH_HOT=180;
     public static int clutchLevel(float t){return Float.isNaN(t)?0:t>=CLUTCH_HOT?2:t>=CLUTCH_WARM?1:0;}
     /** GPS speed calibration factor of the i30 PD build; always 1 here. */
@@ -28,8 +28,11 @@ public final class Telemetry {
     public static boolean braking(float sw,float bar){return !Float.isNaN(sw)?sw>0:bar>BRAKING_BAR;}
     public static final String[] LABELS = {"엔진 회전수", "오일 온도", "냉각수 온도", "앞 왼쪽 휠", "앞 오른쪽 휠", "뒤 왼쪽 휠", "뒤 오른쪽 휠", "차량 속도", "EMS 기어", "스로틀", "브레이크 압력", "횡가속", "종가속", "조향각", "외기 온도", "출력 (계산)", "토크 (계산)", "부스트 (계산)", "앞 왼쪽 공기압", "앞 오른쪽 공기압", "뒤 왼쪽 공기압", "뒤 오른쪽 공기압", "TCS", "ESC", "ABS", "배터리 SOC", "배터리 전압", "조향 속도", "e-LSD 수치", "흡기 온도", "변속 레버", "주행거리", "엔진 부하", "요레이트", "주행 모드", "주차 브레이크", "스로틀 개도", "순간 연료소모", "주행가능거리", "평균 연비", "보정 토크", "마찰 토크", "점화 시기", "브레이크 스위치", "조향 토크", "운전석 문", "와이퍼", "조수석 문", "트렁크", "후드", "좌 방향지시등", "우 방향지시등", "변속 권장", "전조등", "미등", "상향등", "클러치 (수동)", "연료 잔량", "촉매 온도", "절대 부하", "DPF 차압", "DPF 온도", "DPF 재생", "DPF 재생 트리거", "DPF 재생 후 거리", "DPF 평균 재생 간격", "DCT 홀수단 클러치 온도", "DCT 짝수단 클러치 온도", "DPF 포집량", "산화촉매 앞 배기 온도", "앞 왼쪽 타이어 온도", "앞 오른쪽 타이어 온도", "뒤 왼쪽 타이어 온도", "뒤 오른쪽 타이어 온도", "DCT 잔량 후보 A 홀수단", "DCT 잔량 후보 A 짝수단", "DCT 잔량 후보 B 홀수단", "DCT 잔량 후보 B 짝수단", "엔진 경고등", "엔진 가동 시간", "공회전 시간", "주행 시간"};
     public static final String[] UNITS = {"rpm", "°C", "°C", "km/h", "km/h", "km/h", "km/h", "km/h", "", "%", "bar", "G", "G", "°", "°C", "PS", "N·m", "bar", "psi", "psi", "psi", "psi", "", "", "", "%", "V", "°/s", "", "°C", "", "km", "%", "°/s", "", "", "%", "L/h", "km", "km/L", "%", "%", "°", "", "Nm", "", "", "", "", "", "", "", "", "", "", "", "", "%", "°C", "%", "kPa", "°C", "", "%", "km", "km", "°C", "°C", "g", "°C", "°C", "°C", "°C", "°C", "%", "%", "%", "%", "", "", "", ""};
-    /** The labels a driver picks from (gauges, graphs): only the signals this build receives. */
-    public static final String[] CORE_LABELS=java.util.Arrays.copyOf(LABELS,CORE);
+    // Keep persisted IDs stable. e-LSD has an experimental CAN decoder, but no subscription on JSN.
+    public static final String[] CORE_LABELS=new String[CORE-1];
+    static{for(int i=0;i<CORE_LABELS.length;i++)CORE_LABELS[i]=LABELS[pickerSignal(i)];}
+    public static int pickerSignal(int row){return row<ELSD?row:row+1;}
+    public static int pickerRow(int id){return id<0||id>=CORE||id==ELSD?-1:id<ELSD?id:id-1;}
     public static final long STALE_MS = 60000; // UI freshness threshold, not an OEM timeout.
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
     private final History[] history=new History[LABELS.length];
@@ -111,6 +114,16 @@ public final class Telemetry {
         calculation.remove();
         observedPreviousRpm=-1;observedTorqueValid=false;
         for(int i=0;i<LABELS.length;i++) { counts[i]=0; valid[i]=false; changed[i]=false; seen[i]=false; history[i]=null; }
+    }
+    /** My Car runs on the animation timer. Fill its reused buffer without allocating a full snapshot. */
+    synchronized void carReadings(float[] valuesOut,long now) {
+        valuesOut[0]=carValue(12,now,1000);
+        valuesOut[1]=carValue(11,now,1000);
+        valuesOut[2]=carValue(7,now,1500);
+        valuesOut[3]=carValue(STEERING,now,1000);
+    }
+    private float carValue(int id,long now,long lifetime){
+        return seen[id]&&valid[id]&&now-times[id]<lifetime?displayValue(id,values[id]):Float.NaN;
     }
     public synchronized Sample sample(int i, long now) {
         boolean stale=seen[i] && now-times[i]>=STALE_MS;

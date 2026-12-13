@@ -45,10 +45,11 @@ public final class OsdSkin {
 
     static OsdSkin of(int page, int retroStyle, Theme theme) {
         Theme t = theme == null ? Theme.current() : theme;
+        if (page == DashboardPage.RETRO && retroStyle == DashboardPage.RETRO_VFD) page = DashboardPage.LEGACY_VFD;
         switch (page) {
             case DashboardPage.NEON:
                 return new OsdSkin(PIXEL, NEON_WHITE, NEON_PINK, NEON_YELLOW, NEON_RED, NEON_BG, NEON_CYAN);
-            case DashboardPage.VFD:   // VfdCluster: teal glass, amber, red
+            case DashboardPage.LEGACY_VFD:   // VfdCluster: teal glass, amber, red
                 return new OsdSkin(PHOSPHOR, 0xff4ff3d3, 0xff0b211d, 0xffffb23e, 0xffff4b3a, 0xf0030a09, 0xff163a33);
             case DashboardPage.CASSETTE:   // CassetteCluster's VFD speed window
                 return new OsdSkin(PHOSPHOR, 0xff5effc0, 0xff0b2a20, 0xffffb23e, 0xffff4b3a, 0xf0030a07, 0xff1b4a38);

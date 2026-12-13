@@ -70,6 +70,18 @@ public final class NaviTurn {
         return (dec ? distanceInt + "." + distanceDecimal : String.valueOf(distanceInt)) + " " + u;
     }
 
+    /** A missing decimal (15) contributes nothing, including at the 300 m pace note threshold. */
+    public int metres() {
+        if (!active()) return -1;
+        int decimal = distanceDecimal >= 0 && distanceDecimal <= 9 ? distanceDecimal : 0;
+        switch (unit) {
+            case KM: return distanceInt * 1000 + decimal * 100;
+            case MI: return Math.round((distanceInt + decimal / 10f) * 1609.344f);
+            case FT: return Math.round(distanceInt * .3048f);
+            default: return distanceInt;
+        }
+    }
+
     /** Ramp, arrive, grade and highway icons: -1 left, 0 centre, 1 right. */
     public int side() {
         switch (code) {

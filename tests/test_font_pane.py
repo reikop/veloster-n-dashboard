@@ -17,10 +17,10 @@ public final class FontManager {
   public Snapshot(List<Entry> e,int c,String n,boolean p,boolean r,long f){entries=e;current=c;currentName=n;pending=p;root=r;free=f;}}
 }''',
 'com/veloster/vehicle/FloatPanel.java': '''package com.veloster.vehicle; public final class FloatPanel {
- public static final int OFF=-1,MUSIC=9;public static int shape=OFF,lastShape=0,skin=-1,count=4,size=1,alpha=0,dn=0,skinDay=0,skinNight=0;public static boolean musicStrip;
+ public static final int OFF=-1,MUSIC=9,N_STYLE=-2;public static final String[] CONTENT_NAMES={"a","b","c","d"};public static int content,shape=OFF,lastShape=0,skin=-1,count=4,size=1,alpha=0,dn=0,skinDay=0,skinNight=0;public static boolean musicStrip;
  public static final String[] SIZE_NAMES={"a"},ALPHA_NAMES={"a"},SHAPE_NAMES={"a"},SKIN_NAMES={"a"};
  public static int[] counts(int s){return new int[]{4};}public static boolean round(int s){return false;}public static boolean presetMatch(int i){return false;}
- public static float width(int a,int b,int c){return 0;}public static float height(int a,int b,int c){return 0;}
+ public static int width(int a,int b,int c){return 0;}public static int height(int a,int b,int c){return 0;}
  public static void drawStill(android.graphics.Canvas c,int a,int b,int d,Object e,Object f,long g){}public static Object example(){return null;}}''',
 'android/util/Log.java': 'package android.util; public class Log {public static int w(String a,String b){return 0;}public static int w(String a,String b,Throwable t){return 0;}public static int i(String a,String b){return 0;}}',
 }
@@ -56,6 +56,9 @@ public class FontPanePreview {
   check(SettingsPanel.hit(SettingsPanel.FONT,200,385)==SettingsPanel.FONT_UP&&SettingsPanel.hit(SettingsPanel.FONT,270,385)==SettingsPanel.FONT_DOWN&&SettingsPanel.hit(SettingsPanel.FONT,400,385)==SettingsPanel.FONT_SCAN,"list buttons");
   check(SettingsPanel.hit(SettingsPanel.FONT,560,436)==SettingsPanel.FONT_APPLY&&SettingsPanel.hit(SettingsPanel.FONT,700,436)==SettingsPanel.FONT_REBOOT,"apply and reboot");
   check(SettingsPanel.hit(SettingsPanel.FONT,600,150)==SettingsPanel.NONE,"preview is not a button");
+  check(SettingsPanel.hit(SettingsPanel.FLOAT,520,327)==SettingsPanel.F_N_STYLE,"N look");
+  for(int i=0;i<4;i++)check(SettingsPanel.hit(SettingsPanel.FLOAT,625+i%2*98,252+i/2*42)==SettingsPanel.F_CONTENT+i,"content button "+i);
+  check(SettingsPanel.hit(SettingsPanel.FLOAT,600,180)==SettingsPanel.NONE,"floating preview");
   float step=44;   // ten categories: the 40 px minimum + 4 px gap
   for(int i=0;i<SettingsPanel.CATS&&60+i*step+step<=468;i++)check(SettingsPanel.hit(SettingsPanel.FONT,90,60+i*step+20)==100+i,"category "+i);
   // no 완료 (every change saves at once): ten categories no longer fit at 40 px, so the column scrolls
@@ -90,7 +93,7 @@ def render(folder):
         p.write_text(HARNESS)
         sources.append(p)
         sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in
-                    ('SettingsPanel', 'DashboardPage', 'Theme', 'ThemedPaint', 'ThemeShapes', 'KeyPath', 'Fmt', 'DriveModes', 'SpeedChime', 'Records', 'DriveStats', 'VehicleProfile', 'ShiftGuide', 'Telemetry', 'GearRatios', 'ShiftCoach', 'RevMatch')]
+                    ('SettingsPanel', 'FloatBounds', 'DashboardPage', 'Theme', 'ThemedPaint', 'ThemeShapes', 'KeyPath', 'Fmt', 'DriveModes', 'SpeedChime', 'Records', 'DriveStats', 'VehicleProfile', 'ShiftGuide', 'Telemetry', 'GearRatios', 'ShiftCoach', 'RevMatch')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(root), *map(str, sources)], capture_output=True, text=True)
         if result.returncode:

@@ -23,6 +23,11 @@ import android.os.SystemClock;
 import android.util.Base64;
 import android.util.Log;
 import android.view.View;
+import android.view.Gravity;
+import android.widget.ImageView;
+import android.text.TextUtils;
+import com.veloster.carplayhub.HubIcon.Kind;
+import static com.veloster.carplayhub.Look.*;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -46,7 +51,7 @@ import com.veloster.vehicle.UsbDebugControl;
 public final class HubActivity extends Activity {
     private static final String TAG = "VNCarPlayHub";
     private LinearLayout content;
-    private TextView status;
+    private TextView status,diagnostics;
     private volatile boolean busy;
     private volatile boolean usbBusy;
     private SharedPreferences prefs;
@@ -57,7 +62,7 @@ public final class HubActivity extends Activity {
     private final String trialSsid = "VN-CarPlay";
     private String page = "apps";
     private final Runnable quickEntryStatus=new Runnable(){public void run(){
-        runOnUiThread(new Runnable(){public void run(){if(!isFinishing()&&prefs!=null&&"apps".equals(page))render();}});
+        runOnUiThread(new Runnable(){public void run(){if(!isFinishing()&&"apps".equals(page))refreshEntry();}});
     }};
 
     public void onCreate(Bundle state) {
@@ -75,85 +80,168 @@ public final class HubActivity extends Activity {
             }
         });
         QuickEntryService.restore(this); // Restore only an already opted-in setting.
-        showIntent(getIntent());
+        page=initialPage(getIntent());
     }
-    protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); showIntent(intent); }
-    protected void onResume() { super.onResume(); LanguageSettings.init(this); QuickEntryService.observe(quickEntryStatus); if(prefs!=null && !busy)render(); }
+    protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); go(initialPage(intent)); }
+    protected void onResume(){
+        super.onResume();
+        LanguageSettings.init(this);
+        QuickEntryService.hubVisible(true);
+        QuickEntryService.observe(quickEntryStatus);
+        if(!busy)render();
+    }
     protected void onPause(){
         QuickEntryService.unobserve(quickEntryStatus);
+        QuickEntryService.hubVisible(false);
         if(bluetoothPanel!=null)bluetoothPanel.stop();
         if(rebootRequest!=null)rebootRequest.cancel();
         if(rebootDialog!=null){rebootDialog.dismiss();rebootDialog=null;}
         super.onPause();
     }
     protected void onDestroy(){QuickEntryService.unobserve(quickEntryStatus);if(bluetoothPanel!=null)bluetoothPanel.stop();super.onDestroy();}
-    private void showIntent(Intent intent) {
-        page = "radio".equals(intent.getStringExtra("page")) ? "radio" : "apps";
+    // Exported intents can only open/read. State changes still require a visible action.
+    private String initialPage(Intent intent) {
+        return "radio".equals(intent.getStringExtra("page")) ? "radio" : "apps";
+    }
+    private String shownPage;
+    private int appPage;
+    private TextView entryState;
+    private static final int APPS_PER_ROW=4;
+
+    @Override public void onBackPressed(){
+        if("apps".equals(page))super.onBackPressed();
+        else go("apps");
+    }
+
+    private void go(String next){
+        page=next;
         render();
-        // Exported intents can only open/read. State-changing actions require a visible button and confirmation.
     }
-    private void render() {
+
+    private void render(){
+        boolean home="apps".equals(page), entering=!page.equals(shownPage);
         if(bluetoothPanel!=null&&!"bluetooth".equals(page))bluetoothPanel.stop();
-        LinearLayout root = new LinearLayout(this); root.setOrientation(1); root.setPadding(16, 8, 16, 10); root.setBackgroundColor(BG);
-        LinearLayout bar = new LinearLayout(this); bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        boolean home="apps".equals(page);
-        TextView title=label(home?UiText.t("내 앱"):"‹ "+UiText.t("내 앱"),24,TXT,true);
-        if(!home)tap(title,new Runnable(){public void run(){page="apps";render();}});
-        bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        pill(bar,"Language / 언어",150,new Runnable(){public void run(){LanguageSettings.show(HubActivity.this,new Runnable(){public void run(){render();QuickEntryService.restore(HubActivity.this);}});}});
-        pill(bar,UiText.t("닫기"),90,new Runnable(){public void run(){finish();}});
-        root.addView(bar,new LinearLayout.LayoutParams(-1,48));
-        ScrollView scroll = new ScrollView(this);
-        content = new LinearLayout(this); content.setOrientation(1); scroll.addView(content);
-        if(home){   // two columns: dashboard, apps and tools on the left; settings on the right (each scrolls)
-            LinearLayout body=new LinearLayout(this);
-            scroll.setVerticalScrollBarEnabled(false);body.addView(scroll,new LinearLayout.LayoutParams(300,-1));
-            LinearLayout right=new LinearLayout(this);right.setOrientation(1);right.setPadding(0,0,12,0);
-            ScrollView rs=new ScrollView(this);rs.setScrollbarFadingEnabled(false);rs.addView(right);
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-1,1);rp.leftMargin=24;body.addView(rs,rp);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,0,1);bp.topMargin=4;root.addView(body,bp);setContentView(root);
-            appsPage(right);return;
+        LinearLayout root=column();
+        root.setBackgroundColor(BG);
+        root.setPadding(16,0,16,14);
+        LinearLayout bar=new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        if(!home)control(bar,Kind.BACK,"",UiText.t("내 앱"),new Runnable(){public void run(){go("apps");}});
+        String name=home?UiText.t("내 앱"):"radio".equals(page)?UiText.t("연결 점검"):
+            "android".equals(page)?UiText.t("기본앱"):UiText.t("블루투스");
+        TextView title=label(name,24,TXT,true);
+        if(home)icon(title,Kind.BRAND,ICE,30);
+        else title.setPadding(8,0,0,0);
+        bar.addView(title,cell(-2,0,0));
+        if(home)control(bar,Kind.HELP,word("사용 안내","Help"),null,new Runnable(){public void run(){guide();}});
+        control(bar,Kind.WORLD,"Language / 언어",null,new Runnable(){public void run(){
+            language();
+        }});
+        control(bar,Kind.CLOSE,"",UiText.t("닫기"),new Runnable(){public void run(){finish();}});
+        root.addView(bar,new LinearLayout.LayoutParams(-1,58));
+
+        ScrollView scroll=new ScrollView(this);
+        scroll.setFillViewport(true);
+        content=column();
+        scroll.addView(content);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        setContentView(root);
+        entryState=null;
+        if(home)appsPage(entering);
+        else if("radio".equals(page))radioPage();
+        else if("android".equals(page))androidAppsPage();
+        else if("bluetooth".equals(page))bluetoothPanel.show(content);
+        if(entering&&shownPage!=null){
+            content.setAlpha(.5f);content.setTranslationY(9);
+            content.animate().alpha(1).translationY(0).setDuration(160).start();
         }
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
-        if ("radio".equals(page)) radioPage(); else if("android".equals(page)) androidAppsPage(); else if("bluetooth".equals(page))bluetoothPanel.show(content);
+        shownPage=page;
     }
-    // ---- look (from the i30 PD port, sung9155/i30-pd-dashboard, MIT): dark cards, one accent; px for the 800 x 480 head unit ----
-    private static final int BG=Look.BG,CARD=Look.CARD,LINE=Look.LINE,TXT=Look.TXT,MUT=Look.MUT,ACC=Look.ACC,ON=Look.ON,RED=Look.RED;
+
+    private LinearLayout column(){
+        LinearLayout l=new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+
     private TextView label(String text,float size,int color,boolean bold){return Look.label(this,text,size,color,bold);}
-    private void tap(View v,final Runnable action){v.setClickable(true);v.setOnClickListener(new View.OnClickListener(){public void onClick(View view){action.run();}});}
-    private void pill(LinearLayout parent,String text,int width,Runnable action){
-        TextView v=label(text,15,TXT,false);v.setGravity(android.view.Gravity.CENTER);v.setBackgroundDrawable(Look.look(CARD,LINE,8));tap(v,action);
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,38);p.leftMargin=10;parent.addView(v,p);}
-    /** A card button: text centred; fill 0 = outline only. */
-    private TextView card(LinearLayout parent,String text,int fill,int stroke,int color,int height,float weight,Runnable action){
-        TextView v=label(text,weight>0?14:15,color,false);v.setGravity(android.view.Gravity.CENTER);v.setBackgroundDrawable(Look.look(fill,stroke,8));tap(v,action);
-        v.setMaxLines(weight>0?2:1);v.setEllipsize(android.text.TextUtils.TruncateAt.END);v.setPadding(4,0,4,0);   // three to a row: a long English label wraps
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(weight>0?0:-1,height,weight);p.topMargin=8;if(weight>0&&parent.getChildCount()>0)p.leftMargin=8;parent.addView(v,p);return v;}
-    private void heading(LinearLayout parent,String text){
-        TextView v=label(text,15,MUT,true);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.topMargin=10;parent.addView(v,p);}
-    /** An app tile: its own launcher icon over its name. */
-    private void appTile(LinearLayout row,android.graphics.drawable.Drawable icon,String name,Runnable action){
-        LinearLayout t=new LinearLayout(this);t.setOrientation(1);t.setGravity(android.view.Gravity.CENTER);t.setBackgroundDrawable(Look.look(CARD,0,10));tap(t,action);
-        android.widget.ImageView i=new android.widget.ImageView(this);i.setImageDrawable(icon);i.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        t.addView(i,new LinearLayout.LayoutParams(44,44));
-        TextView l=label(name,12,MUT,false);l.setSingleLine(true);l.setEllipsize(android.text.TextUtils.TruncateAt.END);l.setGravity(android.view.Gravity.CENTER);l.setPadding(2,4,2,0);
-        t.addView(l,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,76,1);if(row.getChildCount()>0)p.leftMargin=8;row.addView(t,p);}
-    private LinearLayout tileRow(){LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;content.addView(row,p);return row;}
-    /** A setting on the right: name, its state under it, an ON / OFF mark (or a red 풀림 when ☆ was taken back); a tap opens its dialog. */
-    private void settingRow(LinearLayout parent,String name,String value,boolean on,boolean warn,Runnable action){
-        LinearLayout r=new LinearLayout(this);r.setGravity(android.view.Gravity.CENTER_VERTICAL);r.setPadding(18,10,16,10);r.setBackgroundDrawable(Look.look(CARD,warn?RED:0,12));tap(r,action);
-        LinearLayout c=new LinearLayout(this);c.setOrientation(1);
-        c.addView(label(name,18,TXT,true));TextView v=label(value,14,warn?RED:on?ON:MUT,false);v.setPadding(0,4,0,0);v.setLineSpacing(3,1);c.addView(v);
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.rightMargin=12;r.addView(c,cp);
-        TextView m=label(warn?UiText.t("풀림"):on?"ON":"OFF",13,on||warn?BG:MUT,true);m.setGravity(android.view.Gravity.CENTER);m.setBackgroundDrawable(Look.shape(warn?RED:on?ON:0,on||warn?0:LINE,15));
-        r.addView(m,new LinearLayout.LayoutParams(60,30));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;parent.addView(r,p);}
-    private void add(LinearLayout parent, String title, final Runnable action) {
-        TextView button = Look.button(this, title);boolean row=parent.getOrientation()==0;
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(row ? 0 : -1, 48, row ? 1 : 0);p.topMargin=8;if(row&&parent.getChildCount()>0)p.leftMargin=8;
-        parent.addView(button, p);
-        button.setOnClickListener(new View.OnClickListener(){public void onClick(View view){action.run();}});
+
+    private void control(LinearLayout bar,Kind kind,String title,String description,Runnable action){
+        TextView v=label(title,15,TXT,true);
+        v.setGravity(Gravity.CENTER);
+        icon(v,kind,kind==Kind.CLOSE?TXT:ICE,title.length()==0?24:20);
+        boolean small=title.length()==0;
+        if(small)v.setCompoundDrawablePadding(0);
+        int pad=small?12:10;
+        v.setPadding(pad,0,pad,0);
+        if(description!=null)v.setContentDescription(description);
+        v.setBackgroundDrawable(look(0,0,10));
+        tap(v,action);
+        bar.addView(v,new LinearLayout.LayoutParams(-2,48));
+    }
+
+    private void appTile(LinearLayout row,ResolveInfo r,Runnable action){
+        LinearLayout tile=column();
+        tile.setGravity(Gravity.CENTER);tile.setBackgroundDrawable(look(CARD,LINE,12));tap(tile,action);
+        ImageView i=new ImageView(this);i.setImageDrawable(r.loadIcon(getPackageManager()));
+        tile.addView(i,new LinearLayout.LayoutParams(46,46));
+        TextView name=label(r.loadLabel(getPackageManager()).toString(),15,TXT,false);
+        name.setSingleLine(true);name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setGravity(Gravity.CENTER);name.setPadding(6,5,6,0);
+        tile.addView(name,new LinearLayout.LayoutParams(-1,-2));
+        row.addView(tile,cell(-1,row.getChildCount()==0?0:8,0));
+    }
+
+    private TextView setting(LinearLayout parent,Kind kind,String title,Runnable action){
+        LinearLayout row=new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(16,0,14,0);
+        row.setBackgroundDrawable(look(CARD,LINE,12));
+        tap(row,action);
+        ImageView symbol=new ImageView(this);
+        symbol.setImageDrawable(new HubIcon(kind,ICE,28));
+        row.addView(symbol,new LinearLayout.LayoutParams(28,28));
+        LinearLayout stack=column();
+        stack.addView(label(title,18,TXT,true));
+        TextView value=label("",15,MUT,false);
+        value.setMaxLines(2);value.setEllipsize(TextUtils.TruncateAt.END);value.setPadding(0,4,0,0);
+        stack.addView(value);
+        row.addView(stack,cell(-2,12,0));
+        ImageView arrow=new ImageView(this);
+        arrow.setImageDrawable(new HubIcon(Kind.NEXT,MUT,19));
+        row.addView(arrow,new LinearLayout.LayoutParams(19,19));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,0,1);
+        p.topMargin=10;
+        parent.addView(row,p);
+        return value;
+    }
+
+    private void refreshEntry(){
+        if(entryState==null)return;
+        String status=QuickEntryService.status(this);
+        boolean error=status.indexOf('\n')>=0,off=QuickEntryService.mode(this)==QuickEntryPolicy.OFF;
+        entryState.setText(error?word("표시 상태 확인 필요","Check shortcut status"):status);
+        entryState.setTextColor(error?RED:off?MUT:ON);
+    }
+
+    private void tool(LinearLayout row,Kind kind,String name,int color,Runnable action){
+        LinearLayout tile=column();
+        tile.setGravity(Gravity.CENTER);
+        ImageView symbol=new ImageView(this);
+        symbol.setImageDrawable(new HubIcon(kind,color,32));
+        tile.addView(symbol,new LinearLayout.LayoutParams(32,32));
+        boolean warning=kind==Kind.POWER;
+        TextView title=label(name,16,warning?RED:TXT,true);
+        title.setGravity(Gravity.CENTER);title.setPadding(2,5,2,0);
+        tile.addView(title,new LinearLayout.LayoutParams(-1,-2));
+        tile.setBackgroundDrawable(look(warning?0xff251c29:CARD,warning?0xff50313e:LINE,12));
+        tap(tile,action);
+        row.addView(tile,cell(-1,row.getChildCount()==0?0:8,0));
+    }
+
+    private void add(LinearLayout parent,String title,Runnable action){
+        TextView v=Look.button(this,title);
+        parent.addView(v,cell(56,parent.getChildCount()==0?0:10,10));
+        tap(v,action);
     }
     private void text(String value) {
         content.addView(Look.note(this, value));
@@ -169,69 +257,178 @@ public final class HubActivity extends Activity {
         for (ResolveInfo r : all) if (!getPackageName().equals(r.activityInfo.packageName) && accessible(r.activityInfo) && seen.add(r.activityInfo.packageName)) unique.add(r);
         return unique;
     }
-    private void appsPage(LinearLayout right) {
-        LinearLayout dash=new LinearLayout(this);dash.setOrientation(1);dash.setGravity(android.view.Gravity.CENTER_VERTICAL);dash.setPadding(20,0,12,0);
-        dash.setBackgroundDrawable(Look.look(ACC,0,14));tap(dash,new Runnable(){public void run(){openDashboard();}});
-        dash.addView(label(UiText.t("N 계기판"),30,TXT,true));TextView sub=label(UiText.t("대시보드 열기"),14,0xffc8ebf5,false);sub.setPadding(0,2,0,0);dash.addView(sub);
-        content.addView(dash,new LinearLayout.LayoutParams(-1,80));
-        final List<ResolveInfo> all = new ArrayList<ResolveInfo>();
-        for(ResolveInfo item:launchable())
-            if(!"com.veloster.dashboard".equals(item.activityInfo.packageName)&&!"com.hkmc.app.nmode.ui".equals(item.activityInfo.packageName)&&!"com.hkmc.system.app.engineering".equals(item.activityInfo.packageName))all.add(item);
-        Set<String> hidden = prefs.getStringSet("hidden", new HashSet<String>());
-        Set<String> pinned = prefs.getStringSet("pinned", new HashSet<String>());
-        int count = 0;LinearLayout row=null;
-        for (final ResolveInfo r : all) {
-            int flags = r.activityInfo.applicationInfo.flags;
-            boolean ordinary = (flags & (ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) == 0;
-            if ((!ordinary && !pinned.contains(r.activityInfo.packageName)) || hidden.contains(r.activityInfo.packageName)) continue;
-            if(count%4==0)row=tileRow();
-            count++;
-            appTile(row,r.loadIcon(getPackageManager()),r.loadLabel(getPackageManager()).toString(),new Runnable(){public void run(){launch(r.activityInfo.packageName);}});
+    private void appsPage(boolean entering){
+        LinearLayout body=new LinearLayout(this);
+        body.setMinimumHeight(328);
+        content.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout left=column(),right=column();
+        body.addView(left,new LinearLayout.LayoutParams(300,-1));
+        body.addView(right,cell(-1,14,0));
+
+        View dash=new ClusterTile(this,entering);
+        tap(dash,new Runnable(){public void run(){openDashboard();}});
+        left.addView(dash,new LinearLayout.LayoutParams(-1,0,2.45f));
+        entryState=setting(left,Kind.EDGE,UiText.t("바로가기 버튼"),new Runnable(){public void run(){quickEntry();}});
+        refreshEntry();
+        TextView star=setting(left,Kind.STAR,word("별 버튼으로 계기판 열기","Star key shortcut"),new Runnable(){public void run(){starKey();}});
+        boolean lost=StarKey.lost(this);
+        star.setText(lost?word("연결 풀림 · 눌러서 복구","Unlinked · tap to restore"):StarKey.status(this));
+        star.setTextColor(lost?RED:StarKey.on(this)?ON:MUT);
+
+        final List<ResolveInfo> all=new ArrayList<ResolveInfo>(), visible=new ArrayList<ResolveInfo>();
+        Set<String> hidden=prefs.getStringSet("hidden",new HashSet<String>());
+        Set<String> pinned=prefs.getStringSet("pinned",new HashSet<String>());
+        for(ResolveInfo item:launchable()){
+            String pkg=item.activityInfo.packageName;
+            if("com.veloster.dashboard".equals(pkg)||"com.hkmc.app.nmode.ui".equals(pkg)||"com.hkmc.system.app.engineering".equals(pkg))continue;
+            all.add(item);
+            if(visibleApp(item,hidden,pinned))visible.add(item);
         }
-        if(count%4==0)row=tileRow();
-        android.graphics.drawable.Drawable sys;try{sys=getPackageManager().getApplicationIcon("com.android.settings");}catch(PackageManager.NameNotFoundException e){sys=getResources().getDrawable(android.R.drawable.sym_def_app_icon);}
-        appTile(row,sys,UiText.t("기본앱"),new Runnable(){public void run(){page="android";render();}});
-        while(row.getChildCount()<4){View gap=new View(this);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,76,1);p.leftMargin=8;row.addView(gap,p);}
-        card(content,"+ "+UiText.t("목록 편집"),0,LINE,MUT,38,0,new Runnable(){public void run(){editApps(all);}});
-        if(count==0)text(UiText.t("표시할 설치 앱이 없습니다. 앱 설치 뒤 다시 열거나 목록 편집에서 선택하세요."));
-        heading(content,UiText.t("도구"));
-        LinearLayout tools=new LinearLayout(this);content.addView(tools);
-        card(tools,UiText.t("USB 디버깅"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){usbDebug();}});
-        card(tools,UiText.t("블루투스"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){openBluetooth();}});
-        card(tools,UiText.t("엔지니어링"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){openEngineering();}});
-        LinearLayout tools2=new LinearLayout(this);content.addView(tools2);
-        card(tools2,UiText.t("USB 업데이트"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){startActivity(new Intent(HubActivity.this,UsbUpdateActivity.class));}});
-        card(tools2,UiText.t("연결 점검"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){page="radio";render();}});
-        card(tools2,UiText.t("강제 재시작"),0,RED,RED,46,1,new Runnable(){public void run(){confirmReboot();}});
-        heading(right,UiText.t("설정"));
-        int mode=QuickEntryService.mode(this);
-        settingRow(right,UiText.t("바로가기 버튼"),QuickEntryService.status(this),mode!=QuickEntryPolicy.OFF,false,new Runnable(){public void run(){quickEntry();}});
-        String star=StarKey.status(this);boolean lost=StarKey.lost(this);
-        settingRow(right,UiText.t("☆ 버튼 → 계기판"),lost?UiText.t("☆를 길게 눌러 순정 설정을 열어서 풀렸습니다. 눌러서 다시 켜세요."):star,
-            StarKey.on(this),lost,new Runnable(){public void run(){starKey();}});
-        TextView help=label(UiText.t("바로가기 버튼은 화면 가장자리에 늘 떠 있는 작은 계기판 모양 버튼입니다. 짧게 누르면 계기판, 길게 누르면 내 앱이 열리고 부팅 뒤에도 다시 나타납니다. 순정 홈에는 이 앱들이 나오지 않으니 꼭 켜 두세요.\n\n☆ 버튼만 쓰면 ☆를 길게 눌러 순정 설정을 연 순간 연결이 풀리고, 내 앱을 다시 열 길이 없어집니다. 그때는 USB 메모리 맨 위에 vn-myapps 폴더를 만들어 꽂거나, 설치기를 다시 실행하면 내 앱이 열립니다."),14,MUT,false);
-        help.setLineSpacing(6,1);help.setPadding(18,14,18,14);help.setBackgroundDrawable(Look.shape(0,LINE,12));
-        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=12;right.addView(help,hp);
+        final LinearLayout header=new LinearLayout(this),apps=new LinearLayout(this);
+        right.addView(header,new LinearLayout.LayoutParams(-1,48));
+        right.addView(apps,new LinearLayout.LayoutParams(-1,0,1.08f));
+        appList(header,apps,all,visible);
+        right.addView(heading(this,UiText.t("도구")),new LinearLayout.LayoutParams(-1,44));
+        LinearLayout first=new LinearLayout(this),second=new LinearLayout(this);
+        right.addView(first,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout.LayoutParams lower=new LinearLayout.LayoutParams(-1,0,1);
+        lower.topMargin=8;
+        right.addView(second,lower);
+        tool(first,Kind.BT,UiText.t("블루투스"),ICE,new Runnable(){public void run(){go("bluetooth");}});
+        tool(first,Kind.RADIO,UiText.t("연결 점검"),ON,new Runnable(){public void run(){go("radio");}});
+        tool(first,Kind.UPDATE,UiText.t("USB 업데이트"),ICE,new Runnable(){public void run(){startActivity(new Intent(HubActivity.this,UsbUpdateActivity.class));}});
+        tool(second,Kind.USB,UiText.t("USB 디버깅"),ICE,new Runnable(){public void run(){usbDebug();}});
+        tool(second,Kind.ENGINEER,UiText.t("엔지니어링"),ICE,new Runnable(){public void run(){openEngineering();}});
+        tool(second,Kind.POWER,UiText.t("강제 재시작"),RED,new Runnable(){public void run(){confirmReboot();}});
+    }
+
+    private boolean visibleApp(ResolveInfo r,Set<String> hidden,Set<String> pinned){
+        boolean system=(r.activityInfo.applicationInfo.flags&(ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))!=0;
+        String pkg=r.activityInfo.packageName;
+        return (!system||pinned.contains(pkg))&&!hidden.contains(pkg);
+    }
+
+    private void appList(final LinearLayout bar,final LinearLayout row,final List<ResolveInfo> all,final List<ResolveInfo> visible){
+        row.removeAllViews();bar.removeAllViews();
+        int pages=Math.max(1,(visible.size()+APPS_PER_ROW-1)/APPS_PER_ROW);
+        appPage=Math.min(appPage,pages-1);
+        if(pages>1){
+            final int last=pages-1;
+            control(bar,Kind.BACK,"",word("이전 앱","Previous apps"),new Runnable(){public void run(){
+                appPage=appPage==0?last:appPage-1;appList(bar,row,all,visible);
+            }});
+            TextView count=heading(this,(appPage+1)+" / "+pages);
+            count.setGravity(Gravity.CENTER);bar.addView(count,new LinearLayout.LayoutParams(-2,-1));
+            control(bar,Kind.NEXT,"",word("다음 앱","Next apps"),new Runnable(){public void run(){
+                appPage=appPage==last?0:appPage+1;appList(bar,row,all,visible);
+            }});
+            bar.addView(new View(this),cell(1,0,0));
+        }else bar.addView(heading(this,word("앱 목록","Apps")),cell(-1,0,0));
+        final Runnable edit=new Runnable(){public void run(){editApps(all);}};
+        control(bar,Kind.APPS,UiText.t("기본앱"),null,new Runnable(){public void run(){go("android");}});
+        control(bar,Kind.EDIT,UiText.t("목록 편집"),null,edit);
+        if(visible.isEmpty()){
+            TextView empty=Look.button(this,word("자주 쓰는 앱 추가","Add your favorite apps"));
+            empty.setTextColor(ICE);empty.setCompoundDrawables(null,new HubIcon(Kind.ADD,ICE,26),null,null);
+            empty.setPadding(0,16,0,12);empty.setCompoundDrawablePadding(6);
+            row.addView(empty,new LinearLayout.LayoutParams(-1,-1));tap(empty,edit);
+            return;
+        }
+        int start=appPage*APPS_PER_ROW;
+        for(int i=start;i<Math.min(start+APPS_PER_ROW,visible.size());i++){
+            final ResolveInfo r=visible.get(i);
+            appTile(row,r,new Runnable(){public void run(){launch(r.activityInfo.packageName);}});
+        }
+    }
+
+    private void language(){
+        final String[] modes={"auto","ko","en"};
+        String[] labels={"System / 시스템","한국어","English"};
+        final android.widget.RadioGroup group=new android.widget.RadioGroup(this);
+        group.setBackgroundColor(BG);group.setPadding(8,10,8,12);
+        String current=LanguageSettings.selection(this);
+        for(int i=0;i<modes.length;i++){
+            android.widget.RadioButton option=new android.widget.RadioButton(this);
+            option.setId(i+1);option.setText(labels[i]);option.setTextColor(TXT);
+            option.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,18);
+            option.setBackgroundDrawable(look(CARD,LINE,10));
+            android.widget.RadioGroup.LayoutParams p=new android.widget.RadioGroup.LayoutParams(-1,52);
+            p.topMargin=5;group.addView(option,p);
+            if(current.equals(modes[i]))group.check(i+1);
+        }
+        Look.dialog(this).setTitle("Language / 언어").setView(group)
+            .setNegativeButton(UiText.t("취소"),null)
+            .setPositiveButton(UiText.t("저장"),new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface d,int which){
+                    int index=group.getCheckedRadioButtonId()-1;
+                    if(index<0||!LanguageSettings.save(HubActivity.this,modes[index])){
+                        fail(UiText.t("언어 설정을 저장하지 못했습니다."));return;
+                    }
+                    render();QuickEntryService.restore(HubActivity.this);
+                }
+            }).show();
+    }
+
+    private void guide(){
+        Look.dialog(this).setTitle(word("바로가기와 복구 방법","Shortcuts and recovery"))
+            .setMessage(word("순정 홈에는 내 앱이 표시되지 않습니다. 바로가기 버튼을 켜 두세요. 다른 화면에서 가장자리 버튼을 짧게 누르면 계기판이, 길게 누르면 내 앱이 열립니다.\n\n☆를 길게 눌러 순정 설정을 열면 계기판 연결이 풀립니다. 내 앱에서 별 버튼을 다시 켜세요.\n\n내 앱을 열 수 없으면 USB 메모리 맨 위에 vn-myapps 폴더를 만들어 꽂거나 설치기를 다시 실행하세요.",
+                "The factory home screen hides My Apps. Enable the shortcut button. On other screens, tap it for the dashboard or hold it to open My Apps.\n\nHolding ☆ to open factory settings breaks the link. Turn the star key shortcut back on here.\n\nTo reopen My Apps without a shortcut, create a vn-myapps folder at the root of a USB drive and insert it, or run the installer again."))
+            .setPositiveButton(UiText.t("확인"),null).show();
     }
     private void quickEntry(){
         final int[] modes={QuickEntryPolicy.FLOATING,QuickEntryPolicy.NOTIFICATION,QuickEntryPolicy.OFF};
-        final int[] selected={2};int current=QuickEntryService.mode(this);
-        for(int i=0;i<modes.length;i++)if(modes[i]==current)selected[0]=i;
-        new AlertDialog.Builder(this).setTitle(UiText.t("바로가기 버튼"))
-            .setSingleChoiceItems(new String[]{UiText.t("버튼 + 알림"),UiText.t("알림만"),UiText.t("끄기")},selected[0],new android.content.DialogInterface.OnClickListener(){
-                public void onClick(android.content.DialogInterface dialog,int which){selected[0]=which;}
-            })
-            .setPositiveButton(UiText.t("저장 / Save"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface dialog,int which){
-                boolean accepted=QuickEntryService.apply(HubActivity.this,modes[selected[0]]);render();
-                if(!accepted)new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("바로가기 시작 실패. 설정 상태와 시스템 권한을 확인하세요.")).setPositiveButton(UiText.t("확인"),null).show();
-            }}).setNegativeButton(UiText.t("취소 / Cancel"),null)
-            .setNeutralButton(UiText.t("설명 / Help"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface dialog,int which){
-                new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 짧게 누르면 계기판, 길게 누르면 내 앱을 열고, 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Tap the edge button for the dashboard, hold it for My Apps, drag it to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again."))
-                    .setPositiveButton(UiText.t("설정으로 / Back"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){quickEntry();}}).show();
+        final int[] selected={QuickEntryService.mode(this),QuickEntryService.style(this)};
+        final String[] names={UiText.t("버튼 + 알림"),UiText.t("알림만"),UiText.t("끄기")};
+        final LinearLayout box=new LinearLayout(this),options=new LinearLayout(this),styles=new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);box.setPadding(14,8,14,8);box.setBackgroundColor(BG);
+        box.addView(options);box.addView(heading(this,UiText.t("버튼 모양")));box.addView(styles);
+        final Runnable update=new Runnable(){public void run(){
+            for(int j=0;j<3;j++){
+                boolean on=selected[0]==modes[j],active=selected[0]==QuickEntryPolicy.FLOATING&&selected[1]==j;
+                options.getChildAt(j).setBackgroundDrawable(Look.look(on?ACC:CARD,on?ICE:LINE,10));
+                styles.getChildAt(j).setBackgroundDrawable(Look.look(active?0xff1a3c59:CARD,active?ICE:LINE,10));
+            }
+        }};
+        for(int j=0;j<3;j++){
+            final int index=j;
+            TextView option=Look.button(this,names[j]);
+            options.addView(option,cell(48,j==0?0:8,0));
+            tap(option,new Runnable(){public void run(){
+                selected[0]=modes[index];update.run();
+            }});
+            LinearLayout choice=new LinearLayout(this);choice.setOrientation(LinearLayout.VERTICAL);
+            View sample=new View(this){protected void onDraw(android.graphics.Canvas c){
+                float w=QuickEntryPolicy.buttonWidth(index),h=QuickEntryPolicy.buttonHeight(index);
+                float scale=Math.min(1,(getWidth()-6)/w);
+                c.save();c.translate((getWidth()-w*scale)/2,(getHeight()-h*scale)/2);c.scale(scale,scale);
+                DashBadge.draw(c,w,h,true);c.restore();
+            }};
+            choice.addView(sample,new LinearLayout.LayoutParams(-1,57));
+            TextView title=label(DashBadge.name(index),15,TXT,true);title.setGravity(android.view.Gravity.CENTER);
+            choice.addView(title,new LinearLayout.LayoutParams(-1,28));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,88,1);
+            lp.topMargin=6;if(j>0)lp.leftMargin=8;styles.addView(choice,lp);
+            tap(choice,new Runnable(){public void run(){selected[0]=QuickEntryPolicy.FLOATING;selected[1]=index;update.run();}});
+        }
+        update.run();
+        TextView hint=label(UiText.t("탭하면 계기판 · 길게 누르면 내 앱")+"  ·  "+UiText.t("버튼을 끌어서 위치 변경"),14,MUT,false);
+        hint.setGravity(android.view.Gravity.CENTER);hint.setPadding(0,10,0,4);box.addView(hint);
+        String state=QuickEntryService.status(this);
+        int issue=state.indexOf('\n');
+        if(issue>=0)box.addView(label(state.substring(issue+1),14,RED,false));
+        ScrollView picker=new ScrollView(this);picker.addView(box);
+        Look.dialog(this).setTitle(UiText.t("바로가기 버튼")).setView(picker)
+            .setPositiveButton(UiText.t("저장"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface dialog,int which){
+                boolean accepted=QuickEntryService.apply(HubActivity.this,selected[0],selected[1]);render();
+                if(!accepted)Look.dialog(HubActivity.this).setMessage(UiText.t("바로가기 시작 실패. 설정 상태와 시스템 권한을 확인하세요.")).setPositiveButton(UiText.t("확인"),null).show();
+            }}).setNegativeButton(UiText.t("취소"),null)
+            .setNeutralButton(word("사용 안내","Help"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface dialog,int which){
+                Look.dialog(HubActivity.this).setMessage(UiText.t("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 짧게 누르면 계기판, 길게 누르면 내 앱을 열고, 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Tap the edge button for the dashboard, hold it for My Apps, drag it to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again."))
+                    .setPositiveButton(word("설정으로","Back"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){quickEntry();}}).show();
             }}).show();
     }
     private void starKey(){
-        new AlertDialog.Builder(this).setTitle(UiText.t("☆ 버튼 → 계기판"))
+        Look.dialog(this).setTitle(UiText.t("☆ 버튼 → 계기판"))
             .setMessage(UiText.t("현재: ")+StarKey.status(this)+UiText.t("\n\n켜면 ☆(사용자 버튼)을 짧게 눌러 계기판을 엽니다. 끄면 원래 기능으로 되돌립니다.\n☆를 길게 눌러 순정 설정 화면을 열기만 해도 연결이 풀립니다. 그때는 바로가기 버튼(길게 누르기)으로 내 앱을 열어 여기서 다시 켜세요.\n'내 앱'을 지우기 전에는 여기서 끄세요."))
             .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestStar(true);}})
             .setNegativeButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestStar(false);}})
@@ -243,31 +440,52 @@ public final class HubActivity extends Activity {
             :UiText.t("☆ 버튼 설정이 적용되지 않았습니다. 이 내비는 지원하지 않을 수 있습니다.");}
         catch(Exception e){result=UiText.t("☆ 버튼 설정 실패: ")+e.getClass().getSimpleName();}
         render();
-        AlertDialog.Builder answer=new AlertDialog.Builder(this).setPositiveButton(UiText.t("확인"),null);
+        AlertDialog.Builder answer=Look.dialog(this).setPositiveButton(UiText.t("확인"),null);
         // ☆ alone is a dead end once the stock long-press settings take it back: offer the edge button as the way back.
         if(on&&StarKey.on(this)&&QuickEntryService.mode(this)==QuickEntryPolicy.OFF){
             result+=UiText.t("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.");
             answer.setNegativeButton(UiText.t("바로가기 버튼 켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){
                 boolean accepted=QuickEntryService.apply(HubActivity.this,QuickEntryPolicy.FLOATING);render();
-                if(!accepted)new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("바로가기 시작 실패. 설정 상태와 시스템 권한을 확인하세요.")).setPositiveButton(UiText.t("확인"),null).show();
+                if(!accepted)Look.dialog(HubActivity.this).setMessage(UiText.t("바로가기 시작 실패. 설정 상태와 시스템 권한을 확인하세요.")).setPositiveButton(UiText.t("확인"),null).show();
             }});
         }
         answer.setMessage(result).show();
     }
     private void editApps(final List<ResolveInfo> all) {
-        final boolean[] chosen = new boolean[all.size()]; String[] titles = new String[all.size()];
+        final boolean[] chosen=new boolean[all.size()];
         Set<String> hidden=prefs.getStringSet("hidden",new HashSet<String>()), pinned=prefs.getStringSet("pinned",new HashSet<String>());
-        for(int i=0;i<all.size();i++) {
-            ResolveInfo r=all.get(i); boolean ordinary=(r.activityInfo.applicationInfo.flags & (ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))==0;
-            chosen[i]=(ordinary || pinned.contains(r.activityInfo.packageName)) && !hidden.contains(r.activityInfo.packageName);
-            titles[i]=r.loadLabel(getPackageManager())+"  ("+r.activityInfo.packageName+")";
+        ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(BG);
+        LinearLayout list=column();
+        list.setPadding(14,0,14,10);scroll.addView(list);
+        if(all.isEmpty())list.addView(note(this,word("앱을 설치한 뒤 내 앱을 다시 열어 주세요.","Install an app, then reopen My Apps.")));
+        for(int i=0;i<all.size();i++){
+            ResolveInfo r=all.get(i);
+            chosen[i]=visibleApp(r,hidden,pinned);
+            final int index=i;
+            final LinearLayout row=new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(14,0,18,0);
+            ImageView icon=new ImageView(this);icon.setImageDrawable(r.loadIcon(getPackageManager()));
+            row.addView(icon,new LinearLayout.LayoutParams(36,36));
+            LinearLayout info=column();
+            TextView title=label(r.loadLabel(getPackageManager()).toString(),17,TXT,true);
+            title.setSingleLine(true);title.setEllipsize(TextUtils.TruncateAt.END);info.addView(title);
+            info.addView(label(r.activityInfo.packageName,13,MUT,false));
+            row.addView(info,cell(-2,14,0));
+            final android.widget.CheckBox mark=new android.widget.CheckBox(this);
+            mark.setChecked(chosen[i]);mark.setFocusable(false);mark.setClickable(false);
+            row.addView(mark,new LinearLayout.LayoutParams(36,-2));
+            row.setBackgroundDrawable(look(chosen[i]?0xff1a3c59:CARD,chosen[i]?ICE:LINE,10));
+            tap(row,new Runnable(){public void run(){
+                chosen[index]=!chosen[index];mark.setChecked(chosen[index]);
+                row.setBackgroundDrawable(look(chosen[index]?0xff1a3c59:CARD,chosen[index]?ICE:LINE,10));
+            }});
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,60);p.topMargin=6;list.addView(row,p);
         }
-        new AlertDialog.Builder(this).setTitle(UiText.t("내 앱에 표시할 앱"))
-            .setMultiChoiceItems(titles,chosen,new android.content.DialogInterface.OnMultiChoiceClickListener(){public void onClick(android.content.DialogInterface d,int i,boolean b){chosen[i]=b;}})
+        Look.dialog(this).setTitle(UiText.t("내 앱에 표시할 앱")).setView(scroll)
             .setPositiveButton(UiText.t("저장"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){
                 Set<String> hide=new HashSet<String>(),pin=new HashSet<String>();
                 for(int i=0;i<all.size();i++) if(chosen[i])pin.add(all.get(i).activityInfo.packageName);else hide.add(all.get(i).activityInfo.packageName);
-                prefs.edit().putStringSet("hidden",hide).putStringSet("pinned",pin).commit();render();
+                prefs.edit().putStringSet("hidden",hide).putStringSet("pinned",pin).commit();appPage=0;render();
             }}).setNegativeButton(UiText.t("취소"),null).show();
     }
     private void launch(String name) {
@@ -299,35 +517,49 @@ public final class HubActivity extends Activity {
     private void openEngineering(){
         open(new Intent(Intent.ACTION_MAIN).setClassName("com.hkmc.system.app.engineering","com.hkmc.system.app.engineering.EngineeringModeMainActivity"),UiText.t("엔지니어링 모드"));
     }
-    private void openBluetooth(){
-        page="bluetooth";render();
-    }
-    private void androidShortcut(String title,Intent... candidates){
+    private void androidShortcut(LinearLayout row,Kind kind,String title,Intent... candidates){
         Intent chosen=null;for(Intent candidate:candidates){chosen=available(candidate);if(chosen!=null)break;}
         final Intent request=chosen;final String label=title;
-        if(request==null){text(title+UiText.t(" · 이 기기에서 실행할 수 없음"));return;}
-        add(content,title,new Runnable(){public void run(){open(request,label);}});
+        TextView v=Look.button(this,title);
+        v.setGravity(Gravity.CENTER_VERTICAL);v.setPadding(18,0,8,0);icon(v,kind,ICE,27);
+        row.addView(v,cell(62,row.getChildCount()==0?0:10,0));
+        if(request==null){
+            v.setText(title+UiText.t(" · 이 기기에서 실행할 수 없음"));
+            v.setTextColor(MUT);v.setEnabled(false);
+        }else tap(v,new Runnable(){public void run(){open(request,label);}});
     }
     private Intent settingsScreen(String cls){return new Intent(Intent.ACTION_MAIN).setClassName("com.android.settings",cls);}
     private void androidAppsPage(){
-        androidShortcut(UiText.t("안드로이드 설정"),settingsScreen("com.android.settings.Settings"));
-        androidShortcut(UiText.t("앱 관리"),settingsScreen("com.android.settings.applications.ManageApplicationsList").setAction("android.settings.MANAGE_APPLICATIONS_SETTINGS"),new Intent("android.settings.MANAGE_APPLICATIONS_SETTINGS").setPackage("com.android.settings"));
-        androidShortcut(UiText.t("저장공간"),settingsScreen("com.android.settings.deviceinfo.Memory").setAction("android.settings.INTERNAL_STORAGE_SETTINGS"),new Intent("android.settings.INTERNAL_STORAGE_SETTINGS").setPackage("com.android.settings"));
-        androidShortcut(UiText.t("개발자 설정"),settingsScreen("com.android.settings.DevelopmentSettings").setAction("com.android.settings.APPLICATION_DEVELOPMENT_SETTINGS"),new Intent("com.android.settings.APPLICATION_DEVELOPMENT_SETTINGS").setPackage("com.android.settings"));
+        LinearLayout upper=new LinearLayout(this),lower=new LinearLayout(this);
+        content.addView(upper);
+        LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,-2);gap.topMargin=8;
+        content.addView(lower,gap);
+        androidShortcut(upper,Kind.SETTINGS,UiText.t("안드로이드 설정"),settingsScreen("com.android.settings.Settings"));
+        androidShortcut(upper,Kind.APPS,UiText.t("앱 관리"),settingsScreen("com.android.settings.applications.ManageApplicationsList").setAction("android.settings.MANAGE_APPLICATIONS_SETTINGS"),new Intent("android.settings.MANAGE_APPLICATIONS_SETTINGS").setPackage("com.android.settings"));
+        androidShortcut(lower,Kind.STORAGE,UiText.t("저장공간"),settingsScreen("com.android.settings.deviceinfo.Memory").setAction("android.settings.INTERNAL_STORAGE_SETTINGS"),new Intent("android.settings.INTERNAL_STORAGE_SETTINGS").setPackage("com.android.settings"));
+        androidShortcut(lower,Kind.CODE,UiText.t("개발자 설정"),settingsScreen("com.android.settings.DevelopmentSettings").setAction("com.android.settings.APPLICATION_DEVELOPMENT_SETTINGS"),new Intent("com.android.settings.APPLICATION_DEVELOPMENT_SETTINGS").setPackage("com.android.settings"));
+        content.addView(heading(this,word("시스템 앱","System apps")));
         int count=0;
+        LinearLayout row=null;
         for(final ResolveInfo info:launchable()){
             if((info.activityInfo.applicationInfo.flags & (ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))==0)continue;
             if("com.android.settings".equals(info.activityInfo.packageName)||"com.hkmc.app.nmode.ui".equals(info.activityInfo.packageName)||"com.hkmc.system.app.engineering".equals(info.activityInfo.packageName))continue;
             if("com.android.providers.downloads.ui".equals(info.activityInfo.packageName)||"com.android.providers.downloads".equals(info.activityInfo.packageName))continue;
-            count++;add(content,info.loadLabel(getPackageManager()).toString(),new Runnable(){public void run(){
+            if(count%5==0){
+                row=new LinearLayout(this);
+                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,94);p.bottomMargin=8;
+                content.addView(row,p);
+            }
+            count++;appTile(row,info,new Runnable(){public void run(){
                 open(new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(info.activityInfo.packageName,info.activityInfo.name)),info.loadLabel(getPackageManager()).toString());
             }});
         }
         if(count==0)text(UiText.t("실행 가능한 기본 앱이 더 없습니다."));
+        else while(row.getChildCount()<5)row.addView(new View(this),cell(1,8,0));
         text(UiText.t("설치된 기본 앱 중 외부 실행이 허용된 앱만 표시합니다."));
     }
     private void usbDebug(){
-        new AlertDialog.Builder(this).setTitle(UiText.t("USB 디버깅"))
+        Look.dialog(this).setTitle(UiText.t("USB 디버깅"))
             .setMessage(UsbDebugControl.status()+UiText.t("\nON: PC 연결용 USB 디버깅 모드\nOFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.\n개발자 설정의 일반 USB 토글과는 별개입니다."))
             .setPositiveButton("ON",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestUsb(true);}})
             .setNegativeButton("OFF",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestUsb(false);}})
@@ -337,7 +569,7 @@ public final class HubActivity extends Activity {
         if(rebootDialog!=null)return;
         final long ticket=rebootRequest.arm();
         if(ticket<0){fail(UiText.t("이미 내비게이션 재시작을 요청했습니다."));return;}
-        rebootDialog=new AlertDialog.Builder(this).setTitle(UiText.t("내비게이션 재시작"))
+        rebootDialog=Look.dialog(this,RED).setTitle(UiText.t("내비게이션 재시작"))
             .setMessage(UiText.t("내비게이션 시스템을 재시작합니다. 화면·음악·PC 연결이 잠시 끊깁니다. 정차 중에 사용하세요."))
             .setPositiveButton(UiText.t("재시작"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestReboot(ticket);}})
             .setNegativeButton(UiText.t("취소"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){rebootRequest.cancel();}}).create();
@@ -352,7 +584,7 @@ public final class HubActivity extends Activity {
             catch(Exception e){Log.e(TAG,"Reboot request failed",e);result=UiText.t("재시작 요청 실패: ")+e.getClass().getSimpleName();}
             catch(LinkageError e){Log.e(TAG,"Reboot API unavailable",e);result=UiText.t("이 기기에서 재시작 기능을 사용할 수 없습니다.");}
             final String answer=result;
-            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}});
+            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())Look.dialog(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-reboot-request").start();
     }
     private void requestUsb(final boolean on){
@@ -361,20 +593,35 @@ public final class HubActivity extends Activity {
             try{result=UsbDebugControl.request(HubActivity.this,on)?UiText.t("USB 디버깅 ")+(on?"ON":"OFF")+UiText.t(" 전환 요청 완료. 실제 PC 연결은 별도로 확인하세요."):UiText.t("USB 모드 전환 요청이 거부되었습니다.");}
             catch(Exception e){result=UiText.t("USB 모드 전환 실패: ")+e.getClass().getSimpleName();}
             final String answer=result;usbBusy=false;
-            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}});
+            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())Look.dialog(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-usb-mode").start();
     }
     private void radioPage() {
         text(UiText.t("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다."));
-        status = Look.note(this, ""); content.addView(status);
-        add(content,UiText.t("상태 새로 확인"),new Runnable(){public void run(){inspect();}});
-        add(content,UiText.t("시험 핫스팟 켜기"),new Runnable(){public void run(){confirm(true);}});
-        add(content,UiText.t("시험 접속정보 보기"),new Runnable(){public void run(){credentials();}});
-        add(content,UiText.t("기존 무선 설정으로 복구"),new Runnable(){public void run(){confirm(false);}});
+        status=Look.panel(this,Kind.RADIO,"");
+        content.addView(status);
+        LinearLayout first=new LinearLayout(this),second=new LinearLayout(this);
+        content.addView(first);content.addView(second);
+        add(first,UiText.t("상태 새로 확인"),new Runnable(){public void run(){inspect();}});
+        add(first,UiText.t("시험 접속정보 보기"),new Runnable(){public void run(){credentials();}});
+        add(second,UiText.t("시험 핫스팟 켜기"),new Runnable(){public void run(){confirm(true);}});
+        add(second,UiText.t("기존 무선 설정으로 복구"),new Runnable(){public void run(){confirm(false);}});
+        final TextView report=Look.note(this,"");
+        report.setTypeface(android.graphics.Typeface.MONOSPACE);
+        report.setVisibility(View.GONE);
+        TextView detail=Look.button(this,word("상세 진단 보기","Show diagnostic report"));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,50);p.topMargin=10;
+        content.addView(detail,p);content.addView(report);
+        detail.setOnClickListener(new View.OnClickListener(){public void onClick(View view){
+            boolean show=report.getVisibility()!=View.VISIBLE;
+            report.setVisibility(show?View.VISIBLE:View.GONE);
+            ((TextView)view).setText(show?word("상세 진단 접기","Hide diagnostic report"):word("상세 진단 보기","Show diagnostic report"));
+        }});
+        diagnostics=report;
         inspect();
     }
     private void confirm(final boolean start) {
-        new AlertDialog.Builder(this).setTitle(start?UiText.t("시험 핫스팟 켜기"):UiText.t("기존 설정 복구"))
+        Look.dialog(this).setTitle(start?UiText.t("시험 핫스팟 켜기"):UiText.t("기존 설정 복구"))
             .setMessage(start?UiText.t("기존 AP 설정과 Wi-Fi 상태를 백업한 뒤 VN-CarPlay 핫스팟을 요청합니다. Wi-Fi 접속이 끊길 수 있습니다. 정차 중에만 진행하세요."):UiText.t("DiPlay 연결을 먼저 종료하세요. 시험 AP를 끄고 백업한 AP 설정과 Wi-Fi 켜짐 상태를 복원합니다."))
             .setPositiveButton(start?UiText.t("켜기"):UiText.t("복구"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){operate(start);}})
             .setNegativeButton(UiText.t("취소"),null).show();
@@ -432,7 +679,7 @@ public final class HubActivity extends Activity {
                 RadioTrial control=new RadioTrial(radio,store,clock);result=start?control.start(config):control.restore();
             }catch(Exception e){result=UiText.t("처리 실패: ")+e.getClass().getSimpleName()+UiText.t(". 백업이 남아 있으면 원상복구하세요.");Log.e(TAG,"operation failed: "+e.getClass().getSimpleName());}
             final String answer=result;busy=false;
-            runOnUiThread(new Runnable(){public void run(){if(!isFinishing()){render();new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}}});
+            runOnUiThread(new Runnable(){public void run(){if(!isFinishing()){render();Look.dialog(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}}});
         }},"vn-radio-trial").start();
     }
     private String password() {
@@ -442,8 +689,8 @@ public final class HubActivity extends Activity {
     }
     private void credentials() {
         String p=prefs.getString("trial_password",null);
-        if(p==null || !prefs.contains("backup")){text(UiText.t("활성 시험 백업이 없습니다. 기존 핫스팟 접속정보는 차량 설정에서 확인하세요."));return;}
-        new AlertDialog.Builder(this).setTitle(UiText.t("DiPlay와 iPhone에 입력"))
+        if(p==null || !prefs.contains("backup")){fail(UiText.t("활성 시험 백업이 없습니다. 기존 핫스팟 접속정보는 차량 설정에서 확인하세요."));return;}
+        Look.dialog(this).setTitle(UiText.t("DiPlay와 iPhone에 입력"))
             .setMessage("SSID: "+trialSsid+UiText.t("\n비밀번호: ")+p+UiText.t("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요."))
             .setPositiveButton(UiText.t("닫기"),null).show();
     }
@@ -471,10 +718,18 @@ public final class HubActivity extends Activity {
             try{for(int i=0;i<MediaCodecList.getCodecCount();i++){MediaCodecInfo c=MediaCodecList.getCodecInfoAt(i);if(!c.isEncoder())for(String t:c.getSupportedTypes())if("video/avc".equals(t))decoders.add(c.getName());}}
             catch(Exception e){r.put("decoder_error",e.getClass().getSimpleName());}
             r.put("h264_decoders",decoders);r.put("video_decode_tested",false);
-            String result=json(r);status.setText(result.replace(",\"",",\n\""));Log.i(TAG,"inspection "+result);
+            String unknown=UiText.t("확인 불가");
+            String bt=Boolean.FALSE.equals(r.get("bluetooth_adapter"))?word("미지원","Unavailable"):
+                !r.containsKey("bluetooth_enabled")?unknown:Boolean.TRUE.equals(r.get("bluetooth_enabled"))?word("켜짐","On"):word("꺼짐","Off");
+            Object state=r.get("wifi_state");
+            String wi=Integer.valueOf(WifiManager.WIFI_STATE_ENABLED).equals(state)?word("켜짐","On"):
+                Integer.valueOf(WifiManager.WIFI_STATE_DISABLED).equals(state)?word("꺼짐","Off"):unknown;
+            status.setText("Wi-Fi  "+wi+"      ·      "+UiText.t("블루투스")+"  "+bt+"      ·      "+
+                (prefs.contains("backup")?word("복구 대기","Restore pending"):word("백업 없음","No backup")));
+            String result=json(r);diagnostics.setText(result.replace(",\"",",\n\""));Log.i(TAG,"inspection "+result);
             File folder=getExternalFilesDir(null);if(folder==null)folder=getFilesDir();folder.mkdirs();
             FileOutputStream file=new FileOutputStream(new File(folder,"report.json"));try{file.write(result.getBytes("UTF-8"));}finally{file.close();}
-        }catch(Exception e){status.setText(UiText.t("상태 확인 실패: ")+e.getClass().getSimpleName());}
+        }catch(Exception e){diagnostics.setText("");status.setText(UiText.t("상태 확인 실패: ")+e.getClass().getSimpleName());}
     }
     private static String json(Object value) {
         if(value==null)return "null";

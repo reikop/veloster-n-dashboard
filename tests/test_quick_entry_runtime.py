@@ -36,6 +36,9 @@ public class Intent {
  public static final String ACTION_SCREEN_OFF="android.intent.action.SCREEN_OFF",ACTION_SCREEN_ON="android.intent.action.SCREEN_ON",ACTION_USER_PRESENT="android.intent.action.USER_PRESENT",ACTION_BOOT_COMPLETED="android.intent.action.BOOT_COMPLETED";
  public static final String ACTION_MAIN="android.intent.action.MAIN";
  public static final int FLAG_ACTIVITY_NEW_TASK=0x10000000,FLAG_ACTIVITY_CLEAR_TOP=0x4000000,FLAG_ACTIVITY_SINGLE_TOP=0x20000000;
+ public boolean shortcut,visible;
+ public boolean getBooleanExtra(String key,boolean fallback){return "visible".equals(key)?visible:fallback;}
+ public Intent putExtra(String key,boolean value){if("com.veloster.dashboard.FROM_FLOAT".equals(key))shortcut=value;if("visible".equals(key))visible=value;return this;}
  public String packageName,className;public Intent setClassName(String p,String c){packageName=p;className=c;return this;}
  private String action;public Class<?> component;public int flags;
  public Intent(){} public Intent(String a){action=a;}public Intent(Context c,Class<?> cls){component=cls;}
@@ -99,10 +102,12 @@ public class PendingIntent {public static final int FLAG_UPDATE_CURRENT=0x800000
 }''',
 "android/content/res/Configuration.java": '''package android.content.res;public class Configuration {}''',
 "android/graphics/Canvas.java": '''package android.graphics;public class Canvas {
+ public void drawRoundRect(RectF r,float x,float y,Paint p){}public void drawText(String s,float x,float y,Paint p){}
  public void drawCircle(float x,float y,float r,Paint p){}public void drawArc(RectF o,float a,float b,boolean c,Paint p){}public void drawLine(float a,float b,float c,float d,Paint p){}
 }''',
 "android/graphics/Paint.java": '''package android.graphics;public class Paint {
  public enum Style {FILL,STROKE}public enum Cap {BUTT,ROUND}
+ public void setFakeBoldText(boolean b){}public void setTextSize(float f){}public float measureText(String s){return 10;}
  public Paint(int flags){}public void setStyle(Style s){}public void setStrokeCap(Cap c){}public void setStrokeWidth(float w){}public void setColor(int c){}
 }''',
 "android/graphics/RectF.java": '''package android.graphics;public class RectF {public void set(float a,float b,float c,float d){}}''',
@@ -221,10 +226,44 @@ public final class QuickEntryRuntimeHarness {
   check(result==Service.START_NOT_STICKY&&QuickEntryService.mode(s)==0,"notification off action persists off");s.onDestroy();
   check(Context.env.windows.view==null&&!Context.env.foreground,"off destruction cleans view and notification");
  }
+ static void shortcutShapes(){
+  Context c=reset();QuickEntryService s=start(2);
+  int[] widths={48,152,36},heights={48,48,36};
+  for(int i=0;i<3;i++){
+   View previous=Context.env.windows.view;
+   QuickEntryService.hubVisible(true);check(Context.env.windows.view==null,"My Apps has no overlay");
+   check(QuickEntryService.apply(c,2,i),"style saved");
+   s.onStartCommand(null,0,i+2);
+   check(Context.env.windows.view==null,"changes while the hub is visible keep it unobstructed");
+   QuickEntryService.hubVisible(false);
+   WindowManager.LayoutParams p=Context.env.windows.last;
+   check(p.width==widths[i]&&p.height==heights[i],"shape dimensions");
+   check(p.x==800-p.width&&p.y==(480-p.height)/2,"uses separate width and height");
+   Intent showing=new Intent("com.veloster.carplayhub.DASHBOARD_VISIBLE").putExtra("visible",true);
+   Context.env.receiver.onReceive(c,showing);
+   check(Context.env.windows.last.width==(i==1?36:widths[i]),"only a wide button contracts");
+   check(QuickEntryService.style(c)==i,"dashboard never overwrites the user's style");
+   Context.env.receiver.onReceive(c,showing.putExtra("visible",false));
+   check(Context.env.windows.last.width==widths[i],"leaving the dashboard restores the style");
+   previous.performClick();check(Context.env.activities==i,"stale button ignored");
+   Context.env.windows.view.performClick();check(Context.env.activities==i+1&&Context.env.lastActivity.shortcut,"every style goes straight to the live dashboard");
+  }
+  check(QuickEntryService.apply(c,1)&&QuickEntryService.style(c)==2,"notification retains style");
+  s.onStartCommand(null,0,9);check(Context.env.windows.view==null,"notification has no window");
+  check(QuickEntryService.apply(c,2,77),"bad style restored");s.onStartCommand(null,0,10);
+  check(Context.env.windows.last.width==48,"unknown style becomes classic");
+  s.onDestroy();
+ }
  static void rotationAndDrag(){
-  reset();QuickEntryService s=start(2);View v=Context.env.windows.view;
+  Context c=reset();QuickEntryService s=start(2);View v=Context.env.windows.view;
   v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_DOWN,760,240));v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_MOVE,-1000,1000));v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_UP,-1000,1000));
   check(Context.env.activities==0,"drag does not launch activity");check(Context.env.windows.last.x==0&&Context.env.windows.last.y==432,"drag bounded and edge-snapped");
+  QuickEntryService.hubVisible(true);
+  check(Context.env.windows.view==null,"My Apps and USB updates hide even a repositioned overlay");
+  Context.env.receiver.onReceive(c,new Intent(Intent.ACTION_SCREEN_ON));
+  check(Context.env.windows.view==null,"screen on does not cover the hub");
+  QuickEntryService.hubVisible(false);
+  check(Context.env.windows.view!=null&&Context.env.windows.last.x==0&&Context.env.windows.last.y==432,"return to the same edge and height");
   check(!Context.env.prefs.getBoolean("right",true)&&Context.env.prefs.getFloat("relative_y",0)==1f,"position persisted");
   Context.env.windows.width=480;Context.env.windows.height=800;s.onConfigurationChanged(new Configuration());
   check(Context.env.windows.last.x==0&&Context.env.windows.last.y==752,"rotation reuses normalized position");s.onDestroy();
@@ -335,10 +374,10 @@ public final class QuickEntryRuntimeHarness {
   optedOutBoot();enabledBoot();unknownStartCannotEnable();floatingAndScreenLifecycle();modeChangeAndOff();deniedOverlayFallsBack();
   missingWindowServiceFallsBack();receiverFailureFallsBack();notificationFailureStops();offActionAndStickyRestart();rotationAndDrag();
   updateFailureRemovesOverlay();modernReflectionPath();deniedServiceStart();
-  languagePreferences();languageRefresh();holdAndFade();
+  shortcutShapes();languagePreferences();languageRefresh();holdAndFade();
   oemScreenLifecycle();screenSourcesRemainIndependent();duplicateWakeEvents();oemWakeRespectsVisibility();
   sleepingLanguageRefresh();notificationModeStaysNotification();quickBootIsOptIn();
-  System.out.println("PASS: 24 actual service/receiver lifecycle scenarios under host Android stubs (not device runtime)");
+  System.out.println("PASS: 25 actual service/receiver lifecycle scenarios under host Android stubs (not device runtime)");
  }
 }
 '''
@@ -382,7 +421,7 @@ class QuickEntryRuntimeTests(unittest.TestCase):
             ran = subprocess.run([java, "-cp", str(classes), "com.veloster.carplayhub.QuickEntryRuntimeHarness"],
                                  capture_output=True, text=True)
             self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
-            self.assertIn("PASS: 24", ran.stdout)
+            self.assertIn("PASS: 25", ran.stdout)
 
     def test_manifest_keeps_controls_private_and_boot_scoped(self):
         manifest = ET.parse(ROOT / "apps/hub/AndroidManifest.xml").getroot()

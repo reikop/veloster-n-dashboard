@@ -10,6 +10,8 @@
 
 Hyundai, Veloster N, Android, CarPlay 등 명칭은 기기·호환 대상 설명에 사용합니다. 해당 회사의 공식 앱이나 승인된 제품이라는 뜻이 아닙니다. `com.veloster.carplayhub`는 초기 실험에서 남은 패키지 이름이며, 무선 CarPlay 기능 제공을 뜻하지 않습니다.
 
+계기판 시작 화면의 N 윤곽은 [현대 N 로고](https://www.hyundai-n.com/inc/images/img/img_logo.svg)를 바탕으로 만들었습니다. Veloster 레터링은 [순정 후면 엠블럼 86310-J3000](https://shop.ahw-shop.de/original-hyundai-veloster-schriftzug-aufkleber-heckklappe-emblem-logo-chrom-86310j3000)을 참고해 다시 그렸습니다. 로고와 상표에 대한 권리는 각 권리자에게 있으며 코드의 MIT 라이선스에 포함되지 않습니다.
+
 선택형 `menu-entry/`에는 직접 작성한 메뉴 연결 helper, 컴파일 선언, 원본 식별 해시만 제공합니다. 빌드 스크립트는 사용자가 제공한 정확한 OEM 원본을 로컬에서 재구성합니다. 생성 APK와 디컴파일 트리는 제조사 코드를 포함하므로 MIT 프로젝트 산출물로 재배포하지 않습니다. `prepare_menu_tools.py`가 받는 외부 JAR·공개 AOSP 테스트 키·인증서는 출처별 권리가 적용되며 저장소/릴리스에 번들하지 않습니다.
 
 ## i30 PD 포팅에서 가져온 부분
@@ -40,7 +42,27 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 ## 내 차 화면의 3D 모델 (CC BY-NC-SA 4.0)
 
-계기판 `내 차` 화면의 차 모델 `apps/dashboard/assets/car3d/`(`veloster_n.bin`·`lamp_base.png`·`lamp_glow.png`)은 "[2022 Hyundai Veloster N](https://sketchfab.com/3d-models/2022-hyundai-veloster-n-d85ea2322d814899ad5905210f2c0e5a)" by [Ddiaz Design](https://sketchfab.com/ddiaz-design), licensed under [CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/)을 `scripts/car3d_model.py`로 변환한 2차 저작물입니다(엔진룸 크게 축소, 폴리곤 축소(도장 면 제외), 텍스처를 정점 색으로 굽기, 바퀴 분리, 문·후드·트렁크·미러 분리, 번호판 추가, 램프 분류). 이 파일들은 MIT가 아니라 같은 CC BY-NC-SA 4.0을 따르며(저작자 표시, 비영리, 동일 조건 변경 허락), 조건은 같은 폴더의 `LICENSE.txt`에 있습니다. 변환 스크립트 자체는 MIT입니다. 비공식 모델이며 현대자동차가 만들거나 승인한 것이 아닙니다. 같은 폴더의 배경 파노라마 `bg_*.jpg`는 `scripts/car3d_backdrops.py`가 절차적으로 그린 것(사진·외부 그림 없음)으로 MIT입니다.
+계기판 `내 차` 화면의 차 모델 `apps/dashboard/assets/car3d/`(`veloster_n.bin`·`motion.idx`·`lamp_base.png`·`lamp_glow.png`)은 "[2022 Hyundai Veloster N](https://sketchfab.com/3d-models/2022-hyundai-veloster-n-d85ea2322d814899ad5905210f2c0e5a)" by [Ddiaz Design](https://sketchfab.com/ddiaz-design), licensed under [CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/)을 `scripts/car3d_model.py`로 변환한 2차 저작물입니다(엔진룸 크게 축소, 폴리곤 축소(도장 면 제외), 텍스처를 정점 색으로 굽기, 바퀴 분리, 문·후드·트렁크·미러 분리, 번호판 추가, 램프 분류). 이 파일들은 MIT가 아니라 같은 CC BY-NC-SA 4.0을 따르며(저작자 표시, 비영리, 동일 조건 변경 허락), 조건은 같은 폴더의 `LICENSE.txt`에 있습니다. 변환 스크립트 자체는 MIT입니다. 비공식 모델이며 현대자동차가 만들거나 승인한 것이 아닙니다. 주행 시 사용하는 삼각형 목록 `motion.idx`는 `scripts/car3d_motion.mjs`와 meshoptimizer로 같은 모델에서 제작했으며 모델과 동일한 이용 조건을 따릅니다.
+
+## 계기판 차량 일러스트와 배경
+
+공기압 화면의 `apps/dashboard/assets/tyres/side.png`·`top.png`와 ‘내 차’의 360도 배경 `apps/dashboard/assets/car3d/bg_*.jpg`는 OpenAI 이미지 생성 도구로 별도 제작한 비공식 이미지입니다. 실제 차량이나 장소를 촬영한 사진이 아니며 현대자동차의 공식 자료가 아닙니다. 배경은 차량 모델과 독립된 이미지이며 앱의 수평 반복과 반사에 맞춰 변환했습니다.
+
+## 레트로 계기판
+
+레트로 9종의 대시보드 바탕(`apps/dashboard/assets/retro/`)은 1980년대 자동차의 내장재에서 영감을 받아 OpenAI 이미지 생성 도구로 제작했습니다. 계기판 테두리와 표시창, 눈금, 수치, 경고등은 앱에서 그립니다.
+
+## 택시 미터기
+
+한국형과 일본형 미터기의 본체와 키캡 이미지(`apps/dashboard/assets/taxi/kr.png`, `jp.png`)는 OpenAI 이미지 생성 도구로 제작했습니다. 표시창의 숫자와 키 문자는 앱이 그립니다. 한국형 말 표시(`apps/dashboard/assets/taxi/pro1.png`)는 사용자가 제공한 [중앙산전 Pro-1 작동 GIF](https://mblogthumb-phinf.pstatic.net/MjAyMTEyMDVfMTcx/MDAxNjM4NjgxMjcxMzQ0.EXwRQOAokCkHcuZ47A5JyNqVBYbP40VsGmgpnWn0goYg.DizY9FjHPc7jJZA6gMXqSOdP-y0LtNyNxH6nONiE7U4g.GIF.you_are_noob/KFASA.gif?type=w966)에서 말이 나오는 부분만 잘라 원래 순서로 모은 다섯 프레임입니다. 각 프레임은 왼쪽 위 (216, 236)에서 가로 72, 세로 54픽셀입니다. 첫 장에서 꺼지는 머리와 몸통은 두 번째 장의 같은 부분으로 채웁니다. 다섯 장은 원래 순서대로 차량 속도에 따라 100~400ms 간격으로 재생합니다. 원본 GIF의 SHA-256은 `9c5c271324711989061f087e0afc78a96735e25aafc8efc4895a6e3ead3e4db6`입니다.
+
+## 카세트 덱
+
+카세트 몸체와 VU 미터 배경, 금속 키, 재생 표시창(`apps/dashboard/assets/deck/`)은 OpenAI 이미지 생성 도구로 제작했습니다. 릴과 테이프, 눈금과 바늘, 버튼 기호, 곡 정보와 시간 표시는 앱이 그립니다. 설명서의 카세트 예시 화면에 쓰인 앨범 표지도 같은 도구로 만든 시연용 그림입니다. 앱에서는 재생 소스가 제공하는 표지를 표시합니다.
+
+## F1 핸들
+
+핸들 본체와 미리보기(`apps/dashboard/assets/formula/*.jpg`, `thumb/`)는 OpenAI 이미지 생성 도구로 제작한 비공식 디자인입니다. 계기와 변속등, 버튼 기호는 앱에서 그립니다. `marks/`의 팀 로고 11개는 [Formula 1의 2026년 팀 목록](https://www.formula1.com/en/teams)에 실린 흰색 로고를 구형 Android에서 표시하도록 PNG로 변환했습니다. 각 로고의 원본은 [Ferrari 예시](https://media.formula1.com/image/upload/c_lfill,w_128/q_auto/v1740000001/common/f1/2026/ferrari/2026ferrarilogowhite.webp)에서 두 곳의 `ferrari`를 해당 PNG의 확장자를 뺀 파일명으로 바꾸면 됩니다. 팀 로고의 권리는 각 권리자에게 있으며 이 프로젝트의 MIT 라이선스에 포함되지 않습니다. Formula 1이나 각 팀이 후원하거나 승인한 앱이 아닙니다.
 
 ## Optional native HTTPS build
 

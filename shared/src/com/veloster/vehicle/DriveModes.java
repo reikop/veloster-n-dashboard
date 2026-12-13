@@ -23,7 +23,7 @@ public final class DriveModes {
     public static int slot(int code){for(int i=0;i<CODES.length;i++)if(CODES[i]==code)return i;return -1;}
     public static String label(int code){int k=slot(code);return k<0?"—":NAMES[k];}
     /** A saved target: a page id, or -1 (원래 화면) when out of range. */
-    public static int validTarget(int t){return t>=0&&t<DashboardPage.COUNT?t:-1;}
+    public static int validTarget(int t){return t>=0&&t<DashboardPage.ID_LIMIT?DashboardPage.normalize(t):-1;}
     /**
      * A change of mode opens that mode's screen (when it is shown); a mode set to 원래 화면 brings back the screen from
      * before the first jump, unless the driver moved off the jumped-to screen meanwhile. state = {page, back (-1 none)};

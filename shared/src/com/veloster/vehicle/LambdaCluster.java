@@ -21,7 +21,7 @@ final class LambdaCluster extends ClusterKit {
         GREEN=0xff3ddc84,BLUE=0xff4aa8ff,RED=0xffff4059,AMBER=0xffffb84d,INK=0xff000000;
     /** One colour per gear (index = gear), from the owner's sketch: 5 teal, 4 yellow, 3 red, 2 purple. */
     private static final int[] GEAR_INK={0,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff};
-    private static final float TOP=112,BOT=446,HALF=118,APEX=30,BAND=11,SPEED_MAX=260;   // a steep Λ
+    private static final float TOP=108,BOT=446,HALF=119,APEX=33,BAND=13,SPEED_MAX=260;   // a steep Λ
     private static final float LCX=172,RCX=628,COL_Y0=TOP+50,COL_Y1=412;   // the two Λ centres, mirrored about x = 400
     int shiftTarget=6000;   // set by PitRenderer from 설정 → RPM
     /** Chakra Petch (SIL OFL, apps/dashboard/res/raw), loaded by VehicleDash; null falls back to the system face. This screen only. */
@@ -44,7 +44,20 @@ final class LambdaCluster extends ClusterKit {
         downAlways=!downAlways;return true;
     }
     @Override protected void draw(Canvas c){
-        fill(c,0,52,800,480,0xff000000);
+        fill(c,0,52,800,480,0xff040913);
+        for(int i=0;i<2;i++){
+            float x=i==0?LCX:RCX;
+            path.reset();path.moveTo(x-HALF-6,BOT);path.lineTo(x-APEX-6,TOP);
+            path.lineTo(x+APEX+6,TOP);path.lineTo(x+HALF+6,BOT);path.close();
+            poly(c,i==0?0xff0a2030:0xff092420);
+            for(int j=1;j<12;j++){
+                float f=j/12f,y=legY(f);
+                line(c,legX(x,true,f),y,legX(x,false,f),y,1,0xff233b43);
+            }
+            DialArt.label(c,i==0?"R P M":"K M / H",x,87,18,i==0?CYAN:GREEN,120);
+        }
+        DialArt.plate(c,316,57,484,321,18,0xff0c1824,0xff223a4c);
+        DialArt.plate(c,321,326,479,472,18,0xff0b1520,0xff26394a);
         int ma=Theme.modeAccent();acc=ma!=0?0xff000000|ma:CYAN;
         float rpm=v(0),kmh=v(7),gear=v(8);boolean mt=prof.trans==VehicleProfile.Trans.MT;int matched=RevMatch.matched(s,prof);
         boolean shift=!Float.isNaN(rpm)&&rpm>=shiftTarget;
@@ -76,6 +89,11 @@ final class LambdaCluster extends ClusterKit {
             if(runFrom>=0)bands(c,cx,runFrom/(float)seg,runTo/(float)seg,runCol);
             runFrom=i;runTo=i+1;runCol=k;}
         if(runFrom>=0)bands(c,cx,runFrom/(float)seg,runTo/(float)seg,runCol);
+        for(int j=1;j<seg;j++){
+            float a=j/(float)seg,x1=legX(cx,true,a),x2=legX(cx,false,a),y=legY(a);
+            line(c,x1,y,x1+BAND+4,y,2,0xff050b13);
+            line(c,x2,y,x2-BAND-4,y,2,0xff050b13);
+        }
     }
     private void bands(Canvas c,float cx,float a,float b,int col){band(c,cx,true,a,b,col);band(c,cx,false,a,b,col);}
     private void band(Canvas c,float cx,boolean left,float a,float b,int col){
@@ -124,7 +142,11 @@ final class LambdaCluster extends ClusterKit {
                 dot(c,LCX,y,rad,col);mono(c,gs[i],LCX,y+fs*0.36f,fs,INK,Paint.Align.CENTER);}
             else if(isUp){join(c,LCX,up/prof.maxRpm,y,rad+1,2.5f,(acc&0xffffff)|0x99000000);   // the gear up, lighter: where it would land
                 dot(c,LCX,y,rad,INK);ring(c,LCX,y,rad,2.5f,acc);mono(c,gs[i],LCX,y+fs*0.36f,fs,acc,Paint.Align.CENTER);}
-            else{ring(c,LCX,y,rad,on?3:1.2f,on?(gs[i].equals("R")?RED:acc):LINE_);mono(c,gs[i],LCX,y+fs*0.36f,fs,on?WH:GREY,Paint.Align.CENTER);}
+            else{
+                if(on)DialArt.plate(c,LCX-24,y-rad,LCX+24,y+rad,9,gs[i].equals("R")?RED:acc,0);
+                else dot(c,LCX,y,rad,0xff0b1219);
+                mono(c,gs[i],LCX,y+fs*.36f,fs,on?INK:GREY,Paint.Align.CENTER);
+            }
             if(on&&!Float.isNaN(rpm))join(c,LCX,rpm/prof.maxRpm,y,rad,2,WH);}   // the current gear points at the rpm level
     }
     /** A short bar across each leg of the rpm Λ at fraction f (the band and a little beyond on both sides), not across the middle:
@@ -145,19 +167,20 @@ final class LambdaCluster extends ClusterKit {
     private void lamps(Canvas c,float kmh,String shown,boolean mt){
         float dy=(COL_Y1-COL_Y0)/7,ry=COL_Y0+1.5f*dy;
         if(!Float.isNaN(kmh))join(c,RCX,kmh/SPEED_MAX,ry,38,2,WH);   // the speed ring points at the speed level
-        dot(c,RCX,ry,38,INK);ring(c,RCX,ry,38,3,WH);bold(c,fmt("%.0f",kmh),RCX,ry+11,30,WH,Paint.Align.CENTER);
+        DialArt.lens(c,RCX,ry,39);ring(c,RCX,ry,38,2,GREEN);
+        DialArt.label(c,fmt("%.0f",kmh),RCX,ry+12,38,WH,66);
         float y=COL_Y0+2.3f*dy;
         float brake=v(10),pedal=v(9);
-        if(mt){Telemetry.Sample k0=s[Telemetry.CLUTCH];boolean clutch=k0.valid&&k0.value>0;
-            boolean heel=clutch&&brake>ShiftCoach.HEEL_BRAKE_BAR&&pedal>ShiftCoach.HEEL_PEDAL;
-            lamp(c,y+1.05f*dy,"CLU",clutch,BLUE);lamp(c,y+3.9f*dy,"H/T",heel,OR);}
+        if(mt){
+            fillLamp(c,y+1.05f*dy,"OIL",(v(1)-40)/100,"OIL "+fmt("%.0f",v(1))+"°",v(1)>=110?RED:BLUE);
+            fillLamp(c,y+3.9f*dy,"SOC",v(Telemetry.BAT_SOC)/100,"SOC "+fmt("%.0f",v(Telemetry.BAT_SOC))+"%",GREEN);}
         else{int lv=Math.max(Telemetry.clutchLevel(v(Telemetry.CLUTCH_ODD)),Telemetry.clutchLevel(v(Telemetry.CLUTCH_EVEN)));
             lamp(c,y+1.05f*dy,"MAN",shown.startsWith("M"),acc);lamp(c,y+3.9f*dy,"CLT",lv>0,lv==2?RED:AMBER);}
         boolean braking=Telemetry.braking(v(Telemetry.BRAKE_SWITCH),brake);   // the pills fill with the pressure (of BRAKE_FULL bar) / the pedal %
         fillLamp(c,y+2.0f*dy,"BRK",!braking?0:Float.isNaN(brake)?1:Math.max(.1f,brake/BRAKE_FULL),!braking||Float.isNaN(brake)?null:fmt("%.0f",brake)+" bar",RED);
         fillLamp(c,y+2.95f*dy,"THR",Float.isNaN(pedal)||pedal<1?0:pedal/100,Float.isNaN(pedal)||pedal<1?null:fmt("%.0f",pedal)+"%",GREEN);
     }
-    /** A lamp as a pill with its name in English (the whole screen is English; three letters: CLU BRK THR H/T, DCT MAN BRK THR CLT), every pill the
+    /** A lamp as a pill with its name in English (the whole screen is English; three letters: OIL BRK THR SOC, DCT MAN BRK THR CLT), every pill the
      *  same width whatever its word: filled in its colour while on. */
     private static final float LAMP_W=72;
     static final float BRAKE_FULL=100;   // the most the brake pressure reads (owner, 2026-11-18); 1-2 bar at rest
@@ -181,7 +204,7 @@ final class LambdaCluster extends ClusterKit {
         float lat=v(11),lon=v(12);
         if(!Float.isNaN(lat)&&!Float.isNaN(lon)){float k=Telemetry.pinG(lat,lon,1.2f)/1.2f,fy=clamp(.5f+lon*k*.5f,0,1),w=wt+(wb-wt)*fy;
             dot(c,cx+lat*k*w/2,top+(bot-top)*fy,6,GREEN);}
-        mono(c,Fmt.f("%.2f G",Float.isNaN(lat)||Float.isNaN(lon)?0:Math.hypot(lat,lon)),cx+wt/2,bot+18,12,WH,Paint.Align.RIGHT);
+        mono(c,Float.isNaN(lat)||Float.isNaN(lon)?"— G":Fmt.f("%.2f G",Math.hypot(lat,lon)),cx+wt/2,bot+18,12,WH,Paint.Align.RIGHT);
         float m=v(Telemetry.DRIVE_MODE);int mode=Float.isNaN(m)?-1:(int)m;   // the drive mode, in its own colour (SPORT red, ECO green)
         mono(c,mode<0?"MODE —":Telemetry.driveModeLabel(mode),cx-wt/2,bot+18,12,mode==1?RED:mode==3?GREEN:GREY,Paint.Align.LEFT);
         mini(c,364,196,"COOLANT",v(2),40,120,"%.0f");mini(c,436,196,"BOOST",v(Telemetry.BOOST),-1,1.5f,"%+.1f");

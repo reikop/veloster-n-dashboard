@@ -56,7 +56,7 @@ final class DemoFeed {
                 int volt=8250;VehicleDash.hscanJsn(0xc7,7,new byte[]{0,0,78,(byte)volt,(byte)((volt>>8)&63),0,0,0});
                 VehicleDash.hscanJsn(0xc7,0x23,new byte[]{0,0,(byte)Math.round((31+48)/0.75),0,0,0,0,0});
                 VehicleDash.hscanJsn(0xc7,0x5a,new byte[]{0,0,0,0,0,0,0,0});
-                VehicleDash.hscanJsn(0xc7,0x53,new byte[]{0,0,(byte)Math.round(Math.abs(steer(s))/4),0,0});
+                VehicleDash.hscanJsn(0xc7,0x53,new byte[]{0,0,(byte)Math.round(Math.abs(steer(s)-steer(s-0.1))/0.1/4),0,0});
                 byte[] w=new byte[8];int wr=Math.round(v/0.03125f);for(int k=0;k<4;k++){w[2*k]=(byte)wr;w[2*k+1]=(byte)((wr>>8)&63);}
                 VehicleDash.hscanJsn(0xc7,0x6e,w);
                 VehicleDash.calculateObserved();

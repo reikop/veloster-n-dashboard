@@ -56,9 +56,17 @@ public final class TaxiZonesTest {
         check(g.place(suwon,TaxiZones.tariff(suwon))&&g.area().equals("경기"),"vacant: the table follows the car");
         g.start(12);check(!g.place(seoulZ,TaxiZones.tariff(seoulZ))&&g.area().equals("경기"),"during a trip the start's table stays");
         g.place(seoulZ,"서울");check(!g.outOfCity(),"two seconds out is not enough (simplified borders)");
-        g.place(seoulZ,"서울");check(g.outOfCity()&&g.autoOutside(),"three seconds in Seoul: out of the trip's area");
+        g.setRegion(TaxiMeter.JAPAN);
+        g.place(seoulZ,"서울");
+        check(!g.autoOutside()&&!g.outOfCity()&&g.rate(12)==0,"Korean GPS does not surcharge Tokyo");
+        g.toggleOutOfCity();
+        g.setRegion(TaxiMeter.KOREA);
+        check(g.outOfCity()&&g.autoOutside(),"three seconds in Seoul: out of the trip's area");
         near(g.rate(12),0.2f,"Gyeonggi's out-of-area 20 % at noon");
         g.place(suwon,"경기");g.place(suwon,"경기");g.place(suwon,"경기");check(!g.outOfCity(),"back in the start area");
+        g.setRegion(TaxiMeter.JAPAN);
+        check(g.outOfCity()&&g.rate(12)==.2f,"Tokyo surcharge stays independent of Korean GPS");
+        g.setRegion(TaxiMeter.KOREA);
         g.place(-1,null);check(!g.located()&&g.area().equals("경기"),"a lost fix keeps what was known");
         // Auto start: moving off starts a trip; after paying the car must stop before the next one
         TaxiMeter a=new TaxiMeter();

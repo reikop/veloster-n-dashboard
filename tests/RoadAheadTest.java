@@ -39,7 +39,9 @@ public final class RoadAheadTest {
         RoadAhead r = new RoadAhead();
         check(!r.live(0), "nothing yet");
         r.adas(0x6b, pos(1000, 0), 0);
+        check(!r.hasRoad(0), "position alone is not road geometry");
         r.adas(0x6e, seg(1000, 0, 2, 0, 0), 0);
+        check(r.hasRoad(0) && !r.hasRoad(RoadAhead.STALE_MS + 1), "road data expires");
         r.adas(0x6e, seg(1200, 0, 3, 1, 0), 0);
         r.adas(0x6e, seg(1200, 5, 6, 0, 0), 0);   // another path: ignored
         check(r.live(0), "live");
@@ -74,6 +76,12 @@ public final class RoadAheadTest {
         check(r.turnDistM == 300 && r.turnAngle == 90, "turn");
         r.cluster(0, new int[] {13, 0, 12, 1, 1, 0, 3, 2}, null, 0);
         check(r.turnDistM == 1200, "turn in km: " + r.turnDistM);
+        r.cluster(0, new int[] {0x43, 0, 255, 1, 1, 0, 15, 15}, null, 0);
+        check(r.turnAngle == 90 && r.turnDistM == 1000, "code-only right turn and absent decimal");
+        r.cluster(0, new int[] {0x46, 0, 255, 100, 3, 0, 15, 15}, null, 0);
+        check(r.turnAngle == -90 && r.turnDistM == 30, "code-only left turn in feet");
+        r.cluster(0, new int[] {0x43, 0, 255, 1, 2, 0, 15, 5}, null, 0);
+        check(r.turnDistM == 2414, "fractional miles");
         r.cluster(9, null, null, 0);
         r.cluster(0, new int[] {9, 0, 0, 65535, 15, 0, 15, 15}, null, 0);
         check(r.turnDistM == -1, "guidance off");

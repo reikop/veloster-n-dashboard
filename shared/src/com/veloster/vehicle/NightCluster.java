@@ -3,34 +3,49 @@ package com.veloster.vehicle;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
-import java.util.Calendar;
-import java.util.Locale;
 
-/** Night minimal: one dim speed number, a thin rpm line, the gear; warnings light their slot only while on. */
+/** A low-luminance dial with one sweeping tach and fixed locations for the three primary readings. */
 final class NightCluster extends ClusterKit {
-    private static final int SP=0xffa9b6be,DIM=0xff3a4248,ACC=0xffa4d9ef;   // accent is the N palette accent so the theme remaps it
-    { themed=true; }   // the minimal night layout follows the theme's accent
-
+    private static final int SP=0xffb1c4d0,DIM=0xff647988,ACC=0xffa4d9ef;
+    { themed=true; }
     @Override protected void draw(Canvas c){
-        float v=v(7),rpm=v(0),cool=v(2);
+        float rpm=v(0),cool=v(2);
         fill(c,0,52,800,480,0xff000000);
-        Calendar k=Calendar.getInstance();
-        bold(c,Fmt.f("%02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),24,88,20,DIM,Paint.Align.LEFT);
-        bold(c,fmt("%.0f",cool)+"°C",776,88,20,0xff2c3338,Paint.Align.RIGHT);
-        if(v(Telemetry.MIL)>0)MilLamp.draw(c,686,81,18,MilLamp.AMBER);   // engine warning lamp: a small amber glyph by the temperature, nothing when off
-        text(c,fmt("%.0f",v),400,354,236,SP,Paint.Align.CENTER,Typeface.DEFAULT);
-        bold(c,"km/h",400,386,18,0xff4b565e,Paint.Align.CENTER);
-        bold(c,gear(),632,184,64,ACC,Paint.Align.CENTER);bold(c,"GEAR",632,206,13,0xff2f3a44,Paint.Align.CENTER);
-        float x0=120,x1=680,y=424,f=Float.isNaN(rpm)?0:clamp(rpm/prof.maxRpm,0,1);
-        fill(c,x0,y,x1,y+3,0xff0d1114);
-        fill(c,x0,y,x0+(x1-x0)*f,y+3,!Float.isNaN(rpm)&&rpm>prof.redline-1000?0xffa8742a:ACC);
-        float rx=x0+(x1-x0)*prof.redline/prof.maxRpm;fill(c,rx,y-6,rx+2,y+9,0xff4a1d1a);
-        bold(c,fmt("%,.0f",rpm),x1,y-10,15,0xff3b464e,Paint.Align.RIGHT);
-        arrow(c,48,1,v(Telemetry.TURN_LEFT)>0&&blink(now,800));arrow(c,752,-1,v(Telemetry.TURN_RIGHT)>0&&blink(now,800));
-        // warning slot: dark unless something needs attention
+        float f=Float.isNaN(rpm)?0:clamp(rpm/prof.maxRpm,0,1);
+        int tint=col(rpm>=prof.redline-500?0xffd17847:ACC);
+        DialArt.halo(c,400,237,195);
+        DialArt.arc(c,400,237,163,134,272,2,0xff213d4c);
+        DialArt.ticks(c,400,237,157,134,272,48,6,11,0xff375666);
+        DialArt.arc(c,400,237,163,134,272*f,4,tint);
+        if(!Float.isNaN(rpm)){
+            double angle=Math.toRadians(134+272*f);
+            dot(c,400+163*(float)Math.cos(angle),237+163*(float)Math.sin(angle),5,tint);
+        }
+        DialArt.label(c,fmt("%.0f",v(7)),400,272,142,col(SP),272);
+        DialArt.label(c,"km/h",400,309,20,DIM,100);
+        for(int x=135;x<=665;x+=530){
+            DialArt.arc(c,x,238,69,30,300,1,0xff203440);
+            DialArt.arc(c,x,238,72,254,32,2,col(DIM));
+        }
+        DialArt.label(c,gear(),135,249,64,col(ACC),105);
+        DialArt.label(c,"GEAR",135,278,15,DIM,100);
+        DialArt.label(c,fmt("%.0f",rpm),665,248,42,col(ACC),118);
+        DialArt.label(c,"RPM",665,278,15,DIM,100);
+        temperature(c,90,"오일",v(1),1);
+        temperature(c,538,"냉각수",cool,2);
+        DialArt.label(c,fmt("%.1f",v(Telemetry.BAT_VOLTAGE))+" V",400,410,21,DIM,146);
+        if(v(Telemetry.MIL)>0)MilLamp.draw(c,686,81,18,MilLamp.AMBER);
+        if(v(Telemetry.TURN_LEFT)>0)arrow(c,30,1,blink(now,800));
+        if(v(Telemetry.TURN_RIGHT)>0)arrow(c,770,-1,blink(now,800));
         String warn=warning(cool);
-        if(warn==null)fill(c,250,448,550,472,0xff07090a);
-        else{fill(c,250,448,550,472,danger());bold(c,warn,400,466,15,0xff000000,Paint.Align.CENTER);}
+        if(warn!=null){fill(c,250,448,550,472,danger());bold(c,warn,400,466,15,0xff000000,Paint.Align.CENTER);}
+    }
+    private void temperature(Canvas c,float x,String name,float val,int id){
+        int color=Tiles.level(id,val)>0?0xffda754d:0xff829eaf;
+        bold(c,t(name),x,407,16,DIM,Paint.Align.LEFT);
+        bold(c,fmt("%.0f",val)+" °C",x+172,407,20,color,Paint.Align.RIGHT);
+        fill(c,x,419,x+172,422,0xff182128);
+        if(!Float.isNaN(val))fill(c,x,419,x+172*clamp((val-40)/(id==1?110:80),0,1),422,color);
     }
     private String warning(float cool){
         if(v(Telemetry.DOOR_DRIVER)>0||v(Telemetry.DOOR_PASSENGER)>0)return t("문 열림");
