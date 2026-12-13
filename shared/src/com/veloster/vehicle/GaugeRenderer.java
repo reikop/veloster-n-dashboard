@@ -68,8 +68,8 @@ public final class GaugeRenderer {
         p.setColor(0xff233b46);rect.set(650,54,788,78);c.drawRoundRect(rect,5,5,p);
         text(c,layout.dense()?UiText.t("3 × 2 보기"):UiText.t("4 × 3 보기"),719,71,14,BLUE);
         for(int slot=0;slot<layout.count();slot++){
-            int i=layout.signal(slot),style=layout.style(slot);Telemetry.Sample s=samples[i];
-            String u=Telemetry.UNITS[i];float l=layout.left(slot),t=layout.top(slot),cx=l+layout.width()/2;
+            int i=layout.signal(slot),style=layout.style(slot);
+            float l=layout.left(slot),t=layout.top(slot),cx=l+layout.width()/2;
             if(motion.entering(DashboardPage.GAUGES)){
                 float drop=DashMotion.remaining(motion.phase(),.02f*slot,.47f);
                 c.save();c.translate(0,18*drop);
@@ -80,32 +80,38 @@ public final class GaugeRenderer {
             }else DialArt.plate(c,l,t+4,l+layout.width(),t+layout.height()-3,14,Theme.current().map(0xff0e1c25),Theme.current().map(LINE));
             int cardSave=c.save();float scale=layout.dense()?124f/190:1;
             c.translate(cx-126*scale,t);c.scale(scale,scale);
-            if(style!=0){
-                line(c,17,42,234,42,LINE,1);
-                line(c,17,42,56,42,BLUE,3);
-            }
-            number(c,UiText.t(Telemetry.LABELS[i]),126,29,18,222,0xffc5ddeb);
-            boolean ok=s.valid&&!Float.isNaN(s.value)&&!Float.isInfinite(s.value);
-            float displayed=Telemetry.displayValue(i,s.value);
-            String value=ok?(i==8?Telemetry.gearLabel((int)s.value):Fmt.f("rpm".equals(u)||"km/h".equals(u)?"%.0f":"G".equals(u)?"%+.2f":i==Telemetry.STEERING?"%+.1f":"%.1f",displayed)):"—";
-            float lo=min(i,u),hi=max(i,u);
-            float f=ok?Math.max(0,Math.min(1,(displayed-lo)/(hi-lo))):Float.NaN;
-            if(style!=2)f=motion.gauge(i,f,now);
-            if(style==0)dial(c,f,lo,hi,value,u);
-            else{
-                DialArt.label(c,value,126,style==1?103:126,style==1?63:78,Theme.current().map(ok?WHITE:MUTED),214);
-                text(c,u,126,style==1?127:163,18,BLUE);
-                if(style==1){
-                    for(int j=0;j<32;j++){
-                        float x=17+j*6.8f;
-                        line(c,x,158,x+4,141,f>j/32f?BLUE:LINE,4);
-                    }
-                    text(c,axis(lo),28,180,13,MUTED);text(c,axis(hi),224,180,13,MUTED);
-                }
-            }
+            face(c,i,style,samples[i],now,motion);
             c.restoreToCount(cardSave);
             if(motion.entering(DashboardPage.GAUGES))c.restore();
         }
         c.restoreToCount(save);
+    }
+
+    /** Shared by the live cards and the three shape previews, in 252 x 190 coordinates. */
+    void face(Canvas c,int i,int style,Telemetry.Sample s,long now,DashMotion motion){
+        String u=Telemetry.UNITS[i];
+        if(style!=0){
+            line(c,17,42,234,42,LINE,1);
+            line(c,17,42,56,42,BLUE,3);
+        }
+        number(c,UiText.t(Telemetry.LABELS[i]),126,29,18,222,0xffc5ddeb);
+        boolean ok=s.valid&&!Float.isNaN(s.value)&&!Float.isInfinite(s.value);
+        float displayed=Telemetry.displayValue(i,s.value);
+        String value=ok?(i==8?Telemetry.gearLabel((int)s.value):Fmt.f("rpm".equals(u)||"km/h".equals(u)?"%.0f":"G".equals(u)?"%+.2f":i==Telemetry.STEERING?"%+.1f":"%.1f",displayed)):"—";
+        float lo=min(i,u),hi=max(i,u);
+        float f=ok?Math.max(0,Math.min(1,(displayed-lo)/(hi-lo))):Float.NaN;
+        if(style!=2)f=motion.gauge(i,f,now);
+        if(style==0)dial(c,f,lo,hi,value,u);
+        else{
+            DialArt.label(c,value,126,style==1?103:126,style==1?63:78,Theme.current().map(ok?WHITE:MUTED),214);
+            text(c,u,126,style==1?127:163,18,BLUE);
+            if(style==1){
+                for(int j=0;j<32;j++){
+                    float x=17+j*6.8f;
+                    line(c,x,158,x+4,141,f>j/32f?BLUE:LINE,4);
+                }
+                text(c,axis(lo),28,180,13,MUTED);text(c,axis(hi),224,180,13,MUTED);
+            }
+        }
     }
 }

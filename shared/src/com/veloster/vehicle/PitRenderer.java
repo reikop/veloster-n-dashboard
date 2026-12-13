@@ -121,6 +121,7 @@ public final class PitRenderer {
     public void setSettingsOpen(boolean value){settingsOpen=value;}
     private static final int BG=0xff040506,PANEL=0xff101315,LINE=0xff303638,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,RED=0xffff4059;
     private Telemetry.Sample[] samples;
+    Telemetry.Sample[] currentSamples(){return samples;}
     private int shiftTarget;
     private long frameTime;
     private ShiftGuide.Cue cue;

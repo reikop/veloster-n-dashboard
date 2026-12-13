@@ -717,6 +717,8 @@ public class EntryChecks {
   MediaState audio=new MediaState();
   audio.update(1,true,"Midnight Run",true,"Neon Drive Band",true,94000,true,236000,false,1000);
   audio.playback(1,1);
+  java.util.Set<String> keys=new java.util.HashSet<String>();
+  java.util.Set<String> defaults=new java.util.HashSet<String>();
   for(int i=0;i<FormulaSkin.ALL.length;i++){
    FormulaSkin team=FormulaSkin.ALL[i];
    int reads=android.graphics.BitmapFactory.reads;
@@ -732,8 +734,30 @@ public class EntryChecks {
    check(key==FormulaCluster.PICK+i,"select "+team.name);
    check(face.choose(context,key-FormulaCluster.PICK)==(i!=0),"only new choices trigger entry");
    check(!face.picking()&&team.id.equals(face.skin().id),"selected "+team.name);
-   check(team.tileAt(175,294)==0&&team.tileAt(620,294)==1&&team.tileAt(400,294)==-1,"hold-to-edit tiles");
-   check(team.tileAt(110,270)==(i==0?0:-1),"outside narrower team display");
+   String signature="";
+   for(int j=0;j<team.layout.fields.length;j++){
+    check(keys.add(team.key(j)),"independent preferences for "+team.name);
+    if(team.standard())check(team.key(j).equals(Tiles.key(Tiles.F1,j)),"keep original wheel preferences");
+    signature+="/"+team.layout.fields[j].signal;
+   }
+   check(defaults.add(signature),"distinct defaults for "+team.name);
+   for(boolean small:new boolean[]{false,true}){
+    FormulaLayout.Box[] fields=team.layout.fields(small);
+    for(int j=0;j<fields.length;j++){
+     FormulaLayout.Box field=fields[j];
+     check(Tiles.available(field.signal,data.profile())&&face.signal(j,data.profile())==field.signal,"available "+team.name);
+     FormulaLayout.Box g=team.layout.gear(small);
+     check(field.x>=g.x+g.w||g.x>=field.x+field.w||field.y>=g.y+g.h||g.y>=field.y+field.h,"clear gear");
+     check(field.x>=101&&field.y>=126&&field.x+field.w<=(small?481:699)&&field.y+field.h<=398,"inside display");
+     float x=team.standard()?field.cx():20+.95f*field.cx();
+     check(team.tileAt(x,field.cy(),small)==j,"hold-to-edit "+team.name);
+     for(int k=0;k<j;k++){
+      FormulaLayout.Box other=fields[k];
+      check(field.x>=other.x+other.w||other.x>=field.x+field.w||
+            field.y>=other.y+other.h||other.y>=field.y+field.h,"overlapping tiles");
+     }
+    }
+   }
    check(face.hit(team.x,team.yTop,false)==FormulaCluster.LOWER&&
          face.hit(800-team.x,team.yTop,true)==FormulaCluster.RAISE,"RPM keys");
    check(face.hit(team.x,team.yBottom,true)==FormulaCluster.PREV&&
@@ -748,19 +772,100 @@ public class EntryChecks {
     face.load(context);
     dial.draw(screen,800,480,true,data,1000,6100,media,audio.snapshot(1000));
     checkDecals(screen,team);
+    for(FormulaLayout.Box field:team.layout.fields(media)){
+     String expected=field.signal==9?"THROTTLE":Tiles.caption(field.signal);
+     check(screen.texts.contains(expected),team.name+" field "+expected);
+    }
+    if(team.layout==FormulaLayout.RED_BULL&&!media)
+     check(screen.texts.contains("3910 rpm"),"remaining RPM uses the saved target");
+    Canvas missing=new Canvas(800,425);
+    dial.draw(missing,800,425,true,new Telemetry(),1000,6100,media,null);
+    for(String label:missing.texts)check(!label.contains("NaN")&&!label.contains("Infinity"),"finite LCD");
+    check(!missing.texts.contains("SHIFT ↑"),"no false shift warning");
+
     check(screen.texts.contains("75")&&screen.texts.contains("2190")&&screen.texts.contains("6100"),"live instruments");
     check(screen.texts.contains(team.name)&&!screen.texts.contains("스킨")&&!screen.texts.contains("Skin"),"badge and team name only");
     if(media)check(screen.texts.contains("Midnight Run"),"expanded player");
    }
+   if(!team.standard()){
+    face.pick(team,0,Telemetry.ELSD);
+    check(face.signal(0,data.profile())==team.layout.fields[0].signal,"unsupported field falls back");
+    face.pick(team,0,Tiles.TIRES);
+    for(boolean compact:new boolean[]{false,true}){
+     Canvas custom=new Canvas(800,480);
+     dial.draw(custom,800,480,true,data,1000,6100,compact,null);
+     check(custom.texts.contains("TPMS   psi")&&custom.texts.contains("35"),"four-wheel pressure field");
+    }
+    face.pick(team,0,-1);
+    check(face.signal(0,data.profile())==team.layout.fields[0].signal,"restore team field");
+   }
    check(android.graphics.BitmapFactory.reads==reads,"no per-frame image decoding");
+   check(tachFrame(dial,6200,2,80,6000,0,true).texts.contains("SHIFT ↑"),"upshift on "+team.name);
+
   }
   check(tachFrame(dial,6200,2,80,6000,0,true).texts.contains("SHIFT ↑"),"F1 live shift cue");
   check(!tachFrame(dial,6200,2,80,6500,0,true).texts.contains("SHIFT ↑"),"F1 target adjustment");
   check(!tachFrame(dial,6200,2,80,6000,501,true).texts.contains("SHIFT ↑"),"ignore stale RPM");
+  FormulaSkin mercedes=FormulaSkin.ALL[2],mclaren=FormulaSkin.ALL[3];
+  face.pick(mercedes,0,1);
+  face.restore(mclaren.id);
+  check(face.signal(0,data.profile())==Telemetry.BOOST,"independent McLaren data");
+  face.restore(mercedes.id);
+  check(face.signal(0,data.profile())==1,"Mercedes custom field retained");
+  face.pick(mercedes,0,-1);
+  check(face.signal(0,data.profile())==Telemetry.POWER,"reset Mercedes to power");
   face.open(context);dial.trim(OVERVIEW);
   check(!face.picking(),"changing pages closes picker");
  }
+ static void choose(TilePicker picker,int x,int y){
+  picker.down(x,y);check(picker.up(x,y),"picker tap at "+x+","+y);
+ }
+ static void instrumentEditor(Telemetry data){
+  final TilePicker picker=new TilePicker();
+  final int[] result={-99};
+  final TilePicker.Pick save=new TilePicker.Pick(){public void pick(int signal){result[0]=signal;}};
+  picker.menu("Gauge",new TilePicker.Pick(){public void pick(int action){
+   if(action==1)picker.styles(0,0,save);
+   else if(action==3)picker.confirm(save);
+  }});
+  check(!picker.up(500,200)&&picker.active(),"long-press release is consumed");
+  choose(picker,506,182);
+  Canvas styles=new Canvas(800,480);
+  picker.draw(styles,0xff53e8cc,data.snapshot(1000),null,1000);
+  check(java.util.Collections.frequency(styles.texts,"2190")==3,"three live shape previews");
+  check(picker.back()&&picker.active(),"back to gauge menu");
+  choose(picker,505,329);choose(picker,277,306);
+  check(result[0]==-99&&picker.active(),"cancel reset without applying");
+  choose(picker,500,200);choose(picker,380,240);
+  check(result[0]==1&&!picker.active(),"bar selected and closed");
+  String[] names=new String[12];java.util.Arrays.fill(names,"Oil");
+  picker.slots("Swap",names,0,save);
+  choose(picker,648,374);
+  check(result[0]==11&&!picker.active(),"twelfth slot reachable");
+  picker.open("Team",data.profile(),true,true,Telemetry.POWER,save);
+  picker.down(338,124);picker.move(430,188);
+  check(!picker.up(338,124)&&picker.active()&&result[0]==11,"cancel a dragged choice");
+  choose(picker,115,151);choose(picker,361,137);
+  check(!picker.active()&&result[0]==1,"temperature group and oil");
+  picker.open("Team",data.profile(),true,true,1,save);
+  choose(picker,392,409);
+  check(result[0]==-1&&!picker.active(),"reset a single tile");
+  picker.open("Graph",data.profile(),false,false,1,save);
+  java.util.Set<String> available=new java.util.HashSet<String>();
+  int count=Tiles.groups(data.profile(),false).length;
+  for(int i=0;i<count;i++){
+   choose(picker,122,104+i*(352/count));
+   Canvas panel=new Canvas(800,480);
+   picker.draw(panel,0xffaadbff,data.snapshot(1000),null,1000);
+   available.addAll(panel.texts);
+  }
+  for(String label:Telemetry.CORE_LABELS)check(available.contains(com.veloster.i18n.UiText.t(label)),"missing "+label);
+  check(!available.contains(com.veloster.i18n.UiText.t(Telemetry.LABELS[Telemetry.ELSD])),"no unavailable e-LSD");
+  choose(picker,7,203);
+  check(!picker.active()&&result[0]==-1,"outside tap dismisses without changing a reading");
+ }
  public static void run(Telemetry data){
+  instrumentEditor(data);
   formulaWheel(data);
   PageCeremony entry=new PageCeremony();
   for(int page=0;page<ID_LIMIT;page++){
@@ -854,7 +959,7 @@ public class BitmapFactory {
         p = root / 'PerformancePreview.java'
         p.write_text(HARNESS)
         sources.append(p)
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','PixelGlyphs')]
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

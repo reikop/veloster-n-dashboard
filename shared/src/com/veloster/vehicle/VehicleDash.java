@@ -37,26 +37,46 @@ public final class VehicleDash extends View implements Runnable {
     private boolean settings;
     private final SettingsPanel settingsPanel=new SettingsPanel();
     private final SettingsPanel.State settingsState=new SettingsPanel.State();
-    private TilePicker cellPicker;
+    private final TilePicker cellPicker=new TilePicker();
     /** This drive's acceleration runs and peaks (기록 page); process-wide so a drive survives the view being recreated. */
     private static final DriveStats STATS=new DriveStats();
     private static long statsSpeedAt=Long.MIN_VALUE;
     /** Start-up welcome sweep (PitRenderer.drawIntro). */
     private long introStart;private static final long INTRO_MS=1500;
-    /** Which hold-to-edit tile set (Tiles) the page has, or -1: F1's two lines (not with the music panel) and the race page's four. */
-    private int tileLayout(){return page==DashboardPage.F1&&!media&&!renderer.formula.picking()?Tiles.F1:page==DashboardPage.RACE?Tiles.RACE:-1;}
+    /** Which hold-to-edit tile set (Tiles) the page has, or -1: the current wheel's data fields and the race page's four. */
+    private int tileLayout(){
+        if(page==DashboardPage.F1&&!renderer.formula.picking())return Tiles.F1;
+        return page==DashboardPage.RACE?Tiles.RACE:-1;
+    }
     private int tileAt(int layout,float x,float y){
         if(layout<0)return -1;
-        return layout==Tiles.F1?renderer.formula.skin().tileAt(x,y):Tiles.hit(layout,x,y);
+        return layout==Tiles.F1?renderer.formula.skin().tileAt(x,y,media):Tiles.hit(layout,x,y);
     }
     /** Hold a tile: pick what it shows from the grouped list, or put its default back; kept per layout and tile. */
     private final Runnable tileHold=new Runnable(){public void run(){
         final int l=tileLayout(),i=tileAt(l,downX,downY);
         if(i<0||!touching||blocked||settings||getVisibility()!=VISIBLE)return;
-        touching=false;int cur=Tiles.signal(l,i,DATA.profile());
+        touching=false;
+        final FormulaSkin wheel=l==Tiles.F1?renderer.formula.skin():null;
+        int cur=wheel==null?Tiles.signal(l,i,DATA.profile()):renderer.formula.signal(i,DATA.profile());
+        invalidate();
         cellPicker.open(UiText.t("표시 항목")+" · "+UiText.t(Tiles.label(cur)),DATA.profile(),true,true,cur,new TilePicker.Pick(){public void pick(int sig){
-            Tiles.picked[l][i]=sig;ui().edit().putInt(Tiles.key(l,i),sig).apply();invalidate();}});
+            if(wheel==null)Tiles.picked[l][i]=sig;
+            else renderer.formula.pick(wheel,i,sig);
+            ui().edit().putInt(wheel==null?Tiles.key(l,i):wheel.key(i),sig).apply();
+            invalidate();
+        }});
     }};
+    private void loadFormulaFields(){
+        android.content.SharedPreferences prefs=ui();
+        for(FormulaSkin skin:FormulaSkin.ALL){
+            if(skin.standard())continue;  // N Carbon retains the original tile_f1_0 and tile_f1_1.
+            for(int i=0;i<skin.layout.fields.length;i++){
+                try{renderer.formula.pick(skin,i,prefs.getInt(skin.key(i),-1));}
+                catch(ClassCastException ignored){renderer.formula.pick(skin,i,-1);}
+            }
+        }
+    }
     /** 주행 모드 options: accent follows the mode; a mode change opens that mode's screen (DriveModes.onMode). */
     private boolean modeColor,modeScreen;
     private final int[] modeTargets=DriveModes.DEFAULT.clone();
@@ -123,7 +143,7 @@ public final class VehicleDash extends View implements Runnable {
     }};
     /** The list of every shown screen over the body (the header's list button, or a long press on the strip). */
     private boolean listOpen;
-    private void openList(){renderer.cancelEntry();if(settings)closeSettings();gaugeEditor.dismiss();graphEditor.dismiss();listOpen=true;invalidate();}
+    private void openList(){renderer.cancelEntry();if(settings)closeSettings();cellPicker.dismiss();listOpen=true;invalidate();}
     private void closeList(){listOpen=false;invalidate();}
     /** Header tab strip scroll (px) and its drag state. */
     private float tabScroll, tabDownScroll;
@@ -150,11 +170,10 @@ public final class VehicleDash extends View implements Runnable {
     private final Runnable editHold=new Runnable(){public void run(){
         if((gauges||graphs)&&touching&&!blocked&&getVisibility()==VISIBLE){
             int slot=graphs?graphLayout.hit(downX,downY):gaugeEditor.hit(downX,downY);
-            if(slot>=0){touching=false;if(graphs)graphEditor.edit(slot);else gaugeEditor.edit(slot);}
+            if(slot>=0){touching=false;if(graphs)graphEditor.edit(slot,DATA.profile());else gaugeEditor.edit(slot,DATA.profile());invalidate();}
         }
     }};
     private VehicleDash(Activity a) { super(a); activity=a; artwork=new ArtworkLoader(a,this);
-        cellPicker=new TilePicker(a);
         {final android.content.SharedPreferences rp=a.getApplicationContext().getSharedPreferences("pit_vehicle_records",0);   // 기록실
          Records.store(new Records.Store(){public String get(String k){return rp.getString(k,"");}
              public void put(String k,String l){rp.edit().putString(k,l).apply();}public void clear(){rp.edit().clear().apply();}});}
@@ -175,14 +194,15 @@ public final class VehicleDash extends View implements Runnable {
         Fonts.load(a);
         TpmsCar.load(a);
         renderer.setRetroAssets(a.getAssets());
-        gaugeEditor=new GaugeEditor(a,gaugeLayout,new Runnable(){public void run(){invalidate();}});
-        graphEditor=new GraphEditor(a,graphLayout,new Runnable(){public void run(){invalidate();}});
+        gaugeEditor=new GaugeEditor(a,gaugeLayout,new Runnable(){public void run(){invalidate();}},cellPicker);
+        graphEditor=new GraphEditor(a,graphLayout,new Runnable(){public void run(){invalidate();}},cellPicker);
         for(int i=0;i<Telemetry.LABELS.length;i++)try{
             overviewLayout.style(i,a.getSharedPreferences("pit_vehicle_ui",0).getInt("overview_style_"+i,overviewLayout.style(i)));
         }catch(IllegalArgumentException e){/* Retain default for an invalid saved style. */}
         catch(ClassCastException e){/* Retain default for incompatible preferences. */}
         try{renderer.formula.restore(ui().getString("formula_skin","wheel"));}
         catch(ClassCastException ignored){renderer.formula.restore("wheel");}
+        loadFormulaFields();
         try{renderer.dragAudio(ui().getBoolean("drag_audio",true));}
         catch(ClassCastException ignored){renderer.dragAudio(true);}
         try{RetroCluster.style=RetroCluster.validStyle(ui().getInt("retro_style",0));}
@@ -261,6 +281,7 @@ public final class VehicleDash extends View implements Runnable {
     private void stopRetroFeed(){if(retroFeed!=null)retroFeed.stop();}
     public static boolean back(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
+        if(d.cellPicker.back()){d.touching=false;d.invalidate();return true;}
         if(d.page==DashboardPage.NEON&&d.neon!=null&&d.neon.view().getParent()!=null){d.exitNeon();return true;}
         if(d.page==DashboardPage.CAR3D&&d.car!=null&&d.car.view().getParent()!=null){d.exitCar();return true;}
         if(d.settings){d.closeSettings();return true;}
@@ -276,6 +297,7 @@ public final class VehicleDash extends View implements Runnable {
         if(page==DashboardPage.CASSETTE)renderer.loadDeck(activity);
         if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,TAXI.region());
         if(page!=before){
+            cellPicker.dismiss();removeCallbacks(tileHold);removeCallbacks(editHold);touching=false;
             renderer.trim(page);
             if(resumed&&getVisibility()==VISIBLE&&!settings){
                 introStart=0;
@@ -338,7 +360,7 @@ public final class VehicleDash extends View implements Runnable {
         return d!=null&&d.resumed&&d.page==target&&d.renderer.fullEntry(c,target,width,height,now);
     }
     /** 설정 is open (the turn card steps aside). */
-    public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&(d.settings||d.listOpen);}
+    public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&(d.settings||d.listOpen||d.cellPicker.active());}
     /** The page on screen (-1 none), for overlays that take its look (navigation OSD, OsdSkin). */
     /** In the overview bar layout the RPM digits sit above the scale. */
     public static boolean overviewRpmBar(){
@@ -364,10 +386,10 @@ public final class VehicleDash extends View implements Runnable {
         d.resumed=false;d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.hideNeon();d.hideCar();d.stopRetroFeed();
         TpmsCar.showSide(a,false);
         d.renderer.trim(-1);d.invalidate();   // out of sight: every screen lets go of its caches
-        d.gaugeEditor.dismiss();d.graphEditor.dismiss();d.cellPicker.dismiss();if(!FloatPanel.musicShown()||FloatPanel.shape==FloatPanel.OFF)d.mediaReceiver.stop();d.artwork.close();
+        d.cellPicker.dismiss();if(!FloatPanel.musicShown()||FloatPanel.shape==FloatPanel.OFF)d.mediaReceiver.stop();d.artwork.close();
     }
     private void showDashboard(){setVisibility(VISIBLE);if(entry!=null)entry.setVisibility(GONE);bringToFront();}
-    private void close() { renderer.cancelEntry();renderer.dismissDragNotice();renderer.formula.dismiss();listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
+    private void close() { renderer.cancelEntry();renderer.dismissDragNotice();renderer.formula.dismiss();listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;cellPicker.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
     public static void consumeEntryIntent(Activity a){entryIntent(a,a.getIntent());}
     /** Explicit opt-in only; consume once and require a live unrestricted OEM response. */
     public static void entryIntent(Activity a,android.content.Intent intent){
@@ -437,7 +459,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void hscanJsn(int cid,int funcLow,byte[] data){DATA.hscanJsn(cid,funcLow,data,SystemClock.elapsedRealtime());}
     public static void hscanJsn(int cid,int funcLow,byte[] data,long receivedAt){DATA.hscanJsn(cid,funcLow,data,receivedAt);}
     protected void onAttachedToWindow() { super.onAttachedToWindow(); Gps.start(activity.getApplicationContext()); artwork.open();mediaReceiver.start(activity.getApplicationContext()); post(this); }
-    protected void onDetachedFromWindow() { Gps.stop();removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(stripHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();cellPicker.dismiss();if(floatArt==null)mediaReceiver.stop();artwork.close();super.onDetachedFromWindow(); }
+    protected void onDetachedFromWindow() { Gps.stop();removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(stripHold);touching=false;cellPicker.dismiss();if(floatArt==null)mediaReceiver.stop();artwork.close();super.onDetachedFromWindow(); }
     public void run() {
         long delay=100;
         long tick=SystemClock.elapsedRealtime();
@@ -498,6 +520,13 @@ public final class VehicleDash extends View implements Runnable {
             finally{if(preview)FloatPanel.music(null,null);}
             c.restoreToCount(saved);
         }
+        if(cellPicker.active()){
+            int saved=c.save();
+            c.scale(getWidth()/800f,getHeight()/480f);
+            int color=cluster&&!settings?renderer.formula.skin().accent():Theme.current().accent;
+            cellPicker.draw(c,color,renderer.currentSamples(),STATS,now);
+            c.restoreToCount(saved);
+        }
     }
     private long taxiPlaceAt;
     /** Once a second: the GPS business area for the meter's table and out-of-area surcharge; a new area table is saved. */
@@ -534,6 +563,19 @@ public final class VehicleDash extends View implements Runnable {
     private boolean overviewCovered(float y){return y>=347&&mediaState.snapshot(SystemClock.elapsedRealtime()).notice;}
     public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
+        if(cellPicker.active()){
+            // Consume the entire gesture, including the release that opened the editor.
+            if(blocked)cellPicker.dismiss();
+            else switch(event.getAction()){
+                case MotionEvent.ACTION_DOWN:cellPicker.down(x,y);break;
+                case MotionEvent.ACTION_MOVE:cellPicker.move(x,y);break;
+                case MotionEvent.ACTION_UP:
+                    if(cellPicker.up(x,y))playSoundEffect(android.view.SoundEffectConstants.CLICK);
+                    break;
+                default:cellPicker.cancel();break;
+            }
+            invalidate();return true;
+        }
         if(event.getAction()==MotionEvent.ACTION_DOWN) {
             removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);touching=true;downX=x;downY=y;
             if(!blocked&&HeaderClock.hit(x,y))postDelayed(clockHold,600);
@@ -654,7 +696,7 @@ public final class VehicleDash extends View implements Runnable {
             }
         }
         if(!tap || blocked || y<8 || y>46 || downY<8 || downY>46)return true;
-        gaugeEditor.dismiss();graphEditor.dismiss();
+        cellPicker.dismiss();
         int selected=DashboardPage.tap(downX,downY,x,y,tabScroll);
         if(selected>=0){if(settings)closeSettings();listOpen=false;setPage(selected,true);invalidate();}
         else if(DashboardPage.language(x,y)&&DashboardPage.language(downX,downY)){LanguageSettings.show(activity,new Runnable(){public void run(){invalidate();}});}
@@ -700,10 +742,11 @@ public final class VehicleDash extends View implements Runnable {
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());settingsState.modeNow=m.valid?(int)m.value:-1;}
     private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;
         st.engine=soundEngine;st.exhaust=soundExhaust;st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
-    private void openSettings(int cat){renderer.cancelEntry();syncModeState();syncSoundState();syncNaviState();syncPatchState();watchPatch(true);settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;settingsState.catScroll=SettingsPanel.revealCat(settingsState.cat,settingsState.catScroll);gaugeEditor.dismiss();graphEditor.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
+    private void openSettings(int cat){renderer.cancelEntry();syncModeState();syncSoundState();syncNaviState();syncPatchState();watchPatch(true);settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;settingsState.catScroll=SettingsPanel.revealCat(settingsState.cat,settingsState.catScroll);cellPicker.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
     private void closeSettings(){watchPatch(false);settings=false;cellPicker.dismiss();invalidate();}
     /** The back key: true when it closed the open settings. */
     public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
+        if(d.cellPicker.back()){d.invalidate();return true;}
         if(d.listOpen){d.closeList();return true;}
         if(!d.settings)return false;d.closeSettings();return true;}
     private android.content.SharedPreferences ui(){return activity.getSharedPreferences("pit_vehicle_ui",0);}
@@ -950,11 +993,15 @@ public final class VehicleDash extends View implements Runnable {
     private void pickCells(){
         int shape=FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape;final int u=FloatPanel.used(shape,FloatPanel.count);
         String[] names=new String[u];VehicleProfile prof=DATA.profile();
-        for(int k=0;k<u;k++){int c0=FloatPanel.cells[k];names[k]=(k+1)+UiText.t("번 칸")+" · "+(c0<0?UiText.t("자동")+" ("+UiText.t(FloatPanel.name(FloatPanel.resolve(c0,k,prof)))+")":UiText.t(FloatPanel.name(c0)));}
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("내 구성 편집")).setItems(names,new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,final int k){
+        for(int k=0;k<u;k++){
+            int id=FloatPanel.cells[k];
+            names[k]=id<0?UiText.t("자동")+" ("+UiText.t(FloatPanel.name(FloatPanel.resolve(id,k,prof)))+")":UiText.t(FloatPanel.name(id));
+        }
+        cellPicker.slots(UiText.t("내 구성 편집"),names,-1,new TilePicker.Pick(){public void pick(final int k){
             cellPicker.open(UiText.t("칸")+" "+(k+1),DATA.profile(),false,true,FloatPanel.cells[k],new TilePicker.Pick(){public void pick(int sig){
-                FloatPanel.selectContent(FloatPanel.CUSTOM);FloatPanel.cells[k]=sig;android.content.SharedPreferences.Editor e=ui().edit();saveFloat(e);e.apply();invalidate();}});
-        }}).setNegativeButton(UiText.t("닫기"),null).show();
+                FloatPanel.selectContent(FloatPanel.CUSTOM);FloatPanel.cells[k]=sig;android.content.SharedPreferences.Editor e=ui().edit();saveFloat(e);e.apply();invalidate();
+            }});
+        }});
     }
 
     // ---- 기록: this drive's runs and peaks, from the rear wheel speed (every ~40 ms; the cluster speed only comes on change) ----

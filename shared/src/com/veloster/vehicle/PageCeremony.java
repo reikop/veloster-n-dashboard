@@ -56,7 +56,7 @@ final class PageCeremony {
             case F1:
                 wheel.align(c);
                 accent=wheel.accent();
-                formula(c,t,media);
+                formula(c,t,media,wheel);
                 break;
             case GAUGES:
                 if(gauges!=null)gauges(c,t,gauges);
@@ -157,7 +157,19 @@ final class PageCeremony {
         c.restore();
     }
 
-    private void formula(Canvas c,float t,boolean media){
+    private void formula(Canvas c,float t,boolean media,FormulaSkin wheel){
+        if(!wheel.standard()){
+            FormulaLayout.Box gear=wheel.layout.gear(media);
+            trace(c,107,128,693,128,t,accent);
+            glint(c,gear.x,gear.y,gear.x+gear.w,gear.y+gear.h,delay(t,.16f));
+            FormulaLayout.Box[] fields=wheel.layout.fields(media);
+            for(int i=0;i<fields.length;i++){
+                FormulaLayout.Box b=fields[i];
+                rail(c,b.x,b.x+b.w,b.y+b.h-1,delay(t,.2f+.09f*i),accent);
+            }
+            if(media)glint(c,516,135,666,285,delay(t,.35f));
+            return;
+        }
         int cx=media?292:400,half=media?67:87;
         for(int side=-1;side<=1;side+=2){
             trace(c,side<0?106:694,118,cx,118,t,ICE);

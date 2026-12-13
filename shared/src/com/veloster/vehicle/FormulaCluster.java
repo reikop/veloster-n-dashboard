@@ -13,11 +13,8 @@ import java.io.InputStream;
 
 /** Formula wheel. The carbon housing and unlit lenses are static. All lenses, instruments and controls
  * are drawn in the same 800 x 480 coordinate system as the touch targets. */
-final class FormulaCluster extends ClusterKit {
+final class FormulaCluster extends FormulaDisplay {
     static final int NONE=0,LOWER=1,RAISE=2,PREV=3,NEXT=4,PLAY=5,MEDIA=6,SKINS=7,CLOSE=8,PICK=10;
-    private static final int TX=0xfff3f9ff,MU=0xffa0b8c9,BLUE=0xffa4d9ef,
-        GREEN=0xff4ff590,RED=0xffff4257,LINE=0xff2d4050;
-    private static final Paint.Align L=Paint.Align.LEFT,C=Paint.Align.CENTER,R=Paint.Align.RIGHT;
     private static final Shader.TileMode EDGE=Shader.TileMode.CLAMP;
     private static final Shader METAL=new LinearGradient(0,-17,0,17,
         new int[]{0xffb4bcc6,0xff485059,0xff0b0c10,0xff676971},new float[]{0,.14f,.75f,1},EDGE);
@@ -31,20 +28,11 @@ final class FormulaCluster extends ClusterKit {
     }
     private Bitmap wheel,logo;
     private final Bitmap[] thumbs=new Bitmap[FormulaSkin.ALL.length],marks=new Bitmap[FormulaSkin.ALL.length];
-    private FormulaSkin skin=FormulaSkin.ALL[0];
-    private boolean picking;
+    private boolean picking,previewReady;
     boolean picking(){return picking;}
-    FormulaSkin skin(){return skin;}
-    void restore(String id){skin=FormulaSkin.find(id);}
     private final Paint photo=new Paint(3);
-    boolean media;
-    DashMotion motion;
-    ShiftGuide.Cue cue;
-    int target;
-    private int lastGear,pressed;
+    private int pressed;
     private long pressTime;
-    private long changeAt=-1000;
-    private float phase;
     FormulaCluster(){themed=true;}
 
     private static Bitmap read(android.content.Context context,String file){
@@ -75,6 +63,7 @@ final class FormulaCluster extends ClusterKit {
             thumbs[i]=read(context,"thumb/"+item.id+".jpg");
             if(!item.standard())marks[i]=read(context,"marks/"+item.id+".png");
         }
+        previewReady=false;
         picking=true;
     }
     boolean dismiss(){
@@ -88,13 +77,13 @@ final class FormulaCluster extends ClusterKit {
         dismiss();
         if(skin==FormulaSkin.ALL[index])return false;
         wheel=recycle(wheel);logo=recycle(logo);
-        skin=FormulaSkin.ALL[index];load(context);
+        restore(FormulaSkin.ALL[index].id);load(context);
         return true;
     }
     @Override void trim(){
         super.trim();
         dismiss();wheel=recycle(wheel);logo=recycle(logo);
-        lastGear=pressed=0;changeAt=-1000;
+        pressed=0;
     }
     void pressed(int key,long when){pressed=key;pressTime=when;}
     private static int left(int i){return 14+i%4*195;}
@@ -123,7 +112,29 @@ final class FormulaCluster extends ClusterKit {
         if(image==null)StartupBadge.mark(c,x-size*.5f,y-size*.21f,size);
         else{r.set(x-size*.5f,y-size*.5f,x+size*.5f,y+size*.5f);c.drawBitmap(image,null,r,photo);}
     }
+    // Paint the actual instrument geometry at thumbnail resolution once when the grid opens.
+    // Use a separate motion state so previewing another team cannot move the live needles.
+    private void renderPreviews(){
+        FormulaDisplay sample=new FormulaDisplay(){
+            @Override protected void draw(Canvas c){skin.align(c);instruments(c);}
+        };
+        sample.picks.putAll(picks);
+        sample.motion=new DashMotion();
+        sample.cue=new ShiftGuide.Cue(0,false);
+        sample.target=target;
+        sample.phase=1;
+        for(int i=0;i<thumbs.length;i++){
+            if(thumbs[i]==null)continue;
+            sample.restore(FormulaSkin.ALL[i].id);
+            Canvas small=new Canvas(thumbs[i]);
+            small.scale(thumbs[i].getWidth()/800f,thumbs[i].getHeight()/428f);
+            small.translate(0,-52);
+            sample.frame(small,s,model,st,prof,now,null);
+        }
+        previewReady=true;
+    }
     private void gallery(Canvas c){
+        if(!previewReady)renderPreviews();
         fill(c,0,52,800,480,0xff06101b);
         bold(c,t("F1 핸들 스킨"),19,86,23,TX,L);
         round(c,695,60,786,97,8,0xff20374b);
@@ -133,15 +144,15 @@ final class FormulaCluster extends ClusterKit {
             int x=left(i),y=top(i),cx=x+94;
             boolean selected=skin==item;
             round(c,x,y,x+187,y+114,9,selected?0xff22394d:0xff111f2e);
-            if(thumbs[i]!=null)c.drawBitmap(thumbs[i],x+18,y+5,photo);
-            mark(c,marks[i],cx,y+45,item.standard()?45:51);
+            if(thumbs[i]!=null)c.drawBitmap(thumbs[i],x+18,y+2,photo);
+            mark(c,marks[i],x+26,y+97,item.standard()?27:35);
             if(selected){
                 outline(c,x,y,x+187,y+114,9,2.5f,item.accent());
                 dot(c,x+163,y+18,12,item.panel());
                 line(c,x+157,y+18,x+161,y+22,2,item.ink());
                 line(c,x+161,y+22,x+169,y+14,2,item.ink());
             }
-            bold(c,item.name,cx,y+105,16,selected?item.accent():TX,C);
+            bold(c,item.name,cx+15,y+103,16,selected?item.accent():TX,C);
         }
     }
 
@@ -155,6 +166,7 @@ final class FormulaCluster extends ClusterKit {
         c.save();
         skin.align(c);
         instruments(c);
+        if(media)player(c);
         c.restore();
         audio(c);
         if(pressed!=NONE)feedback(c);
@@ -241,71 +253,6 @@ final class FormulaCluster extends ClusterKit {
             path.reset();path.moveTo(x+side*6,b);
             path.lineTo(x-side*7,b-8);path.lineTo(x-side*7,b+8);path.close();
             poly(c,skin.lowerInk);
-        }
-    }
-
-    private void instruments(Canvas c){
-        int g=(int)v(8);
-        if(g!=lastGear){
-            if(g>0&&lastGear>0)changeAt=now;
-            lastGear=g;
-        }
-        int cx=media?292:400,half=media?67:87;
-        float slide=DashMotion.remaining(phase,.04f,.44f);
-        float pop=1-clamp((now-changeAt)/190f,0,1);
-        int bg=cue.shift?danger():skin.panel();
-        int ink=cue.shift?0xffffffff:skin.ink();
-        round(c,101,126,699,398,6,0xff050a10);
-        c.save();c.translate(0,12*slide);
-        round(c,cx-half,132,cx+half,330,6,bg);
-        if(pop>0)round(c,cx-half,132,cx+half,330,6,(Math.round(102*pop)<<24)|0xffffff);
-        bold(c,cue.shift?"SHIFT ↑":"GEAR",cx,156,16,ink,C);
-        DialArt.label(c,gear(),cx,299+4*pop,(media?160:184)*(1+.07f*pop),ink,2*half-14);
-        float fraction=motion.gauge(0,clamp(v(0)/8000f,0,1),now);
-        float step=(2*half-20)/32f;
-        for(int i=0;i<32;i++){
-            float x=cx-half+10+step*i;
-            fill(c,x,311,x+step-1,321,fraction>i/32f?ink:0x35102231);
-        }
-        c.restore();
-        int end=media?481:693;
-        cell(c,0,107,cx-half-7,"SPEED","km/h",7,slide);
-        cell(c,1,cx+half+7,end,"ENGINE","rpm",0,slide);
-        float mid=(107+end)*.5f;
-        pedal(c,107,mid-4,9,t("스로틀"),"%",GREEN);
-        pedal(c,mid+4,end,10,t("브레이크"),"bar",RED);
-        if(media)player(c);
-    }
-
-    private void cell(Canvas c,int i,int left,int right,String name,String unit,int sig,float slide){
-        float x=(left+right)*.5f,w=right-left;
-        c.save();c.translate((i==0?-1:1)*slide*7,0);
-        fill(c,left,134,right,137,skin.accent());
-        bold(c,name,x,160,media?13:15,skin.accent(),C);
-        DialArt.label(c,fmt("%.0f",v(sig)),x,media?225:234,media?(i==0?60:47):(i==0?90:73),
-            i==1&&cue.shift?danger():TX,w-5);
-        bold(c,unit,x,256,15,MU,C);
-        round(c,left,269,right,330,4,0xff142331);
-        int key=Tiles.signal(Tiles.F1,i,prof);
-        float reading=Tiles.value(key,s,st);
-        int level=Tiles.level(key,reading);
-        int ink=level==2?danger():level==1?0xffffc76b:TX;
-        String suffix=Tiles.unit(key);
-        String caption=Tiles.caption(key);
-        DialArt.label(c,caption,x,287,13,MU,w-8);
-        DialArt.label(c,Tiles.text(key,reading)+(suffix.length()>0?" "+suffix:""),x,320,
-            media?24:30,ink,w-10);
-        c.restore();
-    }
-    private void pedal(Canvas c,float l,float right,int id,String caption,String unit,int color){
-        float value=v(id);
-        float amount=motion.gauge(id,clamp(value/GaugeRenderer.max(id,unit),0,1),now);
-        bold(c,caption,l+2,359,15,MU,L);
-        bold(c,fmt("%.1f",value)+" "+unit,right-2,359,17,TX,R);
-        float span=(right-l)/24f;
-        for(int i=0;i<24;i++){
-            float x=l+i*span;
-            fill(c,x,369,x+span-2,387,amount>i/24f?color:0xff233444);
         }
     }
 
