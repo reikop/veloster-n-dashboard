@@ -45,6 +45,34 @@ final class RetroFascia {
         c.scale(m.scaleX,m.scaleY);
     }
 
+    // Only the glass opens. The dashboard, side keys and surrounding gauges stay in place.
+    static final class Screen {
+        final float x,y,rx,ry;
+        Screen(float x,float y,float rx,float ry){this.x=x;this.y=y;this.rx=rx;this.ry=ry;}
+        void clip(Canvas c){c.clipRect(x-rx,y-ry,x+rx,y+ry);}
+        static final float SETTLED=.51f;
+        static float ease(float t,float start,float duration){
+            float f=Math.min(1,Math.max(0,(t-start)/duration));
+            return f*f*(3-2*f);
+        }
+        // The horizontal deflection comes up first. A small overscan settles back into the bezel.
+        static float width(float t){return .008f+1.011f*ease(t,.065f,.23f)-.019f*ease(t,.295f,.215f);}
+        static float height(float t){return .012f+1.031f*ease(t,.113f,.23f)-.043f*ease(t,.343f,.167f);}
+    }
+    static final Screen RAINBOW=new Screen(400,240,248,176);
+    static final Screen ROAD=new Screen(301,241,263,177);
+    static final Screen VFD=new Screen(400,258,380,205);
+    static Screen screen(int style){
+        return style==4?RAINBOW:style==5?ROAD:style==DashboardPage.RETRO_VFD?VFD:null;
+    }
+
+    // The cached plate is already in mounted coordinates. Undo just that mount for the glass pass.
+    static void unalign(Canvas c,int style){
+        Mount m=MOUNTS[style];
+        c.scale(1/m.scaleX,1/m.scaleY);
+        c.translate(400*(m.scaleX-1),52*m.scaleY-m.top);
+    }
+
     /** Decode directly into the writable unlit layer. No additional full-size texture is kept. */
     static Bitmap plate(AssetManager assets, int style) {
         if (assets != null) {

@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-13**. Both car apps and all installers use **1.18.0**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-13**. Both car apps and all installers use **1.18.1**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -19,7 +19,7 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 ## Current release
 
-[N Dashboard 1.18.0 (versionCode 41) and My Apps 1.18.0 (versionCode 27)](releases/v1.18.0.md) update the dashboard layouts, instruments, navigation card, 3D camera, floating window and launcher. Host tests cover simulated inputs and the installer flows. The UI was exercised on an 800×480 API 24 emulator with a separate dashboard build using simulated readings. The release still requires the factory automotive library. Installation, frame times, audio, live navigation and shortcut recovery after a power cycle remain unverified on the API 17 head unit for this release.
+[N Dashboard 1.18.1 (versionCode 42) and My Apps 1.18.1 (versionCode 28)](releases/v1.18.1.md) ship together. This update changes the floating music player, Cassette, My Car, Retro and the Korean taxi meter. The launcher retains its previous features. Host tests cover simulated inputs and the installer flows. The UI was exercised on an 800×480 API 24 emulator with a separate dashboard build using simulated readings. The release still requires the factory automotive library. Installation, frame times, audio, live navigation and shortcut recovery after a power cycle remain unverified on the API 17 head unit for this release.
 
 ## Earlier vehicle checks and release history
 
@@ -28,6 +28,8 @@ The installer checks the live product, SDK and incremental build. A generic firm
 | N Dashboard 1.11.0 (versionCode 26) | v20–v24 installed on 2026-11-24: GPS taxi fare region (Daejeon), drive-mode values N / N CUSTOM / NORMAL (6 / 4 / 0) and their labels, alert-channel sounds, F1 tile change saved, Neon Drive page and exit, neutral marker position. v25 (N CUSTOM purple) installed from the Android installer on a tablet over OTG on 2026-11-25; the owner confirmed the purple N CUSTOM colour. 1.11.0 adds 설정 → 정보 → USB 디버깅 (the same OEM request as My Apps). 설정 → 글꼴 ([font manager](FONTS.md)) is released from 1.11.1; 1.11.4 changes the bundled fonts to ten (Asta Sans, Pretendard, NanumSquare Neo, Busan Dandi Gothic/Myeongjo/Script, LeeSeoyun, Nanum Pen/Brush, Poor Story). Host tests only; the owner confirmed amossu root. | 1.11.0 on the car, the USB debugging switch in the dashboard, the font manager (apply from the app, font after the reboot), floating window, race/lambda/tacho screens, learned downshift target, settings restore, SPORT/ECO values, DCT estimate |
 | My Apps 1.11.0 (versionCode 12) | v10 installed 2026-10-27 with readback hash match; owner confirmed HOME edge-button reopening. v11 installed 2026-11-25 (tablet over OTG); the owner confirmed ☆ → dashboard | 1.11.0 on the car (version name only) |
 | Vehicle signals | RPM, temperatures, TPMS, NAdd gear/pedal/brake/steering, drive mode | Active ABS/TCS/ESC transitions, exhaust temperature, e-LSD; JSN has no clutch signal |
+
+[1.18.0](releases/v1.18.0.md) refreshed the instruments, navigation card, 3D camera, floating window and launcher.
 
 1.17.1 puts the navigation guidance on one card (turn, lanes always shown, road-ahead map, limit and camera), draws the speed-camera alert from the data instead of the factory image, and keeps the navigation patch after a reboot (versionCode raised; 원래대로 keeps the navigation data). Car: the patch survived a reboot on the owner's car and the old-log prompt worked; the camera alert and the always-on lane row were checked on an emulator only.
 
@@ -55,9 +57,9 @@ The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module,
 
 ## 한국어
 
-**2026-12-13 · [1.18.0 변경 내역](releases/v1.18.0.md)**
+**2026-12-13 · [1.18.1 변경 내역](releases/v1.18.1.md)**
 
-계기판 1.18.0(버전 코드 41)과 내 앱 1.18.0(27), 설치기의 버전을 맞췄습니다. 호스트에서 모의 입력과 설치기 동작을 시험했고, API 24 에뮬레이터에서 800×480 화면을 확인했습니다. 계기판 촬영용 빌드에는 모의 데이터를 사용했습니다. 배포용 계기판은 순정 자동차 라이브러리가 필요합니다. 이번 버전의 실차 설치, 장시간 3D 성능, 오디오 출력, 내비 안내와 재시동 후 바로가기 복원은 아직 확인하지 않았습니다.
+계기판 1.18.1(버전 코드 42)과 내 앱 1.18.1(28)을 함께 배포합니다. 이번 변경은 음악 플로팅과 카세트, 내 차, 레트로, 한국형 택시 미터에 적용됩니다. 호스트에서 모의 입력과 설치기 동작을 시험했고, API 24 에뮬레이터에서 800×480 화면을 확인했습니다. 계기판 촬영용 빌드에는 모의 데이터를 사용했습니다. 배포용 계기판은 순정 자동차 라이브러리가 필요합니다. 이번 버전의 실차 설치, 장시간 3D 성능, 오디오 출력, 내비 안내와 재시동 후 바로가기 복원은 아직 확인하지 않았습니다.
 
 ### 지원 대상과 이전 버전 확인 기록
 

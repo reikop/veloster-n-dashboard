@@ -201,7 +201,7 @@ public final class StartupBadge {
         static final Path WHITE=face(),RED=insert(),DARK=base();
         static final Paint INK=new Paint(Paint.ANTI_ALIAS_FLAG);
     }
-    static void mark(Canvas c,float x,float y,float w){
+    public static void mark(Canvas c,float x,float y,float w){
         c.save();c.translate(x,y);c.scale(w/335,w/335);c.translate(-233,-123);
         Mark.INK.setColor(0xff607f94);c.drawPath(Mark.DARK,Mark.INK);
         Mark.INK.setColor(0xffeffaff);c.drawPath(Mark.WHITE,Mark.INK);

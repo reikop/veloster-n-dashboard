@@ -1,15 +1,17 @@
 package com.veloster.vehicle;
 
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Shader;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 
 /** N floating instruments. The service caches the frame, labels, logo and unlit ticks.
  * Only the readings, warnings and lit portions move with the samples. */
 final class FloatN {
-    private static final int ICE=0xffa4dfff,WHITE=0xfff5fbff,MUTE=0xffb3c9d8,
-        LINE=0xff304858,BAR=0xff78d2ff,RED=0xffff3a51;
+    private static final int ICE=0xffa5e2ff,WHITE=0xfff7fcff,MUTE=0xffaac0d1,
+        LINE=0xff304758,BAR=0xff70d3ff,RED=0xffff4055;
     private static final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final RectF r=new RectF();
     private static final String[] WHEEL={"FL","FR","RL","RR"};
@@ -27,15 +29,25 @@ final class FloatN {
     private static void line(Canvas c,float x,float y,float x1,float y1,float weight,int color){
         p.setColor(color);p.setStrokeWidth(weight);c.drawLine(x,y,x1,y1,p);
     }
+    private static LinearGradient face;
+    private static float faceHeight;
+    private static int faceAlpha;
     static void body(Canvas c,float w,float h,float k,float alpha){
-        int a=Math.min(255,Math.round(241*alpha));
-        float rad=Math.min(10*k,h/2);
+        int a=Math.min(255,Math.round(240*alpha))<<24;
+        if(face==null||faceHeight!=h||faceAlpha!=a){
+            faceHeight=h;faceAlpha=a;
+            face=new LinearGradient(0,0,0,h,a|0x192d3e,a|0x060f1b,Shader.TileMode.CLAMP);
+        }
+        float rad=Math.min(12*k,h/2);
         r.set(.6f,.6f,w-.6f,h-.6f);
-        p.setColor((a<<24)|0x07121e);c.drawRoundRect(r,rad,rad,p);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.2f);p.setColor(0xff456073);
+        p.setStyle(Paint.Style.FILL);p.setColor(WHITE);p.setShader(face);
+        c.drawRoundRect(r,rad,rad,p);p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.2f);p.setColor(0xff537181);
         c.drawRoundRect(r,rad,rad,p);p.setStyle(Paint.Style.FILL);
-        line(c,10*k,1.5f*k,33*k,1.5f*k,2*k,ICE);
-        line(c,35*k,1.5f*k,46*k,1.5f*k,2*k,RED);
+        // A short, split racing stripe follows the top bevel, clear of the values.
+        line(c,12*k,1.4f*k,w-38*k,1.4f*k,1,0x555f879e);
+        line(c,w-35*k,1.6f*k,w-21*k,1.6f*k,2*k,ICE);
+        line(c,w-19*k,1.6f*k,w-12*k,1.6f*k,2*k,RED);
     }
     static void grid(Canvas c,int n,int cols,int cw,int ch,float k,FloatSkin.Cell[] cells){
         int rows=(n+cols-1)/cols,w=cols*cw,h=rows*ch;
@@ -52,10 +64,11 @@ final class FloatN {
     }
     private static void cell(Canvas c,FloatSkin.Cell d,boolean lead){
         if(fixed()){
-            if(lead)StartupBadge.mark(c,10,8,26);
-            float x=lead?41:10;
-            text(c,d.name,x,18,12,(d.quad==null?115:93)-x,lead?ICE:MUTE,Paint.Align.LEFT,false);
-            if(d.quad!=null)text(c,d.unit,114,18,10,19,MUTE,Paint.Align.RIGHT,false);
+            if(lead)StartupBadge.mark(c,10,8,23);
+            float x=lead?37:10;
+            float unit=d.unit.isEmpty()?0:Math.min(34,8+d.unit.length()*5.6f);
+            text(c,d.name,x,17,11.5f,114-unit-x,lead?ICE:MUTE,Paint.Align.LEFT,false);
+            text(c,d.unit,114,17,10.5f,unit-3,MUTE,Paint.Align.RIGHT,false);
         }
         if(d.quad!=null){
             if(fixed())TpmsCar.draw(c,62,22,40);
@@ -68,32 +81,34 @@ final class FloatN {
         }
         boolean bar=d.bar&&!Float.isNaN(d.f);
         if(live()){
-            float y=bar?47:51;
-            text(c,d.val,10,y,bar?29:32,d.unit.length()>0?76:104,warn(d.lv,lead?ICE:WHITE),Paint.Align.LEFT,true);
-            text(c,d.unit,114,y,11,27,MUTE,Paint.Align.RIGHT,false);
+            text(c,d.val,9,bar?48:54,bar?33:37,106,warn(d.lv,lead?ICE:WHITE),Paint.Align.LEFT,true);
         }
         if(!bar)return;
         float f=Math.min(1,Math.max(0,d.f));
-        for(int j=0;j<18;j++){
-            float x=10+j*5.83f;
-            if(fixed())line(c,x,59,x+2,53,4,LINE);
-            if(live()&&FloatSkin.lit(j,18,f,d.zero,true))
-                line(c,x,59,x+2,53,4,warn(d.lv,BAR));
+        if(fixed()){
+            line(c,10,56,114,56,3,LINE);
+            for(int j=1;j<4;j++){float x=10+26*j;line(c,x,53,x,59,1,0xff53697a);}
+        }
+        if(live()){
+            float zero=10+104*d.zero,tip=10+104*f;
+            line(c,zero,56,tip,56,3,warn(d.lv,lead?BAR:ICE));
+            line(c,tip,59,tip+2,53,2,warn(d.lv,WHITE));
         }
         if(live()&&!Float.isNaN(d.pf)){
-            float x=10+100*Math.min(1,Math.max(0,d.pf));
-            line(c,x,60,x+2.5f,52,1.3f,WHITE);
+            float x=10+104*Math.min(1,Math.max(0,d.pf));
+            line(c,x,59,x+2,53,1.5f,WHITE);
         }
     }
     static void pill(Canvas c,int n,float k,FloatSkin.Cell[] cells,float rpm,String gear){
         c.save();c.scale(k,k);
         if(fixed()){
             body(c,44+n*81,40,1,FloatPanel.alphaF());
+            p.setColor(0xff07131f);c.drawCircle(20,20,16,p);
             arc(c,1,LINE);
         }
         if(live()){
             if(!Float.isNaN(rpm))arc(c,Math.max(0,Math.min(1,rpm)),rpm>.85f?RED:BAR);
-            text(c,gear,20,26,17,21,WHITE,Paint.Align.CENTER,true);
+            text(c,gear,20,26,18,21,WHITE,Paint.Align.CENTER,true);
         }
         for(int i=0;i<n;i++){
             FloatSkin.Cell d=cells[i];float x=41+81*i;
@@ -111,7 +126,7 @@ final class FloatN {
                     text(c,d.name,x+(i==0?22:0),14,10,i==0?51:72,MUTE,Paint.Align.LEFT,false);
                 }
                 if(live()){
-                    text(c,d.val,x,34,20,d.unit.length()>0?48:71,warn(d.lv,ICE),Paint.Align.LEFT,true);
+                    text(c,d.val,x,34,22,d.unit.length()>0?48:71,warn(d.lv,WHITE),Paint.Align.LEFT,true);
                     text(c,d.unit,x+73,33,9,23,MUTE,Paint.Align.RIGHT,false);
                 }
             }

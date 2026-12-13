@@ -8,7 +8,7 @@ See [Language settings](LANGUAGES.md) for Korean/English selection. Button label
 
 My Apps offers an **optional edge button and persistent notification**. These use standard Android services/windows rather than vehicle-specific OEM menu hooks. They do not replace the factory home screen. “Generic entry” describes this design; it does **not** establish compatibility with every head unit or Android version.
 
-Version 1.18.0 offers three edge button sizes. Restoration after a full power cycle remains unverified in the car. [Verification by version](STATUS.md)
+Version 1.18.1 offers three edge button sizes. Restoration after a full power cycle remains unverified in the car. [Verification by version](STATUS.md)
 
 ## First installation — finish before disconnecting
 
@@ -40,6 +40,16 @@ Select a set under **Readings**, or use the lower row that appears after you dra
 | Drive | Speed, RPM, gear, boost | Speed |
 | Temps | Oil, coolant, intake and outside temperatures | Oil temperature |
 | Tyres | Front left, front right, rear left and rear right pressures | Four pressures in a 2×2 grid |
+
+Open **Settings → Floating → Presets → Music only**, or drag and release the window over another app and tap **Music only**. The player shows the title, artist, cover and source. Playback state, elapsed time, duration and the progress bar depend on what the source sends. Vehicle readings, gear and shift lights are hidden. Choose **1 cell** or **2 cells** under **Cells** to add instruments.
+
+Drag and release the player to select **Small / Normal / Large / Extra large** or use **− / +** to step through the sizes. The player remembers its size separately. If you switched to the player from another layout in the floating menu, tap **My layout** to return to it.
+
+| Music only · 150% | Drive · 100% |
+| --- | --- |
+| ![Music window with artwork, playback details and four sizes](images/float-player-en.png) | ![N style driving gauges with the readings menu](images/float-drive-en.png) |
+
+Captured on an 800×480 emulator using a sample track and simulated readings. The top row shows the selected scale and actual window dimensions. Tap **×** to close just the controls. You can also resize the window with **− / +** under the preview in Settings.
 
 Switching sets keeps your custom values. Selecting a value in **Edit custom readings** switches back to Custom. Enable the music strip to see the track and progress below the window. The Music layout includes cover art and playback information when the source supplies them. Tap the song at the bottom left of F1 to expand the artwork and progress bar.
 

@@ -46,7 +46,7 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 ## 계기판 차량 일러스트와 배경
 
-공기압 화면의 `apps/dashboard/assets/tyres/side.png`·`top.png`와 ‘내 차’의 360도 배경 `apps/dashboard/assets/car3d/bg_*.jpg`는 OpenAI 이미지 생성 도구로 별도 제작한 비공식 이미지입니다. 실제 차량이나 장소를 촬영한 사진이 아니며 현대자동차의 공식 자료가 아닙니다. 배경은 차량 모델과 독립된 이미지이며 앱의 수평 반복과 반사에 맞춰 변환했습니다.
+공기압 화면의 `apps/dashboard/assets/tyres/side.png`·`top.png`와 ‘내 차’의 360도 배경 `apps/dashboard/assets/car3d/bg_*.jpg`와 서킷 노면 `apps/dashboard/assets/car3d/asphalt.jpg`는 OpenAI 이미지 생성 도구로 별도 제작한 비공식 이미지입니다. 실제 차량이나 장소를 촬영한 사진이 아니며 현대자동차의 공식 자료가 아닙니다. 배경은 차량 모델과 독립된 이미지이며 앱의 수평 반복과 반사에 맞춰 변환했습니다. `bg_*.cube`는 `scripts/BakeCarScenes.java`로 각 배경에서 미리 계산한 차체 반사용 이미지입니다.
 
 ## 레트로 계기판
 
@@ -54,7 +54,7 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 ## 택시 미터기
 
-한국형과 일본형 미터기의 본체와 키캡 이미지(`apps/dashboard/assets/taxi/kr.png`, `jp.png`)는 OpenAI 이미지 생성 도구로 제작했습니다. 표시창의 숫자와 키 문자는 앱이 그립니다. 한국형 말 표시(`apps/dashboard/assets/taxi/pro1.png`)는 사용자가 제공한 [중앙산전 Pro-1 작동 GIF](https://mblogthumb-phinf.pstatic.net/MjAyMTEyMDVfMTcx/MDAxNjM4NjgxMjcxMzQ0.EXwRQOAokCkHcuZ47A5JyNqVBYbP40VsGmgpnWn0goYg.DizY9FjHPc7jJZA6gMXqSOdP-y0LtNyNxH6nONiE7U4g.GIF.you_are_noob/KFASA.gif?type=w966)에서 말이 나오는 부분만 잘라 원래 순서로 모은 다섯 프레임입니다. 각 프레임은 왼쪽 위 (216, 236)에서 가로 72, 세로 54픽셀입니다. 첫 장에서 꺼지는 머리와 몸통은 두 번째 장의 같은 부분으로 채웁니다. 다섯 장은 원래 순서대로 차량 속도에 따라 100~400ms 간격으로 재생합니다. 원본 GIF의 SHA-256은 `9c5c271324711989061f087e0afc78a96735e25aafc8efc4895a6e3ead3e4db6`입니다.
+한국형과 일본형 미터기의 본체와 키캡 이미지(`apps/dashboard/assets/taxi/kr.png`, `jp.png`)는 OpenAI 이미지 생성 도구로 제작했습니다. 표시창의 숫자와 키 문자는 앱이 그립니다. 한국형 말은 사용자가 제공한 [중앙산전 Pro-1 작동 GIF](https://mblogthumb-phinf.pstatic.net/MjAyMTEyMDVfMTcx/MDAxNjM4NjgxMjcxMzQ0.EXwRQOAokCkHcuZ47A5JyNqVBYbP40VsGmgpnWn0goYg.DizY9FjHPc7jJZA6gMXqSOdP-y0LtNyNxH6nONiE7U4g.GIF.you_are_noob/KFASA.gif?type=w966)의 다섯 자세를 따라 그린 벡터입니다. `TaxiHorse.java`에서 머리와 몸통은 계속 켜 두고 다리·발굽·꼬리의 점등 위치를 원본 순서대로 바꿉니다. 꺼진 선은 유리판에 희미하게 남습니다. 차속에 따라 100~400ms 간격으로 전환하며 정차하면 마지막 자세를 유지합니다. 원본의 (216, 236)에서 72×54픽셀씩 잘라 모은 `apps/dashboard/art/pro1.png`는 모양을 대조하는 테스트에만 사용합니다. 원본 GIF의 SHA-256은 `9c5c271324711989061f087e0afc78a96735e25aafc8efc4895a6e3ead3e4db6`입니다.
 
 ## 카세트 덱
 

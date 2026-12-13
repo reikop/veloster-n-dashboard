@@ -1,5 +1,6 @@
 import com.veloster.car3d.CarModel;
 import com.veloster.car3d.CarFrameGate;
+import com.veloster.car3d.CarScene;
 import com.veloster.car3d.CarCamera;
 import com.veloster.car3d.PlateText;
 import com.veloster.car3d.CarState;
@@ -16,22 +17,58 @@ public class Car3DTest {
     public static void main(String[] args) throws Exception {
         CarFrameGate gate = new CarFrameGate();
         gate.surfaceCreated();
-        check(!gate.ready() && gate.drawn(false) < 0, "partial scene stays behind loader");
-        int old = gate.drawn(true);
-        check(!gate.ready() && gate.drawn(true) < 0, "drawing alone cannot advance the entry");
+        check(!gate.ready() && gate.drawn(-1) < 0, "partial scene stays behind loader");
+        int old = gate.drawn(CarScene.STUDIO);
+        check(!gate.ready() && gate.drawn(CarScene.STUDIO) < 0, "drawing alone cannot advance the entry");
         gate.surfaceCreated();
         check(!gate.present(old) && !gate.ready(), "stale GL swap ignored");
-        int ticket = gate.drawn(true);
+        int ticket = gate.drawn(CarScene.STUDIO);
         check(gate.present(ticket) && gate.ready(), "first complete swap releases the HUD");
-        check(!gate.present(ticket) && gate.drawn(true) < 0, "no repeat on later frames");
+        check(!gate.present(ticket) && gate.drawn(CarScene.STUDIO) < 0, "no repeat on later frames");
+        int sunset = gate.drawn(CarScene.SUNSET);
+        check(gate.ready() && sunset > ticket, "keep the previous scene during a switch");
+        int track = gate.drawn(CarScene.TRACK);
+        check(!gate.present(sunset) && gate.present(track), "only the latest scene swap releases the indicator");
+        check(gate.drawn(CarScene.TRACK) < 0 && !gate.present(track), "camera motion is not another scene");
+        int reverse = gate.drawn(CarScene.STUDIO);
+        check(gate.present(reverse), "return to the original scene");
+        int late = gate.drawn(CarScene.NIGHT_ROAD);
         gate.surfaceCreated();
-        check(!gate.ready(), "surface recreation needs a fresh buffer");
+        check(!gate.ready() && !gate.present(late), "surface recreation needs a fresh buffer");
+        check(gate.present(gate.drawn(CarScene.NIGHT_ROAD)), "same scene on a new surface completes");
+        gate.paused();
+        check(gate.ready() && gate.drawn(CarScene.NIGHT_ROAD) < 0, "brief pause retains presented scene");
+        int pending = gate.drawn(CarScene.TRACK);
+        gate.paused();
+        check(!gate.present(pending) && gate.ready(), "pause discards only the unacknowledged swap");
+        check(gate.present(gate.drawn(CarScene.TRACK)), "pending switch can finish on resume");
+        gate.surfaceCreated();
+        pending = gate.drawn(CarScene.STUDIO);
+        gate.paused();
+        check(!gate.present(pending) && gate.present(gate.drawn(CarScene.STUDIO)), "first frame retried on resume");
+        check(CarScene.TRACK == 2 && CarScene.FILES[2].endsWith("bg_track.jpg"), "saved pit choice now opens the track");
 
         byte[] data = Files.readAllBytes(Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets/car3d/veloster_n.bin"));
         CarModel m = CarModel.parse(data);
         check(m.triangles > 50000 && m.triangles < 125000, "triangle budget for the head unit: " + m.triangles);
         byte[] motion = Files.readAllBytes(Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets/car3d/motion.idx"));
         int reduced = m.readMotion(new java.io.ByteArrayInputStream(motion));
+        CarModel.Chunk body = m.chunks[0];
+        check(body.motion == CarModel.FIXED && body.program == CarModel.BODY, "steering is in the body frame");
+        check(body.steeringIndices == 896 * 3 && body.motionSteeringIndices == 537 * 3, "both steering ranges");
+        for (ByteBuffer indices : new ByteBuffer[] {body.indexData, body.motionData}) {
+            int split = indices == body.indexData ? body.steeringIndices : body.motionSteeringIndices;
+            for (int j = 0; j < indices.capacity() / 2; j++) {
+                int v = indices.getShort(2 * j) & 65535;
+                check((j < split) == (v < 1527), "disjoint steering and stationary geometry");
+                if (j >= split) continue;
+                int at = v * CarModel.STRIDE;
+                float x = body.vertexData.getFloat(at), y = body.vertexData.getFloat(at + 4), z = body.vertexData.getFloat(at + 8);
+                check(x > .175f && x < .545f && y > .718f && y < 1.061f && z > .194f && z < .38f, "inside steering assembly");
+            }
+        }
+        for (int i = 1; i < m.chunks.length; i++)
+            check(m.chunks[i].steeringIndices == 0 && m.chunks[i].motionSteeringIndices == 0, "only the steering wheel rotates");
         check(reduced > 85000 && reduced < m.triangles * 0.82f, "motion budget");
         for (CarModel.Chunk chunk : m.chunks) {
             if (chunk.program == CarModel.GLASS || chunk.program == CarModel.PLATE
@@ -197,6 +234,25 @@ public class Car3DTest {
         check(live.left && !live.right, "live: the real left lamp phase");
         check(live.steerDeg < 0 && live.wheelDeg > 0, "steering left turns the front wheels left (+Y rotation)");
         check(Math.abs(live.wheelDeg - 30f / CarState.STEER_RATIO) < 0.01f, "road wheel angle = steering / ratio");
+        check(live.handwheelDeg == -30f, "driver sees 30 degrees counterclockwise");
+        CarState cabin = new CarState();
+        DriveSignals.Snapshot angle = new DriveSignals.Snapshot();
+        angle.live = true;
+        long tick = t0;
+        for (float degrees : new float[] {90f, -90f, 420f, -420f, 510f, 540f}) {
+            angle.steerDeg = degrees;
+            cabin.update(angle, 0, tick += 100);
+            check(cabin.handwheelDeg == degrees, "steering stays one to one even beyond one turn without speed");
+            check(Math.abs(cabin.wheelDeg + Math.copySign(Math.min(38f, Math.abs(degrees) / 13f), degrees)) < .001f,
+                "only the front wheels use ratio and lock limit");
+        }
+        cabin.update(null, 0, tick += 20);
+        check(cabin.handwheelDeg > 0f && cabin.handwheelDeg < 540f && cabin.animating(), "ease towards centre on signal loss");
+        cabin.update(null, 0, tick += 100);
+        check(cabin.handwheelDeg == 0f && cabin.wheelDeg == 0f, "no stale angle");
+        cabin.update(null, CarState.TEST_STEER, tick);
+        cabin.update(null, CarState.TEST_STEER, tick + 1500);
+        check(cabin.handwheelDeg == 420f && cabin.wheelDeg < 0f, "test control drives both angles");
         cgw[2] = 0; sig.record(DriveSignals.CGW1, cgw, t0 + 400);
         live.update(sig.snapshot(t0 + 400), 0, t0 + 400);
         check(!live.left && live.leftActive, "lamp off phase while still blinking");
@@ -239,6 +295,21 @@ public class Car3DTest {
             java.awt.image.BufferedImage im = javax.imageio.ImageIO.read(Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets", f).toFile());
             check(im != null && im.getWidth() == 2048 && im.getHeight() == 512, "backdrop panorama " + f);
         }
+        java.nio.file.Path assets = Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets");
+        for (int i = 0; i < CarScene.COUNT; i++) {
+            try (java.io.InputStream in = Files.newInputStream(assets.resolve(CarScene.cubeFile(i)))) {
+                ByteBuffer[] faces = CarScene.readCube(in);
+                check(faces.length == 6, "six reflection faces");
+                for (ByteBuffer face : faces)
+                    check(face.isDirect() && face.remaining() == 128 * 128 * 4 && face.get(3) == -1, "RGBA reflection");
+            }
+        }
+        try {
+            CarScene.readCube(new java.io.ByteArrayInputStream(new byte[120]));
+            throw new AssertionError("truncated reflections accepted");
+        } catch (java.io.EOFException truncated) { /* skip upload */ }
+        java.awt.image.BufferedImage road = javax.imageio.ImageIO.read(assets.resolve("car3d/asphalt.jpg").toFile());
+        check(road.getWidth() == 256 && road.getHeight() == 256, "power-of-two asphalt repeat texture");
         check(com.veloster.car3d.CarScene.valid(9) == 0 && com.veloster.car3d.CarScene.valid(3) == 3, "stored scene clamped");
         {   // reflection cube map (i30 PD fork 195169d): each face looks the panorama up where GL's cube table points (R = column, G = row)
             int pw = 256, ph = 128, n = 64; int[] pano = new int[pw * ph];

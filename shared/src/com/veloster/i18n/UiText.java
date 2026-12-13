@@ -172,6 +172,7 @@ public final class UiText {
         EN.put("고딕","sans");
         EN.put("고른 값 게이지","Your chosen gauges");
         EN.put("고맙습니다: sung9155 · Eddie Hyun (i30 PD 포팅 — 내 차 3D 속도·상단 바 시계 등)","Thank you: sung9155 · Eddie Hyun (i30 PD port — My Car 3D speed, header clock and more)");
+        EN.put("곡명 · 가수 · 앨범 표지","Title · Artist · Cover");
         EN.put("곡선 타코","Curved tach");
         EN.put("곧 출발","Get ready");
         EN.put("공장 출고 설정","Factory setting");
@@ -367,6 +368,8 @@ public final class UiText {
         EN.put("밤","Night");
         EN.put("밤용 최소 화면","Night minimal");
         EN.put("배경","Scene");
+        EN.put("배경 전환 중","Loading scene");
+        EN.put("배경을 불러오지 못했습니다","Could not load scene");
         EN.put("배기","Exhaust");
         EN.put("배기 온도 (DPF 앞·산화촉매 앞 묶음)","Exhaust temperatures (before the DPF and the catalyst)");
         EN.put("배터리","Battery");
@@ -460,7 +463,7 @@ public final class UiText {
         EN.put("서킷","Circuit");
         EN.put("서킷 선택","Choose circuit");
         EN.put("서킷 지도·랩 타임","Circuit map · lap times");
-        EN.put("서킷 피트","Pit garage");
+        EN.put("서킷 트랙","Racetrack");
         EN.put("서킷까지 %s","%s to the circuit");
         EN.put("서툰이야기 (Poor Story)","Poor Story");
         EN.put("선 그래프","Line");
@@ -676,6 +679,7 @@ public final class UiText {
         EN.put("음악 띠","Music strip");
         EN.put("음악 위에 섞여 들리고, 소리를 낼 때","It mixes over the music; while it plays");
         EN.put("음악 제어 요청을 보낼 수 없습니다","Could not send the playback command");
+        EN.put("음악만","Music only");
         EN.put("음악이 잠깐 작아질 수 있습니다","the music may dip briefly");
         EN.put("이 USB 업데이트는 쓸 수 없습니다","This USB update cannot be used");
         EN.put("이 글꼴은 적용할 수 없습니다","This font cannot be applied");
@@ -716,6 +720,7 @@ public final class UiText {
         EN.put("재부팅","Reboot");
         EN.put("재부팅하면 화면에 반영됩니다","Shows on screen after a reboot");
         EN.put("재부팅하지 못했습니다: ","Could not reboot: ");
+        EN.put("재생 상태 · 시간 · 진행률","Playback · Time · Progress");
         EN.put("재생 중인 곡 없음","No track playing");
         EN.put("재시작","Restart");
         EN.put("재시작 요청 실패: ","Restart request failed: ");
@@ -803,6 +808,7 @@ public final class UiText {
         EN.put("차고","Garage");
         EN.put("차량 속도","Vehicle speed");
         EN.put("차량 신호 없음 · 화면을 누르면 시험 버튼","No car signal · tap for test buttons");
+        EN.put("차량 정보를 함께 보려면 1칸 또는 2칸을 고르세요","Select 1 or 2 cells to add vehicle readings");
         EN.put("차량 표시 상태를 확인하지 못했습니다. N 계기판 버튼으로 다시 열어주세요.","Could not confirm vehicle display status. Try the N Dashboard button again.");
         EN.put("차량이 이미 받는 데이터를 읽기만 합니다. 차량에 아무것도 보내지 않습니다.","Only reads data the head unit already receives. Nothing is sent to the car.");
         EN.put("차의 알림 채널(앞 스피커)로 냅니다","On the car's alert channel (front)");

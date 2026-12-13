@@ -261,6 +261,7 @@ public final class PitRenderer {
                 drag.entryPhase=entering?motion.phase():1;
                 drag.shift=cue;
             }
+            if(page==DashboardPage.RETRO)retro.entryPhase=entering?motion.phase():1;
             if(page==DashboardPage.CASSETTE)cassette.entryPhase=entering?motion.phase():1;
             kit(page).frame(c,samples,model,stats,model.profile(),now,page==DashboardPage.CASSETTE?music:null);
         }

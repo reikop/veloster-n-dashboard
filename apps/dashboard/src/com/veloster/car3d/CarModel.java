@@ -21,9 +21,15 @@ public final class CarModel {
      *  bay (not hinged: drawn only while the bonnet is open). Same numbers as scripts/car3d_model.py and CarState. */
     public static final int DOOR_L = 0, DOOR_RF = 1, DOOR_RR = 2, BONNET = 3, HATCH = 4, MIRROR_L = 5, MIRROR_R = 6, ENGINE = 7, HINGES = 8;
 
-    /** One draw call: up to 65535 vertices (16-bit indices, GLES 2.0 core). */
+    // In this export the steering assembly leads the first body buffer. Bind the range only
+    // to this mesh so a new export cannot accidentally rotate part of the dashboard.
+    private static final int STEERING_MESH = 0xc436952a, STEERING_VERTICES = 1527;
+
+    /** One buffer pair: up to 65535 vertices (16-bit indices, GLES 2.0 core). */
     public static final class Chunk {
         public int program, motion, corner, vertices, indices;
+        /** Leading indices for the steering wheel, hub and controls, in each detail level. */
+        public int steeringIndices, motionSteeringIndices;
         /** Wheel / calliper pivot (the wheel centre) or hinge point; vertices are relative to it. */
         public float px, py, pz;
         public ByteBuffer vertexData, indexData;
@@ -49,6 +55,7 @@ public final class CarModel {
     private CarModel(Chunk[] chunks, Spot[] spots, int checksum) {
         this.checksum = checksum;
         this.chunks = chunks; this.spots = spots;
+        if (checksum == STEERING_MESH) chunks[0].steeringIndices = 896 * 3;
         int t = 0; for (Chunk c : chunks) t += c.indices / 3;
         triangles = t;
     }
@@ -123,7 +130,7 @@ public final class CarModel {
         if (input.getInt() != 0x314c4e56 || input.getInt() != checksum || input.getInt() != chunks.length
                 || input.getInt(size - 4) != checksum(data, size - 4)) throw new IOException("Motion mesh mismatch");
         ByteBuffer[] buffers = new ByteBuffer[chunks.length];
-        int total = 0;
+        int total = 0, steering = 0;
         for (int i = 0; i < chunks.length; i++) {
             if (input.remaining() < 8) throw new IOException("Motion chunk missing");
             int n = input.getInt();
@@ -131,11 +138,20 @@ public final class CarModel {
             total += (n == 0 ? chunks[i].indices : n) / 3;
             if (n == 0) continue;
             ByteBuffer b = buffers[i] = slice(data, input, n * 2);
-            for (int j = 0; j < n; j++) if ((b.getShort(j * 2) & 65535) >= chunks[i].vertices)
-                throw new IOException("Motion vertex index");
+            boolean split = chunks[i].steeringIndices > 0;
+            for (int j = 0; j < n; j++) {
+                int vertex = b.getShort(j * 2) & 65535;
+                if (vertex >= chunks[i].vertices) throw new IOException("Motion vertex index");
+                if (split && vertex < STEERING_VERTICES) {
+                    if (j != steering) throw new IOException("Motion steering order");
+                    steering++;
+                }
+            }
+            if (split && (steering == 0 || steering % 3 != 0)) throw new IOException("Motion steering range");
         }
         if (input.remaining() != 4) throw new IOException("Motion file tail");
         for (int i = 0; i < chunks.length; i++) chunks[i].motionData = buffers[i];
+        chunks[0].motionSteeringIndices = steering;
         return total;
     }
 

@@ -204,6 +204,55 @@ public class PerformancePreview {
   check(FloatPanel.content==FloatPanel.CUSTOM&&FloatPanel.signal(0,prof)==Telemetry.BAT_VOLTAGE,"restore custom");
   FloatPanel.applyPreset(4);
   check(FloatPanel.skin==FloatPanel.N_STYLE,"music retains the N look");
+  check(FloatPanel.musicShown()&&FloatPanel.musicOnly(FloatPanel.shape,FloatPanel.count),"music preset without telemetry");
+  check(FloatPanel.restoredCount(FloatPanel.CARD,0)==4,"only music accepts zero cells");
+  for(int n=0;n<=2;n++){
+   check(FloatPanel.restoredCount(FloatPanel.MUSIC,n)==n,"restore player or mixed card");
+   check(FloatPanel.cellRects(FloatPanel.MUSIC,n,1).length==n,"only real cells are editable");
+  }
+  check(FloatPanel.rows(FloatPanel.MUSIC,0)==0,"no gauge rows");
+  FloatPanel.musicStrip=true;
+  Telemetry.Sample[] high=FloatPanel.example().clone();
+  high[0]=new Telemetry.Sample(7900,true,false,true,false,0);
+  high[8]=new Telemetry.Sample(2,true,false,true,false,0);
+  MediaState solo=new MediaState();
+  solo.update(1,true,"Drive",true,"Artist",true,12000,true,190000,false,100);
+  solo.playback(1,1);
+  FloatPanel.music(solo.snapshot(1100),new android.graphics.Bitmap(180,90));
+  for(int z=0;z<FloatPanel.SIZES.length;z++){
+   FloatPanel.size=z;
+   int w=FloatPanel.width(FloatPanel.MUSIC,0,z),h=FloatPanel.height(FloatPanel.MUSIC,0,z);
+   check(w==Math.round(276*FloatPanel.SIZES[z])&&h==Math.round(92*FloatPanel.SIZES[z]),"player scales without extra strip");
+   check(FloatPanel.presetMatch(4),"player remains selected after resize");
+   Canvas preview=new Canvas(w,h),player=new Canvas(w,h);
+   FloatPanel.drawStill(preview,FloatPanel.MUSIC,0,z,FloatPanel.example(),prof,1100);
+   FloatPanel.draw(player,FloatPanel.MUSIC,0,z,high,prof,1100);
+   check(player.texts.size()==4&&player.texts.contains("Drive")&&player.texts.contains("Artist")&&
+       player.texts.contains("Bluetooth")&&player.texts.contains("0:12 / 3:10"),"only song information");
+   check(player.texts.equals(preview.texts),"player preview matches live information");
+   for(int x=0;x<w;x++)for(int y=0;y<h;y++)
+    check(preview.pixel(x,y)==player.pixel(x,y),"no shift border or vehicle overlay");
+   FloatPanel.tick(0,z,high,prof,1100);
+   check(!FloatPanel.tick(0,z,FloatPanel.example(),prof,1210),"ignore shift flash when only music is visible");
+  }
+  solo.playback(1,0);FloatPanel.music(solo.snapshot(1300),null);
+  check(FloatPanel.tick(0,3,high,prof,1300),"pause refresh");
+  solo.update(1,false,null,false,null,false,-1,true,200000,false,1400);
+  FloatPanel.music(solo.snapshot(1400),null);
+  check(FloatPanel.tick(0,3,high,prof,1400),"duration update without changing position");
+  solo.update(1,true,"A very long song name which has to scroll",false,null,false,-1,false,-1,false,1500);
+  FloatPanel.music(solo.snapshot(1500),null);
+  Canvas longSong=new Canvas(276,92);
+  FloatPanel.draw(longSong,FloatPanel.MUSIC,0,1,high,prof,1500);
+  check(!longSong.texts.contains("Artist")&&!longSong.texts.contains("0:12 / 3:20"),"clear stale fields");
+  check(longSong.save()==1,"restore clip after scrolling");longSong.restore();
+  FloatPanel.tick(0,1,high,prof,1500);
+  check(FloatPanel.tick(0,1,high,prof,3200),"long titles keep scrolling");
+  FloatPanel.music(null,null);
+  Canvas idlePlayer=new Canvas(276,92);
+  FloatPanel.draw(idlePlayer,FloatPanel.MUSIC,0,1,high,prof,3500);
+  check(idlePlayer.texts.contains("재생 중인 곡 없음")&&!idlePlayer.texts.contains("Bluetooth"),"empty player");
+  FloatPanel.musicStrip=false;
   for(int source=0;source<MediaState.ACTIONS.length;source++){
    MediaState audio=new MediaState();
    audio.update(source,true,"Studio",true,"Veloster",true,7000,true,48000,false,100);
@@ -620,13 +669,29 @@ public class EntryChecks {
   return c;
  }
  static void checkPro1(Canvas frame,java.awt.image.BufferedImage original,int i){
-  // Sample the centre of every source pixel at the meter's 2.5x display scale.
+  // The vector has a narrower bright core. Check its registration against each GIF crop.
+  int lit=0,aligned=0;
   for(int y=0;y<54;y++)for(int x=0;x<72;x++){
+   int green=frame.pixel(68+(int)((x+.5)*2.5),145+(int)((y+.5)*2.5))>>8&255;
+   if(green<125)continue;
    boolean body=(y<26&&x<57)||(y>=26&&y<31&&x>=22&&x<54);
    int expected=i==0&&body ? 1 : i;
-   if(frame.pixel(68+(int)((x+.5)*2.5),145+(int)((y+.5)*2.5))!=original.getRGB(x,54*expected+y))
-    throw new AssertionError("Pro-1 frame "+i+" changed at "+x+","+y);
+   lit++;
+   if((original.getRGB(x,54*expected+y)>>8&255)>=80)aligned++;
   }
+  check(lit>225&&aligned*100>=lit*93,"Pro-1 silhouette "+i+" aligned "+aligned+"/"+lit);
+  // One point on each foreleg, hind leg and separate hoof, in exposure order.
+  int[][] lamps={{28,92,150,115,38,107},{53,101,155,89,66,114},{62,90,99,99,122,121},
+                 {83,99,135,97,95,119},{40,88,114,115,9,108}};
+  for(int j=0;j<lamps.length;j++)for(int k=0;k<lamps[j].length;k+=2)
+   checkLamp(frame,lamps[j][k],lamps[j][k+1],i==j);
+  checkLamp(frame,158,44,i==0);
+  checkLamp(frame,160,62,i>=2);
+  checkLamp(frame,58,62,true);
+ }
+ static void checkLamp(Canvas frame,int x,int y,boolean on){
+  int green=frame.pixel(68+x,145+y)>>8&255;
+  check(on?green>185:green>=35&&green<=75,"lamp "+x+","+y+" on="+on+" green="+green);
  }
  public static void taximeter()throws Exception{
   TaxiRenderer face=new TaxiRenderer();
@@ -635,8 +700,8 @@ public class EntryChecks {
   TaxiMeter ride=new TaxiMeter();ride.start(12);
   face.load(context,TaxiMeter.KOREA);face.load(context,TaxiMeter.KOREA);
   Canvas ready=cabFrame(face,ride,0,1000);
-  check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+2,"Korean face and original strip loaded once");
-  java.awt.image.BufferedImage original=javax.imageio.ImageIO.read(new java.io.File(System.getProperty("vn.assets"),"taxi/pro1.png"));
+  check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+1,"Korean face loaded once, no bitmap for the horse");
+  java.awt.image.BufferedImage original=javax.imageio.ImageIO.read(new java.io.File(System.getProperty("vn.assets"),"../art/pro1.png"));
   check(original.getWidth()==72&&original.getHeight()==54*5,"five full Pro-1 display crops");
   java.util.Set<Integer> frames=new java.util.HashSet<Integer>();
   checkPro1(ready,original,4);
@@ -667,7 +732,7 @@ public class EntryChecks {
   Canvas jp=cabFrame(face,ride,90,3900);
   check(jp.texts.contains("0.00 km"),"Japanese trip distance remains visible");
   check(jp.texts.contains("賃走")&&jp.texts.contains("円")&&
-        android.graphics.BitmapFactory.reads==reads+3&&jp.pixel(9,90)!=ready.pixel(9,90),"Japanese panel");
+        android.graphics.BitmapFactory.reads==reads+2&&jp.pixel(9,90)!=ready.pixel(9,90),"Japanese panel");
   int[] keys={0,1,3,3,5};
   for(int i=0;i<5;i++)check(TaxiRenderer.hit(710,136+69*i,TaxiMeter.JAPAN)==keys[i],"JP action "+i);
   check(TaxiRenderer.hit(130,429,TaxiMeter.JAPAN)==0&&TaxiRenderer.hit(315,429,TaxiMeter.JAPAN)==2
@@ -679,6 +744,106 @@ public class EntryChecks {
   checkPro1(vacant,original,4);
   check(horseHash(vacant)==horseHash(cabFrame(face,ride,0,4300)),"vacant horse rests");
   face.trim();
+ }
+ static void tubeNoise(){
+  RetroTube tube=new RetroTube();
+  int cols=RetroTube.COLS,rows=RetroTube.ROWS;
+  float[] grid=new float[(cols+1)*(rows+1)*2];
+  Canvas target=new Canvas(800,480);
+  for(int style:new int[]{4,5,RETRO_VFD}){
+   RetroFascia.Screen face=RetroFascia.screen(style);
+   tube.update(face,.32f,0,0);
+   check(tube.active(),"noise during opening "+style);
+   Canvas layer=tube.begin(target);
+   check(layer!=target&&tube.begin(target)==layer,"reuse one tube surface");
+   tube.finish(target);
+   tube.update(face,.53f,0,220);
+   check(!tube.active()&&tube.begin(target)==target,"clean direct rendering after ignition");
+   for(long now=400;now<50000;now+=500){
+    tube.update(face,1,0,now);
+    check(!tube.active(),"no stationary noise");
+   }
+   long start=-1,previous=-1;
+   for(long now=50000;now<=160000;now+=20){
+    tube.update(face,1,60,now);
+    if(!tube.active())continue;
+    if(previous<0||now-previous>20){
+     long wait=now-(start<0?50000:start+RetroTube.BURST_MS);
+     check(wait>=RetroTube.MIN_GAP&&wait<=RetroTube.MAX_GAP+40,"bounded driving interval "+wait);
+     start=now;
+    }
+    check(now-start<RetroTube.BURST_MS,"no sustained noise");
+    previous=now;
+    tube.mesh(grid);
+    float max=0;
+    for(int j=0,k=0;j<=rows;j++)for(int i=0;i<=cols;i++,k+=2){
+     float x=face.x+face.rx*(2f*i/cols-1),y=face.y+face.ry*(2f*j/rows-1);
+     float dx=Math.abs(grid[k]-x),dy=Math.abs(grid[k+1]-y);
+     check(dx<4&&dy<1.6f,"small driving distortion");
+     if(i==0||i==cols)check(dx<.001f,"fixed sides");
+     if(j==0||j==rows)check(dy<.001f,"fixed top and bottom");
+     max=Math.max(max,dx);
+    }
+    if(now-start==100)check(max>.5f,"curved glass");
+   }
+   check(previous>100000,"repeated driving bursts");
+   long tick=161500;
+   for(float speed:new float[]{0,Float.NaN,Float.POSITIVE_INFINITY}){
+    long deadline=tick+RetroTube.MAX_GAP+100;
+    do{tube.update(face,1,60,tick);tick+=40;}while(!tube.active()&&tick<deadline);
+    check(tube.active(),"driving noise starts");
+    tube.update(face,1,speed,tick);
+    check(!tube.active()&&tube.begin(target)==target,"stop and stale speed cancel a burst");
+    tick+=40;
+   }
+   tube.trim();
+  }
+ }
+ static void tubeStartup(PageCeremony entry){
+  check(RetroFascia.Screen.width(0)<.02f&&RetroFascia.Screen.height(0)<.02f,"tube starts as a dot");
+  check(RetroFascia.Screen.width(.16f)>RetroFascia.Screen.height(.16f),"horizontal deflection first");
+  check(RetroFascia.Screen.height(.345f)>1,"brief overscan");
+  check(Math.abs(RetroFascia.Screen.height(.51f)-1)<.0001f&&Math.abs(RetroFascia.Screen.width(.51f)-1)<.0001f,"settles on the original glass");
+  for(int style=0;style<RetroCluster.COUNT;style++){
+   boolean tube=style==4||style==5||style==RETRO_VFD;
+   check((RetroFascia.screen(style)!=null)==tube,"tube styles "+style);
+   if(!tube)continue;
+   int x=style==5?311:400,y=style==4?250:style==5?247:270;
+   int bursts=0,peak=0;
+   boolean hot=false;
+   for(int step=0;step<=25;step++){
+    Canvas c=new Canvas(800,480);
+    float t=step/25f;
+    entry.begin(c,RETRO,t);entry.finish(c,RETRO,t,false,null,style,0,null);
+    int pixel=c.pixel(x,y);
+    int light=((pixel>>>8)&255)*(pixel>>>24)/255;
+    if(light>180&&!hot)bursts++;
+    hot=light>180;
+    peak=Math.max(peak,light);
+    check(t<.65f||light==0,"phosphor clears "+style);
+    if(t>=.32f&&style!=RETRO_VFD)check(c.pixel(58,250)==0&&c.pixel(742,250)==0,"side panels stay clear");
+   }
+   check(peak>235&&bursts==1&&!hot,"one ignition flash on style "+style);
+  }
+ }
+ static void retroLights(PageCeremony entry){
+  for(int style=0;style<RetroCluster.COUNT;style++){
+   for(float phase:new float[]{.08f,.24f,.4f,.65f,.85f}){
+    Canvas c=new Canvas(800,480);
+    entry.begin(c,RETRO,phase);
+    entry.finish(c,RETRO,phase,false,null,style,0,null);
+    // An isolated overlay may have soft illumination and short dial ticks. A bright edge
+    // running across a whole readout indicates a stray scanline over the numbers or trim.
+    for(int y=53;y<480;y++){
+     int run=0;
+     for(int x=0;x<800;x+=2){
+      int change=Math.abs((c.pixel(x,y)>>>24)-(c.pixel(x,y-1)>>>24));
+      run=change>6?run+2:0;
+      if(run>=70)throw new AssertionError("retro stripe: style "+style+" phase "+phase+" row "+y);
+     }
+    }
+   }
+  }
  }
  static void lights(PageCeremony entry,int page,int variant){
   Canvas c=new Canvas(800,480);
@@ -870,6 +1035,9 @@ public class EntryChecks {
   instrumentEditor(data);
   formulaWheel(data);
   PageCeremony entry=new PageCeremony();
+  retroLights(entry);
+  tubeStartup(entry);
+  tubeNoise();
   for(int page=0;page<ID_LIMIT;page++){
    if(page==LEGACY_VFD)continue;
    int variants=page==RETRO?RetroCluster.COUNT:page==APEX?3:page==GAUGES||page==F1?2:1;
@@ -961,7 +1129,7 @@ public class BitmapFactory {
         p = root / 'PerformancePreview.java'
         p.write_text(HARNESS)
         sources.append(p)
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','PixelGlyphs')]
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

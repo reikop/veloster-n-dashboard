@@ -297,6 +297,7 @@ public final class VehicleDash extends View implements Runnable {
         if(page==DashboardPage.CASSETTE)renderer.loadDeck(activity);
         if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,TAXI.region());
         if(page!=before){
+            if(resumed)mediaReceiver.cassetteVisible(page==DashboardPage.CASSETTE);
             cellPicker.dismiss();removeCallbacks(tileHold);removeCallbacks(editHold);touching=false;
             renderer.trim(page);
             if(resumed&&getVisibility()==VISIBLE&&!settings){
@@ -376,17 +377,26 @@ public final class VehicleDash extends View implements Runnable {
         if(d.page==DashboardPage.DRAG)d.renderer.loadDrag(a);
         if(d.page==DashboardPage.CASSETTE)d.renderer.loadDeck(a);
         if(d.page==DashboardPage.TAXI)d.renderer.loadTaxi(a,TAXI.region());
-        d.resumed=true;d.artwork.open();d.mediaReceiver.start(a.getApplicationContext());
+        d.resumed=true;d.artwork.open();mediaReceiver.start(a.getApplicationContext());
+        mediaReceiver.cassetteVisible(d.page==DashboardPage.CASSETTE);
         d.policy(false,"standalone-resume");d.setVisibility(VISIBLE);
         if(d.page==DashboardPage.NEON)d.showNeon();
         if(d.page==DashboardPage.CAR3D)d.showCar();
     }
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
-        d.resumed=false;d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.hideNeon();d.hideCar();d.stopRetroFeed();
+        mediaReceiver.cassetteVisible(false);   // the floating music window may keep the subscription
+        d.resumed=false;d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.hideNeon();d.stopRetroFeed();
+        // A singleTop relaunch can pause and resume in the same frame. Replacing the SurfaceView
+        // in that frame can race the Android 7 renderer. Pause GL and data now, detach on stop.
+        if(d.car!=null)d.car.stop();
         TpmsCar.showSide(a,false);
         d.renderer.trim(-1);d.invalidate();   // out of sight: every screen lets go of its caches
         d.cellPicker.dismiss();if(!FloatPanel.musicShown()||FloatPanel.shape==FloatPanel.OFF)d.mediaReceiver.stop();d.artwork.close();
+    }
+    public static void stopStandalone(Activity a){
+        VehicleDash d=current.get();
+        if(d!=null&&d.activity==a&&!d.resumed)d.hideCar();
     }
     private void showDashboard(){setVisibility(VISIBLE);if(entry!=null)entry.setVisibility(GONE);bringToFront();}
     private void close() { renderer.cancelEntry();renderer.dismissDragNotice();renderer.formula.dismiss();listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;cellPicker.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
@@ -955,6 +965,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     private void floatAction(int a){
         boolean off=FloatPanel.shape==FloatPanel.OFF;int shape=off?FloatPanel.lastShape:FloatPanel.shape;
+        boolean wasPlayer=FloatPanel.musicOnly(shape,FloatPanel.count);
         if(a==SettingsPanel.F_ON){if(off)FloatPanel.shape=FloatPanel.lastShape;}
         else if(a==SettingsPanel.F_OFF){if(!off){FloatPanel.lastShape=FloatPanel.shape;FloatPanel.shape=FloatPanel.OFF;}}
         else if(a>=SettingsPanel.F_PRESET&&a<SettingsPanel.F_PRESET+SettingsPanel.PRESET_NAMES.length)FloatPanel.applyPreset(a-SettingsPanel.F_PRESET);
@@ -970,10 +981,11 @@ public final class VehicleDash extends View implements Runnable {
             else if(FloatPanel.skin==FloatPanel.AUTO)FloatPanel.setActiveSkin(FloatPanel.skinNow());}}
         else if(a>=SettingsPanel.F_DN&&a<SettingsPanel.F_DN+3){if(!FloatPanel.round(shape)){FloatPanel.skin=0;FloatPanel.dn=a-SettingsPanel.F_DN;}}
         else if(a==SettingsPanel.F_SKIN_DAY||a==SettingsPanel.F_SKIN_NIGHT)pickSkin(a==SettingsPanel.F_SKIN_DAY);
-        else if(a==SettingsPanel.F_CELLS)pickCells();
+        else if(a==SettingsPanel.F_CELLS&&!wasPlayer)pickCells();
         else if(a==SettingsPanel.F_MUSIC){if(shape!=FloatPanel.MUSIC)FloatPanel.musicStrip=!FloatPanel.musicStrip;}
         else if(a==SettingsPanel.F_HIDE)FloatPanel.hideButton=!FloatPanel.hideButton;
         int s2=FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape;FloatPanel.count=FloatPanel.fitCount(s2,FloatPanel.count);
+        if(!wasPlayer&&FloatPanel.musicOnly(s2,FloatPanel.count))FloatPanel.size=playerSize(ui());
     }
     private void choose(String title,String[] names,int selected,final IntPick pick){
         if(activity.isFinishing())return;
@@ -1077,9 +1089,9 @@ public final class VehicleDash extends View implements Runnable {
     public static void loadFloat(android.content.SharedPreferences p){
         try{int shape=p.getInt("float_shape",FloatPanel.OFF),size=p.getInt("float_size",1);
             FloatPanel.shape=shape>=FloatPanel.OFF&&shape<=FloatPanel.LAST_SHAPE?shape:FloatPanel.OFF;FloatPanel.size=Math.max(0,Math.min(FloatPanel.SIZES.length-1,size));
-            int n=p.getInt("float_count",4);FloatPanel.count=n>=1&&n<=FloatPanel.MAX_CELLS?n:4;FloatPanel.hideButton=p.getBoolean("float_hide_button",false);FloatPanel.musicStrip=p.getBoolean("float_music_strip",false);
+            FloatPanel.hideButton=p.getBoolean("float_hide_button",false);FloatPanel.musicStrip=p.getBoolean("float_music_strip",false);
             int last=p.getInt("float_last_shape",FloatPanel.CARD);FloatPanel.lastShape=last>=FloatPanel.CARD&&last<=FloatPanel.LAST_SHAPE?last:FloatPanel.CARD;
-            FloatPanel.count=FloatPanel.fitCount(FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape,FloatPanel.count);
+            FloatPanel.count=FloatPanel.restoredCount(FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape,p.getInt("float_count",4));
             int al=p.getInt("float_alpha",1),skn=p.getInt("float_skin",p.contains("float_shape")?FloatPanel.AUTO:FloatPanel.N_STYLE),dn=p.getInt("float_dn",DayNight.AUTO),sd=p.getInt("float_skin_day",FloatSkin.WHITE),sn=p.getInt("float_skin_night",0);
             FloatPanel.alpha=al>=0&&al<FloatPanel.ALPHA_NAMES.length?al:1;
             FloatPanel.skin=skn==FloatPanel.N_STYLE?skn:skn<0||skn>=FloatPanel.skinCount()?FloatPanel.AUTO:0;
@@ -1097,8 +1109,18 @@ public final class VehicleDash extends View implements Runnable {
     private static android.content.SharedPreferences.Editor forgetFloatOverride(android.content.SharedPreferences.Editor e){
         return e.remove("float_saved_shape").remove("float_saved_count").remove("float_saved_size");
     }
+    /** The music-only player remembers its own scale across preset and overlay switches. */
+    public static int playerSize(android.content.SharedPreferences p){
+        int z=p.getInt("float_music_size",1);
+        return z>=0&&z<FloatPanel.SIZES.length?z:1;
+    }
+    public static void saveFloatLayout(android.content.SharedPreferences.Editor e,int shape,int count,int size){
+        e.putInt("float_shape",shape).putInt("float_count",count).putInt("float_size",size);
+        if(FloatPanel.musicOnly(shape==FloatPanel.OFF?FloatPanel.lastShape:shape,count))e.putInt("float_music_size",size);
+    }
     private static void saveFloat(android.content.SharedPreferences.Editor e){
-        e.putInt("float_shape",FloatPanel.shape).putInt("float_count",FloatPanel.count).putInt("float_size",FloatPanel.size).putBoolean("float_hide_button",FloatPanel.hideButton).putBoolean("float_music_strip",FloatPanel.musicStrip)
+        saveFloatLayout(e,FloatPanel.shape,FloatPanel.count,FloatPanel.size);
+        e.putBoolean("float_hide_button",FloatPanel.hideButton).putBoolean("float_music_strip",FloatPanel.musicStrip)
          .putInt("float_content",FloatPanel.content).putInt("float_last_shape",FloatPanel.lastShape).putInt("float_alpha",FloatPanel.alpha).putInt("float_skin",FloatPanel.skin)
          .putInt("float_dn",FloatPanel.dn).putInt("float_skin_day",FloatPanel.skinDay).putInt("float_skin_night",FloatPanel.skinNight);
         for(int k=0;k<FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,FloatPanel.cells[k]).putInt("float_graph_"+k,FloatPanel.graphs[k]);
@@ -1111,6 +1133,7 @@ public final class VehicleDash extends View implements Runnable {
         for(int k=0;k<n;k++){int sig=FloatPanel.signal(k,prof);
             if(FloatPanel.quad(sig))for(int w=0;w<4;w++){int s=FloatPanel.quadSig(sig,w);FLOAT_Q[s]=DATA.sample(s,now);}
             else if(sig>=0&&sig<FLOAT_Q.length)FLOAT_Q[sig]=DATA.sample(sig,now);}
+        if(n==0)return FLOAT_Q; // the player has no vehicle fields or shift border
         FLOAT_Q[0]=DATA.sample(0,now);FLOAT_Q[7]=DATA.sample(7,now);FLOAT_Q[8]=DATA.sample(8,now);return FLOAT_Q;}
     public static VehicleProfile profileNow(){return DATA.profile();}
     private static ArtworkLoader floatArt;

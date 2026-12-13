@@ -14,8 +14,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import static com.veloster.dashboard.FloatTools.*;
 import com.veloster.i18n.UiText;
 import com.veloster.vehicle.FloatBounds;
 import com.veloster.vehicle.FloatPanel;
@@ -76,6 +75,8 @@ public final class FloatService extends Service implements Runnable {
     public void onCreate(){
         super.onCreate();FloatPanel.dayNightReset();
         windows=(WindowManager)getSystemService(Context.WINDOW_SERVICE);
+        int bar=getResources().getIdentifier("status_bar_height","dimen","android");
+        if(bar!=0)statusBarHeight=getResources().getDimensionPixelSize(bar);
         com.veloster.i18n.LanguageSettings.init(this);com.veloster.vehicle.Fonts.load(this);
         com.veloster.vehicle.TpmsCar.load(this);
         wanted=true;client=VehicleDataClient.shared(this);client.start();   // already running when the dashboard handed it over: no gap, values kept
@@ -115,7 +116,8 @@ public final class FloatService extends Service implements Runnable {
     }
     private FloatBounds bounds;
     private String positionKey;
-    private View tools;
+    private int statusBarHeight;
+    private FloatTools tools;
     private final Runnable dismissTools=new Runnable(){public void run(){hideTools();}};
     private static int windowKey(){
         return FloatPanel.shape*100+FloatPanel.count*10+FloatPanel.size+
@@ -129,6 +131,12 @@ public final class FloatService extends Service implements Runnable {
         p.gravity=Gravity.TOP|Gravity.LEFT;
         return p;
     }
+    // TYPE_PHONE with LAYOUT_IN_SCREEN reports a full visible frame even under status icons.
+    // Keep album art below the system bar without moving the owner's existing gauge layouts.
+    private int playerY(int top){
+        if(FloatPanel.musicOnly(FloatPanel.shape,FloatPanel.count))top=Math.max(statusBarHeight,top);
+        return bounds.y(top);
+    }
     private void position(boolean resizing){
         int s=FloatPanel.shape,n=FloatPanel.count,z=FloatPanel.size;
         bounds=new FloatBounds(FloatPanel.width(s,n,z),FloatPanel.height(s,n,z));
@@ -138,7 +146,7 @@ public final class FloatService extends Service implements Runnable {
         int y=resizing?layout.y+(layout.height-bounds.h)/2:FloatPanel.defaultY(s,n,z);
         layout.width=bounds.w;layout.height=bounds.h;
         layout.x=bounds.x(prefs().getInt("float_x_"+positionKey,x));
-        layout.y=bounds.y(prefs().getInt("float_y_"+positionKey,y));
+        layout.y=playerY(prefs().getInt("float_y_"+positionKey,y));
     }
     private void rememberPosition(){
         prefs().edit().putInt("float_x_"+positionKey,layout.x).putInt("float_y_"+positionKey,layout.y).apply();
@@ -178,7 +186,7 @@ public final class FloatService extends Service implements Runnable {
                         float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
                         if(held||!moved&&Math.abs(dx)+Math.abs(dy)<12)return true;
                         moved=true;handler.removeCallbacks(longPress);
-                        layout.x=bounds.x(startX+(int)dx);layout.y=bounds.y(startY+(int)dy);
+                        layout.x=bounds.x(startX+(int)dx);layout.y=playerY(startY+(int)dy);
                         try{windows.updateViewLayout(view,layout);}catch(RuntimeException ignored){/* removed meanwhile */}
                         return true;
                     case MotionEvent.ACTION_UP:
@@ -197,86 +205,58 @@ public final class FloatService extends Service implements Runnable {
     }
 
     // A separate, short-lived row leaves the entire window available for a one-tap return even on a small display.
-    private static final int WIDE=0,SAVED=1,MINI=2,MINUS=3,PLUS=4;
     private void hideTools(){
         handler.removeCallbacks(dismissTools);
         if(tools!=null){try{windows.removeView(tools);}catch(RuntimeException ignored){}tools=null;}
     }
     private void showTools(){
-        hideTools();
-        if(panel==null||VehicleDash.rearCamera()||DashboardActivity.resumed)return;
-        final LinearLayout row=new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout sizes=new LinearLayout(this),readings=new LinearLayout(this);
-        row.addView(sizes,new LinearLayout.LayoutParams(-1,46));
-        LinearLayout.LayoutParams bottom=new LinearLayout.LayoutParams(-1,44);
-        bottom.topMargin=4;row.addView(readings,bottom);
-        row.setPadding(3,3,3,3);
-        row.setBackground(rounded(0xf50b1118));
-        String[] labels={UiText.t("가로형"),UiText.t("내 모양"),UiText.t("소형"),"−","+"};
-        int selected=!prefs().contains("float_saved_shape")?SAVED:FloatPanel.shape==FloatPanel.STRIP?WIDE:MINI;
-        for(int i=0;i<labels.length;i++){
-            final int action=i;
-            boolean enabled=!(i==MINUS&&FloatPanel.size==0||i==PLUS&&FloatPanel.size==FloatPanel.SIZES.length-1);
-            TextView item=new TextView(this);
-            item.setGravity(Gravity.CENTER);item.setText(labels[i]);item.setSingleLine();
-            if(i>=MINUS)item.setContentDescription(UiText.t(i==MINUS?"크기 줄이기":"크기 키우기"));
-            item.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,i>=MINUS?25:14);
-            item.setTextColor(!enabled?0xff52606a:i==selected?0xff07131b:0xffeef6fb);
-            item.setBackground(rounded(i==selected?0xffa4d9ef:0xff1c2a35));
-            if(enabled)item.setOnClickListener(new View.OnClickListener(){public void onClick(View v){
-                if(row==tools)resize(action);
-            }});
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,i<MINUS?1.35f:1);
-            lp.leftMargin=lp.rightMargin=2;sizes.addView(item,lp);
-        }
-        for(int i=0;i<FloatPanel.CONTENT_NAMES.length;i++){
-            final int id=i;
-            boolean active=id==FloatPanel.content;
-            TextView item=new TextView(this);
-            item.setGravity(Gravity.CENTER);item.setText(UiText.t(FloatPanel.CONTENT_NAMES[i]));item.setSingleLine();
-            item.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,14);
-            item.setTextColor(active?0xff07131b:0xffeef6fb);
-            item.setBackground(rounded(active?0xffa4d9ef:0xff1c2a35));
-            item.setOnClickListener(new View.OnClickListener(){public void onClick(View v){
-                if(row!=tools||panel==null||VehicleDash.rearCamera()||DashboardActivity.resumed)return;
-                FloatPanel.selectContent(id);
-                prefs().edit().putInt("float_content",id).apply();
-                panel.invalidate();showTools();
-            }});
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);
-            lp.leftMargin=lp.rightMargin=2;readings.addView(item,lp);
-        }
-        WindowManager.LayoutParams p=params(FloatBounds.TOOLS_W,FloatBounds.TOOLS_H);
-        p.x=bounds.toolsX(layout.x,layout.y);p.y=bounds.toolsY(layout.y);
+        if(panel==null||VehicleDash.rearCamera()||DashboardActivity.resumed){hideTools();return;}
+        boolean open=tools==null;
+        if(open)tools=new FloatTools(this,new FloatTools.Listener(){
+            public void choose(int action){
+                if(tools==null||panel==null||VehicleDash.rearCamera()||DashboardActivity.resumed)return;
+                if(action==CLOSE){hideTools();return;}
+                if(action>=CONTENT){
+                    FloatPanel.selectContent(action-CONTENT);
+                    prefs().edit().putInt("float_content",FloatPanel.content).apply();
+                    panel.invalidate();showTools();
+                }else resize(action);
+            }
+        });
+        tools.update(bounds,prefs().contains("float_saved_shape"));
+        int left=layout.x,top=layout.y;
+        WindowManager.LayoutParams p=params(bounds.toolsWidth(left,top),FloatBounds.TOOLS_H);
+        p.x=bounds.toolsX(left,top);p.y=bounds.toolsY(top);
         try{
-            windows.addView(row,p);tools=row;
-            row.setAlpha(.3f);row.animate().alpha(1).setDuration(130).start();
+            if(open){
+                tools.setAlpha(0);tools.setTranslationY(p.y<top?5:-5);
+                windows.addView(tools,p);
+                tools.animate().alpha(1).translationY(0).setDuration(140).start();
+            }else windows.updateViewLayout(tools,p);
+            handler.removeCallbacks(dismissTools);
             handler.postDelayed(dismissTools,5000);
         }catch(RuntimeException e){hideTools();android.util.Log.w("VehicleDash","Resize controls unavailable",e);}
-    }
-    private static android.graphics.drawable.GradientDrawable rounded(int color){
-        android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
-        bg.setColor(color);bg.setCornerRadius(8);return bg;
     }
     private void resize(int action){
         if(panel==null||VehicleDash.rearCamera()||DashboardActivity.resumed){hideTools();return;}
         SharedPreferences p=prefs();
         SharedPreferences.Editor edit=p.edit();
         int shape=FloatPanel.shape,n=FloatPanel.count,z=FloatPanel.size;
-        if(action==WIDE||action==MINI){
+        if(action==WIDE||action==MINI||action==PLAYER){
+            if(action==PLAYER&&FloatPanel.musicOnly(shape,n))return;
             if(!p.contains("float_saved_shape")){
                 edit.putInt("float_saved_shape",shape).putInt("float_saved_count",n).putInt("float_saved_size",z);
             }
-            shape=action==WIDE?FloatPanel.STRIP:FloatPanel.PILL;
-            n=action==WIDE?4:1;z=action==WIDE?1:0;
+            if(action==PLAYER){shape=FloatPanel.MUSIC;n=0;z=VehicleDash.playerSize(p);}
+            else{shape=action==WIDE?FloatPanel.STRIP:FloatPanel.PILL;n=action==WIDE?4:1;z=action==WIDE?1:0;}
         }else if(action==SAVED){
-            if(!p.contains("float_saved_shape"))return;
+            if(!p.contains("float_saved_shape")&&!FloatPanel.musicOnly(shape,n))return;
             shape=p.getInt("float_saved_shape",FloatPanel.CARD);
             n=p.getInt("float_saved_count",4);z=p.getInt("float_saved_size",1);
             edit.remove("float_saved_shape").remove("float_saved_count").remove("float_saved_size");
-        }else z=Math.max(0,Math.min(FloatPanel.SIZES.length-1,z+(action==PLUS?1:-1)));
-        edit.putInt("float_shape",shape).putInt("float_count",n).putInt("float_size",z).apply();
+        }else if(action>=SIZE)z=action-SIZE;
+        else z=Math.max(0,Math.min(FloatPanel.SIZES.length-1,z+(action==PLUS?1:-1)));
+        VehicleDash.saveFloatLayout(edit,shape,n,z);edit.apply();
         VehicleDash.loadFloat(p);
         if(FloatPanel.shape==FloatPanel.OFF){remove();stopSelf();return;}
         position(true);

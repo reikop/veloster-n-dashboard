@@ -18,8 +18,10 @@ public final class FontManager {
 }''',
 'com/veloster/vehicle/FloatPanel.java': '''package com.veloster.vehicle; public final class FloatPanel {
  public static final int OFF=-1,MUSIC=9,N_STYLE=-2;public static final String[] CONTENT_NAMES={"a","b","c","d"};public static int content,shape=OFF,lastShape=0,skin=-1,count=4,size=1,alpha=0,dn=0,skinDay=0,skinNight=0;public static boolean musicStrip;
- public static final String[] SIZE_NAMES={"a"},ALPHA_NAMES={"a"},SHAPE_NAMES={"a"},SKIN_NAMES={"a"};
- public static int[] counts(int s){return new int[]{4};}public static boolean round(int s){return false;}public static boolean presetMatch(int i){return false;}
+ public static final float[] SIZES={.85f,1,1.5f,2};
+ public static boolean musicOnly(int s,int n){return s==MUSIC&&n==0;}
+ public static final String[] SIZE_NAMES={"a","b","c","d"},ALPHA_NAMES={"a"},SHAPE_NAMES={"a"},SKIN_NAMES={"a"};
+ public static int[] counts(int s){return s==MUSIC?new int[]{0,1,2}:new int[]{4};}public static boolean round(int s){return false;}public static boolean presetMatch(int i){return false;}
  public static int width(int a,int b,int c){return 0;}public static int height(int a,int b,int c){return 0;}
  public static void drawStill(android.graphics.Canvas c,int a,int b,int d,Object e,Object f,long g){}public static Object example(){return null;}}''',
 'android/util/Log.java': 'package android.util; public class Log {public static int w(String a,String b){return 0;}public static int w(String a,String b,Throwable t){return 0;}public static int i(String a,String b){return 0;}}',
@@ -57,8 +59,22 @@ public class FontPanePreview {
   check(SettingsPanel.hit(SettingsPanel.FONT,560,436)==SettingsPanel.FONT_APPLY&&SettingsPanel.hit(SettingsPanel.FONT,700,436)==SettingsPanel.FONT_REBOOT,"apply and reboot");
   check(SettingsPanel.hit(SettingsPanel.FONT,600,150)==SettingsPanel.NONE,"preview is not a button");
   check(SettingsPanel.hit(SettingsPanel.FLOAT,520,327)==SettingsPanel.F_N_STYLE,"N look");
-  for(int i=0;i<4;i++)check(SettingsPanel.hit(SettingsPanel.FLOAT,625+i%2*98,252+i/2*42)==SettingsPanel.F_CONTENT+i,"content button "+i);
+  for(int i=0;i<4;i++)check(SettingsPanel.hit(SettingsPanel.FLOAT,625+i%2*98,283+i/2*40)==SettingsPanel.F_CONTENT+i,"content button "+i);
   check(SettingsPanel.hit(SettingsPanel.FLOAT,600,180)==SettingsPanel.NONE,"floating preview");
+  check(SettingsPanel.hit(SettingsPanel.FLOAT,530,120)==SettingsPanel.F_PRESET+4,"music-only preset");
+  check(SettingsPanel.hit(SettingsPanel.FLOAT,744,219)==SettingsPanel.F_SIZE+2,"resize gauges in preview");
+  FloatPanel.shape=FloatPanel.MUSIC;FloatPanel.count=0;
+  for(int i=0;i<3;i++)check(SettingsPanel.hit(SettingsPanel.FLOAT,315+99*i,200)==SettingsPanel.F_COUNT+i,"player or combined");
+  for(int z=0;z<4;z++){
+   FloatPanel.size=z;
+   check(SettingsPanel.hit(SettingsPanel.FLOAT,304+74*z,246)==SettingsPanel.F_SIZE+z,"choose size");
+   check(SettingsPanel.hit(SettingsPanel.FLOAT,610,219)==(z==0?SettingsPanel.NONE:SettingsPanel.F_SIZE+z-1),"shrink");
+   check(SettingsPanel.hit(SettingsPanel.FLOAT,744,219)==(z==3?SettingsPanel.NONE:SettingsPanel.F_SIZE+z+1),"enlarge");
+  }
+  check(SettingsPanel.hit(SettingsPanel.FLOAT,370,450)==SettingsPanel.NONE,"hide empty cell editor");
+  check(SettingsPanel.hit(SettingsPanel.FLOAT,684,403)==SettingsPanel.NONE,"no double music strip");
+  FloatPanel.count=1;
+  check(SettingsPanel.hit(SettingsPanel.FLOAT,370,450)==SettingsPanel.F_CELLS,"edit mixed layout");
   float step=44;   // ten categories: the 40 px minimum + 4 px gap
   for(int i=0;i<SettingsPanel.CATS&&60+i*step+step<=468;i++)check(SettingsPanel.hit(SettingsPanel.FONT,90,60+i*step+20)==100+i,"category "+i);
   // no 완료 (every change saves at once): ten categories no longer fit at 40 px, so the column scrolls

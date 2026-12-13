@@ -10,16 +10,22 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 The car apps have no internet permission. Release files are built by GitHub Actions with signed provenance, and the car APKs rebuild byte-for-byte from these sources. [How to check](SECURITY.md)
 
-## v1.18.0 · Dashboard and My Apps
+## v1.18.1 · Dashboard and My Apps
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.18.0) · [Full release notes (Korean)](docs/releases/v1.18.0.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.18.1) · [Full release notes (Korean)](docs/releases/v1.18.1.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+
+Choose **Music only** to see cover art and track details over other apps. **My Car** now has an outdoor racetrack and a steering wheel that follows the measured steering angle in the driver’s view.
+
+| Music only | My Car · Racetrack |
+| --- | --- |
+| ![Music player and size controls](docs/images/float-player-en.png) | ![Veloster N on the outdoor track](docs/images/screens/en/21-car3d.png) |
 
 | 12 F1 wheel layouts | My Apps |
 | --- | --- |
 | ![N Carbon and the team wheel picker](docs/images/f1-wheels-en.png) | ![Dashboard shortcut and favourite apps](docs/images/my-apps-en.png) |
 | Tap the logo to choose a wheel. Hold a small instrument to change its reading. | Open the dashboard on the left. Pick an app or a tool on the right. [Edit app list](docs/images/my-apps-editor-en.png) |
 
-Both screenshots come from an emulator. The dashboard uses simulated driving data.
+These screenshots come from an emulator with simulated driving and music data.
 
 - **N APEX** groups data by Corner, Engine and Tyres. **Drag** plots speed, rpm and gear changes over the first 12 seconds of a run.
 - **My Car** cycles through six camera angles in Auto. Retro has nine interiors including VFD, and Cassette matches the tape colour to the album cover.
@@ -52,7 +58,7 @@ Vehicle telemetry uses existing receive paths without adding ECU diagnostic requ
 
 Use the tabs for favourites and the nine-dot button for all 22 screens. Choose their order, visibility and favourites in **Settings → Screens**.
 
-These screenshots show **v1.18.0 on an 800×480 Android emulator**. The [capture build](scripts/emulator_screens.py) uses simulated driving, launch, music and guidance inputs. Fonts may differ on the head unit. Neon Drive is in demo mode, Circuit is waiting for GPS and Retro has no turn signals. My Car's test controls operate the lights, doors, bonnet and hatch in these pictures.
+We updated the Taxi, My Car and floating settings screenshots in the v1.18.0 gallery. All captures use an **800×480 Android emulator**. The [capture build](scripts/emulator_screens.py) uses simulated driving, launch, music and guidance inputs. Fonts may differ on the head unit. Neon Drive is in demo mode, Circuit is waiting for GPS and Retro has no turn signals. My Car's test controls operate the lights, doors, bonnet and hatch in these pictures.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -102,9 +108,9 @@ Tap **Arm** in **Drag** to see a safety reminder before each run. Check your sur
 
 ### My Car in 3D
 
-In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Pit garage or Han River. **Controls** lets you test the doors and lights on the model.
+In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Racetrack or Han River. If you saved Pit garage, the outdoor Racetrack now opens in its place. During longer switches, the current scene stays visible with a loading indicator and the name of the next scene. **Controls** lets you test the doors and lights on the model.
 
-Choose **Auto** for six moving camera views, including a low wheel shot and a view from the driver’s seat. The sequence starts at 4 km/h. Stopping, reversing, applying the parking brake or losing speed data returns you to the manual view until the conditions allow it to resume. Tap the screen when the toolbar is hidden, drag the car or select a fixed view to turn Auto off. The app remembers your choice. This feature controls the 3D camera only.
+Choose **Auto** for six moving camera views, including a low wheel shot and a view from the driver’s seat. The steering wheel follows the measured steering angle. The front wheels turn according to the steering ratio. The sequence starts at 4 km/h. Stopping, reversing, applying the parking brake or losing speed data returns you to the manual view until the conditions allow it to resume. Tap the screen when the toolbar is hidden, drag the car or select a fixed view to turn Auto off. The app remembers your choice. This feature controls the 3D camera only.
 
 ### N APEX and Race
 
@@ -112,15 +118,19 @@ Open **N APEX** from the nine-dot screen list. Speed, gear and rpm stay on the l
 
 On **Race**, tap the speed cell to open the music panel. Use previous, play/pause and next with supported sources. Tap speed again to return to the tyre and steering instruments.
 
+In Retro, **Rainbow, Perspective road and VFD** flash once as the display powers on. While driving, a slight ripple and faint static occasionally cross the glass without sound.
+
 ### Cassette and Taxi
 
-**Cassette** picks one of 14 colour families when the source supplies cover art. As the song advances, tape moves from the left reel to the right. The left needle shows accelerator position (%) and the right shows calculated boost (bar). The boost scale starts at 1.0 bar and expands in 0.5 bar steps when needed.
+**Cassette** requests the current track when you open or return to the deck. It picks one of 14 colour families when the source supplies cover art. As the song advances, tape moves from the left reel to the right. The left needle shows accelerator position (%) and the right shows calculated boost (bar). The boost scale starts at 1.0 bar and expands in 0.5 bar steps when needed.
 
 **Taxi** starts two estimates together using the Korean region at departure and the Tokyo tariff. Switch between KR and JP without losing the distance, time or fares. Payment finalises both amounts. Vacant or Cancel clears both.
 
+The Korean meter’s horse cycles through five vector poses at a pace set by vehicle speed. Unlit legs, hooves and tail segments remain faintly visible.
+
 ### Floating window and navigation
 
-In **Settings → Floating**, choose the N look and a driving, temperature, tyre or custom set. Drag the window over another app and release it to show size and content controls for five seconds. Tap to return to the dashboard or hold to open My Apps.
+Open **Settings → Floating → Presets → Music only** for a dedicated player. Choose from four sizes. The player remembers its size separately from the gauges. For gauges, choose the N look and a driving, temperature, tyre or custom set. Drag the window over another app and release it to show size and content controls for five seconds. Tap to return to the dashboard or hold to open My Apps.
 
 Drag the **navigation card** inside the dashboard to save its position for that screen. Tap it to dismiss the current turn while keeping lane and camera information. Live guidance needs the existing navigation patch. Neon Drive keeps the pixel-style turn cue at the top within 300 m of a turn.
 
@@ -132,7 +142,7 @@ Drag the **navigation card** inside the dashboard to save its position for that 
 
 The guarded installer supports **Korean Veloster N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental build `eng.vmadmin.20250902.081552` (`250902`, `STD_H`). The dashboard requires the factory `automotive` library. Other models, regions, firmware and ordinary Android devices are not validated.
 
-**v1.18.0** has host test and emulator coverage. Installation in the car, sustained performance and shortcut restoration after a full restart remain unverified for this version. [Verification by version](docs/STATUS.md)
+**v1.18.1** has host test and emulator coverage. Installation in the car, sustained performance and shortcut restoration after a full restart remain unverified for this version. [Verification by version](docs/STATUS.md)
 
 ## Install
 
