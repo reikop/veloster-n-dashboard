@@ -22,6 +22,8 @@ public class PerformancePreview {
   deck.draw(c,800,480,false,fixture(),now,6500,false,audio.snapshot(now));
   return c;
  }
+ // The scrolling title starts at x=73. Sample the unprinted left margin on every host font.
+ static int tapePaper(Canvas frame){return frame.pixel(65,130);}
  // Java2D texture paint and the direct bitmap path round premultiplied colours differently.
  static boolean sameMaterial(int a,int b){
   for(int shift=0;shift<24;shift+=8)if(Math.abs((a>>shift&255)-(b>>shift&255))>2)return false;
@@ -79,7 +81,7 @@ public class PerformancePreview {
   deck.setArtwork(null);
   Canvas noCover=tapeFrame(deck,audio,1820);
   check(cover.pixel(590,385)!=noCover.pixel(590,385),"cover on the lower right");
-  check(cover.pixel(80,123)!=noCover.pixel(80,123),"the paper changes with the cover");
+  check(tapePaper(cover)!=tapePaper(noCover),"the paper changes with the cover");
   check(cover.pixel(261,318)!=noCover.pixel(261,318),"the plastic shell takes the same dye");
   check(sameMaterial(cover.pixel(50,82),noCover.pixel(50,82)),"the mounting screws stay metallic");
   check(cover.pixel(150,400)==noCover.pixel(150,400),"deck controls keep their own material");
@@ -92,22 +94,22 @@ public class PerformancePreview {
   blue.eraseColor(0xff1554de);
   deck.setArtwork(blue);
   Canvas cobalt=tapeFrame(deck,audio,1820);
-  int redPaper=crimson.pixel(450,123),bluePaper=cobalt.pixel(450,123);
+  int redPaper=tapePaper(crimson),bluePaper=tapePaper(cobalt);
   check((redPaper>>16&255)>(redPaper&255)+80&&(bluePaper&255)>(bluePaper>>16&255)+80,"red to blue cover change");
   check(crimson.pixel(93,187)!=cobalt.pixel(93,187),"the wing print follows the dye");
   check(crimson.pixel(380,199)==cobalt.pixel(380,199),"reel spindle is not recoloured");
-  check(tapeFrame(deck,audio,1870).pixel(450,123)==bluePaper,"steady stock on the next frame");
+  check(tapePaper(tapeFrame(deck,audio,1870))==bluePaper,"steady stock on the next frame");
   deck.setArtwork(null);
   audio.artwork(1,true,"file:///next-cover",null,false);
   Canvas decoding=tapeFrame(deck,audio,1880);
-  check(decoding.pixel(450,123)==bluePaper,"no flash of cream stock during asynchronous decode");
+  check(tapePaper(decoding)==bluePaper,"no flash of cream stock during asynchronous decode");
   check(decoding.pixel(590,385)!=cobalt.pixel(590,385),"do not show an old cover while waiting");
-  check(tapeFrame(deck,audio,2150).pixel(450,123)==noCover.pixel(450,123),"failed decode resets to cream");
+  check(tapePaper(tapeFrame(deck,audio,2150))==tapePaper(noCover),"failed decode resets to cream");
   deck.setArtwork(blue);
-  check(tapeFrame(deck,audio,2210).pixel(450,123)==bluePaper,"late artwork still wins");
+  check(tapePaper(tapeFrame(deck,audio,2210))==bluePaper,"late artwork still wins");
   deck.setArtwork(null);
   audio.artwork(1,false,null,null,true);
-  check(tapeFrame(deck,audio,2220).pixel(450,123)==noCover.pixel(450,123),"explicit clear resets immediately");
+  check(tapePaper(tapeFrame(deck,audio,2220))==tapePaper(noCover),"explicit clear resets immediately");
   check(noCover.texts.contains("PAUSE")&&noCover.texts.contains("--:--"),"counter survives loss of cover");
   for(int i=0;i<5;i++)check(deck.screenTap(DashboardPage.CASSETTE,83+i*93,408),"transport key");
   check(!deck.screenTap(DashboardPage.CASSETTE,129,408)&&!deck.screenTap(DashboardPage.CASSETTE,83,365),"key gaps");
