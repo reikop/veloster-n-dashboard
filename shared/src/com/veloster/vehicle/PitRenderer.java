@@ -65,6 +65,11 @@ public final class PitRenderer {
     private final WarpCluster warp=new WarpCluster();
     private final DragCluster drag=new DragCluster();
     private final CassetteCluster cassette=new CassetteCluster();
+    boolean dragAudio(){return drag.soundEnabled;}
+    void dragAudio(boolean enabled){drag.soundEnabled=enabled;}
+    int dragCue(long now){return drag.cue(now);}
+    void clearDragCue(){drag.clearCue();}
+    public void loadDrag(android.content.Context context){drag.load(context);}
     public void loadDeck(android.content.Context context){cassette.load(context);}
     private final CircuitCluster circuit=new CircuitCluster();
     private final ShowRenderer showRenderer=new ShowRenderer();
@@ -244,6 +249,7 @@ public final class PitRenderer {
         else if(page==DashboardPage.TACHO){tacho.shiftTarget=shiftTarget;tacho.frame(c,samples,model,stats,model.profile(),now,null);}
         else if(page==DashboardPage.SHOW)showRenderer.draw(c,samples,now,model.profile());
         else if(kit(page)!=null){
+            if(page==DashboardPage.DRAG)drag.entryPhase=entering?motion.phase():1;
             if(page==DashboardPage.CASSETTE)cassette.entryPhase=entering?motion.phase():1;
             kit(page).frame(c,samples,model,stats,model.profile(),now,page==DashboardPage.CASSETTE?music:null);
         }

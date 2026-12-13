@@ -18,7 +18,7 @@ import javax.microedition.khronos.opengles.GL10;
  * per-vertex colours and a fake studio reflection, the lamp atlas lit per lamp group, glass, and additive halos.
  * Fragment shaders stay in mediump (the tcc893x's Mali-class GPU has no highp in fragments).
  */
-final class CarRenderer implements GLSurfaceView.Renderer {
+final class CarRenderer {
     /** Camera, set from the UI thread. */
     static final class Camera { float yaw = 35, pitch = 5, dist = 6.0f; }
 
@@ -99,7 +99,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     }
 
     // ---- GL thread -----------------------------------------------------------------------------------------------
-    @Override public void onSurfaceCreated(GL10 unused, EGLConfig config) {
+    void onSurfaceCreated(GL10 unused, EGLConfig config) {
         synchronized (lock) { uploaded = false; skyUploaded = false; plateUploaded = false; texSky = texEnvCube = texPlate = 0; }   // a new context: every buffer and texture is gone
         body = new Program(cubeVS(BODY_VS), cubeFS(BODY_FS)); lamp = new Program(cubeVS(LAMP_VS), cubeFS(LAMP_FS));
         glass = new Program(cubeVS(BODY_VS), cubeFS(GLASS_FS)); floor = new Program(FLOOR_VS, cubeFS(FLOOR_FS)); halo = new Program(HALO_VS, HALO_FS); rim = new Program(RIM_VS, RIM_FS); sky = new Program(SKY_VS, SKY_FS);
@@ -109,13 +109,14 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glClearColor(CLEAR_R, CLEAR_G, CLEAR_B, 1);
     }
 
-    @Override public void onSurfaceChanged(GL10 unused, int w, int h) {
+    void onSurfaceChanged(GL10 unused, int w, int h) {
         width = Math.max(1, w); height = Math.max(1, h);
         GLES20.glViewport(0, 0, width, height);
         projectionFov = 0;
     }
 
-    @Override public void onDrawFrame(GL10 unused) {
+    /** True only when this exact frame contains the car and its environment. */
+    boolean drawFrame() {
         float yaw, pitch, dist, wd, roll, pGloss, bl, road; int sc; boolean pOn; float[] g = frameGlow, pc = framePaint;
         CarModel m;
         int currentShot;
@@ -138,7 +139,10 @@ final class CarRenderer implements GLSurfaceView.Renderer {
             if (skyBmp != null && !skyUploaded) { skyImage = skyBmp; faces = reflection; skyUploaded = true; }
         }
         // Never hold the UI state lock while waiting for the graphics driver.
-        if (base != null) upload(m, base, lamps);
+        if (base != null) {
+            upload(m, base, lamps);
+            if (texBase == 0 || texGlow == 0) throw new IllegalStateException("Lamp textures unavailable");
+        }
         if (plate != null) {
             if (texPlate != 0) GLES20.glDeleteTextures(1, new int[] {texPlate}, 0);
             texPlate = texture(plate);
@@ -146,8 +150,10 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         if (skyImage != null) {
             if (texSky != 0) GLES20.glDeleteTextures(2, new int[] {texSky, texEnvCube}, 0);
             texSky = panorama(skyImage); texEnvCube = cube(faces);
+            if (texSky == 0 || texEnvCube == 0) throw new IllegalStateException("Environment textures unavailable");
         }
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+        if (m == null || texSky == 0 || texEnvCube == 0) return false;
         float tx = 0, ty = 0.58f, tz = -0.1f;
         float fov = 36f;
         if (currentShot >= 0) {
@@ -173,7 +179,6 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glDepthFunc(GLES20.GL_LEQUAL);
-        if (m == null) { GLES20.glDepthMask(false); drawSky(sc); drawFloor(g, sc, road); GLES20.glDepthMask(true); return; }
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
         // Opaque body, then lamps.
@@ -228,6 +233,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         }
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
+        return true;
     }
 
     private void upload(CarModel m, Bitmap base, Bitmap glowMap) {

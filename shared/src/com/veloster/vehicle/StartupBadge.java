@@ -10,7 +10,7 @@ import android.graphics.Shader;
 
 /** Cold-start animation. All artwork uses the panel's native pixels so Android 4.2
  *  can reuse the antialiased path masks at 1:1. See NOTICE.md for the badges. */
-final class StartupBadge {
+public final class StartupBadge {
     private static final Shader.TileMode CLAMP=Shader.TileMode.CLAMP;
     private static final int NIGHT=0xff020509;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -97,6 +97,57 @@ final class StartupBadge {
         fill(c,script,letters);
         ink(null,0xffe1f0fc,.7f);c.drawPath(script,paint);
     }
+    /** My Car uses the same metalwork as ignition. The travelling light is indeterminate.
+     * The two preparation jobs run independently, and the last segment waits for a GL swap. */
+    public void garage(Canvas c,long elapsed,boolean mesh,boolean scene){
+        float sweep=(elapsed%1400)/1400f;
+        ink(sky,0xffffffff,0);
+        c.drawRect(0,0,800,480,paint);
+        float wave=1-Math.abs(2*sweep-1);
+        flare(c,400,172,350,210,blueGlow,.12f+.09f*wave);
+        for(int side=-1;side<=1;side+=2){
+            // Receding ribs of the light tunnel, mirrored about the emblem.
+            for(int i=0;i<11;i++){
+                float k=(i+elapsed%900/900f)/11;
+                float x=400+side*(160+260*k*k);
+                ink(null,0xff6ba8e6,1+3*k*k);
+                paint.setAlpha(Math.round(28*4*k*(1-k)));
+                c.drawLine(x,187-120*k,x,267+108*k,paint);
+                c.drawLine(x,267+108*k,x+side*145,323+115*k,paint);
+            }
+            float x=400+side*(190+215*sweep);
+            flare(c,x,220,190,12,blueGlow,.44f);
+            flare(c,x,220,170,2,whiteGlow,.55f);
+            flare(c,x,225,134,1.8f,redGlow,.9f);
+        }
+        emblem(c);
+        wordmark(c);
+        lightPosition.setTranslate(145+535*sweep,180);
+        sheen.setLocalMatrix(lightPosition);
+        fill(c,chrome,sheen);fill(c,script,sheen);
+        flare(c,190+420*sweep,223,85,2,whiteGlow,.72f*wave);
+        boolean ko="ko".equals(com.veloster.i18n.UiText.language());
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        paint.setTextSize(15);
+        for(int i=0;i<3;i++){
+            int x=400+(i-1)*152;
+            boolean ready=i==0?mesh:i==1&&scene;
+            boolean active=!ready&&(i<2||mesh&&scene);
+            ink(null,ready?0xff85d8ff:0xff263b51,0);
+            c.drawRect(x-72,392,x+72,395,paint);
+            if(active){
+                float dx=x-60+120*wave;
+                ink(null,0xfff3fbff,0);
+                c.drawRect(dx-12,392,dx+12,395,paint);
+                flare(c,dx,393,52,9,blueGlow,.64f);
+            }
+            String name=i==0?(ko?"차량 모델":"Model"):i==1?(ko?"배경과 반사":"Environment"):(ko?"화면 준비":"Rendering");
+            ink(null,ready?0xff89dbff:active?0xffeef6ff:0xff8093a6,0);
+            c.drawText(name,x,422,paint);
+        }
+    }
+
     void draw(Canvas c,int width,int height,float t){
         if(t>=1||width<=0||height<=0)return;
         c.save();

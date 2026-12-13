@@ -41,7 +41,7 @@ def main():
     # Circuit screen: the circuits (OpenStreetMap, ODbL), lap detection and the lap clock (i30 PD build v1.17.7).
     sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in ("Circuits", "CircuitData", "CircuitLap", "LapTimer", "TrackPath")]
     # 내 차 (3D car): the mesh reader and the lamp / steering state.
-    sources += [ROOT / "apps/dashboard/src/com/veloster/car3d" / (name + ".java") for name in ("CarModel", "CarState", "CarScene", "PlateText", "CarCamera")]
+    sources += [ROOT / "apps/dashboard/src/com/veloster/car3d" / (name + ".java") for name in ("CarModel", "CarState", "CarScene", "PlateText", "CarCamera", "CarFrameGate")]
     # USB 업데이트: the signed bundle manifest and the APK checks My Apps runs before installing.
     sources += [ROOT / "apps/hub/src/com/veloster/carplayhub/usb/UsbBundle.java"]
     # 내비 패치: the patch maker and the V1 signer, with dexlib2 (third_party/dexlib2)

@@ -50,7 +50,9 @@ final class CarView extends FrameLayout implements Runnable {
     private final SharedPreferences prefs;
     private Runnable onExit;
     private boolean running, feedAvailable;
-    private volatile boolean loaded;
+    private final CarFrameGate firstFrame = new CarFrameGate();
+    private volatile boolean meshPrepared;
+    private boolean environmentPrepared;
     private volatile String failure;
     private int tests, paint;
     private final float[] readings = {Float.NaN, Float.NaN, Float.NaN, Float.NaN};
@@ -85,18 +87,18 @@ final class CarView extends FrameLayout implements Runnable {
         applyPlate();
         scene = CarScene.valid(prefs.getInt("scene", CarScene.STUDIO));
         renderer.setScene(scene);
-        loadBackdrop(context.getApplicationContext(), scene);
         renderer.setCamera(yaw, pitch, dist);
         gl = new GLSurfaceView(context);
         gl.setEGLContextClientVersion(2);
         gl.setEGLConfigChooser(new CarRenderer.ConfigChooser());
         gl.setPreserveEGLContextOnPause(true);
+        hud = new Hud(context);
         gl.setRenderer(new Safe());
         gl.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
         addView(gl, new LayoutParams(-1, -1));
-        hud = new Hud(context);
         addView(hud, new LayoutParams(-1, -1));
         setKeepScreenOn(true);
+        loadBackdrop(context.getApplicationContext(), scene);
         load(context.getApplicationContext());
     }
 
@@ -161,7 +163,7 @@ final class CarView extends FrameLayout implements Runnable {
                 }
                 Bitmap base = bitmap(app, "car3d/lamp_base.png"), glow = bitmap(app, "car3d/lamp_glow.png");
                 renderer.setModel(m, base, glow);
-                loaded = true;
+                meshPrepared = true;
                 android.util.Log.i("Car3D", "mesh " + m.chunks.length + " chunks, " + m.triangles + " triangles");
             } catch (Exception e) {
                 failure = UiText.t("3D 모델을 불러오지 못했습니다");
@@ -186,12 +188,19 @@ final class CarView extends FrameLayout implements Runnable {
                 post(new Runnable() { public void run() {
                     if (request != backdropRequest) return;
                     renderer.setBackdrop(which, sharp, faces);
+                    environmentPrepared = true;
                     scene = which;
                     prefs.edit().putInt("scene", which).apply();
                     gl.requestRender(); hud.invalidate();
                 }});
             } catch (Exception e) {
                 com.veloster.diagnostics.ErrorLog.record("car3d_backdrop", e);
+                post(new Runnable() { public void run() {
+                    if (request == backdropRequest && !environmentPrepared) {
+                        failure = UiText.t("3D 화면을 그릴 수 없습니다");
+                        hud.invalidate();
+                    }
+                }});
             }
         }}, "car3d-backdrop");
         t.setDaemon(true);
@@ -203,7 +212,9 @@ final class CarView extends FrameLayout implements Runnable {
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inScaled = false;
-            return BitmapFactory.decodeStream(in, null, o);
+            Bitmap image = BitmapFactory.decodeStream(in, null, o);
+            if (image == null) throw new java.io.IOException("Invalid texture " + name);
+            return image;
         } finally { in.close(); }
     }
 
@@ -239,7 +250,7 @@ final class CarView extends FrameLayout implements Runnable {
         }
         state.update(snap.live ? snap : null, readings[0], readings[1], tests, now);
         int previous = tour.shot;
-        boolean tracking = tour.update(auto && loaded && !chipsShown && !snap.parkBrake && snap.gear != DriveSignals.GEAR_R, speed, readings[1], now);
+        boolean tracking = tour.update(auto && firstFrame.ready() && !chipsShown && !snap.parkBrake && snap.gear != DriveSignals.GEAR_R, speed, readings[1], now);
         if (previous != tour.shot) {
             if (previous < 0) cinemaStart = now;
             titleUntil = now + 1550;
@@ -259,7 +270,7 @@ final class CarView extends FrameLayout implements Runnable {
             motionDetail = useMotion; cameraChanged = false;
             if (tracking) renderer.track(tour); else renderer.setCamera(yaw, pitch, dist);
             renderer.setState(state, useMotion);
-            gl.requestRender();
+            if (meshPrepared && environmentPrepared) gl.requestRender();
         }
         // The GL scene can move without recreating the toolbar and text on every frame.
         boolean showTitle = now < titleUntil;
@@ -296,11 +307,27 @@ final class CarView extends FrameLayout implements Runnable {
     /** The renderer behind a guard: a GPU or shader failure shows a message instead of taking the dashboard down. */
     private final class Safe implements GLSurfaceView.Renderer {
         private boolean broken;
-        @Override public void onSurfaceCreated(GL10 g, EGLConfig c) { if (!broken) try { renderer.onSurfaceCreated(g, c); } catch (RuntimeException e) { fail(e); } }
+        @Override public void onSurfaceCreated(GL10 g, EGLConfig c) {
+            firstFrame.surfaceCreated();
+            hud.postInvalidate();
+            if (!broken) try { renderer.onSurfaceCreated(g, c); } catch (RuntimeException e) { fail(e); }
+        }
         @Override public void onSurfaceChanged(GL10 g, int w, int h) { if (!broken) try { renderer.onSurfaceChanged(g, w, h); } catch (RuntimeException e) { fail(e); } }
         @Override public void onDrawFrame(GL10 g) {
             if (broken) { android.opengl.GLES20.glClearColor(0.035f, 0.04f, 0.055f, 1); android.opengl.GLES20.glClear(android.opengl.GLES20.GL_COLOR_BUFFER_BIT); return; }
-            try { renderer.onDrawFrame(g); } catch (RuntimeException e) { fail(e); }
+            try {
+                final int ticket = firstFrame.drawn(renderer.drawFrame());
+                if (ticket < 0) return;
+                // GLSurfaceView swaps after this callback. Run on its next loop, then on the
+                // next display tick. No glFinish, readback or second 3D pass on the head unit.
+                gl.queueEvent(new Runnable() { public void run() {
+                    hud.postOnAnimation(new Runnable() { public void run() {
+                        if (!running || failure != null || !firstFrame.present(ticket)) return;
+                        com.veloster.vehicle.VehicleDash.carFrameReady(CarView.this);
+                        hud.invalidate();
+                    }});
+                }});
+            } catch (RuntimeException e) { fail(e); }
         }
         private void fail(RuntimeException e) {
             broken = true;
@@ -348,11 +375,32 @@ final class CarView extends FrameLayout implements Runnable {
         private final Path path = new Path();
         private final android.graphics.LinearGradient top = new android.graphics.LinearGradient(0, 0, 0, 90, 0x99000000, 0x00000000, android.graphics.Shader.TileMode.CLAMP);
         private final android.graphics.LinearGradient bottom = new android.graphics.LinearGradient(0, 380, 0, 480, 0x00000000, 0x88000000, android.graphics.Shader.TileMode.CLAMP);
+        private com.veloster.vehicle.StartupBadge loader;
+        private long loadingSince;
         Hud(Context c) { super(c); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); }
 
         @Override protected void onDraw(Canvas c) {
             float s = getWidth() / 800f;
             c.save(); c.scale(s, getHeight() / 480f);
+            if (!firstFrame.ready() || failure != null) {
+                if (failure == null) {
+                    long now = SystemClock.elapsedRealtime();
+                    if (loader == null) {
+                        loader = new com.veloster.vehicle.StartupBadge();
+                        loadingSince = now;
+                    }
+                    loader.garage(c, now - loadingSince, meshPrepared, environmentPrepared);
+                    if (running) postInvalidateDelayed(40);
+                } else {
+                    loader = null;
+                    c.drawColor(0xff080f19);
+                    text(c, failure, 400, 250, 19, RED, Paint.Align.CENTER);
+                }
+                back(c);
+                c.restore();
+                return;
+            }
+            loader = null;
             // scrims so the text reads over a bright sky / floor
             p.setShader(top); c.drawRect(0, 0, 800, 90, p);
             p.setShader(bottom); c.drawRect(0, 320, 800, 480, p);
@@ -362,31 +410,31 @@ final class CarView extends FrameLayout implements Runnable {
                 p.setColor(0xff040609);
                 c.drawRect(0, 0, 800, 28, p); c.drawRect(0, 452, 800, 480, p);
             } else toolbar(c);
-            if (!chipsShown && loaded && failure == null) caption(c);
-            // message (loading / failure)
-            String msg = failure != null ? failure : !loaded ? UiText.t("불러오는 중…") : null;
-            if (msg != null) text(c, msg, 400, 250, 18, failure != null ? RED : MUTED, Paint.Align.CENTER);
+            if (!chipsShown) caption(c);
             // chips
             if (chipsShown) { for (int i = 0; i < CHIP_TESTS.length; i++) chip(c, i); for (int i = 0; i < OPEN_TESTS.length; i++) openChip(c, i); }
             if (paletteOpen) palette(c);
             if (sceneOpen) scenes(c);
             c.restore();
-            if (loaded && failure == null && !paletteOpen && !sceneOpen &&
+            if (!paletteOpen && !sceneOpen &&
                     com.veloster.vehicle.VehicleDash.drawFullEntry(c, com.veloster.vehicle.DashboardPage.CAR3D,
                             getWidth(), getHeight(), SystemClock.elapsedRealtime())) postInvalidateDelayed(32);
         }
 
-        private void toolbar(Canvas c) {
-            p.setColor(0xf208121e); c.drawRect(0, 0, 800, BAR_H, p);
-            p.setColor(BLUE); c.drawRect(0, 62, 107, BAR_H, p);
-            p.setColor(RED); c.drawRect(107, 62, 133, BAR_H, p);
+        private void back(Canvas c) {
             panel(c, KEY_X[BACK], TOP, KEY_W[BACK], KEY_H, false);
             p.setColor(WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3.5f); p.setStrokeCap(Paint.Cap.ROUND);
             path.reset(); path.moveTo(39,21); path.lineTo(28,32); path.lineTo(39,43);
             c.drawPath(path,p); p.setStyle(Paint.Style.FILL);
             text(c, UiText.t("내 차"), 63, 29, 19, WHITE, Paint.Align.LEFT);
             text(c, "VELOSTER N", 63, 48, 11, BLUE, Paint.Align.LEFT);
+        }
 
+        private void toolbar(Canvas c) {
+            p.setColor(0xf208121e); c.drawRect(0, 0, 800, BAR_H, p);
+            p.setColor(BLUE); c.drawRect(0, 62, 107, BAR_H, p);
+            p.setColor(RED); c.drawRect(107, 62, 133, BAR_H, p);
+            back(c);
             key(c, PAINT, "색상", paletteOpen);
             key(c, SCENE, "배경", sceneOpen);
             key(c, PLATE, "번호판", false);
@@ -550,7 +598,18 @@ final class CarView extends FrameLayout implements Runnable {
         prefs.edit().putBoolean("automatic_camera", enable).apply();
     }
 
+    private boolean loadingTouch;
     private boolean touch(MotionEvent e, float sx, float sy) {
+        // Never let a press on the loading screen land on a newly revealed control.
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            loadingTouch = !firstFrame.ready() || failure != null;
+            if (loadingTouch) { downX = e.getX(); downY = e.getY(); }
+        }
+        if (loadingTouch) {
+            if (e.getActionMasked() == MotionEvent.ACTION_UP && onExit != null &&
+                    barKey(downX / sx, downY / sy) == BACK && barKey(e.getX() / sx, e.getY() / sy) == BACK) onExit.run();
+            return true;
+        }
         long now = SystemClock.elapsedRealtime();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:

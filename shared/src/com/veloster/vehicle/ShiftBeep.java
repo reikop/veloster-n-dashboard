@@ -91,6 +91,28 @@ final class ShiftBeep implements Runnable {
         if(busy)return;
         busy=true;this.own=CASSETTE[kind];this.vol=Math.max(0,Math.min(2,vol));new Thread(this,"cassette-key").start();
     }
+    // Separate from the configurable shift alert list. Amber, green, then the two-note red light.
+    private static final double[][][] DRAG_NOTES={
+        {{880,95,0,0,0,.40}},
+        {{1320,260,0,0,0,.43}},
+        {{440,103,54,1,0,.29},{330,140,0,1,0,.29}}
+    };
+    private static final short[][] DRAG_PCM=new short[6][];
+    static synchronized short[] dragPcm(int cue,boolean mix){
+        int slot=(cue-1)*2+(mix?1:0);
+        if(DRAG_PCM[slot]==null)
+            DRAG_PCM[slot]=build(DRAG_NOTES[cue-1],mix?EngineSynth.RATE:RATE,mix?0:60);
+        return DRAG_PCM[slot];
+    }
+    boolean playDrag(EngineSound onPath,int cue,float volume){
+        if(cue<1||cue>DRAG_NOTES.length||volume<=0)return true;
+        if(onPath!=null){onPath.mixBeep(dragPcm(cue,true),volume);return true;}
+        if(busy)return false;
+        own=dragPcm(cue,false);vol=Math.min(2,volume);busy=true;
+        new Thread(this,"drag-light").start();
+        return true;
+    }
+
     /** 과속 차임 sounds, in SpeedChime.NAMES order: per sound its length (ms) and hits. A hit is {at ms, kind, noise, ...}:
      *  kind 0 a struck bell, then partials Hz, amplitude, decay ms; kind 1 a square beep, then Hz, ms. AE86 and GR86 were
      *  measured from a comparison video (AE86: 킨 2,560 Hz, 콘 2,233 Hz 0.37 s later, a 6,050 Hz plate ring and a short
@@ -153,7 +175,10 @@ final class ShiftBeep implements Runnable {
     /** The same notes at the engine stream's rate with no lead, for mixing into an already-open EngineSound stream. */
     static synchronized short[] pcmMix(int sound){return PCM_MIX[sound]!=null?PCM_MIX[sound]:(PCM_MIX[sound]=build(sound,EngineSynth.RATE,0));}
     private static short[] build(int sound,int rate,int leadMs){
-        double[][] notes=SOUNDS[sound];int lead=Math.round(rate*leadMs/1000f),n=lead;double fade=rate*5/1000.0;
+        return build(SOUNDS[sound],rate,leadMs);
+    }
+    private static short[] build(double[][] notes,int rate,int leadMs){
+        int lead=Math.round(rate*leadMs/1000f),n=lead;double fade=rate*5/1000.0;
         for(double[] t:notes)n+=Math.round(rate*t[1]/1000)+Math.round(rate*t[2]/1000);
         short[] s=new short[n];int o=lead;
         for(double[] t:notes){int len=(int)Math.round(rate*t[1]/1000);double ph=0;

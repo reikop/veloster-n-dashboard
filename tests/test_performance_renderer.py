@@ -415,6 +415,7 @@ public class PerformancePreview {
   check(wrapped&&!first.texts.contains("TURBO   /   VFD"),"right from VFD wraps to first");
   EntryChecks.run(fixture());
   EntryChecks.taximeter();
+  EntryChecks.dragStrip();
   System.out.println("PASS "+rendered+" performance renders, 4 existing page renders, 9 retro styles, 3 Apex panels and 3 tyre views");
  }
 }'''
@@ -424,6 +425,74 @@ import static com.veloster.vehicle.DashboardPage.*;
 import android.graphics.Canvas;
 public class EntryChecks {
  static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
+ static Canvas dragFrame(PitRenderer dial,int speed,long now){
+  Canvas c=new Canvas(800,480);
+  Telemetry model=new Telemetry();
+  model.units(new byte[]{2,60,108},now);model.speed(speed,now);
+  dial.draw(c,800,480,false,model,now);
+  return c;
+ }
+ static void lightsOn(Canvas frame,Canvas dark,int row){
+  int[] y={171,220,270,320,371};
+  for(int x:new int[]{98,170})for(int i=0;i<y.length;i++){
+   boolean changed=frame.pixel(x,y[i])!=dark.pixel(x,y[i]);
+   check(changed==(row==i),"unexpected drag lamp "+x+"/"+i+" expected "+row);
+  }
+ }
+ public static void dragStrip(){
+  com.veloster.i18n.UiText.configure("en","en");
+  PitRenderer dial=new PitRenderer();
+  dial.setPage(DRAG);dial.loadDrag(new android.content.Context());dial.enter(DRAG);
+  Canvas start=dragFrame(dial,0,1000),intro=dragFrame(dial,0,1500),idle=dragFrame(dial,0,2100);
+  check(idle.texts.contains("Arm")&&idle.pixel(26,200)!=idle.pixel(26,330),"track art and arm button");
+  lightsOn(start,idle,-1);lightsOn(intro,idle,-1);
+  check(dial.dragCue(2100)==0,"no cue during the entry sweep");
+  check(dial.screenTap(DRAG,447,74)&&!dial.dragAudio(),"speaker mutes drag only");
+  check(dial.screenTap(DRAG,447,74)&&dial.dragAudio(),"speaker restores drag audio");
+  check(!dial.screenTap(DRAG,123,317)&&dial.screenTap(DRAG,125,421),"only arm key stages the tree");
+  lightsOn(dragFrame(dial,0,2600),idle,-1);
+  check(dial.dragCue(2600)==0,"staging is silent");
+  for(int i=0;i<4;i++){
+   long at=3200+500*i;
+   lightsOn(dragFrame(dial,0,at),idle,i);
+   int note=i==3?DragCluster.GO:DragCluster.AMBER;
+   check(dial.dragCue(at)==note&&dial.dragCue(at+30)==note,"short audio busy retry");
+   dial.clearDragCue();dragFrame(dial,0,at+55);
+   check(dial.dragCue(at+55)==0,"held lamp does not repeat");
+  }
+  Canvas launch=dragFrame(dial,8,4900);
+  check(dial.dragCue(4900)==0,"launch does not replay green");
+  check(launch.texts.contains("0.300 s")&&!dial.screenTap(DRAG,125,421),"reaction from green and locked key");
+  dragFrame(dial,60,5700);
+  Canvas run=dragFrame(dial,100,6400);
+  check(run.texts.contains("0.800 s")&&run.texts.contains("1.500 s"),"splits are timed from launch");
+  Canvas done=dragFrame(dial,0,7000);
+  check(done.texts.contains("Run complete")&&done.texts.contains("1.500"),"elapsed and best precision agree");
+  dial.screenTap(DRAG,125,421);
+  dragFrame(dial,0,8600);
+  lightsOn(dragFrame(dial,9,9100),idle,4);
+  check(dial.dragCue(9100)==DragCluster.FOUL&&dial.dragCue(9420)==0,"red only once, stale cue expires");
+  dial.trim(OVERVIEW);dial.loadDrag(new android.content.Context());
+  Canvas resumed=dragFrame(dial,0,9150);
+  check(resumed.texts.contains("Arm"),"leaving the page disarms even on a quick return");
+  lightsOn(resumed,idle,-1);
+  dial.dragAudio(false);dial.screenTap(DRAG,125,421);
+  dragFrame(dial,0,10800);
+  lightsOn(dragFrame(dial,0,11400),idle,0);
+  check(dial.dragCue(11400)==0,"muting retains the correct light but no sound");
+  dial.dragAudio(true);dragFrame(dial,0,11450);
+  check(dial.dragCue(11450)==0,"unmuting should not replay");
+  dragFrame(dial,0,11850);
+  check(dial.dragCue(11850)==DragCluster.AMBER,"next new lamp after unmute");
+  dial.screenTap(DRAG,125,421);
+  check(dial.dragCue(11851)==0,"cancel drops retry");
+  StartupBadge badge=new StartupBadge();
+  for(int step=0;step<4;step++){
+   Canvas loading=new Canvas(800,480);
+   badge.garage(loading,step*370,(step&1)!=0,(step&2)!=0);
+   check(loading.texts.contains("Rendering")&&loading.save()==1,"model and environment can finish in either order");
+  }
+ }
  static int horseHash(Canvas c){
   int hash=1;
   for(int y=143;y<286;y++)for(int x=57;x<273;x++)hash=hash*31+c.pixel(x,y);

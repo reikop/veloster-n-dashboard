@@ -1,4 +1,5 @@
 import com.veloster.car3d.CarModel;
+import com.veloster.car3d.CarFrameGate;
 import com.veloster.car3d.CarCamera;
 import com.veloster.car3d.PlateText;
 import com.veloster.car3d.CarState;
@@ -13,6 +14,19 @@ public class Car3DTest {
     static void check(boolean v, String message) { if (!v) throw new AssertionError(message); }
 
     public static void main(String[] args) throws Exception {
+        CarFrameGate gate = new CarFrameGate();
+        gate.surfaceCreated();
+        check(!gate.ready() && gate.drawn(false) < 0, "partial scene stays behind loader");
+        int old = gate.drawn(true);
+        check(!gate.ready() && gate.drawn(true) < 0, "drawing alone cannot advance the entry");
+        gate.surfaceCreated();
+        check(!gate.present(old) && !gate.ready(), "stale GL swap ignored");
+        int ticket = gate.drawn(true);
+        check(gate.present(ticket) && gate.ready(), "first complete swap releases the HUD");
+        check(!gate.present(ticket) && gate.drawn(true) < 0, "no repeat on later frames");
+        gate.surfaceCreated();
+        check(!gate.ready(), "surface recreation needs a fresh buffer");
+
         byte[] data = Files.readAllBytes(Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets/car3d/veloster_n.bin"));
         CarModel m = CarModel.parse(data);
         check(m.triangles > 50000 && m.triangles < 125000, "triangle budget for the head unit: " + m.triangles);

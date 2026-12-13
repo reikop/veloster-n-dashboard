@@ -27,9 +27,9 @@ final class PageCeremony {
     void begin(Canvas c,int page,float t){
         c.save();
         c.clipRect(0,52,800,480);
-        if(page==CASSETTE||page==GAUGES||page==OVERVIEW)return;
+        if(page==CASSETTE||page==GAUGES||page==OVERVIEW||page==DRAG)return;
         float travel=remaining(t,0,.46f);
-        if(page==GRAPHS||page==RECORDS||page==TAXI||page==DRAG){
+        if(page==GRAPHS||page==RECORDS||page==TAXI){
             c.translate(-26*travel,0);
         }else if(page!=RETRO){
             float z=1-(page==WARP?.15f:.075f)*travel;
@@ -42,7 +42,7 @@ final class PageCeremony {
         accent=Theme.current().accent;
         fade=clamp((1-t)*5);
         // Low ambient light rises as the face seats. Do not blank out the live instruments.
-        if(t<.3f)box(c,0,52,800,480,0xff03080c,.37f*(1-t/.3f));
+        if(t<.3f&&page!=DRAG)box(c,0,52,800,480,0xff03080c,.37f*(1-t/.3f));
         switch(page){
             case OVERVIEW:
                 for(int j=0;j<40;j++){
@@ -116,9 +116,14 @@ final class PageCeremony {
                 rim(c,400,222,130,147,246,t,ICE);
                 break;
             case DRAG:
-                // Leave the start tree dark until the race controller itself lights it.
-                rail(c,264,785,191,t,GOLD);
-                for(int i=0;i<4;i++)rail(c,271,778,246+46*i,delay(t,.09f+i*.06f),accent);
+                // A pair of cool streaks runs along the guardrails, never across a signal lens.
+                for(int side=-1;side<=1;side+=2){
+                    trace(c,134+side*71,333,134+side*134,351,t,ICE);
+                    trace(c,134+side*75,349,134+side*134,389,delay(t,.07f),ICE);
+                }
+                trace(c,268,480,268,52,t,accent);
+                rail(c,286,782,188,delay(t,.12f),ICE);
+                rail(c,286,782,368,delay(t,.23f),accent);
                 break;
             case CASSETTE:
                 if(t>.49f)glint(c,38,70,509,344,delay(t,.49f));
@@ -240,11 +245,23 @@ final class PageCeremony {
             }
         }else if(page==CAR3D){
             for(int side=-1;side<=1;side+=2){
-                float x=400+side*(175+190*(1-remaining(t,0,.7f)));
+                float x=400+side*(177+183*(1-remaining(t,0,.72f)));
+                // Reflections on the floor split outwards with the framing marks.
+                float light=400+side*360*(1-remaining(t,.03f,.88f));
+                float shine=clamp(t*7)*clamp((.88f-t)*2);
+                for(int i=0;i<4;i++){
+                    float span=100-i*22;
+                    line(c,light-span,383,light+span,383,13-i*3,ICE,.08f*shine);
+                }
+                line(c,light-35,383,light+35,383,1.5f,WHITE,.85f*shine);
                 trace(c,x,233,x,86,t,ICE);
                 trace(c,x,233,x,398,t,ICE);
-                line(c,x,86,x-side*48,86,2,ICE,.6f);
-                line(c,x,398,x-side*48,398,2,ICE,.6f);
+                for(int edge=0;edge<2;edge++){
+                    int y=edge==0?86:398;
+                    line(c,x,y,x-side*46,y,2,ICE,.85f);
+                    line(c,x,y,x,y+(edge==0?22:-22),2,WHITE,.88f);
+                    line(c,x-side*52,y,x-side*63,y,2,0xffff4258,.9f);
+                }
             }
             rails(c,18,782,65,t,ICE);
         }

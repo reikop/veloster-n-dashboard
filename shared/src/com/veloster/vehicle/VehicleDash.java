@@ -177,6 +177,8 @@ public final class VehicleDash extends View implements Runnable {
             overviewLayout.style(i,a.getSharedPreferences("pit_vehicle_ui",0).getInt("overview_style_"+i,overviewLayout.style(i)));
         }catch(IllegalArgumentException e){/* Retain default for an invalid saved style. */}
         catch(ClassCastException e){/* Retain default for incompatible preferences. */}
+        try{renderer.dragAudio(ui().getBoolean("drag_audio",true));}
+        catch(ClassCastException ignored){renderer.dragAudio(true);}
         try{RetroCluster.style=RetroCluster.validStyle(ui().getInt("retro_style",0));}
         catch(ClassCastException ignored){RetroCluster.style=0;}
         try{
@@ -262,13 +264,15 @@ public final class VehicleDash extends View implements Runnable {
         int before=page;
         page=DashboardPage.resolve(value);FloatPanel.screen=page;
         TpmsCar.showSide(activity,page==DashboardPage.APEX);
+        if(page==DashboardPage.DRAG)renderer.loadDrag(activity);
         if(page==DashboardPage.CASSETTE)renderer.loadDeck(activity);
         if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,TAXI.region());
         if(page!=before){
             renderer.trim(page);
             if(resumed&&getVisibility()==VISIBLE&&!settings){
                 introStart=0;
-                renderer.enter(page);
+                if(page==DashboardPage.CAR3D)renderer.cancelEntry();
+                else renderer.enter(page);
             }else renderer.cancelEntry();
             invalidate();
         }   // the screen left behind lets go of its bitmaps and shapes
@@ -314,6 +318,12 @@ public final class VehicleDash extends View implements Runnable {
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.introStart=0;d.renderer.cancelEntry();closeSettings(a);d.invalidate();
     }
+    /** The car view is recreated after a pause. Ignore any queued swap from the previous view. */
+    public static void carFrameReady(View view){
+        VehicleDash d=current.get();
+        if(d!=null&&d.resumed&&d.page==DashboardPage.CAR3D&&d.car!=null&&d.car.view()==view)
+            d.renderer.enter(DashboardPage.CAR3D);
+    }
     /** The full-screen pages own a separate surface. Only their foreground draws the entry lights. */
     public static boolean drawFullEntry(Canvas c,int target,int width,int height,long now){
         VehicleDash d=current.get();
@@ -332,6 +342,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void resumeStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         TpmsCar.showSide(a,d.page==DashboardPage.APEX);
+        if(d.page==DashboardPage.DRAG)d.renderer.loadDrag(a);
         if(d.page==DashboardPage.CASSETTE)d.renderer.loadDeck(a);
         if(d.page==DashboardPage.TAXI)d.renderer.loadTaxi(a,TAXI.region());
         d.resumed=true;d.artwork.open();d.mediaReceiver.start(a.getApplicationContext());
@@ -456,6 +467,14 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setOverviewLayout(overviewLayout);
         retroTurns(now);
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
+        if(page==DashboardPage.DRAG){
+            int cue=renderer.dragCue(now);
+            if(cue!=0){
+                boolean audible=resumed&&getVisibility()==VISIBLE&&!settings&&!listOpen&&!blocked&&
+                        (introStart==0||now-introStart>=INTRO_MS)&&fxVol>0&&beep!=null;
+                if(!audible||beep.playDrag(mix(),cue,fxVol/100f))renderer.clearDragCue();
+            }
+        }
         // Motion uses display frames without increasing the data/sound polling rate.
         if(resumed&&!listOpen&&!settings&&renderer.inMotion(now))postInvalidateDelayed(30);
         if(introStart>0&&now-introStart<INTRO_MS)renderer.drawIntro(c,getWidth(),getHeight(),(now-introStart)/(float)INTRO_MS);
@@ -552,8 +571,11 @@ public final class VehicleDash extends View implements Runnable {
             if(cmd!=RaceRenderer.NO_COMMAND&&cmd==renderer.raceCommand(downX,downY)){requestMedia(cmd);return true;}
             if(RaceRenderer.musicToggle(x,y)!=RaceRenderer.musicToggle(downX,downY))return true;
         }
+        boolean wasAudible=renderer.dragAudio();
         int oldPanel=renderer.apexPanel();
         if(tap&&!blocked&&y>=DashboardPage.BOTTOM+6&&renderer.screenTap(page,x,y)){
+            if(page==DashboardPage.DRAG&&wasAudible!=renderer.dragAudio())
+                ui().edit().putBoolean("drag_audio",renderer.dragAudio()).apply();
             if(page==DashboardPage.RETRO||page==DashboardPage.APEX&&renderer.apexPanel()!=oldPanel)
                 renderer.enter(page);
             int kc=CassetteCluster.consumeKeyCmd();if(kc==-1||kc==1)requestMedia(kc);else if(kc!=0)requestMedia(0);   // ▶ / ■ / ❚❚: play-pause (no stop or mute here)

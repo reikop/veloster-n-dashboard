@@ -54,6 +54,8 @@ All 22 screens. The top bar shows the favourite screens as tabs; the rest are a 
 
 Two-digit screen numbers stay the same when you reorder the list. **F1** puts gear and shift lights in the centre. **Performance** pairs a tachometer with a speedometer. **Night** shows engine speed as a dim arc around the speed readout. **Retro** pairs nine digital clusters with period interiors, from walnut and brass to smoked glass. Tap the right half for the next style or the left half for the previous one.
 
+At the track, tap **Arm** in **Drag** and stay stopped. Each of the three amber lights gives a short beep. Green gives a longer, higher tone. Two low notes signal a false start. Tap the speaker next to **DRAG** to mute just the start tones. The app remembers your choice. Adjust the level in **Settings → Sound → Effects volume**.
+
 In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Pit garage or Han River. **Controls** lets you test the doors and lights on the model.
 
 Choose **Auto** for six moving camera views, including a low wheel shot and a view from the driver’s seat. The sequence starts at 4 km/h. Stopping, reversing, applying the parking brake or losing speed data returns you to the manual view until the conditions allow it to resume. Tap the screen when the toolbar is hidden, drag the car or select a fixed view to turn Auto off. The app remembers your choice. This feature controls the 3D camera only.
