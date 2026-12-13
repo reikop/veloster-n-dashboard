@@ -58,7 +58,7 @@ When you open **Drag**, the pairs of lamps light up in order from top to bottom,
 
 The graph records the first 12 seconds after launch. Read speed in blue on the left scale and RPM in amber on the right. A white line marks each new gear signal. **1→2  2.81 s** means the change from first to second was detected 2.81 seconds after launch. Labels shorten when shifts are close together.
 
-At the track, tap **Arm** in **Drag** and stay stopped. Each of the three amber lights gives a short beep. Green gives a longer, higher tone. Two low notes signal a false start. Tap the speaker next to **DRAG** to mute just the start tones. The app remembers your choice. Adjust the level in **Settings → Sound → Effects volume**.
+Tap **Arm** in **Drag** to see a safety reminder before each run. Check your surroundings, tap **Confirm and arm** and stay stopped. **Cancel** or Back closes the reminder without arming the timer. Each of the three amber lights gives a short beep. Green gives a longer, higher tone. Two low notes signal a false start. Tap the speaker next to **DRAG** to mute just the start tones. The app remembers your choice. Adjust the level in **Settings → Sound → Effects volume**.
 
 In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Pit garage or Han River. **Controls** lets you test the doors and lights on the model.
 

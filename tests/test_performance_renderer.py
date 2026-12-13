@@ -465,9 +465,43 @@ public class EntryChecks {
   Canvas c=new Canvas(800,480);dial.draw(c,800,480,false,m,time);
   return c;
  }
+ static void arm(PitRenderer dial){
+  check(dial.screenTap(DRAG,125,421),"open safety reminder");
+  check(dial.screenTap(DRAG,526,348),"confirm and arm");
+ }
+ static void safetyReminder(){
+  PitRenderer dial=new PitRenderer();dial.setPage(DRAG);
+  dial.enter(DRAG);
+  dragFrame(dial,0,1000);
+  dial.screenTap(DRAG,125,421);
+  Canvas note=dragFrame(dial,0,1100);
+  check(note.texts.contains("Before you start")&&note.texts.contains("Confirm and arm"),"reminder before arming");
+  check(!dial.inMotion(1400),"opening reminder ends the entry lights");
+  dial.screenTap(DRAG,445,74);
+  dial.screenTap(DRAG,375,346,365,346);
+  check(dial.dragAudio()&&dragFrame(dial,0,2600).texts.contains("Before you start"),"ignore taps behind notice and slides into confirm");
+  for(long t=3100;t<=5100;t+=500){
+   Canvas hold=dragFrame(dial,0,t);
+   check(hold.texts.contains("Before you start")&&dial.dragCue(t)==0,"no countdown while reading");
+  }
+  dial.screenTap(DRAG,240,348);
+  Canvas cancelled=dragFrame(dial,0,5200);
+  check(cancelled.texts.contains("Arm")&&!cancelled.texts.contains("Before you start"),"cancel leaves disarmed");
+  dial.screenTap(DRAG,125,421);
+  check(dial.dismissDragNotice()&&!dial.dismissDragNotice(),"back dismisses once");
+  dial.screenTap(DRAG,526,348);
+  check(dragFrame(dial,0,5500).texts.contains("Arm"),"stale confirmation does nothing");
+  dial.screenTap(DRAG,125,421);
+  dial.trim(OVERVIEW);
+  check(!dial.dismissDragNotice(),"notice does not survive leaving");
+  com.veloster.i18n.UiText.configure("ko","ko");
+  dial.screenTap(DRAG,125,421);
+  check(dragFrame(dial,0,5600).texts.contains("안전한 곳에서 측정해 주세요."),"Korean reminder");
+  com.veloster.i18n.UiText.configure("en","en");
+ }
  static void shiftPlot(){
   PitRenderer dial=new PitRenderer();dial.setPage(DRAG);
-  dragFrame(dial,0,1000);dial.screenTap(DRAG,120,420);dragFrame(dial,0,2550);
+  dragFrame(dial,0,1000);arm(dial);dragFrame(dial,0,2550);
   dragFrame(dial,0,4000);gearFrame(dial,1,4600);
   gearFrame(dial,1,5800);gearFrame(dial,0,6000);
   Canvas mark=gearFrame(dial,2,6140);
@@ -476,9 +510,9 @@ public class EntryChecks {
   gearFrame(dial,3,7100);gearFrame(dial,4,8100);
   Canvas done=dragFrame(dial,0,8500);
   check(done.texts.contains("2→3"),"compact adjacent labels retained after the run "+done.texts);
-  dial.screenTap(DRAG,120,420);dragFrame(dial,0,10100);dragFrame(dial,0,11400);
+  arm(dial);dragFrame(dial,0,10100);dragFrame(dial,0,11400);
   Canvas next=gearFrame(dial,2,12200);
-  check(!next.texts.contains("2→3")&&next.texts.contains("Track use only"),"new launch clears old marks");
+  check(!next.texts.contains("2→3")&&next.texts.contains("First 12 seconds after launch"),"new launch clears old marks");
  }
  static void entryLamps(Canvas frame,Canvas dark,int count){
   int[] y={94,131,171,220,270,320,371};
@@ -513,7 +547,8 @@ public class EntryChecks {
   check(!dial.inMotion(2440)&&dial.dragCue(2440)==0,"no cue after the entry sweep");
   check(dial.screenTap(DRAG,447,74)&&!dial.dragAudio(),"speaker mutes drag only");
   check(dial.screenTap(DRAG,447,74)&&dial.dragAudio(),"speaker restores drag audio");
-  check(!dial.screenTap(DRAG,123,317)&&dial.screenTap(DRAG,125,421),"only arm key stages the tree");
+  check(!dial.screenTap(DRAG,123,317),"ignore taps away from arm");
+  arm(dial);
   lightsOn(dragFrame(dial,0,2600),idle,-1);
   check(dial.dragCue(2600)==0,"staging is silent");
   for(int i=0;i<4;i++){
@@ -532,7 +567,7 @@ public class EntryChecks {
   check(run.texts.contains("0.800 s")&&run.texts.contains("1.500 s"),"splits are timed from launch");
   Canvas done=dragFrame(dial,0,7000);
   check(done.texts.contains("Run complete")&&done.texts.contains("1.500"),"elapsed and best precision agree");
-  dial.screenTap(DRAG,125,421);
+  arm(dial);
   dragFrame(dial,0,8600);
   lightsOn(dragFrame(dial,9,9100),idle,4);
   check(dial.dragCue(9100)==DragCluster.FOUL&&dial.dragCue(9420)==0,"red only once, stale cue expires");
@@ -540,7 +575,7 @@ public class EntryChecks {
   Canvas resumed=dragFrame(dial,0,9150);
   check(resumed.texts.contains("Arm"),"leaving the page disarms even on a quick return");
   lightsOn(resumed,idle,-1);
-  dial.dragAudio(false);dial.screenTap(DRAG,125,421);
+  dial.dragAudio(false);arm(dial);
   dragFrame(dial,0,10800);
   lightsOn(dragFrame(dial,0,11400),idle,0);
   check(dial.dragCue(11400)==0,"muting retains the correct light but no sound");
@@ -553,12 +588,12 @@ public class EntryChecks {
   dial.enter(DRAG);
   dragFrame(dial,0,12000);
   entryLamps(dragFrame(dial,0,12500),idle,4);
-  dial.screenTap(DRAG,125,421);
+  arm(dial);
   lightsOn(dragFrame(dial,0,12550),idle,-1);
   dial.screenTap(DRAG,125,421);
   entryLamps(dragFrame(dial,0,12800),idle,0);
   check(!dial.inMotion(12800)&&dial.dragCue(12800)==0,"arm and cancel never resume the lamp test");
-  shiftLights();shiftPlot();
+  shiftLights();shiftPlot();safetyReminder();
   StartupBadge badge=new StartupBadge();
   for(int step=0;step<4;step++){
    Canvas loading=new Canvas(800,480);

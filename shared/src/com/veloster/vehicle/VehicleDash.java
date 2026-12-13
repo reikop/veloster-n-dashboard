@@ -258,6 +258,7 @@ public final class VehicleDash extends View implements Runnable {
         if(d.page==DashboardPage.NEON&&d.neon!=null&&d.neon.view().getParent()!=null){d.exitNeon();return true;}
         if(d.page==DashboardPage.CAR3D&&d.car!=null&&d.car.view().getParent()!=null){d.exitCar();return true;}
         if(d.settings){d.closeSettings();return true;}
+        if(d.renderer.dismissDragNotice()){d.touching=false;d.invalidate();return true;}
         return false;
     }
     private void setPage(int value,boolean save){
@@ -358,7 +359,7 @@ public final class VehicleDash extends View implements Runnable {
         d.gaugeEditor.dismiss();d.graphEditor.dismiss();d.cellPicker.dismiss();if(!FloatPanel.musicShown()||FloatPanel.shape==FloatPanel.OFF)d.mediaReceiver.stop();d.artwork.close();
     }
     private void showDashboard(){setVisibility(VISIBLE);if(entry!=null)entry.setVisibility(GONE);bringToFront();}
-    private void close() { renderer.cancelEntry();listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
+    private void close() { renderer.cancelEntry();renderer.dismissDragNotice();listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
     public static void consumeEntryIntent(Activity a){entryIntent(a,a.getIntent());}
     /** Explicit opt-in only; consume once and require a live unrestricted OEM response. */
     public static void entryIntent(Activity a,android.content.Intent intent){
@@ -573,7 +574,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         boolean wasAudible=renderer.dragAudio();
         int oldPanel=renderer.apexPanel();
-        if(tap&&!blocked&&y>=DashboardPage.BOTTOM+6&&renderer.screenTap(page,x,y)){
+        if(tap&&!blocked&&y>=DashboardPage.BOTTOM+6&&renderer.screenTap(page,x,y,downX,downY)){
             if(page==DashboardPage.DRAG&&wasAudible!=renderer.dragAudio())
                 ui().edit().putBoolean("drag_audio",renderer.dragAudio()).apply();
             if(page==DashboardPage.RETRO||page==DashboardPage.APEX&&renderer.apexPanel()!=oldPanel)

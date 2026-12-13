@@ -99,12 +99,15 @@ public final class PitRenderer {
     }
     /** A tap on the body of a ported screen (드래그 준비 key, cassette, circuit list); true when it used the tap. */
     int raceCommand(float x,float y){return raceMusic?RaceRenderer.mediaHit(x,y):RaceRenderer.NO_COMMAND;}
-    public boolean screenTap(int p,float x,float y){
+    boolean dismissDragNotice(){return drag.dismissNotice();}
+    public boolean screenTap(int p,float x,float y){return screenTap(p,x,y,x,y);}
+    boolean screenTap(int p,float x,float y,float downX,float downY){
+        if(p==DashboardPage.DRAG&&drag.noticeTap(x,y,downX,downY))return true;
         if(p==DashboardPage.APEX)return apex.tap(x,y);
         if(p==DashboardPage.RACE&&RaceRenderer.musicToggle(x,y)){raceMusic=!raceMusic;return true;}
         ClusterKit k=kit(p);
         if(k==null||!k.tap(x,y))return false;
-        if(k==drag&&drag.armed())cancelEntry();
+        if(k==drag&&drag.showingNotice())cancelEntry();
         return true;
     }
     /** Ported screens that animate (needles, stars, the G tail): redraw about 20 times a second. */
@@ -240,7 +243,7 @@ public final class PitRenderer {
         gearIcon(c,DashboardPage.GEAR_LEFT+22,27,settingsOpen?BLUE:MUTED);
         homeIcon(c,DashboardPage.HOME_LEFT+22,27,MUTED);
         boolean own=page==DashboardPage.APEX||page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||page==DashboardPage.NEON||page==DashboardPage.CAR3D||kit(page)!=null||page==DashboardPage.SHOW;   // ported screens with their own media handling
-        if(settingsOpen||listOpen)cancelEntry();
+        if(settingsOpen||listOpen){cancelEntry();dismissDragNotice();}
         boolean entering=page!=DashboardPage.NEON&&page!=DashboardPage.CAR3D&&motion.advance(page,now);
         if(entering)entry.begin(c,page,motion.phase());
         if(page==DashboardPage.NEON)centered(c,UiText.t("네온 드라이브"),400,270,22,MUTED,true);   // the Neon Drive view covers this while it runs

@@ -559,6 +559,7 @@ public final class UiText {
         EN.put("안드로이드 기본앱","Android utilities");
         EN.put("안드로이드 블루투스 어댑터가 없습니다.","No Android Bluetooth adapter is available.");
         EN.put("안드로이드 설정","Android settings");
+        EN.put("안전한 곳에서 측정해 주세요.","Choose a safe place for your run.");
         EN.put("알림 (OSD)","Alerts (OSD)");
         EN.put("알림 바로가기를 만들지 못했습니다. 서비스가 중지되었습니다.","Could not create the shortcut notification. The service has stopped.");
         EN.put("알림 볼륨","Beep volume");
@@ -763,6 +764,7 @@ public final class UiText {
         EN.put("주변 기기 검색 중","Searching for nearby devices");
         EN.put("주변 기기 검색을 누르고 연결할 기기를 페어링 모드로 켜주세요.","Tap Find nearby devices and put the device into pairing mode.");
         EN.put("주변 기기를 검색합니다.","Searching for nearby devices.");
+        EN.put("주변에 사람이나 다른 차량이 없는지 먼저 살펴보세요.","Check that the area is clear of people and other vehicles.");
         EN.put("주차 브레이크","Parking brake");
         EN.put("주행","Hired");
         EN.put("주행 / Drive","Drive");
@@ -824,6 +826,7 @@ public final class UiText {
         EN.put("추천","Presets");
         EN.put("출력 (계산)","Power (calc.)");
         EN.put("출력 곡선·부스트·G 원","Powerband · boost · G circle");
+        EN.put("출발 후 12초 기록","First 12 seconds after launch");
         EN.put("출발선 위치는 추정","Start / finish line estimated");
         EN.put("출발선을 지나면 1랩이 시작됩니다","Lap 1 starts at the start / finish line");
         EN.put("출발하세요 · %d초","Go · %ds");
@@ -833,6 +836,7 @@ public final class UiText {
         EN.put("취소 / Cancel","Cancel");
         EN.put("측면","Side");
         EN.put("측정 완료","Run complete");
+        EN.put("측정 전 확인","Before you start");
         EN.put("측정 준비","Arm");
         EN.put("측정 준비를 누르세요","Tap Arm to start");
         EN.put("측정 중","timing");
@@ -944,6 +948,7 @@ public final class UiText {
         EN.put("확인","OK");
         EN.put("확인 불가","Unknown");
         EN.put("확인 중…","Checking…");
+        EN.put("확인 후 준비","Confirm and arm");
         EN.put("활성 시험 백업이 없습니다. 기존 핫스팟 접속정보는 차량 설정에서 확인하세요.","No active test backup. Check existing hotspot credentials in the vehicle settings.");
         EN.put("회전 (HUD)","Turns (HUD)");
         EN.put("회전 안내","Turn guidance");

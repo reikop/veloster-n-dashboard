@@ -14,8 +14,8 @@ import java.util.Locale;
 import com.veloster.i18n.UiText;
 
 /**
- * Drag start tree for track use. Nothing runs until the 측정 준비 key arms it (so ordinary stops never light the
- * tree); armed and stopped for 1.5 s stages the tree, three ambers count down, green waits up to 10 s for the launch.
+ * Drag start tree. Each run requires confirmation of the safety notice.
+ * Once armed, staying stopped for 1.5 s stages the tree, three ambers count down, green waits up to 10 s for the launch.
  * Times run from the launch (speed > 0.5 km/h): reaction from green (a launch before green lights red), 0-60,
  * 0-100 km/h, 201 m (1/8 mile, integrated speed) and the speed there. Best of the session alongside. One run per arm:
  * the run's end, the green timeout, the 취소 key or leaving the tab disarms.
@@ -55,7 +55,12 @@ final class DragCluster extends ClusterKit {
         return pending;
     }
     void clearCue(){pending=0;}
-    boolean armed(){return armed;}
+    boolean showingNotice(){return notice;}
+    boolean dismissNotice(){
+        if(!notice)return false;
+        notice=false;
+        return true;
+    }
 
     void load(android.content.Context context){
         if(tree!=null)return;
@@ -68,10 +73,10 @@ final class DragCluster extends ClusterKit {
     @Override void trim(){
         super.trim();
         tree=recycle(tree);
-        armed=false;stoppedAt=treeAt=launchAt=-1;lastAt=0;light=-1;pending=0;
+        notice=armed=false;stoppedAt=treeAt=launchAt=-1;lastAt=0;light=-1;pending=0;
     }
     private long stoppedAt=-1,treeAt=-1,launchAt=-1,lastAt;
-    private boolean foul,armed;
+    private boolean foul,armed,notice;
     /** Why the last arm ended, shown until the next one: 0 none, 1 run complete, 2 green timed out. */
     private int outcome;
     private static final long GREEN_WAIT=10000;
@@ -120,6 +125,39 @@ final class DragCluster extends ClusterKit {
         header(c,state,ink,v,e);
         times(c);
         graph(c);
+        if(notice)safetyNotice(c);
+    }
+
+    private static final int LEFT=116,CANCEL_END=356,CONFIRM=372,RIGHT=684,TOP=316,BOTTOM=382;
+
+    private void safetyNotice(Canvas c){
+        fill(c,0,52,800,480,0xcf020812);
+        round(c,88,116,712,410,18,0xff101f31);
+        outline(c,88,116,712,410,18,1.5f,0xff46627d);
+        ring(c,135,161,16,2.5f,ACC);
+        dot(c,135,154,2.2f,ACC);
+        line(c,135,159,135,170,3,ACC);
+        bold(c,t("측정 전 확인"),169,171,25,TX,L);
+        StartupBadge.mark(c,630,147,54);
+        fill(c,LEFT,196,RIGHT,197,0xff344d66);
+        bold(c,t("안전한 곳에서 측정해 주세요."),LEFT,238,24,ACC,L);
+        bold(c,t("주변에 사람이나 다른 차량이 없는지 먼저 살펴보세요."),LEFT,276,20,TX,L);
+        round(c,LEFT,TOP,CANCEL_END,BOTTOM,10,0xff21364b);
+        outline(c,LEFT,TOP,CANCEL_END,BOTTOM,10,1,0xff4b6781);
+        round(c,CONFIRM,TOP,RIGHT,BOTTOM,10,0xff98daff);
+        bold(c,t("취소"),(LEFT+CANCEL_END)/2,357,22,TX,C);
+        bold(c,t("확인 후 준비"),(CONFIRM+RIGHT)/2,357,22,0xff061827,C);
+    }
+
+    /** Consume body touches while the notice is visible. Only a complete tap on confirm can arm. */
+    boolean noticeTap(float x,float y,float downX,float downY){
+        if(!notice)return false;
+        if(y>=TOP&&y<=BOTTOM&&downY>=TOP&&downY<=BOTTOM){
+            if(x>=CONFIRM&&x<=RIGHT&&downX>=CONFIRM&&downX<=RIGHT){
+                notice=false;armed=true;outcome=0;
+            }else if(x>=LEFT&&x<=CANCEL_END&&downX>=LEFT&&downX<=CANCEL_END)notice=false;
+        }
+        return true;
     }
 
     private void shaded(Canvas c,float x,float y,float right,float bottom,Shader shader){
@@ -244,7 +282,7 @@ final class DragCluster extends ClusterKit {
         bold(c,"km/h",315,362,14,SPEED,R);
         bold(c,"RPM",750,362,14,AM,L);
         if(trace.changes==0)
-            bold(c,"ko".equals(UiText.language())?"트랙·서킷 전용":"Track use only",532,362,13,MU,C);
+            bold(c,t(armed||notice||trace.size>0?"출발 후 12초 기록":"안전한 곳에서 측정해 주세요."),532,362,13,MU,C);
         for(int speed:SCALE){
             float y=BASE-speed/trace.top*HEIGHT;
             fill(c,GRAPH_X,y,741,y+1,0xff25394d);
@@ -325,7 +363,7 @@ final class DragCluster extends ClusterKit {
             soundEnabled=!soundEnabled;pending=0;return true;
         }
         if(x<KL||x>KR||y<KT||y>KB||launchAt>=0)return false;   // no key while a run is timed
-        if(armed){armed=false;treeAt=-1;outcome=0;pending=0;}else{armed=true;outcome=0;}
+        if(armed){armed=false;treeAt=-1;outcome=0;pending=0;}else notice=true;
         return true;
     }
     private static String val(float x,int i){return Float.isNaN(x)?"—":i==4?Fmt.f("%.0f km/h",x):Fmt.f("%.3f s",x);}
