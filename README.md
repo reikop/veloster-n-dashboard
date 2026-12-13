@@ -17,7 +17,7 @@ The car apps have no internet permission. Release files are built by GitHub Acti
 | 12 F1 wheel layouts | My Apps |
 | --- | --- |
 | ![N Carbon and the team wheel picker](docs/images/f1-wheels-en.png) | ![Dashboard shortcut and favourite apps](docs/images/my-apps-en.png) |
-| Tap the logo to choose a wheel. Hold a small instrument to change its reading. | Open the dashboard on the left. Pick an app or a tool on the right. |
+| Tap the logo to choose a wheel. Hold a small instrument to change its reading. | Open the dashboard on the left. Pick an app or a tool on the right. [Edit app list](docs/images/my-apps-editor-en.png) |
 
 Both screenshots come from an emulator. The dashboard uses simulated driving data.
 
@@ -50,7 +50,9 @@ Vehicle telemetry uses existing receive paths without adding ECU diagnostic requ
 
 ## Screens
 
-All 22 screens. The top bar shows the favourite screens as tabs; the rest are a tap away in the list (the nine-dot button). Show, hide, reorder them and pick the favourites in Settings → Screens. These are **screenshots of the real dashboard app on an Android emulator (800×480)**. The emulator has no car data, so a screenshot-only build replays one minute of synthetic driving. They are not photos of the car, and the text uses Android's default font rather than the head unit's. Neon Drive runs its demo without car signals, the circuit screen's GPS wait is how the current app behaves, My Car's headlamps, doors, bonnet and hatch were switched on and opened with its test buttons (the doors and hatch are not yet linked to car signals), and Retro's turn arrows stay dark because the emulator has no car feed. Retake with `scripts/emulator_screens.py`.
+Use the tabs for favourites and the nine-dot button for all 22 screens. Choose their order, visibility and favourites in **Settings → Screens**.
+
+These screenshots show **v1.18.0 on an 800×480 Android emulator**. The [capture build](scripts/emulator_screens.py) uses simulated driving, launch, music and guidance inputs. Fonts may differ on the head unit. Neon Drive is in demo mode, Circuit is waiting for GPS and Retro has no turn signals. My Car's test controls operate the lights, doors, bonnet and hatch in these pictures.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -78,9 +80,13 @@ Two-digit screen numbers stay the same when you reorder the list. **Performance*
 
 On **F1**, tap the **logo or team name** at the bottom centre to choose between N Carbon and 11 designs inspired by the 2026 F1 teams. The app remembers your wheel. The gear indicator moves with the layout. The 15 shift lights fill from green through red to blue. Use the upper **− / +** buttons to adjust the shift target in 100 rpm steps. The lower side buttons skip tracks. Tap the song at bottom left to expand the cover art and progress bar.
 
-Every wheel has a different instrument layout and default readings. Ferrari groups three engine temperatures, Mercedes pairs power and torque with battery data, Williams shows all four tyre pressures and Alpine plots G forces alongside steering angle. Red Bull’s TO TARGET shows the rpm remaining to the selected threshold. These are original layouts designed around the available vehicle data. Power, torque and boost are calculated.
+Every wheel has a different instrument layout and default readings. Ferrari groups three engine temperatures, Mercedes pairs power and torque with battery data, Williams shows all four tyre pressures and Alpine plots G forces alongside steering angle. Red Bull’s TO TARGET shows the rpm remaining to the selected threshold. These are original layouts designed around the available vehicle data. Power, torque and boost are calculated. [F1 with music expanded](docs/images/f1-media-en.png)
 
 **Hold a field** on F1, a gauge or a graph to edit it. Choose a category on the left, compare live readings and tap the one you want. Each wheel remembers its own fields, including when the music panel is open. **Back to the default** restores just that field. Gauges also offer live dial, bar and number previews, slot swapping and a separate confirmation before resetting the full layout.
+
+<table>
+<tr><td width="50%" valign="top"><img src="docs/images/gauge-reading-en.png" alt="Compare live readings" width="100%"><br>Compare live readings</td><td width="50%" valign="top"><img src="docs/images/gauge-style-en.png" alt="Dial, bar and number previews" width="100%"><br>Dial, bar and number previews</td></tr>
+</table>
 
 ### Drag starts and timing
 
@@ -89,6 +95,10 @@ When you open **Drag**, the pairs of lamps light up in order from top to bottom,
 The graph records the first 12 seconds after launch. Read speed in blue on the left scale and RPM in amber on the right. A white line marks each new gear signal. **1→2  2.81 s** means the change from first to second was detected 2.81 seconds after launch. Labels shorten when shifts are close together.
 
 Tap **Arm** in **Drag** to see a safety reminder before each run. Check your surroundings, tap **Confirm and arm** and stay stopped. **Cancel** or Back closes the reminder without arming the timer. Each of the three amber lights gives a short beep. Green gives a longer, higher tone. Two low notes signal a false start. Tap the speaker next to **DRAG** to mute just the start tones. The app remembers your choice. Adjust the level in **Settings → Sound → Effects volume**.
+
+<table>
+<tr><td width="50%" valign="top"><img src="docs/images/green-en.png" alt="Green start lights" width="100%"><br>Green start lights</td><td width="50%" valign="top"><img src="docs/images/trace-en.png" alt="Speed, rpm and shifts over 12 seconds" width="100%"><br>Speed, rpm and shifts over 12 seconds</td></tr>
+</table>
 
 ### My Car in 3D
 
@@ -113,6 +123,10 @@ On **Race**, tap the speed cell to open the music panel. Use previous, play/paus
 In **Settings → Floating**, choose the N look and a driving, temperature, tyre or custom set. Drag the window over another app and release it to show size and content controls for five seconds. Tap to return to the dashboard or hold to open My Apps.
 
 Drag the **navigation card** inside the dashboard to save its position for that screen. Tap it to dismiss the current turn while keeping lane and camera information. Live guidance needs the existing navigation patch. Neon Drive keeps the pixel-style turn cue at the top within 300 m of a turn.
+
+<table>
+<tr><td width="50%" valign="top"><img src="docs/images/floating-en.png" alt="Floating window size and readings" width="100%"><br>Floating window size and readings</td><td width="50%" valign="top"><img src="docs/images/guidance-en.png" alt="Turn and camera guidance" width="100%"><br>Turn and camera guidance</td></tr>
+</table>
 
 ## Compatibility
 
