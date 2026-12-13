@@ -2,6 +2,8 @@ package com.veloster.vehicle;
 
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.RectF;
 
 import static com.veloster.vehicle.DashboardPage.*;
@@ -14,8 +16,9 @@ import static com.veloster.vehicle.DashMotion.sweep;
  */
 final class PageCeremony {
     private static final int WHITE=0xfff4fbff, ICE=0xff86dcff, MINT=0xff57f8cf, GOLD=0xffffbf57;
-    private static final int[] PHOSPHOR={0xff50ff98,0xff43f6c1,0xff57ffb4,0xffff791a,0xff67ffb7,
-            0xff60ff9e,0xffffaf37,0xffdef94d,0xff49f7d0};
+    private static final int[] PHOSPHOR={0xff50ff98,0xff43f6c1,0xff57ffb4,0xffff791a,0xffff62a9,
+            0xffffa340,0xffffaf37,0xffdef94d,0xff49f7d0};
+    private final Shader[] backlights=new Shader[PHOSPHOR.length];
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect=new RectF();
     // One small batch of trailing dashes. No per-frame bitmap, path or blur-mask allocations.
@@ -192,39 +195,40 @@ final class PageCeremony {
 
     private void retro(Canvas c,int style,float t){
         int ink=PHOSPHOR[style];
-        if(t<.40f){
-            float spread=188*(1-remaining(t,0,.40f)),intensity=1-t/.40f;
-            for(int side=-1;side<=1;side+=2){
-                float y=277+side*spread;
-                box(c,24,y-4,776,y+4,ink,.17f*intensity);
-                box(c,24,y-1,776,y+1,ink,.85f*intensity);
-            }
-        }
         if(style==1||style==7){
             float x=style==1?252:205,y=style==1?278:282,r=style==1?144:173;
             rim(c,x,y,r,140,260,t,ink);
             rim(c,800-x,y,r,140,260,t,ink);
-        }else if(style==4||style==5){
-            float x=style==5?301:400;
-            for(int j=0;j<12;j++){
-                float f=(j+t*12)/12;f-=Math.floor(f);
-                float w=f*(style==5?230:166);
-                box(c,x-w,222+f*97,x+w,224+f*97,ink,.8f*f*(1-t));
-            }
-            rail(c,62,738,116,t,ink);
-        }else{
-            int pitch=style==3?9:5;
-            float y=106+340*t;
-            // A short phosphor afterglow, quantized to the dot matrix on the LED face.
-            for(int i=0;i<8;i++){
-                float z=(int)(y/pitch)*pitch-i*pitch;
-                if(z<100)continue;
-                box(c,20,z,780,z+pitch-1,ink,(8-i)*.018f);
-            }
-            if(style==0){rails(c,33,384,291,t,ink);rails(c,419,761,291,t,ink);}
-            else if(style==6)rails(c,38,762,341,t,ink);
-            else rail(c,32,768,style==8?142:360,t,ink);
+            return;
         }
+        // A single soft pulse inside the existing glass. Keep the trim, legends and warnings clear.
+        if(backlights[style]==null){
+            int rgb=ink&0xffffff;
+            backlights[style]=new RadialGradient(0,0,100,
+                new int[]{0x38000000|rgb,0x15000000|rgb,rgb},new float[]{0,.55f,1},Shader.TileMode.CLAMP);
+        }
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(backlights[style]);
+        p.setColor(color(WHITE,sweep(t)));
+        switch(style){
+            case 0: // Twin pods
+                glow(c,205,264,178,151);glow(c,595,264,178,151);break;
+            case 2:glow(c,400,120,99,50);break;
+            case 3:glow(c,400,201,197,141);break;
+            // The two landscape displays already have a sun on their horizon.
+            case 4:glow(c,400,305,135,111);break;
+            case 5:glow(c,301,122,103,60);break;
+            case 6:glow(c,400,240,136,149);break;
+            case RETRO_VFD:
+                glow(c,178,253,144,69);glow(c,550,253,216,69);break;
+        }
+        p.setShader(null);
+    }
+
+    private void glow(Canvas c,float x,float y,float rx,float ry){
+        c.save();c.translate(x,y);c.scale(rx/100,ry/100);
+        c.drawCircle(0,0,100,p);
+        c.restore();
     }
 
     /** Full-screen surfaces have their own clock. Keep the cockpit controls and scene unobstructed. */

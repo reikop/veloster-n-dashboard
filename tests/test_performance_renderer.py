@@ -729,6 +729,25 @@ public class EntryChecks {
   check(horseHash(vacant)==horseHash(cabFrame(face,ride,0,4300)),"vacant horse rests");
   face.trim();
  }
+ static void retroLights(PageCeremony entry){
+  for(int style=0;style<RetroCluster.COUNT;style++){
+   for(float phase:new float[]{.08f,.24f,.4f,.65f,.85f}){
+    Canvas c=new Canvas(800,480);
+    entry.begin(c,RETRO,phase);
+    entry.finish(c,RETRO,phase,false,null,style,0,null);
+    // An isolated overlay may have soft illumination and short dial ticks. A bright edge
+    // running across a whole readout indicates a stray scanline over the numbers or trim.
+    for(int y=53;y<480;y++){
+     int run=0;
+     for(int x=0;x<800;x+=2){
+      int change=Math.abs((c.pixel(x,y)>>>24)-(c.pixel(x,y-1)>>>24));
+      run=change>6?run+2:0;
+      if(run>=70)throw new AssertionError("retro stripe: style "+style+" phase "+phase+" row "+y);
+     }
+    }
+   }
+  }
+ }
  static void lights(PageCeremony entry,int page,int variant){
   Canvas c=new Canvas(800,480);
   if(page==NEON||page==CAR3D)entry.full(c,page,.4f);
@@ -919,6 +938,7 @@ public class EntryChecks {
   instrumentEditor(data);
   formulaWheel(data);
   PageCeremony entry=new PageCeremony();
+  retroLights(entry);
   for(int page=0;page<ID_LIMIT;page++){
    if(page==LEGACY_VFD)continue;
    int variants=page==RETRO?RetroCluster.COUNT:page==APEX?3:page==GAUGES||page==F1?2:1;
