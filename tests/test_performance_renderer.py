@@ -669,13 +669,29 @@ public class EntryChecks {
   return c;
  }
  static void checkPro1(Canvas frame,java.awt.image.BufferedImage original,int i){
-  // Sample the centre of every source pixel at the meter's 2.5x display scale.
+  // The vector has a narrower bright core. Check its registration against each GIF crop.
+  int lit=0,aligned=0;
   for(int y=0;y<54;y++)for(int x=0;x<72;x++){
+   int green=frame.pixel(68+(int)((x+.5)*2.5),145+(int)((y+.5)*2.5))>>8&255;
+   if(green<125)continue;
    boolean body=(y<26&&x<57)||(y>=26&&y<31&&x>=22&&x<54);
    int expected=i==0&&body ? 1 : i;
-   if(frame.pixel(68+(int)((x+.5)*2.5),145+(int)((y+.5)*2.5))!=original.getRGB(x,54*expected+y))
-    throw new AssertionError("Pro-1 frame "+i+" changed at "+x+","+y);
+   lit++;
+   if((original.getRGB(x,54*expected+y)>>8&255)>=80)aligned++;
   }
+  check(lit>225&&aligned*100>=lit*93,"Pro-1 silhouette "+i+" aligned "+aligned+"/"+lit);
+  // One point on each foreleg, hind leg and separate hoof, in exposure order.
+  int[][] lamps={{28,92,150,115,38,107},{53,101,155,89,66,114},{62,90,99,99,122,121},
+                 {83,99,135,97,95,119},{40,88,114,115,9,108}};
+  for(int j=0;j<lamps.length;j++)for(int k=0;k<lamps[j].length;k+=2)
+   checkLamp(frame,lamps[j][k],lamps[j][k+1],i==j);
+  checkLamp(frame,158,44,i==0);
+  checkLamp(frame,160,62,i>=2);
+  checkLamp(frame,58,62,true);
+ }
+ static void checkLamp(Canvas frame,int x,int y,boolean on){
+  int green=frame.pixel(68+x,145+y)>>8&255;
+  check(on?green>185:green>=35&&green<=75,"lamp "+x+","+y+" on="+on+" green="+green);
  }
  public static void taximeter()throws Exception{
   TaxiRenderer face=new TaxiRenderer();
@@ -684,8 +700,8 @@ public class EntryChecks {
   TaxiMeter ride=new TaxiMeter();ride.start(12);
   face.load(context,TaxiMeter.KOREA);face.load(context,TaxiMeter.KOREA);
   Canvas ready=cabFrame(face,ride,0,1000);
-  check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+2,"Korean face and original strip loaded once");
-  java.awt.image.BufferedImage original=javax.imageio.ImageIO.read(new java.io.File(System.getProperty("vn.assets"),"taxi/pro1.png"));
+  check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+1,"Korean face loaded once, no bitmap for the horse");
+  java.awt.image.BufferedImage original=javax.imageio.ImageIO.read(new java.io.File(System.getProperty("vn.assets"),"../art/pro1.png"));
   check(original.getWidth()==72&&original.getHeight()==54*5,"five full Pro-1 display crops");
   java.util.Set<Integer> frames=new java.util.HashSet<Integer>();
   checkPro1(ready,original,4);
@@ -716,7 +732,7 @@ public class EntryChecks {
   Canvas jp=cabFrame(face,ride,90,3900);
   check(jp.texts.contains("0.00 km"),"Japanese trip distance remains visible");
   check(jp.texts.contains("賃走")&&jp.texts.contains("円")&&
-        android.graphics.BitmapFactory.reads==reads+3&&jp.pixel(9,90)!=ready.pixel(9,90),"Japanese panel");
+        android.graphics.BitmapFactory.reads==reads+2&&jp.pixel(9,90)!=ready.pixel(9,90),"Japanese panel");
   int[] keys={0,1,3,3,5};
   for(int i=0;i<5;i++)check(TaxiRenderer.hit(710,136+69*i,TaxiMeter.JAPAN)==keys[i],"JP action "+i);
   check(TaxiRenderer.hit(130,429,TaxiMeter.JAPAN)==0&&TaxiRenderer.hit(315,429,TaxiMeter.JAPAN)==2
