@@ -368,6 +368,8 @@ public final class UiText {
         EN.put("밤","Night");
         EN.put("밤용 최소 화면","Night minimal");
         EN.put("배경","Scene");
+        EN.put("배경 전환 중","Loading scene");
+        EN.put("배경을 불러오지 못했습니다","Could not load scene");
         EN.put("배기","Exhaust");
         EN.put("배기 온도 (DPF 앞·산화촉매 앞 묶음)","Exhaust temperatures (before the DPF and the catalyst)");
         EN.put("배터리","Battery");
@@ -461,7 +463,7 @@ public final class UiText {
         EN.put("서킷","Circuit");
         EN.put("서킷 선택","Choose circuit");
         EN.put("서킷 지도·랩 타임","Circuit map · lap times");
-        EN.put("서킷 피트","Pit garage");
+        EN.put("서킷 트랙","Racetrack");
         EN.put("서킷까지 %s","%s to the circuit");
         EN.put("서툰이야기 (Poor Story)","Poor Story");
         EN.put("선 그래프","Line");

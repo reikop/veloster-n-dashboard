@@ -46,7 +46,7 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 ## 계기판 차량 일러스트와 배경
 
-공기압 화면의 `apps/dashboard/assets/tyres/side.png`·`top.png`와 ‘내 차’의 360도 배경 `apps/dashboard/assets/car3d/bg_*.jpg`는 OpenAI 이미지 생성 도구로 별도 제작한 비공식 이미지입니다. 실제 차량이나 장소를 촬영한 사진이 아니며 현대자동차의 공식 자료가 아닙니다. 배경은 차량 모델과 독립된 이미지이며 앱의 수평 반복과 반사에 맞춰 변환했습니다.
+공기압 화면의 `apps/dashboard/assets/tyres/side.png`·`top.png`와 ‘내 차’의 360도 배경 `apps/dashboard/assets/car3d/bg_*.jpg`와 서킷 노면 `apps/dashboard/assets/car3d/asphalt.jpg`는 OpenAI 이미지 생성 도구로 별도 제작한 비공식 이미지입니다. 실제 차량이나 장소를 촬영한 사진이 아니며 현대자동차의 공식 자료가 아닙니다. 배경은 차량 모델과 독립된 이미지이며 앱의 수평 반복과 반사에 맞춰 변환했습니다. `bg_*.cube`는 `scripts/BakeCarScenes.java`로 각 배경에서 미리 계산한 차체 반사용 이미지입니다.
 
 ## 레트로 계기판
 

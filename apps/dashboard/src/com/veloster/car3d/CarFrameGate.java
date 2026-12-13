@@ -1,26 +1,28 @@
 package com.veloster.car3d;
 
-/** Publication of the first complete GL buffer to the HUD. An old surface must never release a new loading screen. */
+/** Publish each change after its GL swap. Keep the previous scene visible while a replacement loads. */
 public final class CarFrameGate {
-    private volatile int surface;
-    private volatile int visible = -1;
-    private int queued = -1; // renderer thread only
+    private int serial, lastScene = -1; // GL thread only
+    private volatile int queued = -1, visible = -1;
 
-    public void surfaceCreated() { surface++; }
+    public synchronized void surfaceCreated() {
+        queued = visible = lastScene = -1;
+    }
 
-    /** Call on the renderer thread after drawing. Return a ticket only once for this surface. */
-    public int drawn(boolean complete) {
-        if (!complete || queued == surface) return -1;
-        queued = surface;
+    /** A negative scene indicates a partial frame. Ordinary camera movement needs no callbacks. */
+    public int drawn(int scene) {
+        if (scene < 0 || lastScene == scene) return -1;
+        lastScene = scene;
+        queued = ++serial;
         return queued;
     }
 
-    /** Call on the UI thread after the swap, while the page is still active. */
-    public boolean present(int ticket) {
-        if (ticket != surface || ticket == visible) return false;
+    /** A newer scene or a new surface invalidates an outstanding swap. */
+    public synchronized boolean present(int ticket) {
+        if (ticket < 0 || ticket != queued || ticket == visible) return false;
         visible = ticket;
         return true;
     }
 
-    public boolean ready() { return visible == surface; }
+    public boolean ready() { return visible >= 0; }
 }

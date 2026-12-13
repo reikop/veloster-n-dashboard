@@ -35,7 +35,8 @@ final class CarRenderer {
     private float wheelDeg, rollDeg, blur, bodyPitch, bodyRoll, distance;
     private int scene = CarScene.STUDIO;
     /** CPU preparation on the loader thread. Only texture upload needs the GL context. */
-    private Bitmap skyBmp;
+    private Bitmap skyBmp, asphaltBmp;
+    private int texAsphalt;
     private ByteBuffer[] reflection;
     private boolean skyUploaded;
     private int texSky, texEnvCube;
@@ -82,6 +83,7 @@ final class CarRenderer {
     }
     void setPlate(Bitmap b) { synchronized (lock) { plateBmp = b; plateUploaded = false; } }
     void setScene(int s) { synchronized (lock) { scene = CarScene.valid(s); } }
+    void setAsphalt(Bitmap texture) { synchronized (lock) { asphaltBmp = texture; } }
     void setBackdrop(int index, Bitmap sharp, ByteBuffer[] faces) {
         synchronized (lock) { scene = index; skyBmp = sharp; reflection = faces; skyUploaded = false; }
     }
@@ -100,7 +102,7 @@ final class CarRenderer {
 
     // ---- GL thread -----------------------------------------------------------------------------------------------
     void onSurfaceCreated(GL10 unused, EGLConfig config) {
-        synchronized (lock) { uploaded = false; skyUploaded = false; plateUploaded = false; texSky = texEnvCube = texPlate = 0; }   // a new context: every buffer and texture is gone
+        synchronized (lock) { uploaded = false; skyUploaded = false; plateUploaded = false; texSky = texEnvCube = texPlate = texAsphalt = 0; }   // a new context: every buffer and texture is gone
         body = new Program(cubeVS(BODY_VS), cubeFS(BODY_FS)); lamp = new Program(cubeVS(LAMP_VS), cubeFS(LAMP_FS));
         glass = new Program(cubeVS(BODY_VS), cubeFS(GLASS_FS)); floor = new Program(FLOOR_VS, cubeFS(FLOOR_FS)); halo = new Program(HALO_VS, HALO_FS); rim = new Program(RIM_VS, RIM_FS); sky = new Program(SKY_VS, SKY_FS);
         quad = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
@@ -115,12 +117,12 @@ final class CarRenderer {
         projectionFov = 0;
     }
 
-    /** True only when this exact frame contains the car and its environment. */
-    boolean drawFrame() {
+    /** The scene actually drawn from this frame's snapshot, or -1 before both model and sky are ready. */
+    int drawFrame() {
         float yaw, pitch, dist, wd, roll, pGloss, bl, road; int sc; boolean pOn; float[] g = frameGlow, pc = framePaint;
         CarModel m;
         int currentShot;
-        Bitmap base = null, lamps = null, plate = null, skyImage = null;
+        Bitmap base = null, lamps = null, plate = null, skyImage = null, asphalt = null;
         ByteBuffer[] faces = null;
         synchronized (lock) {
             yaw = camera.yaw; pitch = camera.pitch; dist = camera.dist; wd = wheelDeg; roll = rollDeg; bl = blur; road = distance; sc = scene;
@@ -136,6 +138,7 @@ final class CarRenderer {
             bonnetOpen = hinge[CarModel.BONNET] >= 0.5f;
             if (m != null && !uploaded) { base = lampBase; lamps = lampGlow; uploaded = true; }
             if (plateBmp != null && !plateUploaded) { plate = plateBmp; plateUploaded = true; }
+            if (sc == CarScene.TRACK && texAsphalt == 0) asphalt = asphaltBmp;
             if (skyBmp != null && !skyUploaded) { skyImage = skyBmp; faces = reflection; skyUploaded = true; }
         }
         // Never hold the UI state lock while waiting for the graphics driver.
@@ -147,13 +150,14 @@ final class CarRenderer {
             if (texPlate != 0) GLES20.glDeleteTextures(1, new int[] {texPlate}, 0);
             texPlate = texture(plate);
         }
+        if (asphalt != null) texAsphalt = texture(asphalt);
         if (skyImage != null) {
             if (texSky != 0) GLES20.glDeleteTextures(2, new int[] {texSky, texEnvCube}, 0);
             texSky = panorama(skyImage); texEnvCube = cube(faces);
             if (texSky == 0 || texEnvCube == 0) throw new IllegalStateException("Environment textures unavailable");
         }
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
-        if (m == null || texSky == 0 || texEnvCube == 0) return false;
+        if (m == null || texSky == 0 || texEnvCube == 0) return -1;
         float tx = 0, ty = 0.58f, tz = -0.1f;
         float fov = 36f;
         if (currentShot >= 0) {
@@ -233,7 +237,7 @@ final class CarRenderer {
         }
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
-        return true;
+        return sc;
     }
 
     private void upload(CarModel m, Bitmap base, Bitmap glowMap) {
@@ -286,22 +290,6 @@ final class CarRenderer {
         return t[0];
     }
 
-    /** The blurred panorama as a 128-texel cube map (0.7 deg a texel, as the 512-wide panorama); linear, no mipmaps (the
-     *  copy is blurred already). Built once per backdrop, about 0.1 M pixels on the CPU. From the i30 PD build (fork
-     *  commit 195169d by sung9155, MIT) — thank you. */
-    static final int CUBE = 128;
-    static ByteBuffer[] prepareCube(Bitmap b, int scene) {
-        int w = b.getWidth(), h = b.getHeight();
-        int[] px = new int[w * h]; b.getPixels(px, 0, w, 0, 0, w, h);
-        ByteBuffer[] faces = new ByteBuffer[6];
-        for (int f = 0; f < 6; f++) {
-            faces[f] = ByteBuffer.allocateDirect(CUBE * CUBE * 4);
-            faces[f].put(CarScene.cubeFace(px, w, h, f, CUBE, scene));
-            rewind(faces[f]);
-        }
-        return faces;
-    }
-
     private static int cube(ByteBuffer[] faces) {
         int[] t = new int[1];
         GLES20.glGenTextures(1, t, 0);
@@ -311,7 +299,7 @@ final class CarRenderer {
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_CUBE_MAP, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_CUBE_MAP, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
         for (int f = 0; f < 6; f++) {
-            GLES20.glTexImage2D(GLES20.GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, GLES20.GL_RGBA, CUBE, CUBE, 0,
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, GLES20.GL_RGBA, CarScene.CUBE, CarScene.CUBE, 0,
                 GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, rewind(faces[f]));
         }
         return t[0];
@@ -417,6 +405,12 @@ final class CarRenderer {
         GLES20.glEnable(GLES20.GL_BLEND);   // the floor fades out into the panorama's own ground far away
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         floor.use();
+        if (sc == CarScene.TRACK) {
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE2);
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texAsphalt);
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        }
+        GLES20.glUniform1i(floor.u("uAsphalt"), 2);
         GLES20.glUniform3f(floor.u("uEye"), eye[0], eye[1], eye[2]);
         GLES20.glUniform1i(floor.u("uEnvC"), 4);
         GLES20.glUniform1f(floor.u("uRefl"), CarScene.FLOOR_REFLECT[sc]);
@@ -424,7 +418,8 @@ final class CarRenderer {
         GLES20.glUniform1f(floor.u("uSize"), 30f);
         v3(floor, "uFloor", CarScene.FLOOR[sc]);
         GLES20.glUniform1f(floor.u("uScene"), sc);
-        GLES20.glUniform1f(floor.u("uRoad"), road);
+        // Both the asphalt and the kerbs repeat every four metres. Keep mediump UVs precise.
+        GLES20.glUniform1f(floor.u("uRoad"), sc == CarScene.TRACK ? road % 4f : road);
         GLES20.glUniform1f(floor.u("uTravel"), drivingView ? 1f : 0f);
         GLES20.glUniform4f(floor.u("uLamps"), g[CarState.HEAD], Math.max(g[CarState.TAIL], g[CarState.STOP]), g[CarState.REVERSE], g[CarState.POSITION]);
         GLES20.glUniform2f(floor.u("uTurn"), g[CarState.TURN_L], g[CarState.TURN_R]);
@@ -596,18 +591,25 @@ final class CarRenderer {
         "void main(){ vXZ=aCorner*uSize; gl_Position=uMVP*vec4(vXZ.x,0.0,vXZ.y,1.0); }\n";
     private static final String FLOOR_FS =
         "precision mediump float;\n" +
-        "uniform vec3 uFloor; uniform float uScene; uniform float uRoad; uniform float uTravel; uniform vec4 uLamps; uniform vec2 uTurn;\n" +
+        "uniform sampler2D uAsphalt; uniform vec3 uFloor; uniform float uScene; uniform float uRoad; uniform float uTravel; uniform vec4 uLamps; uniform vec2 uTurn;\n" +
         "uniform vec3 uEye; uniform sampler2D uEnv; uniform float uRefl; varying vec2 vXZ;\n" + ENV_LOOKUP +
         "float pool(vec2 p, vec2 at, float r){ return exp(-dot(p-at,p-at)/(r*r)); }\n" +
         "float line(float x, float at, float w){ return 1.0-smoothstep(w*0.5,w*0.5+0.02,abs(x-at)); }\n" +
         "void main(){ vec2 p=vXZ; float d=length(p*vec2(1.0,0.75));\n" +
         " vec3 f=uFloor; float refl=uRefl;\n" +
-        " if(uTravel>0.5){ float lane=line(abs(p.x),1.85,0.12)*step(0.52,fract((p.y+uRoad)*0.16));\n" +
+        // Track (slot 2): one continuous racing surface in both orbit and driving cameras.
+        " if(uScene>1.5 && uScene<2.5){ float x=abs(p.x); float z=p.y+uRoad;\n" +
+        "   float grit=texture2D(uAsphalt,vec2(p.x,z)*0.25).r; f=vec3(0.33,0.32,0.32)+(grit-0.31)*1.05;\n" +
+        "   float rubber=1.0-smoothstep(0.08,0.38,abs(x-0.78)); f*=1.0-0.075*rubber;\n" +
+        "   float edge=smoothstep(3.68,3.72,x); float kerb=edge*(1.0-smoothstep(4.32,4.36,x));\n" +
+        "   f=mix(f,vec3(0.095,0.34,0.29),edge);\n" +
+        "   float band=smoothstep(0.47,0.53,fract(z*0.25));\n" +
+        "   f=mix(f,mix(vec3(0.78,0.085,0.065),vec3(0.93,0.91,0.86),band),kerb);\n" +
+        "   f=mix(f,vec3(0.91,0.90,0.84),1.0-smoothstep(0.025,0.105,abs(x-3.59))); }\n" +
+        " else if(uTravel>0.5){ float lane=line(abs(p.x),1.85,0.12)*step(0.52,fract((p.y+uRoad)*0.16));\n" +
         "   f=mix(f*0.67,vec3(0.78,0.80,0.83),lane*0.85); refl*=1.0-0.75*lane; }\n" +
         " else if(uScene<0.5){ float ring=smoothstep(3.55,3.6,d)*(1.0-smoothstep(3.6,3.68,d)); f+=vec3(0.05,0.07,0.1)*ring; }\n" +   // studio: turntable ring
         " else if(uScene<1.5){ f*=0.85+0.15*fract(sin(dot(floor(p*3.0),vec2(12.9898,78.233)))*43758.5453); }\n" +                 // sunset: worn asphalt
-        " else if(uScene<2.5){ vec2 q=abs(fract(p*0.5)-0.5); f*=1.0-0.2*(1.0-smoothstep(0.485,0.495,max(q.x,q.y)));\n" +         // garage: concrete slabs
-        "   float bay=(line(p.x,1.45,0.1)+line(p.x,-1.45,0.1))*step(abs(p.y),2.8); f=mix(f,vec3(0.85,0.7,0.1),0.8*bay); refl*=1.0-bay; }\n" +
         " else { float dash=step(0.55,fract((p.y+uRoad)/6.0));\n" +                                                             // night road: lane marks scroll with speed
         "   float paint=0.85*dash*(line(p.x,1.85,0.12)+line(p.x,-1.85,0.12))+0.8*(line(p.x,5.6,0.15)+line(p.x,-5.6,0.15));\n" +
         "   f=mix(f,vec3(0.7,0.7,0.66),paint); refl*=(1.0-0.7*paint)*(0.75+0.5*fract(sin(dot(floor(p*1.7),vec2(7.1,3.7)))*9631.7)); }\n" +   // puddles

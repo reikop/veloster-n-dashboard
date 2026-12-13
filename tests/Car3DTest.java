@@ -1,5 +1,6 @@
 import com.veloster.car3d.CarModel;
 import com.veloster.car3d.CarFrameGate;
+import com.veloster.car3d.CarScene;
 import com.veloster.car3d.CarCamera;
 import com.veloster.car3d.PlateText;
 import com.veloster.car3d.CarState;
@@ -16,16 +17,26 @@ public class Car3DTest {
     public static void main(String[] args) throws Exception {
         CarFrameGate gate = new CarFrameGate();
         gate.surfaceCreated();
-        check(!gate.ready() && gate.drawn(false) < 0, "partial scene stays behind loader");
-        int old = gate.drawn(true);
-        check(!gate.ready() && gate.drawn(true) < 0, "drawing alone cannot advance the entry");
+        check(!gate.ready() && gate.drawn(-1) < 0, "partial scene stays behind loader");
+        int old = gate.drawn(CarScene.STUDIO);
+        check(!gate.ready() && gate.drawn(CarScene.STUDIO) < 0, "drawing alone cannot advance the entry");
         gate.surfaceCreated();
         check(!gate.present(old) && !gate.ready(), "stale GL swap ignored");
-        int ticket = gate.drawn(true);
+        int ticket = gate.drawn(CarScene.STUDIO);
         check(gate.present(ticket) && gate.ready(), "first complete swap releases the HUD");
-        check(!gate.present(ticket) && gate.drawn(true) < 0, "no repeat on later frames");
+        check(!gate.present(ticket) && gate.drawn(CarScene.STUDIO) < 0, "no repeat on later frames");
+        int sunset = gate.drawn(CarScene.SUNSET);
+        check(gate.ready() && sunset > ticket, "keep the previous scene during a switch");
+        int track = gate.drawn(CarScene.TRACK);
+        check(!gate.present(sunset) && gate.present(track), "only the latest scene swap releases the indicator");
+        check(gate.drawn(CarScene.TRACK) < 0 && !gate.present(track), "camera motion is not another scene");
+        int reverse = gate.drawn(CarScene.STUDIO);
+        check(gate.present(reverse), "return to the original scene");
+        int late = gate.drawn(CarScene.NIGHT_ROAD);
         gate.surfaceCreated();
-        check(!gate.ready(), "surface recreation needs a fresh buffer");
+        check(!gate.ready() && !gate.present(late), "surface recreation needs a fresh buffer");
+        check(gate.present(gate.drawn(CarScene.NIGHT_ROAD)), "same scene on a new surface completes");
+        check(CarScene.TRACK == 2 && CarScene.FILES[2].endsWith("bg_track.jpg"), "saved pit choice now opens the track");
 
         byte[] data = Files.readAllBytes(Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets/car3d/veloster_n.bin"));
         CarModel m = CarModel.parse(data);
@@ -239,6 +250,21 @@ public class Car3DTest {
             java.awt.image.BufferedImage im = javax.imageio.ImageIO.read(Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets", f).toFile());
             check(im != null && im.getWidth() == 2048 && im.getHeight() == 512, "backdrop panorama " + f);
         }
+        java.nio.file.Path assets = Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets");
+        for (int i = 0; i < CarScene.COUNT; i++) {
+            try (java.io.InputStream in = Files.newInputStream(assets.resolve(CarScene.cubeFile(i)))) {
+                ByteBuffer[] faces = CarScene.readCube(in);
+                check(faces.length == 6, "six reflection faces");
+                for (ByteBuffer face : faces)
+                    check(face.isDirect() && face.remaining() == 128 * 128 * 4 && face.get(3) == -1, "RGBA reflection");
+            }
+        }
+        try {
+            CarScene.readCube(new java.io.ByteArrayInputStream(new byte[120]));
+            throw new AssertionError("truncated reflections accepted");
+        } catch (java.io.EOFException truncated) { /* skip upload */ }
+        java.awt.image.BufferedImage road = javax.imageio.ImageIO.read(assets.resolve("car3d/asphalt.jpg").toFile());
+        check(road.getWidth() == 256 && road.getHeight() == 256, "power-of-two asphalt repeat texture");
         check(com.veloster.car3d.CarScene.valid(9) == 0 && com.veloster.car3d.CarScene.valid(3) == 3, "stored scene clamped");
         {   // reflection cube map (i30 PD fork 195169d): each face looks the panorama up where GL's cube table points (R = column, G = row)
             int pw = 256, ph = 128, n = 64; int[] pano = new int[pw * ph];
