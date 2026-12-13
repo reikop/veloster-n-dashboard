@@ -386,10 +386,17 @@ public final class VehicleDash extends View implements Runnable {
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         mediaReceiver.cassetteVisible(false);   // the floating music window may keep the subscription
-        d.resumed=false;d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.hideNeon();d.hideCar();d.stopRetroFeed();
+        d.resumed=false;d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.hideNeon();d.stopRetroFeed();
+        // A singleTop relaunch can pause and resume in the same frame. Replacing the SurfaceView
+        // in that frame can race the Android 7 renderer. Pause GL and data now, detach on stop.
+        if(d.car!=null)d.car.stop();
         TpmsCar.showSide(a,false);
         d.renderer.trim(-1);d.invalidate();   // out of sight: every screen lets go of its caches
         d.cellPicker.dismiss();if(!FloatPanel.musicShown()||FloatPanel.shape==FloatPanel.OFF)d.mediaReceiver.stop();d.artwork.close();
+    }
+    public static void stopStandalone(Activity a){
+        VehicleDash d=current.get();
+        if(d!=null&&d.activity==a&&!d.resumed)d.hideCar();
     }
     private void showDashboard(){setVisibility(VISIBLE);if(entry!=null)entry.setVisibility(GONE);bringToFront();}
     private void close() { renderer.cancelEntry();renderer.dismissDragNotice();renderer.formula.dismiss();listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;cellPicker.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }

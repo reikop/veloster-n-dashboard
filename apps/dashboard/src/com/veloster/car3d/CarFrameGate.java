@@ -9,6 +9,11 @@ public final class CarFrameGate {
         queued = visible = lastScene = -1;
     }
 
+    /** GL is paused. Retry an unacknowledged swap on resume without replaying a completed entry. */
+    public synchronized void paused() {
+        if (queued != visible) { lastScene = -1; queued = -1; }
+    }
+
     /** A negative scene indicates a partial frame. Ordinary camera movement needs no callbacks. */
     public int drawn(int scene) {
         if (scene < 0 || lastScene == scene) return -1;

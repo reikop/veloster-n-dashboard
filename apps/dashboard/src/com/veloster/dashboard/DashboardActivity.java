@@ -48,6 +48,7 @@ public final class DashboardActivity extends Activity {
     }
     protected void onResume(){super.onResume();resumed=true;dashboardVisible(true);FloatService.stop(this);LanguageSettings.init(this);VehicleDash.resumeStandalone(this);client.start();naviOsd.start();naviTurn.start();logs.resume();}
     protected void onPause(){resumed=false;dashboardVisible(false);logs.pause();naviOsd.stop();naviTurn.stop();VehicleDash.pauseStandalone(this);FloatService.startIfOn(this);if(!FloatService.wanted)client.stop();super.onPause();}
+    @Override protected void onStop(){VehicleDash.stopStandalone(this);super.onStop();}
     /** The back key closes the settings first; otherwise the activity goes back as before. */
     @Override public void onBackPressed(){if(!VehicleDash.back(this))super.onBackPressed();}
     protected void onDestroy(){if(client!=null&&!FloatService.wanted&&!resumed)client.stop();super.onDestroy();}

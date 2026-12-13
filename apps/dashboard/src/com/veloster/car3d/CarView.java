@@ -242,7 +242,7 @@ final class CarView extends FrameLayout implements Runnable {
     void resume() {
         if (running) return;
         running = true; lastFrame = Long.MIN_VALUE;
-        gl.onResume();
+        gl.onResume(); gl.requestRender();
         removeCallbacks(this); post(this);
     }
 
@@ -250,6 +250,7 @@ final class CarView extends FrameLayout implements Runnable {
         if (!running) return;
         running = false; removeCallbacks(this);
         gl.onPause();
+        frameGate.paused();
         prefs.edit().putFloat("yaw", yaw).putFloat("pitch", pitch).putFloat("dist", dist).putInt("paint", paint).apply();
     }
 

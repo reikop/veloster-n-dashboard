@@ -36,6 +36,16 @@ public class Car3DTest {
         gate.surfaceCreated();
         check(!gate.ready() && !gate.present(late), "surface recreation needs a fresh buffer");
         check(gate.present(gate.drawn(CarScene.NIGHT_ROAD)), "same scene on a new surface completes");
+        gate.paused();
+        check(gate.ready() && gate.drawn(CarScene.NIGHT_ROAD) < 0, "brief pause retains presented scene");
+        int pending = gate.drawn(CarScene.TRACK);
+        gate.paused();
+        check(!gate.present(pending) && gate.ready(), "pause discards only the unacknowledged swap");
+        check(gate.present(gate.drawn(CarScene.TRACK)), "pending switch can finish on resume");
+        gate.surfaceCreated();
+        pending = gate.drawn(CarScene.STUDIO);
+        gate.paused();
+        check(!gate.present(pending) && gate.present(gate.drawn(CarScene.STUDIO)), "first frame retried on resume");
         check(CarScene.TRACK == 2 && CarScene.FILES[2].endsWith("bg_track.jpg"), "saved pit choice now opens the track");
 
         byte[] data = Files.readAllBytes(Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets/car3d/veloster_n.bin"));
