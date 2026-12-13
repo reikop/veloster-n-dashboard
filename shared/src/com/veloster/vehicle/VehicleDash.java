@@ -417,7 +417,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void hscanJsn(int cid,int funcLow,byte[] data){DATA.hscanJsn(cid,funcLow,data,SystemClock.elapsedRealtime());}
     public static void hscanJsn(int cid,int funcLow,byte[] data,long receivedAt){DATA.hscanJsn(cid,funcLow,data,receivedAt);}
     protected void onAttachedToWindow() { super.onAttachedToWindow(); Gps.start(activity.getApplicationContext()); artwork.open();mediaReceiver.start(activity.getApplicationContext()); post(this); }
-    protected void onDetachedFromWindow() { Gps.stop();removeCallbacks(this);removeCallbacks(taxiFrame);taxiFramePending=false;removeCallbacks(editHold);removeCallbacks(stripHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();cellPicker.dismiss();if(floatArt==null)mediaReceiver.stop();artwork.close();super.onDetachedFromWindow(); }
+    protected void onDetachedFromWindow() { Gps.stop();removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(stripHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();cellPicker.dismiss();if(floatArt==null)mediaReceiver.stop();artwork.close();super.onDetachedFromWindow(); }
     public void run() {
         long delay=100;
         long tick=SystemClock.elapsedRealtime();
@@ -434,9 +434,7 @@ public final class VehicleDash extends View implements Runnable {
         savedShift=shiftTarget;soundTick(resumed&&getVisibility()==VISIBLE);
         boolean covered=page==DashboardPage.NEON&&neon!=null||page==DashboardPage.CAR3D&&car!=null;   // their own full-screen views draw
         if(getVisibility()==VISIBLE&&!covered) {
-            // The pending meter frame will also display this tick's speed and fare.
-            if(!taxiPage||!taxiFramePending)invalidate();
-            long now=SystemClock.elapsedRealtime();
+            invalidate();long now=SystemClock.elapsedRealtime();
             if(graphs)delay=250;
             else if((page==DashboardPage.OVERVIEW||page==DashboardPage.F1&&!media||page==DashboardPage.GAUGES)&&!settings&&mediaState.snapshot(now).notice)delay=16;
             else if(page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||PitRenderer.animated(page))delay=50;   // shift lights blink, needles glide
@@ -445,13 +443,6 @@ public final class VehicleDash extends View implements Runnable {
         }
         postDelayed(this,delay);
     }
-    // Keep one redraw in flight. A 100 ms data tick or a tap must not start
-    // another independent redraw chain during a long ride.
-    private boolean taxiFramePending;
-    private final Runnable taxiFrame = new Runnable(){
-        public void run(){taxiFramePending=false;invalidate();}
-    };
-
     protected void onDraw(Canvas c) {
         long now=SystemClock.elapsedRealtime();
         MediaState.Snapshot track=mediaState.snapshot(now);artwork.request(track);
@@ -466,10 +457,7 @@ public final class VehicleDash extends View implements Runnable {
         retroTurns(now);
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
         // Motion uses display frames without increasing the data/sound polling rate.
-        if(resumed&&!listOpen&&!settings&&renderer.inMotion(now)){
-            if(!taxiPage)postInvalidateDelayed(30);
-            else if(!taxiFramePending)taxiFramePending=postDelayed(taxiFrame,25);
-        }
+        if(resumed&&!listOpen&&!settings&&renderer.inMotion(now))postInvalidateDelayed(30);
         if(introStart>0&&now-introStart<INTRO_MS)renderer.drawIntro(c,getWidth(),getHeight(),(now-introStart)/(float)INTRO_MS);
         if(settings){
             settingsState.page=page;if(settingsState.cat==SettingsPanel.DRIVE)syncModeState();

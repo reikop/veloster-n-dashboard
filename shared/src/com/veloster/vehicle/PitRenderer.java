@@ -23,8 +23,7 @@ public final class PitRenderer {
     void enter(int target){motion.enter(target);}
     void cancelEntry(){motion.cancelEntry();}
     boolean inMotion(long now){
-        return motion.active(now) || (motion.entering(page)&&page!=DashboardPage.CAR3D&&page!=DashboardPage.NEON)
-                || (page==DashboardPage.TAXI&&taxiRenderer.galloping()&&!taxiReceipt);
+        return motion.active(now) || (motion.entering(page)&&page!=DashboardPage.CAR3D&&page!=DashboardPage.NEON);
     }
     boolean fullEntry(Canvas c,int target,int w,int h,long now){
         if(!motion.advance(target,now))return false;

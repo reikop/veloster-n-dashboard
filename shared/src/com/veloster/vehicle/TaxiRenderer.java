@@ -3,7 +3,6 @@ package com.veloster.vehicle;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import com.veloster.i18n.UiText;
@@ -48,10 +47,6 @@ public final class TaxiRenderer {
         trim();
         loadedRegion = region;
         face = loadBitmap(context, region == TaxiMeter.JAPAN ? "taxi/jp.png" : "taxi/kr.png");
-        if (region == TaxiMeter.KOREA) {
-            stride = loadBitmap(context,"taxi/stride.png");
-            if (stride != null) dots = loadBitmap(context,"taxi/dots.png");
-        }
     }
 
     private static Bitmap loadBitmap(android.content.Context context, String asset) {
@@ -224,7 +219,7 @@ public final class TaxiRenderer {
         if (pressed==30) cap(c,REGION,0x66000000);
         round(c,57,136,743,137,0,0xff23333d);
 
-        horse(c,57,142,running,speed,now,state==TaxiMeter.VACANT);
+        horse.draw(c,state,speed,now);
         fare(c,m,false);
         steps(c,m,hour,291,276,251,26,ICE);
         String next = running ? Fmt.f(UiText.t("다음 100원까지 %.0f m"),m.toNextStepM(hour))
@@ -409,67 +404,13 @@ public final class TaxiRenderer {
         p.setTypeface(Typeface.create(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL)); c.drawText(s, x, y, p);
     }
 
-    // ------------------------------------------------------------ horse
-    // See apps/dashboard/art/HorseStride.java. A 12x12 sheet holds 48 full-stride poses
-    // followed by six groups of 16 shorter steps, starting at rest.
-    private static final int COLS = 12, DOT_W = 72, DOT_H = 48, FULL = 48, STEPS = 16, LEVELS = 6;
-    private static final double RESPONSE = .18, SETTLE = .26; // seconds
-    private Bitmap stride, dots;
-    private final Rect tile = new Rect();
+    private final TaxiHorse horse = new TaxiHorse();
     private final Paint bmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private final Paint phosphor = new Paint(0);
-    private double phase, cadence, reach;
-    private long horseLast = -1;
-    private boolean moving;
 
-    /** Release the visible face and its artwork on exit or a region change. */
+    /** Release the visible face and reset the lamps on exit or a region change. */
     public void trim() {
         if (face != null) { face.recycle(); face = null; }
-        if (stride != null) { stride.recycle(); stride = null; }
-        if (dots != null) { dots.recycle(); dots = null; }
-        horseLast = -1;
-        moving = false;
-        phase = cadence = reach = 0;
-    }
-
-    /** Keep drawing through the final shortened steps without changing the data polling interval. */
-    boolean galloping() { return moving; }
-
-    private int pose(boolean running, float speed, long now) {
-        double dt = !moving || horseLast < 0 || now < horseLast ? 0 : Math.min(.25,(now-horseLast)/1000.0);
-        horseLast = now;
-        double target = running ? TaxiMeter.stridesPerSecond(speed) : 0;
-        if (!running || Float.isNaN(speed) || Float.isInfinite(speed)) {
-            reach = 0;
-        } else {
-            reach = Math.max(0,Math.min(1,reach + (target>0 ? dt : -dt)/SETTLE));
-        }
-        moving = target>0 || reach>0;
-        if (!moving) {
-            phase = cadence = 0;
-            return FULL;
-        }
-
-        // Integrate the exponential speed response over elapsed time so a missed
-        // draw or a change of speed never restarts the footfall sequence.
-        double delta = (target-cadence)*(1-Math.exp(-dt/RESPONSE));
-        phase = (phase + target*dt - RESPONSE*delta) % 1.0;
-        cadence += delta;
-        int level = (int)Math.round(reach*LEVELS);
-        if (level == LEVELS) return (int)Math.round(phase*FULL)%FULL;
-        return FULL + level*STEPS + (int)Math.round(phase*STEPS)%STEPS;
-    }
-
-    private void horse(Canvas c, float x, float y, boolean running, float speed, long now, boolean dim) {
-        if (stride == null) return;
-        int frame = pose(running,speed,now);
-        int left = frame%COLS*DOT_W, top = frame/COLS*DOT_H;
-        tile.set(left,top,left+DOT_W,top+DOT_H);
-        rect.set(x,y,x+DOT_W*3,y+DOT_H*3);
-        // Enlarge each precomputed brightness value to a 3x3 cell, then add the shared dot pattern.
-        phosphor.setAlpha(dim ? 170 : 255);
-        c.drawBitmap(stride,tile,rect,phosphor);
-        if (dots != null) c.drawBitmap(dots,x,y,bmpPaint);
+        horse.reset();
     }
 
     // ------------------------------------------------------------ helpers

@@ -135,10 +135,10 @@ public final class TaxiMeter {
     private int zone = -1, startZone = -1, flip;
     private boolean zoneFresh, waitStop;
 
-    /** Complete strides per second, independent of the display rate and artwork frame count. */
-    public static float stridesPerSecond(float kmh) {
-        if (Float.isNaN(kmh) || Float.isInfinite(kmh) || kmh < 1f) return 0f;
-        return 0.75f + Math.min(kmh, 100f) * 0.0105f;
+    /** Four lamp tempos on the Korean meter, in multiples of its 100 ms refresh. */
+    public static int horseStepMs(float kmh) {
+        if (Float.isNaN(kmh) || Float.isInfinite(kmh) || kmh < 1f) return 0;
+        return kmh < 10 ? 400 : kmh < 30 ? 300 : kmh < 80 ? 200 : 100;
     }
 
     /** Seoul night surcharge for an hour of the day (0..23). */
