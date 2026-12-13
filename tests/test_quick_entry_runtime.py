@@ -231,11 +231,11 @@ public final class QuickEntryRuntimeHarness {
   int[] widths={48,152,36},heights={48,48,36};
   for(int i=0;i<3;i++){
    View previous=Context.env.windows.view;
-   QuickEntryService.picking(true);check(Context.env.windows.view==null,"picker has no overlay");
+   QuickEntryService.hubVisible(true);check(Context.env.windows.view==null,"My Apps has no overlay");
    check(QuickEntryService.apply(c,2,i),"style saved");
    s.onStartCommand(null,0,i+2);
-   check(Context.env.windows.view==null,"picker remains unobstructed");
-   QuickEntryService.picking(false);
+   check(Context.env.windows.view==null,"changes while the hub is visible keep it unobstructed");
+   QuickEntryService.hubVisible(false);
    WindowManager.LayoutParams p=Context.env.windows.last;
    check(p.width==widths[i]&&p.height==heights[i],"shape dimensions");
    check(p.x==800-p.width&&p.y==(480-p.height)/2,"uses separate width and height");
@@ -255,9 +255,15 @@ public final class QuickEntryRuntimeHarness {
   s.onDestroy();
  }
  static void rotationAndDrag(){
-  reset();QuickEntryService s=start(2);View v=Context.env.windows.view;
+  Context c=reset();QuickEntryService s=start(2);View v=Context.env.windows.view;
   v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_DOWN,760,240));v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_MOVE,-1000,1000));v.touch.onTouch(v,new MotionEvent(MotionEvent.ACTION_UP,-1000,1000));
   check(Context.env.activities==0,"drag does not launch activity");check(Context.env.windows.last.x==0&&Context.env.windows.last.y==432,"drag bounded and edge-snapped");
+  QuickEntryService.hubVisible(true);
+  check(Context.env.windows.view==null,"My Apps and USB updates hide even a repositioned overlay");
+  Context.env.receiver.onReceive(c,new Intent(Intent.ACTION_SCREEN_ON));
+  check(Context.env.windows.view==null,"screen on does not cover the hub");
+  QuickEntryService.hubVisible(false);
+  check(Context.env.windows.view!=null&&Context.env.windows.last.x==0&&Context.env.windows.last.y==432,"return to the same edge and height");
   check(!Context.env.prefs.getBoolean("right",true)&&Context.env.prefs.getFloat("relative_y",0)==1f,"position persisted");
   Context.env.windows.width=480;Context.env.windows.height=800;s.onConfigurationChanged(new Configuration());
   check(Context.env.windows.last.x==0&&Context.env.windows.last.y==752,"rotation reuses normalized position");s.onDestroy();

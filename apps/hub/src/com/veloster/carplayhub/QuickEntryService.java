@@ -38,11 +38,11 @@ public final class QuickEntryService extends Service {
     private static final float IDLE_ALPHA=0.3f;
     private static final long FADE_DELAY=3000,LONG_PRESS=500;
     private static WeakReference<Runnable> statusObserver=new WeakReference<Runnable>(null);
-    // The shortcut itself must not sit above the controls that change it.
+    // Keep My Apps and USB confirmations clear of the edge button. Its saved style and position stay intact.
     private static WeakReference<QuickEntryService> running=new WeakReference<QuickEntryService>(null);
-    private static boolean picking;
-    static void picking(boolean visible){
-        picking=visible;
+    private static boolean hubInFront;
+    static void hubVisible(boolean visible){
+        hubInFront=visible;
         QuickEntryService service=running.get();
         if(service!=null)service.refreshOverlay();
     }
@@ -184,7 +184,7 @@ public final class QuickEntryService extends Service {
         buttonH=Math.max(1,Math.min(height,Math.round(QuickEntryPolicy.buttonHeight(style)*metrics.density)));
     }
     private void refreshOverlay(){
-        if(picking||overlayFailed||!unlockedScreen()){removeOverlay();return;}
+        if(hubInFront||overlayFailed||!unlockedScreen()){removeOverlay();return;}
         if(button!=null)return;
         try{
             if(windows==null)throw new IllegalStateException("Window manager unavailable");

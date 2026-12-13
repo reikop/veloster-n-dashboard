@@ -18,13 +18,13 @@ My Apps v10 adds an **optional edge button and persistent notification**. These 
    adb -s YOUR_DEVICE_SERIAL shell am start -n com.veloster.carplayhub/.HubActivity
    ```
 
-2. Tap **바로가기 버튼 / Shortcut button** under Settings on the right of My Apps.
+2. Tap **바로가기 버튼 / Shortcut button** below the dashboard card in My Apps.
 3. Select **Button + notification**, choose **Classic** (round gauge), **Wide** (with a Dashboard label) or **Mini**, then tap **Save**. It is OFF by default; APK installation alone does not enable it.
 4. Return to the factory HOME screen. Tap the edge button for the dashboard or hold it for My Apps. With both updated apps, the Wide button shrinks to a small dial while the dashboard is open and expands when you leave. It fades after a few seconds and returns on touch. If ☆ was unlinked by its stock long-press settings, hold this button to reopen My Apps and turn ☆ on again.
 5. Drag the small button to a free position; it snaps to the left/right edge and remembers its relative height. Verify it does not cover controls you need, including the actual reversing-camera display before regular use.
 6. Only after you can reopen the apps using the screen should you disconnect the computer. During a subsequent normal shutdown/reboot while parked, check the edge button again. Installation is not fully accepted until this restart test passes on your head unit.
 
-The app's **설정 / Setting** text reports the selected mode, not proof that an OEM screen is showing the button. Inspect any failure message beneath it and perform the HOME-screen test.
+My Apps hides the edge button while you use its menus or USB update screen. The shortcut card shows the selected mode. If it reports an error, tap it for details. Check that the shortcut works on the factory home screen.
 
 ## Floating readings
 
