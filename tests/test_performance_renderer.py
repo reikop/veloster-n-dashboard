@@ -435,15 +435,11 @@ public class EntryChecks {
   check(c.pixel(400,31)==0,"meter never covers strip");
   return c;
  }
- static void checkHooves(Canvas frame,int pose){
-  // Fixed tip positions in screen pixels, with a gap between each leg and its hoof.
-  int[][] tips={{3,171,234},{3,202,258},{4,144,257},{4,155,258}};
-  for(int[] tip:tips){
-   int blue=frame.pixel(tip[1],tip[2])&255;
-   check(pose==tip[0] ? blue>200 : blue>24&&blue<90,"hoof follows folded leg in pose "+pose);
-  }
-  for(int x:new int[]{75,105,135,166,195})
-   check((frame.pixel(x,257)&255)<100,"no travelling ground light");
+ static void checkPro1(Canvas frame,java.awt.image.BufferedImage original,int i){
+  // Sample the centre of every source pixel at the meter's 2.5x display scale.
+  for(int y=0;y<54;y++)for(int x=0;x<72;x++)
+   if(frame.pixel(68+(int)((x+.5)*2.5),145+(int)((y+.5)*2.5))!=original.getRGB(x,54*i+y))
+    throw new AssertionError("Pro-1 frame "+i+" changed at "+x+","+y);
  }
  public static void taximeter()throws Exception{
   TaxiRenderer face=new TaxiRenderer();
@@ -452,31 +448,23 @@ public class EntryChecks {
   TaxiMeter ride=new TaxiMeter();ride.start(12);
   face.load(context,TaxiMeter.KOREA);face.load(context,TaxiMeter.KOREA);
   Canvas ready=cabFrame(face,ride,0,1000);
-  check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+1,"only the Korean face needs a bitmap");
+  check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+2,"Korean face and original strip loaded once");
+  java.awt.image.BufferedImage original=javax.imageio.ImageIO.read(new java.io.File(System.getProperty("vn.assets"),"taxi/pro1.png"));
+  check(original.getWidth()==72&&original.getHeight()==54*5,"five full Pro-1 display crops");
   java.util.Set<Integer> frames=new java.util.HashSet<Integer>();
-  checkHooves(ready,0);
+  checkPro1(ready,original,4);
   int[] step=new int[5];
   for(int i=0;i<step.length;i++){
    int t=1100+i*100;
    Canvas frame=cabFrame(face,ride,90,t);
-   // Compare the lit outline, allowing the glow from the raised tail to reach the edge.
-   for(int y=143;y<205;y++)for(int x=57;x<210;x++)
-    check(((ready.pixel(x,y)&255)>200)==((frame.pixel(x,y)&255)>200),"fixed outline even on first step");
-   // Sample above the raised front hoof when the knees tuck up.
-   int row=i==2 ? 226 : 232, lit=0;
-   for(int x=57;x<262;x++)
-    if((frame.pixel(x,row)&255)>200&&(frame.pixel(x-1,row)&255)<=200)lit++;
-   check(lit==2,"one foreleg and one hind leg on step "+(i+1));
-   checkHooves(frame,i+1);
-   int foreleg=frame.pixel(108,233)&255;
-   check(i==4 ? foreleg>200 : foreleg>24&&foreleg<90,"leg electrode stays visible between steps");
+   checkPro1(frame,original,i);
    step[i]=horseHash(frame);
-   check(step[i]!=horseHash(ready)&&frames.add(step[i]),"distinct leg pattern "+i);
+   check(frames.add(step[i]),"distinct original frame "+i);
    check(horseHash(cabFrame(face,ride,90,t+99))==step[i],"lamps held without intermediate frames");
   }
   check(horseHash(cabFrame(face,ride,90,1600))==step[0],"five-step cycle");
-  check(horseHash(cabFrame(face,ride,5,1999))==step[0],"slower switch at a crawl");
-  check(horseHash(cabFrame(face,ride,5,2000))==step[1],"same lamps at low speed");
+  check(horseHash(cabFrame(face,ride,5,1699))==step[0],"hold source frame at a crawl");
+  check(horseHash(cabFrame(face,ride,5,1700))==step[1],"same 100 ms interval at low speed");
   check(horseHash(cabFrame(face,ride,0,2010))==horseHash(ready),"immediate stop");
   check(horseHash(cabFrame(face,ride,50,2110))==step[0],"restart from the first pattern");
   check(horseHash(cabFrame(face,ride,Float.NaN,2120))==horseHash(ready),"no gallop without speed");
@@ -485,7 +473,7 @@ public class EntryChecks {
   ride.setRegion(TaxiMeter.JAPAN);face.load(context,ride.region());
   Canvas jp=cabFrame(face,ride,90,3900);
   check(jp.texts.contains("賃走")&&jp.texts.contains("円")&&
-        android.graphics.BitmapFactory.reads==reads+2&&jp.pixel(9,90)!=ready.pixel(9,90),"Japanese panel");
+        android.graphics.BitmapFactory.reads==reads+3&&jp.pixel(9,90)!=ready.pixel(9,90),"Japanese panel");
   int[] keys={0,1,3,3,5};
   for(int i=0;i<5;i++)check(TaxiRenderer.hit(710,136+69*i,TaxiMeter.JAPAN)==keys[i],"JP action "+i);
   check(TaxiRenderer.hit(130,429,TaxiMeter.JAPAN)==0&&TaxiRenderer.hit(315,429,TaxiMeter.JAPAN)==2
@@ -494,9 +482,8 @@ public class EntryChecks {
   check(horseHash(cabFrame(face,ride,90,4000))==horseHash(ready),"paid horse rests after reload");
   ride.reset();
   Canvas vacant=cabFrame(face,ride,90,4100);
-  checkHooves(vacant,0);
+  checkPro1(vacant,original,4);
   check(horseHash(vacant)==horseHash(cabFrame(face,ride,0,4300)),"vacant horse rests");
-  check((vacant.pixel(108,233)&255)>20&&(ready.pixel(108,233)&255)>24,"glass remains visible at rest");
   face.trim();
  }
  static void lights(PageCeremony entry,int page,int variant){

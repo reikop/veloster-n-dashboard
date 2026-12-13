@@ -19,7 +19,7 @@ public final class TaxiRenderer {
         ICE = 0xff97e7ff, MINT = 0xff83ffcc, RED = 0xffff484e, AMBER = 0xffffaf4c;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
-    private Bitmap face;
+    private Bitmap face, horseStrip;
     private int loadedRegion = -1;
 
     public static final int VACANT_BUTTON = 0, HIRE_BUTTON = 1, SURCHARGE_BUTTON = 2, PAY_BUTTON = 3,
@@ -47,6 +47,7 @@ public final class TaxiRenderer {
         trim();
         loadedRegion = region;
         face = loadBitmap(context, region == TaxiMeter.JAPAN ? "taxi/jp.png" : "taxi/kr.png");
+        if (region == TaxiMeter.KOREA) horseStrip = loadBitmap(context,"taxi/pro1.png");
     }
 
     private static Bitmap loadBitmap(android.content.Context context, String asset) {
@@ -219,7 +220,7 @@ public final class TaxiRenderer {
         if (pressed==30) cap(c,REGION,0x66000000);
         round(c,57,136,743,137,0,0xff23333d);
 
-        horse.draw(c,state,speed,now);
+        horse.draw(c,horseStrip,bmpPaint,state,speed,now);
         fare(c,m,false);
         steps(c,m,hour,291,276,251,26,ICE);
         String next = running ? Fmt.f(UiText.t("다음 100원까지 %.0f m"),m.toNextStepM(hour))
@@ -410,6 +411,7 @@ public final class TaxiRenderer {
     /** Release the visible face and reset the lamps on exit or a region change. */
     public void trim() {
         if (face != null) { face.recycle(); face = null; }
+        if (horseStrip != null) { horseStrip.recycle(); horseStrip = null; }
         horse.reset();
     }
 

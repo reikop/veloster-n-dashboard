@@ -5,7 +5,7 @@ import java.io.File;
 import java.util.*;
 
 /**
- * Legacy eight-frame strip. The dashboard now draws fixed segments in TaxiHorse.java.
+ * Legacy eight-frame strip. The dashboard now uses the five Pro-1 crops in taxi/pro1.png.
  * Used: java apps/dashboard/art/HorseSlicer.java apps/dashboard/art/taxi-horse-gallop8-qwen.png \
  *   build/taxi_horse.png 8 0.62 1   (8-frame sheet taxi-horse-gallop8-qwen.png)
  */
