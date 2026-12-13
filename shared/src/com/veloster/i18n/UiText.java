@@ -73,6 +73,7 @@ public final class UiText {
         EN.put("DiPlay와 iPhone에 입력","Enter in DiPlay and iPhone");
         EN.put("EMS 기어","EMS gear");
         EN.put("F1 스타일 계기판","F1-style cluster");
+        EN.put("F1 핸들 스킨","F1 wheel skins");
         EN.put("G 원","G circle");
         EN.put("GPS 끊김","GPS lost");
         EN.put("GPS 신호를 기다리는 중","Waiting for GPS");

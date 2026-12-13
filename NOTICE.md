@@ -60,5 +60,9 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 카세트 몸체와 VU 미터 배경, 금속 키, 재생 표시창(`apps/dashboard/assets/deck/`)은 OpenAI 이미지 생성 도구로 제작했습니다. 릴과 테이프, 눈금과 바늘, 버튼 기호, 곡 정보와 시간 표시는 앱이 그립니다. 설명서의 카세트 예시 화면에 쓰인 앨범 표지도 같은 도구로 만든 시연용 그림입니다. 앱에서는 재생 소스가 제공하는 표지를 표시합니다.
 
+## F1 핸들
+
+핸들 본체와 미리보기(`apps/dashboard/assets/formula/*.jpg`, `thumb/`)는 OpenAI 이미지 생성 도구로 제작한 비공식 디자인입니다. 계기와 변속등, 버튼 기호는 앱에서 그립니다. `marks/`의 팀 로고 11개는 [Formula 1의 2026년 팀 목록](https://www.formula1.com/en/teams)에 실린 흰색 로고를 구형 Android에서 표시하도록 PNG로 변환했습니다. 각 로고의 원본은 [Ferrari 예시](https://media.formula1.com/image/upload/c_lfill,w_128/q_auto/v1740000001/common/f1/2026/ferrari/2026ferrarilogowhite.webp)에서 두 곳의 `ferrari`를 해당 PNG의 확장자를 뺀 파일명으로 바꾸면 됩니다. 팀 로고의 권리는 각 권리자에게 있으며 이 프로젝트의 MIT 라이선스에 포함되지 않습니다. Formula 1이나 각 팀이 후원하거나 승인한 앱이 아닙니다.
+
 ## Optional native HTTPS build
 

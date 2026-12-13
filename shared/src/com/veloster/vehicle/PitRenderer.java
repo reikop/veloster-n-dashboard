@@ -63,6 +63,7 @@ public final class PitRenderer {
     private final HudCluster hud=new HudCluster();
     private final GCircleCluster gcircle=new GCircleCluster();
     private final WarpCluster warp=new WarpCluster();
+    final FormulaCluster formula=new FormulaCluster();
     private final DragCluster drag=new DragCluster();
     private final CassetteCluster cassette=new CassetteCluster();
     boolean dragAudio(){return drag.soundEnabled;}
@@ -91,6 +92,7 @@ public final class PitRenderer {
      *  invalidates, so no new display list refers to a recycled bitmap (4.2 defers the free while an old one does). */
     public void trim(int keep){
         for(int p=0;p<DashboardPage.ID_LIMIT;p++){ClusterKit k=kit(p);if(k!=null&&p!=keep)k.trim();}
+        if(keep!=DashboardPage.F1)formula.trim();
         if(keep!=DashboardPage.TACHO)tacho.trim();
         if(keep!=DashboardPage.LAMBDA)lambda.trim();
         if(keep!=DashboardPage.TAXI)taxiRenderer.trim();
@@ -111,7 +113,7 @@ public final class PitRenderer {
         return true;
     }
     /** Ported screens that animate (needles, stars, the G tail): redraw about 20 times a second. */
-    public static boolean animated(int p){return p==DashboardPage.APEX||p==DashboardPage.HUD||p==DashboardPage.GCIRCLE||p==DashboardPage.WARP||p==DashboardPage.DRAG||p==DashboardPage.CASSETTE||p==DashboardPage.SHOW||p==DashboardPage.CIRCUIT||p==DashboardPage.RETRO;}
+    public static boolean animated(int p){return p==DashboardPage.F1||p==DashboardPage.APEX||p==DashboardPage.HUD||p==DashboardPage.GCIRCLE||p==DashboardPage.WARP||p==DashboardPage.DRAG||p==DashboardPage.CASSETTE||p==DashboardPage.SHOW||p==DashboardPage.CIRCUIT||p==DashboardPage.RETRO;}
     private final RecordsRenderer recordsRenderer=new RecordsRenderer();
     public void setRecords(DriveStats value){stats=value;}
     /** Settings open: the gear button is lit. */
@@ -190,7 +192,6 @@ public final class PitRenderer {
     private String value(String prefix){int i=index(prefix);if(i<0||i>=samples.length||!samples[i].valid||Float.isNaN(samples[i].value)||Float.isInfinite(samples[i].value))return "—";
         if(i==8)return Telemetry.gearLabel((int)samples[i].value);
         return Fmt.f(i==0||i==7||(i>=Telemetry.TPMS_FL&&i<=Telemetry.BAT_SOC)||i==Telemetry.STEERING_SPEED?"%.0f":i==11||i==12?"%+.2f":i==13?"%+.1f":i==17||i==Telemetry.BAT_VOLTAGE?"%.2f":"%.1f",Telemetry.displayValue(i,samples[i].value));}
-    private float numeric(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].valid?Telemetry.displayValue(i,samples[i].value):0;}
     private boolean changed(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].changed;}
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now){
         draw(c,width,height,cluster,model,now,ShiftGuide.DEFAULT);
@@ -243,7 +244,7 @@ public final class PitRenderer {
         gearIcon(c,DashboardPage.GEAR_LEFT+22,27,settingsOpen?BLUE:MUTED);
         homeIcon(c,DashboardPage.HOME_LEFT+22,27,MUTED);
         boolean own=page==DashboardPage.APEX||page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||page==DashboardPage.NEON||page==DashboardPage.CAR3D||kit(page)!=null||page==DashboardPage.SHOW;   // ported screens with their own media handling
-        if(settingsOpen||listOpen){cancelEntry();dismissDragNotice();}
+        if(settingsOpen||listOpen){cancelEntry();dismissDragNotice();formula.dismiss();}
         boolean entering=page!=DashboardPage.NEON&&page!=DashboardPage.CAR3D&&motion.advance(page,now);
         if(entering)entry.begin(c,page,motion.phase());
         if(page==DashboardPage.NEON)centered(c,UiText.t("네온 드라이브"),400,270,22,MUTED,true);   // the Neon Drive view covers this while it runs
@@ -266,11 +267,13 @@ public final class PitRenderer {
         else if(performancePage)performanceRenderer.draw(c,model,now);
         else if(graphLayout!=null)graphRenderer.draw(c,model,now,graphLayout);
         else if(gaugeLayout!=null)gaugeRenderer.draw(c,samples,now,gaugeLayout,motion);
-        else if(mediaPage)drawCombined(c);else if(cluster)drawCluster(c);else drawDashboard(c);
-        if(entering)entry.finish(c,page,motion.phase(),mediaPage,gaugeLayout,RetroCluster.style,apexPanel());
+        else if(cluster){
+            formula.cue=cue;formula.motion=motion;formula.target=shiftTarget;formula.media=mediaPage;
+            formula.frame(c,samples,model,stats,model.profile(),now,music);
+        }else drawDashboard(c);
+        if(entering)entry.finish(c,page,motion.phase(),mediaPage,gaugeLayout,RetroCluster.style,apexPanel(),formula.skin());
         boolean records=page==DashboardPage.RECORDS||own;
-        if(!records&&!taxiPage&&!performancePage&&graphLayout==null&&!mediaPage && music!=null && music.notice)drawMedia(c,true);
-        if(!records&&!taxiPage&&cluster&&gaugeLayout==null&&graphLayout==null)drawArtworkToggle(c);
+        if(!records&&!taxiPage&&!performancePage&&graphLayout==null&&!cluster && music!=null && music.notice)drawMedia(c,true);
         if(listOpen)drawList(c);
         c.restore();
     }
@@ -421,135 +424,9 @@ public final class PitRenderer {
             }else centered(c,"♪",x+size/2,y+size*.61f,size*.35f,BLUE,true);
         }
     }
-    private void drawArtworkToggle(Canvas c){
-        soft(c,18,436,70,480,7,mediaPage?0xff233b46:PANEL);
-        cover(c,24,438,40);
-        text(c,music==null||music.source.length()==0?UiText.t("음악"):music.source,80,451,11,BLUE,true);
-        ellipsis(c,music==null||music.title.length()==0?"♪":music.title,80,472,13,120,MUTED);
-    }
-    private void drawCombined(Canvas c){
-        panel(c,18,60,464,388,PANEL,LINE);
-        text(c,cue.shift?"SHIFT ↑":"SHIFT / LED",30,83,11,cue.shift?RED:MUTED,true);
-        for(int i=0;i<15;i++){
-            boolean lit=cue.shift?(frameTime/250)%2==0:i<cue.leds;
-            paint.setColor(lit?(i<5?BLUE:i<10?WHITE:RED):0xff252a2c);
-            c.drawCircle(36+i*30.5f,105,7,paint);
-        }
-        float rpm=Math.max(0,Math.min(8000,numeric("엔진 RPM")));
-        box(c,30,124,470,127,LINE);if(rpm>0)box(c,30,124,30+440*rpm/8000,127,BLUE);
-        DialArt.plate(c,180,143,316,340,26,T(cue.shift?RED:BLUE),0);
-        centered(c,"EMS GEAR",248,164,11,BG,true);
-        {String g=value("현재 기어");paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(130);float gw=paint.measureText(g);
-            float sz=gw>116?130*116/gw:130;   // "M7" in the manual gate ran past the 136-wide box: two characters shrink to fit, one stays 130 (i30 PD v1.17.12)
-            centered(c,g,248,290-(130-sz)*0.36f,sz,BG,true);}
-        centered(c,"VELOSTER N",248,324,10,BG,true);
-        centered(c,"SPEED",98,177,12,MUTED,true);
-        DialArt.label(c,value("속도 km/h"),98,253,68,T(WHITE),142);
-        centered(c,"km/h",98,280,12,MUTED,false);
-        centered(c,"ENGINE",398,177,12,MUTED,true);
-        DialArt.label(c,value("엔진 RPM"),398,253,57,T(WHITE),142);
-        centered(c,"rpm",398,280,12,MUTED,false);
-        text(c,"OIL",32,372,11,MUTED,true);text(c,value("오일 온도")+" °C",116,375,22,WHITE,true);
-        text(c,"COOLANT",258,372,11,MUTED,true);text(c,value("냉각수 온도")+" °C",368,375,22,WHITE,true);
-        compactPedal(c,UiText.t("스로틀"),"스로틀 %","%",32,208,BLUE,100);
-        compactPedal(c,UiText.t("브레이크"),"브레이크 압력 bar","bar",258,212,RED,100);
-        DialArt.plate(c,494,60,782,448,18,T(0xff12212a),T(LINE));
-        cover(c,518,72,240);
-        text(c,music==null||music.source.length()==0?"MEDIA":music.source,510,333,12,BLUE,true);
-        ellipsis(c,music==null||music.title.length()==0?"—":music.title,510,362,21,256,WHITE);
-        ellipsis(c,music==null||music.artist.length()==0?"—":music.artist,510,386,14,256,MUTED);
-        if(music!=null && music.hasProgress()){
-            text(c,MediaState.time(music.positionMs)+" / "+MediaState.time(music.durationMs),510,413,13,WHITE,false);
-            box(c,510,428,766,432,LINE);box(c,510,428,510+256*music.progress(),432,BLUE);
-        }
-        button(c,"−",210,452,42,27,false,BLUE);text(c,UiText.t("목표 ")+shiftTarget+" rpm",267,471,12,BLUE,true);
-        button(c,"+",440,452,42,27,false,BLUE);
-        button(c,UiText.t("이전"),494,452,86,27,false,BLUE);
-        button(c,music!=null&&music.playState==1?"Ⅱ":music!=null&&music.playState==0?"▶":"▶ / Ⅱ",588,452,98,27,false,BLUE);
-        button(c,UiText.t("다음"),694,452,88,27,false,BLUE);
-    }
-    private void compactPedal(Canvas c,String label,String prefix,String unit,int x,int width,int color,float maximum){
-        text(c,label,x,420,11,MUTED,true);
-        fitted(c,value(prefix)+" "+unit,x+66,422,18,width-66,WHITE);
-        box(c,x,432,x+width,438,LINE);
-        float fraction=Math.max(0,Math.min(1,numeric(prefix)/maximum));
-        if(fraction>0)box(c,x,432,x+width*fraction,438,color);
-    }
-    private void button(Canvas c,String s,float x,float y,float w,float h,boolean on,int accent){
-        soft(c,x,y,x+w,y+h,7,on?0xff233b46:0xff101920);
-        if(on)box(c,x+9,y+h-3,x+w-9,y+h-1,accent);
-        fittedCentered(c,s,x+w/2,y+h/2+5,w<50?18:14,w-12,on?accent:WHITE,true);
-    }
     private void centered(Canvas c,String s,float x,float y,float size,int color,boolean bold){
         paint.setTextSize(size);paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
         text(c,s,x-paint.measureText(s)/2,y,size,color,bold);
-    }
-    private void pedal(Canvas c,String label,int sig,float x,int color){
-        DialArt.plate(c,x,366,x+376,431,14,T(0xff10212a),T(0xff203744));
-        text(c,label,x+14,390,12,MUTED,true);
-        text(c,value(PREFIX[sig]),x+13,420,28,WHITE,true);
-        text(c,Telemetry.UNITS[sig],x+96,419,13,MUTED,true);
-        float f=progress(sig);
-        for(int j=0;j<22;j++){
-            float l=x+140+j*10;
-            stroke(c,l,411,l+5,389,f>j/22f?color:0xff293943,6);
-        }
-    }
-    private void drawCluster(Canvas c){
-        int hot=Theme.current().danger;
-        float f=progress(0);
-        DialArt.plate(c,13,109,787,332,29,T(0xff101d26),T(0xff345065));
-        DialArt.plate(c,22,120,778,269,22,T(0xff060e14),0);
-        for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++){
-            float x=400+side*(111+i*8);
-            stroke(c,x,138,x+side*29,249,0xff243746,3);
-        }
-        text(c,cue.shift?"SHIFT ↑":"SHIFT",22,86,15,cue.shift?RED:MUTED,true);
-        text(c,shiftTarget+" rpm",697,85,14,MUTED,true);
-        for(int i=0;i<15;i++){
-            int color=i<5?0xff53ffc3:i<10?RED:0xff8ca9ff;
-            float x=141+i*37,y=78+(i-7)*(i-7)*.42f;
-            boolean lit=cue.shift?(frameTime/250)%2==0:i<cue.leds;
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xff283c49);c.drawCircle(x,y,15,paint);
-            paint.setColor(0xff04090c);c.drawCircle(x,y,13,paint);
-            paint.setColor(lit?color:0xff192a34);c.drawCircle(x,y,10,paint);
-            if(lit){paint.setColor(0xcfffffff);c.drawCircle(x-2,y-3,4,paint);}
-        }
-        float travel=motion.entering(DashboardPage.F1)?DashMotion.remaining(motion.phase(),0,.44f):0;
-        if(travel>0){c.save();c.translate(0,31*travel);}
-        DialArt.plate(c,295,105,505,353,45,T(0xff020506),T(0xff3d5461));
-        DialArt.plate(c,310,118,490,307,33,cue.shift?hot:T(0xffb6edff),0);
-        centered(c,"GEAR",400,145,16,0xff142635,true);
-        DialArt.label(c,value("현재 기어"),400,281,167,0xff061622,158);
-        for(int i=0;i<32;i++){
-            float x=320+i*5;
-            box(c,x,321,x+3,336,f>i/32f?(i*250>=shiftTarget?RED:BLUE):0xff293943);
-        }
-        if(travel>0){c.restore();c.save();c.translate(-33*travel,0);}
-        centered(c,"SPEED",148,149,15,BLUE,true);
-        DialArt.label(c,value("속도 km/h"),148,228,95,T(WHITE),215);
-        centered(c,"km/h",148,255,16,MUTED,true);
-        if(travel>0){c.restore();c.save();c.translate(33*travel,0);}
-        centered(c,"ENGINE",652,149,15,BLUE,true);
-        DialArt.label(c,value("엔진 RPM"),652,225,86,cue.shift?hot:T(WHITE),215);
-        centered(c,"rpm",652,255,16,MUTED,true);
-        if(travel>0)c.restore();
-        f1Tile(c,0,22,151,231);
-        f1Tile(c,1,538,667,747);
-        pedal(c,"THROTTLE",9,18,BLUE);
-        pedal(c,"BRAKE PRESSURE",10,406,RED);
-        button(c,"−",548,452,42,27,false,BLUE);
-        text(c,UiText.t("목표 ")+shiftTarget+" rpm",604,471,12,BLUE,true);
-        button(c,"+",740,452,42,27,false,BLUE);
-    }
-    /** One of F1's two lines under speed and rpm: a tile (Tiles.F1) the driver re-points by holding it (oil, coolant by default). */
-    private void f1Tile(Canvas c,int i,float captionX,float valueX,float unitX){
-        int sig=Tiles.signal(Tiles.F1,i,VehicleProfile.VELOSTER_N);
-        float v=Tiles.value(sig,samples,stats);int lv=Tiles.level(sig,v);
-        fitted(c,Tiles.caption(sig),captionX,306,14,valueX-captionX-6,MUTED);
-        fittedCentered(c,Tiles.text(sig,v),(valueX+unitX)/2,310,26,unitX-valueX-4,lv==2?Theme.current().danger:WHITE,true);
-        fitted(c,Tiles.unit(sig),unitX,306,12,36,MUTED);
     }
     // Created only on normal starts. Floating shortcuts go straight to the live page.
     private StartupBadge startup;

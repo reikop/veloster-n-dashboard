@@ -44,10 +44,14 @@ public final class VehicleDash extends View implements Runnable {
     /** Start-up welcome sweep (PitRenderer.drawIntro). */
     private long introStart;private static final long INTRO_MS=1500;
     /** Which hold-to-edit tile set (Tiles) the page has, or -1: F1's two lines (not with the music panel) and the race page's four. */
-    private int tileLayout(){return page==DashboardPage.F1&&!media?Tiles.F1:page==DashboardPage.RACE?Tiles.RACE:-1;}
+    private int tileLayout(){return page==DashboardPage.F1&&!media&&!renderer.formula.picking()?Tiles.F1:page==DashboardPage.RACE?Tiles.RACE:-1;}
+    private int tileAt(int layout,float x,float y){
+        if(layout<0)return -1;
+        return layout==Tiles.F1?renderer.formula.skin().tileAt(x,y):Tiles.hit(layout,x,y);
+    }
     /** Hold a tile: pick what it shows from the grouped list, or put its default back; kept per layout and tile. */
     private final Runnable tileHold=new Runnable(){public void run(){
-        final int l=tileLayout(),i=l<0?-1:Tiles.hit(l,downX,downY);
+        final int l=tileLayout(),i=tileAt(l,downX,downY);
         if(i<0||!touching||blocked||settings||getVisibility()!=VISIBLE)return;
         touching=false;int cur=Tiles.signal(l,i,DATA.profile());
         cellPicker.open(UiText.t("표시 항목")+" · "+UiText.t(Tiles.label(cur)),DATA.profile(),true,true,cur,new TilePicker.Pick(){public void pick(int sig){
@@ -177,6 +181,8 @@ public final class VehicleDash extends View implements Runnable {
             overviewLayout.style(i,a.getSharedPreferences("pit_vehicle_ui",0).getInt("overview_style_"+i,overviewLayout.style(i)));
         }catch(IllegalArgumentException e){/* Retain default for an invalid saved style. */}
         catch(ClassCastException e){/* Retain default for incompatible preferences. */}
+        try{renderer.formula.restore(ui().getString("formula_skin","wheel"));}
+        catch(ClassCastException ignored){renderer.formula.restore("wheel");}
         try{renderer.dragAudio(ui().getBoolean("drag_audio",true));}
         catch(ClassCastException ignored){renderer.dragAudio(true);}
         try{RetroCluster.style=RetroCluster.validStyle(ui().getInt("retro_style",0));}
@@ -258,13 +264,14 @@ public final class VehicleDash extends View implements Runnable {
         if(d.page==DashboardPage.NEON&&d.neon!=null&&d.neon.view().getParent()!=null){d.exitNeon();return true;}
         if(d.page==DashboardPage.CAR3D&&d.car!=null&&d.car.view().getParent()!=null){d.exitCar();return true;}
         if(d.settings){d.closeSettings();return true;}
-        if(d.renderer.dismissDragNotice()){d.touching=false;d.invalidate();return true;}
+        if(d.renderer.dismissDragNotice()||d.renderer.formula.dismiss()){d.touching=false;d.invalidate();return true;}
         return false;
     }
     private void setPage(int value,boolean save){
         int before=page;
         page=DashboardPage.resolve(value);FloatPanel.screen=page;
         TpmsCar.showSide(activity,page==DashboardPage.APEX);
+        if(page==DashboardPage.F1)renderer.formula.load(activity);
         if(page==DashboardPage.DRAG)renderer.loadDrag(activity);
         if(page==DashboardPage.CASSETTE)renderer.loadDeck(activity);
         if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,TAXI.region());
@@ -343,6 +350,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void resumeStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         TpmsCar.showSide(a,d.page==DashboardPage.APEX);
+        if(d.page==DashboardPage.F1)d.renderer.formula.load(a);
         if(d.page==DashboardPage.DRAG)d.renderer.loadDrag(a);
         if(d.page==DashboardPage.CASSETTE)d.renderer.loadDeck(a);
         if(d.page==DashboardPage.TAXI)d.renderer.loadTaxi(a,TAXI.region());
@@ -359,7 +367,7 @@ public final class VehicleDash extends View implements Runnable {
         d.gaugeEditor.dismiss();d.graphEditor.dismiss();d.cellPicker.dismiss();if(!FloatPanel.musicShown()||FloatPanel.shape==FloatPanel.OFF)d.mediaReceiver.stop();d.artwork.close();
     }
     private void showDashboard(){setVisibility(VISIBLE);if(entry!=null)entry.setVisibility(GONE);bringToFront();}
-    private void close() { renderer.cancelEntry();renderer.dismissDragNotice();listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
+    private void close() { renderer.cancelEntry();renderer.dismissDragNotice();renderer.formula.dismiss();listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
     public static void consumeEntryIntent(Activity a){entryIntent(a,a.getIntent());}
     /** Explicit opt-in only; consume once and require a live unrestricted OEM response. */
     public static void entryIntent(Activity a,android.content.Intent intent){
@@ -448,7 +456,7 @@ public final class VehicleDash extends View implements Runnable {
         if(getVisibility()==VISIBLE&&!covered) {
             invalidate();long now=SystemClock.elapsedRealtime();
             if(graphs)delay=250;
-            else if((page==DashboardPage.OVERVIEW||page==DashboardPage.F1&&!media||page==DashboardPage.GAUGES)&&!settings&&mediaState.snapshot(now).notice)delay=16;
+            else if((page==DashboardPage.OVERVIEW||page==DashboardPage.GAUGES)&&!settings&&mediaState.snapshot(now).notice)delay=16;
             else if(page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||PitRenderer.animated(page))delay=50;   // shift lights blink, needles glide
             if(introStart>0&&now-introStart<INTRO_MS)delay=16;
             if(now-lastDiagnostic>=5000) { lastDiagnostic=now;android.util.Log.i("VehicleDash",DATA.diagnostics(now)); }
@@ -536,7 +544,7 @@ public final class VehicleDash extends View implements Runnable {
             taxiPressed=taxiPage&&!blocked&&!taxiReceipt?TaxiRenderer.slot(x,y,TAXI.region()):-1;if(taxiPressed>=0)invalidate();
             overviewDown=page==DashboardPage.OVERVIEW&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
             if(!blocked&&((gauges&&gaugeEditor.hit(x,y)>=0)||(graphs&&graphLayout.hit(x,y)>=0)))postDelayed(editHold,600);
-            if(!blocked&&!settings&&tileLayout()>=0&&Tiles.hit(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
+            if(!blocked&&!settings&&tileAt(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
             return true;
         }
         if(event.getAction()==MotionEvent.ACTION_MOVE&&catDrag){   // 설정: the category column, once it no longer fits
@@ -617,21 +625,33 @@ public final class VehicleDash extends View implements Runnable {
             return true;
         }
         if(tap&&!blocked&&cluster&&!gauges){
-            boolean small=x>=18&&x<=70&&downX>=18&&downX<=70&&y>=436&&y<=480&&downY>=436&&downY<=480;
-            boolean large=media&&x>=518&&x<=758&&downX>=518&&downX<=758&&y>=72&&y<=312&&downY>=72&&downY<=312;
-            if(small||large){media=!media;mediaState.dismissNotice();invalidate();return true;}
-        }
-        if(tap && !blocked && cluster && y>=452 && y<=480 && downY>=452 && downY<=480) {
-            if(media && x>=494 && x<=580 && downX>=494 && downX<=580){requestMedia(-1);return true;}
-            if(media && x>=588 && x<=686 && downX>=588 && downX<=686){requestMedia(0);return true;}
-            if(media && x>=694 && x<=782 && downX>=694 && downX<=782){requestMedia(1);return true;}
-            int next=shiftTarget;
-            float minus=media?210:548,plus=media?440:740;
-            if(x>=minus && x<=minus+42 && downX>=minus && downX<=minus+42)next-=100;
-            if(x>=plus && x<=plus+42 && downX>=plus && downX<=plus+42)next+=100;
-            shiftTarget=ShiftGuide.clamp(next);
-            activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("shift_target",shiftTarget).apply();
-            invalidate();return true;
+            FormulaCluster face=renderer.formula;
+            int key=face.hit(x,y,media);
+            if(key!=FormulaCluster.NONE&&key==face.hit(downX,downY,media)){
+                if(key==FormulaCluster.SKINS){
+                    renderer.cancelEntry();face.open(activity);invalidate();return true;
+                }
+                if(key==FormulaCluster.CLOSE){face.dismiss();invalidate();return true;}
+                if(key>=FormulaCluster.PICK){
+                    if(face.choose(activity,key-FormulaCluster.PICK)){
+                        ui().edit().putString("formula_skin",face.skin().id).apply();
+                        renderer.enter(page);
+                    }
+                    invalidate();return true;
+                }
+                face.pressed(key,SystemClock.elapsedRealtime());
+                switch(key){
+                    case FormulaCluster.MEDIA:media=!media;mediaState.dismissNotice();break;
+                    case FormulaCluster.PREV:requestMedia(-1);break;
+                    case FormulaCluster.NEXT:requestMedia(1);break;
+                    case FormulaCluster.PLAY:requestMedia(0);break;
+                    case FormulaCluster.LOWER:case FormulaCluster.RAISE:
+                        shiftTarget=ShiftGuide.clamp(shiftTarget+(key==FormulaCluster.RAISE?100:-100));
+                        ui().edit().putInt("shift_target",shiftTarget).apply();
+                        break;
+                }
+                invalidate();return true;
+            }
         }
         if(!tap || blocked || y<8 || y>46 || downY<8 || downY>46)return true;
         gaugeEditor.dismiss();graphEditor.dismiss();

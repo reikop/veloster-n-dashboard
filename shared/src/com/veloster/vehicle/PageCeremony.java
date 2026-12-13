@@ -27,7 +27,7 @@ final class PageCeremony {
     void begin(Canvas c,int page,float t){
         c.save();
         c.clipRect(0,52,800,480);
-        if(page==CASSETTE||page==GAUGES||page==OVERVIEW||page==DRAG)return;
+        if(page==CASSETTE||page==GAUGES||page==OVERVIEW||page==DRAG||page==F1)return;
         float travel=remaining(t,0,.46f);
         if(page==GRAPHS||page==RECORDS||page==TAXI){
             c.translate(-26*travel,0);
@@ -38,7 +38,7 @@ final class PageCeremony {
         }
     }
 
-    void finish(Canvas c,int page,float t,boolean media,GaugeLayout gauges,int retro,int apex){
+    void finish(Canvas c,int page,float t,boolean media,GaugeLayout gauges,int retro,int apex,FormulaSkin wheel){
         accent=Theme.current().accent;
         fade=clamp((1-t)*5);
         // Low ambient light rises as the face seats. Do not blank out the live instruments.
@@ -54,6 +54,8 @@ final class PageCeremony {
                 for(int i=0;i<3;i++)rail(c,12,788,227+84*i,delay(t,.12f+i*.09f),i==1?GOLD:i==2?MINT:accent);
                 break;
             case F1:
+                wheel.align(c);
+                accent=wheel.accent();
                 formula(c,t,media);
                 break;
             case GAUGES:
@@ -156,31 +158,14 @@ final class PageCeremony {
     }
 
     private void formula(Canvas c,float t,boolean media){
-        float front=sweep(t);
-        for(int i=0;i<15;i++){
-            float distance=Math.abs(i-7)/7f;
-            float strength=clamp(1-Math.abs(front-distance)*3);
-            if(strength==0)continue;
-            float x=media?36+i*30.5f:141+i*37,y=media?105:78+(i-7)*(i-7)*.42f;
-            float r=media?9:15;
-            int ink=i<5?MINT:i<10?ICE:0xffaa91ff;
-            // Chase around the shift light housings. Their actual LED centres retain the shift cue.
-            arc(c,x,y,r,0,360,7,ink,.28f*strength);
-            arc(c,x,y,r,0,360,2.5f,ink,strength);
+        int cx=media?292:400,half=media?67:87;
+        for(int side=-1;side<=1;side+=2){
+            trace(c,side<0?106:694,118,cx,118,t,ICE);
+            trace(c,cx+side*(half+3),128,cx+side*(half+3),332,delay(t,.15f),accent);
         }
-        if(media){
-            rails(c,26,472,126,t,ICE);
-            glint(c,518,72,758,312,t);
-        }else{
-            trace(c,400,337,20,337,t,accent);
-            trace(c,400,337,780,337,t,accent);
-            for(int side=-1;side<=1;side+=2)for(int i=0;i<5;i++){
-                float x=400+side*(111+i*8);
-                float intensity=clamp(1-Math.abs(sweep(t)-i*.25f)*2.4f);
-                if(intensity>0)line(c,x,138,x+side*29,249,3,i==4?WHITE:accent,intensity);
-            }
-            glint(c,311,119,489,306,delay(t,.08f));
-        }
+        glint(c,cx-half,132,cx+half,330,delay(t,.24f));
+        if(media)glint(c,516,135,666,285,delay(t,.35f));
+        else rails(c,107,693,340,delay(t,.31f),ICE);
     }
 
     private void gauges(Canvas c,float t,GaugeLayout g){
