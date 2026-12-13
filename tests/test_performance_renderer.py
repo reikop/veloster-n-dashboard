@@ -729,6 +729,60 @@ public class EntryChecks {
   check(horseHash(vacant)==horseHash(cabFrame(face,ride,0,4300)),"vacant horse rests");
   face.trim();
  }
+ static void tubeNoise(){
+  RetroTube tube=new RetroTube();
+  int cols=RetroTube.COLS,rows=RetroTube.ROWS;
+  float[] grid=new float[(cols+1)*(rows+1)*2];
+  Canvas target=new Canvas(800,480);
+  for(int style:new int[]{4,5,RETRO_VFD}){
+   RetroFascia.Screen face=RetroFascia.screen(style);
+   tube.update(face,.32f,0,0);
+   check(tube.active(),"noise during opening "+style);
+   Canvas layer=tube.begin(target);
+   check(layer!=target&&tube.begin(target)==layer,"reuse one tube surface");
+   tube.finish(target);
+   tube.update(face,.53f,0,220);
+   check(!tube.active()&&tube.begin(target)==target,"clean direct rendering after ignition");
+   for(long now=400;now<50000;now+=500){
+    tube.update(face,1,0,now);
+    check(!tube.active(),"no stationary noise");
+   }
+   long start=-1,previous=-1;
+   for(long now=50000;now<=160000;now+=20){
+    tube.update(face,1,60,now);
+    if(!tube.active())continue;
+    if(previous<0||now-previous>20){
+     long wait=now-(start<0?50000:start+RetroTube.BURST_MS);
+     check(wait>=RetroTube.MIN_GAP&&wait<=RetroTube.MAX_GAP+40,"bounded driving interval "+wait);
+     start=now;
+    }
+    check(now-start<RetroTube.BURST_MS,"no sustained noise");
+    previous=now;
+    tube.mesh(grid);
+    float max=0;
+    for(int j=0,k=0;j<=rows;j++)for(int i=0;i<=cols;i++,k+=2){
+     float x=face.x+face.rx*(2f*i/cols-1),y=face.y+face.ry*(2f*j/rows-1);
+     float dx=Math.abs(grid[k]-x),dy=Math.abs(grid[k+1]-y);
+     check(dx<4&&dy<1.6f,"small driving distortion");
+     if(i==0||i==cols)check(dx<.001f,"fixed sides");
+     if(j==0||j==rows)check(dy<.001f,"fixed top and bottom");
+     max=Math.max(max,dx);
+    }
+    if(now-start==100)check(max>.5f,"curved glass");
+   }
+   check(previous>100000,"repeated driving bursts");
+   long tick=161500;
+   for(float speed:new float[]{0,Float.NaN,Float.POSITIVE_INFINITY}){
+    long deadline=tick+RetroTube.MAX_GAP+100;
+    do{tube.update(face,1,60,tick);tick+=40;}while(!tube.active()&&tick<deadline);
+    check(tube.active(),"driving noise starts");
+    tube.update(face,1,speed,tick);
+    check(!tube.active()&&tube.begin(target)==target,"stop and stale speed cancel a burst");
+    tick+=40;
+   }
+   tube.trim();
+  }
+ }
  static void tubeStartup(PageCeremony entry){
   check(RetroFascia.Screen.width(0)<.02f&&RetroFascia.Screen.height(0)<.02f,"tube starts as a dot");
   check(RetroFascia.Screen.width(.16f)>RetroFascia.Screen.height(.16f),"horizontal deflection first");
@@ -967,6 +1021,7 @@ public class EntryChecks {
   PageCeremony entry=new PageCeremony();
   retroLights(entry);
   tubeStartup(entry);
+  tubeNoise();
   for(int page=0;page<ID_LIMIT;page++){
    if(page==LEGACY_VFD)continue;
    int variants=page==RETRO?RetroCluster.COUNT:page==APEX?3:page==GAUGES||page==F1?2:1;
@@ -1058,7 +1113,7 @@ public class BitmapFactory {
         p = root / 'PerformancePreview.java'
         p.write_text(HARNESS)
         sources.append(p)
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','PixelGlyphs')]
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

@@ -31,12 +31,14 @@ final class RetroCluster extends ClusterKit {
     // ---- the cached unlit layer ---------------------------------------------------------------------------------
     android.content.res.AssetManager assets;
     private final RetroFascia fascia=new RetroFascia();
+    private final RetroTube tube=new RetroTube();
     private Bitmap glass;
     private int glassKey=-1;
-    @Override void trim(){super.trim();vfd.trim();glass=recycle(glass);glassKey=-1;bannerUntil=0;}
+    @Override void trim(){super.trim();vfd.trim();tube.trim();glass=recycle(glass);glassKey=-1;bannerUntil=0;}
 
     @Override protected void draw(Canvas c){
         style=validStyle(style);
+        tube.update(RetroFascia.screen(style),entryPhase,v(7),now);
         drawGlass(c);
         // The style name shares the selector recess so it never covers a live warning or dial.
         if(now<bannerUntil){
@@ -77,30 +79,38 @@ final class RetroCluster extends ClusterKit {
             case 0:pods(c);break; case 1:arcs(c);break; case 2:curve(c);break; case 3:led(c);break;
             case 4:rainbow(c);break; case 5:road(c);break; case 6:amber(c);break; case 7:circles(c);break;
             case DashboardPage.RETRO_VFD:
-                boolean opening=openScreen(c,RetroFascia.VFD);
-                vfd.frame(c,s,model,st,prof,now,null);
-                if(opening)c.restore();
+                vfd.frame(openScreen(c,RetroFascia.VFD),s,model,st,prof,now,null);
+                closeScreen(c);
                 break;
         }
         glowing=false;segGlow=0;
         c.restore();
     }
 
-    /** Expand the actual cached face and its live layer together. No second bitmap or simulated readings. */
-    private boolean openScreen(Canvas c,RetroFascia.Screen screen){
-        if(entryPhase>=RetroFascia.Screen.SETTLED)return false;
+    /** Apply the optical effects to the face and live digits together, inside the selected glass only. */
+    private Canvas openScreen(Canvas c,RetroFascia.Screen screen){
+        if(entryPhase>=RetroFascia.Screen.SETTLED&&!tube.active())return c;
         c.save();
         screen.clip(c);
-        c.drawColor(0xff020607);
-        c.translate(screen.x,screen.y);
-        c.scale(RetroFascia.Screen.width(entryPhase),RetroFascia.Screen.height(entryPhase));
-        c.translate(-screen.x,-screen.y);
-        screen.clip(c);
-        c.save();
-        RetroFascia.unalign(c,style);
-        blit(c,glass,0,0,800,428,0,52,800,480);
+        if(entryPhase<RetroFascia.Screen.SETTLED){
+            c.drawColor(0xff020607);
+            c.translate(screen.x,screen.y);
+            c.scale(RetroFascia.Screen.width(entryPhase),RetroFascia.Screen.height(entryPhase));
+            c.translate(-screen.x,-screen.y);
+            screen.clip(c);
+        }
+        Canvas face=tube.begin(c);
+        face.save();
+        RetroFascia.unalign(face,style);
+        blit(face,glass,0,0,800,428,0,52,800,480);
+        face.restore();
+        return face;
+    }
+
+    private void closeScreen(Canvas c){
+        if(entryPhase>=RetroFascia.Screen.SETTLED&&!tube.active())return;
+        tube.finish(c);
         c.restore();
-        return true;
     }
 
     // ---- glow -------------------------------------------------------------------------------------------------------
@@ -576,8 +586,8 @@ final class RetroCluster extends ClusterKit {
         turns(c,170,630,446,12,W_GG,true);
         mono(c,"POWER",350,452,12,W_L,Paint.Align.RIGHT);seg7(c,ghost(3),420,438,18,W_GG,0,false);mono(c,"PS",426,452,12,W_L,Paint.Align.LEFT);
     }
-    private void rainbow(Canvas c){
-        boolean opening=openScreen(c,RetroFascia.RAINBOW);
+    private void rainbow(Canvas target){
+        Canvas c=openScreen(target,RetroFascia.RAINBOW);
         float v=v(7),rpm=v(0),max=rpmMax();
         for(int i=0;i<20;i++){float r=(i+1)*max/20;if(Float.isNaN(rpm)||rpm<r-max/40)break;fill(c,172+i*23,127-i*2.6f,189+i*23,140,rainbow(r));}
         seg7(c,num(v,3),446,154,58,W_Y,0,false);
@@ -592,7 +602,8 @@ final class RetroCluster extends ClusterKit {
             hill(c,275,k,0xff89faff);
             hill(c,525,k,0xffffade7);
         }
-        if(opening)c.restore();
+        closeScreen(target);
+        c=target;
         boolean[] w={on(Telemetry.TCS),on(Telemetry.ESC),on(Telemetry.ABS),tpmsLow(),shift(),braking()};
         for(int i=0;i<6;i++){float t=70+i*58;lamp(c,24,t,136,t+50,W_TILES[i],w[i],W_TILE_COL[i]);}
         int[] n={lit(v(Telemetry.BOOST),-0.7f,boostTop(),18),lit(v(2),40,130,18),lit(v(1),40,150,18),lit(v(Telemetry.BAT_VOLTAGE),10,16,18)};
@@ -641,8 +652,8 @@ final class RetroCluster extends ClusterKit {
         mono(c,"OIL",40,450,12,R_L,Paint.Align.LEFT);mono(c,"TEMP",312,450,12,R_L,Paint.Align.LEFT);
         for(int i=0;i<20;i++){fill(c,84+i*10,436,92+i*10,452,i>=17?R_RG:R_GG);fill(c,358+i*10,436,366+i*10,452,i>=16?R_RG:R_GG);}
     }
-    private void road(Canvas c){
-        boolean opening=openScreen(c,RetroFascia.ROAD);
+    private void road(Canvas target){
+        Canvas c=openScreen(target,RetroFascia.ROAD);
         float v=v(7),rpm=v(0),max=rpmMax(),cool=v(2),oil=v(1);
         for(int k=0;k<R_N;k++){float r=(k+1)*max/R_N;if(Float.isNaN(rpm)||rpm<r-max/(2*R_N))break;rung(c,k,zone(r,R_G,R_A,R_R));}
         for(int i=0;i<6;i++){
@@ -657,7 +668,8 @@ final class RetroCluster extends ClusterKit {
         seg7(c,num(v,3),346,340,58,R_G,0,false);
         seg7(c,num(Float.isNaN(rpm)?rpm:Math.round(rpm/10f)*10,4),60,362,24,R_G,0,true);
         gearSeg(c,528,346,58,R_A);
-        if(opening)c.restore();
+        closeScreen(target);
+        c=target;
         turns(c,56,546,82,11,R_G,false);
         // STOP: something to stop for: water past 115 °C, oil past 140 °C, ABS warning
         boolean stop=!Float.isNaN(cool)&&cool>=115||!Float.isNaN(oil)&&oil>=140||on(Telemetry.ABS);
