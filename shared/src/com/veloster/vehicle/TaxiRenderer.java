@@ -125,7 +125,7 @@ public final class TaxiRenderer {
                 for (int i=0;i<BUTTONS.length;i++) cap(c,BUTTONS[i],KEY_TINT[i]);
             }
         }
-        if (jp) japan(c,m,speed,hour);
+        if (jp) japan(c,m,hour);
         else korea(c,m,speed,hour,now);
         if (receipt && m.state() == TaxiMeter.PAID) receipt(c,m,hour,jp);
     }
@@ -192,10 +192,6 @@ public final class TaxiRenderer {
         for (int i=0;i<count;i++) round(c,x+i*dx,y,x+(i+1)*dx-2,y+6,1,i<count*fraction ? color : 0xff223139);
     }
 
-    private static String speedText(float speed) {
-        return (Float.isNaN(speed) ? "—" : Fmt.f("%.1f",speed)) + " km/h";
-    }
-
     private String note, noteLanguage;
     private TaxiMeter.Tariff noteTable;
     private boolean noteGps, noteOutside;
@@ -227,10 +223,9 @@ public final class TaxiRenderer {
                               : UiText.t(state==TaxiMeter.VACANT?"기본요금":"합계");
         fit(c,next,742,284,15,188,ICE,Paint.Align.RIGHT);
 
-        fit(c,speedText(speed),158,312,22,196,ICE,Paint.Align.CENTER);
-        fit(c,Fmt.f("%.2f km",m.distanceKm()),289,312,22,142,WHITE,Paint.Align.LEFT);
-        fit(c,UiText.t("운행 시간")+" "+time(m.elapsedMs()),525,312,18,180,WHITE,Paint.Align.CENTER);
-        fit(c,ui("저속","Slow")+" "+time(m.slowMs()),743,312,17,126,MUTED,Paint.Align.RIGHT);
+        fit(c,Fmt.f("%.2f km",m.distanceKm()),158,312,22,196,ICE,Paint.Align.CENTER);
+        fit(c,UiText.t("운행 시간")+" "+time(m.elapsedMs()),414,312,20,232,WHITE,Paint.Align.CENTER);
+        fit(c,ui("저속","Slow")+" "+time(m.slowMs()),742,312,19,184,MUTED,Paint.Align.RIGHT);
         if (noteTable!=m.tariff() || noteGps!=m.located() || noteOutside!=m.autoOutside() || !UiText.language().equals(noteLanguage)) {
             note=tariffNote(m); noteTable=m.tariff(); noteGps=m.located(); noteOutside=m.autoOutside(); noteLanguage=UiText.language();
         }
@@ -256,7 +251,7 @@ public final class TaxiRenderer {
         return down ? 3 : 0;
     }
 
-    private void japan(Canvas c, TaxiMeter m, float speed, int hour) {
+    private void japan(Canvas c, TaxiMeter m, int hour) {
         int state=m.state();
         boolean vacant=state==TaxiMeter.VACANT, paid=state==TaxiMeter.PAID, night=m.nightNow(hour)>0;
         int status=vacant?RED:paid?AMBER:ICE;
@@ -267,10 +262,9 @@ public final class TaxiRenderer {
         fit(c,paid?ui("합계","Total"):ui("요금","Fare"),107,251,18,110,0xff89bba6,Paint.Align.CENTER);
         lamp(c,199,140,AMBER,night);
         text(c,"深夜",215,148,20,night?AMBER:OFF,Paint.Align.LEFT,true);
-        lamp(c,293,140,AMBER,m.outOfCity());
-        text(c,"割増",310,148,20,m.outOfCity()?AMBER:OFF,Paint.Align.LEFT,true);
-        fit(c,Math.round(m.rate(hour)*100)+"%",428,148,21,67,m.rate(hour)>0?AMBER:OFF,Paint.Align.RIGHT);
-        fit(c,speedText(speed),603,148,21,163,ICE,Paint.Align.RIGHT);
+        lamp(c,365,140,AMBER,m.outOfCity());
+        text(c,"割増",381,148,20,m.outOfCity()?AMBER:OFF,Paint.Align.LEFT,true);
+        fit(c,Math.round(m.rate(hour)*100)+"%",600,148,21,80,m.rate(hour)>0?AMBER:OFF,Paint.Align.RIGHT);
         fare(c,m,true);
         steps(c,m,hour,49,279,555,48,MINT);
         fit(c,Fmt.f("%.2f km",m.distanceKm()),51,319,25,150,MINT,Paint.Align.LEFT);

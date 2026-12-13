@@ -433,6 +433,8 @@ public class EntryChecks {
   Canvas c=new Canvas(800,480);
   face.draw(c,meter,speed,12,now,false);
   check(c.pixel(400,31)==0,"meter never covers strip");
+  for(String label:c.texts)
+   check(!label.endsWith("km/h"),"no live speed or missing-speed placeholder on either meter");
   return c;
  }
  static void checkPro1(Canvas frame,java.awt.image.BufferedImage original,int i){
@@ -456,6 +458,7 @@ public class EntryChecks {
   check(original.getWidth()==72&&original.getHeight()==54*5,"five full Pro-1 display crops");
   java.util.Set<Integer> frames=new java.util.HashSet<Integer>();
   checkPro1(ready,original,4);
+  check(ready.texts.contains("0.00 km"),"Korean trip distance remains visible");
   int[] step=new int[5];
   for(int i=0;i<step.length;i++){
    int t=1100+i*100;
@@ -480,6 +483,7 @@ public class EntryChecks {
   check(TaxiRenderer.hit(708,110,TaxiMeter.KOREA)==TaxiRenderer.REGION_BUTTON,"JP switch");
   ride.setRegion(TaxiMeter.JAPAN);face.load(context,ride.region());
   Canvas jp=cabFrame(face,ride,90,3900);
+  check(jp.texts.contains("0.00 km"),"Japanese trip distance remains visible");
   check(jp.texts.contains("賃走")&&jp.texts.contains("円")&&
         android.graphics.BitmapFactory.reads==reads+3&&jp.pixel(9,90)!=ready.pixel(9,90),"Japanese panel");
   int[] keys={0,1,3,3,5};
