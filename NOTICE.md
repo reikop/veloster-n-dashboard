@@ -54,7 +54,7 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 ## 택시 미터기
 
-한국형과 일본형 미터기의 본체와 키캡 이미지(`apps/dashboard/assets/taxi/kr.png`, `jp.png`)는 OpenAI 이미지 생성 도구로 제작했습니다. 표시창의 숫자와 키 문자는 앱이 그립니다. 한국형 말 표시(`apps/dashboard/assets/taxi/pro1.png`)는 사용자가 제공한 [중앙산전 Pro-1 작동 GIF](https://mblogthumb-phinf.pstatic.net/MjAyMTEyMDVfMTcx/MDAxNjM4NjgxMjcxMzQ0.EXwRQOAokCkHcuZ47A5JyNqVBYbP40VsGmgpnWn0goYg.DizY9FjHPc7jJZA6gMXqSOdP-y0LtNyNxH6nONiE7U4g.GIF.you_are_noob/KFASA.gif?type=w966)에서 말이 나오는 부분만 잘라 원래 순서로 모은 다섯 프레임입니다. 각 프레임은 왼쪽 위 (216, 236)에서 가로 72, 세로 54픽셀이고 표시 시간은 100ms입니다. 원본 GIF의 SHA-256은 `9c5c271324711989061f087e0afc78a96735e25aafc8efc4895a6e3ead3e4db6`입니다.
+한국형과 일본형 미터기의 본체와 키캡 이미지(`apps/dashboard/assets/taxi/kr.png`, `jp.png`)는 OpenAI 이미지 생성 도구로 제작했습니다. 표시창의 숫자와 키 문자는 앱이 그립니다. 한국형 말 표시(`apps/dashboard/assets/taxi/pro1.png`)는 사용자가 제공한 [중앙산전 Pro-1 작동 GIF](https://mblogthumb-phinf.pstatic.net/MjAyMTEyMDVfMTcx/MDAxNjM4NjgxMjcxMzQ0.EXwRQOAokCkHcuZ47A5JyNqVBYbP40VsGmgpnWn0goYg.DizY9FjHPc7jJZA6gMXqSOdP-y0LtNyNxH6nONiE7U4g.GIF.you_are_noob/KFASA.gif?type=w966)에서 말이 나오는 부분만 잘라 원래 순서로 모은 다섯 프레임입니다. 각 프레임은 왼쪽 위 (216, 236)에서 가로 72, 세로 54픽셀입니다. 첫 장에서 꺼지는 머리와 몸통은 두 번째 장의 같은 부분으로 채웁니다. 다섯 장은 원래 순서대로 차량 속도에 따라 100~400ms 간격으로 재생합니다. 원본 GIF의 SHA-256은 `9c5c271324711989061f087e0afc78a96735e25aafc8efc4895a6e3ead3e4db6`입니다.
 
 ## 카세트 덱
 

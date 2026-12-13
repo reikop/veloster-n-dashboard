@@ -437,9 +437,12 @@ public class EntryChecks {
  }
  static void checkPro1(Canvas frame,java.awt.image.BufferedImage original,int i){
   // Sample the centre of every source pixel at the meter's 2.5x display scale.
-  for(int y=0;y<54;y++)for(int x=0;x<72;x++)
-   if(frame.pixel(68+(int)((x+.5)*2.5),145+(int)((y+.5)*2.5))!=original.getRGB(x,54*i+y))
+  for(int y=0;y<54;y++)for(int x=0;x<72;x++){
+   boolean body=(y<26&&x<57)||(y>=26&&y<31&&x>=22&&x<54);
+   int expected=i==0&&body ? 1 : i;
+   if(frame.pixel(68+(int)((x+.5)*2.5),145+(int)((y+.5)*2.5))!=original.getRGB(x,54*expected+y))
     throw new AssertionError("Pro-1 frame "+i+" changed at "+x+","+y);
+  }
  }
  public static void taximeter()throws Exception{
   TaxiRenderer face=new TaxiRenderer();
@@ -463,11 +466,16 @@ public class EntryChecks {
    check(horseHash(cabFrame(face,ride,90,t+99))==step[i],"lamps held without intermediate frames");
   }
   check(horseHash(cabFrame(face,ride,90,1600))==step[0],"five-step cycle");
-  check(horseHash(cabFrame(face,ride,5,1699))==step[0],"hold source frame at a crawl");
-  check(horseHash(cabFrame(face,ride,5,1700))==step[1],"same 100 ms interval at low speed");
-  check(horseHash(cabFrame(face,ride,0,2010))==horseHash(ready),"immediate stop");
-  check(horseHash(cabFrame(face,ride,50,2110))==step[0],"restart from the first pattern");
-  check(horseHash(cabFrame(face,ride,Float.NaN,2120))==horseHash(ready),"no gallop without speed");
+  check(horseHash(cabFrame(face,ride,5,1999))==step[0],"hold through 399 ms at a crawl");
+  check(horseHash(cabFrame(face,ride,5,2000))==step[1],"low speed advances at 400 ms");
+  check(horseHash(cabFrame(face,ride,20,2299))==step[1],"hold for 300 ms");
+  check(horseHash(cabFrame(face,ride,20,2300))==step[2],"accelerate without restarting");
+  check(horseHash(cabFrame(face,ride,50,2499))==step[2],"hold for 200 ms");
+  check(horseHash(cabFrame(face,ride,50,2500))==step[3],"advance at 50 km/h");
+  check(horseHash(cabFrame(face,ride,80,2600))==step[4],"original timing at 80 km/h");
+  check(horseHash(cabFrame(face,ride,0,2610))==horseHash(ready),"immediate stop");
+  check(horseHash(cabFrame(face,ride,50,2710))==step[0],"restart from the first pattern");
+  check(horseHash(cabFrame(face,ride,Float.NaN,2720))==horseHash(ready),"no gallop without speed");
   for(int i=0;i<4;i++)check(TaxiRenderer.hit(125+183*i,414,TaxiMeter.KOREA)==i,"KR action "+i);
   check(TaxiRenderer.hit(708,110,TaxiMeter.KOREA)==TaxiRenderer.REGION_BUTTON,"JP switch");
   ride.setRegion(TaxiMeter.JAPAN);face.load(context,ride.region());

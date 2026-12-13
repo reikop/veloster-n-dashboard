@@ -118,9 +118,9 @@ public final class TaxiMeterTest {
 
         check(TaxiMeter.horseStepMs(.9f)==0 && TaxiMeter.horseStepMs(Float.NaN)==0 &&
               TaxiMeter.horseStepMs(Float.POSITIVE_INFINITY)==0, "horse stands without valid motion");
-        check(TaxiMeter.horseStepMs(1)==100 && TaxiMeter.horseStepMs(10)==100 &&
-              TaxiMeter.horseStepMs(30)==100 && TaxiMeter.horseStepMs(80)==100 &&
-              TaxiMeter.horseStepMs(200)==100, "Pro-1 source frame duration at all moving speeds");
+        check(TaxiMeter.horseStepMs(1)==400 && TaxiMeter.horseStepMs(10)==300 &&
+              TaxiMeter.horseStepMs(30)==200 && TaxiMeter.horseStepMs(80)==100 &&
+              TaxiMeter.horseStepMs(200)==100, "four speed ranges up to the original frame rate");
         System.out.println("PASS: taxi meter base, distance, time, night, out-of-city, payment and pauses");
     }
 }

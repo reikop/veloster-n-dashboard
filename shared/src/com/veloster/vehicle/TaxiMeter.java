@@ -135,10 +135,10 @@ public final class TaxiMeter {
     private int zone = -1, startZone = -1, flip;
     private boolean zoneFresh, waitStop;
 
-    /** Original Pro-1 GIF frame duration while moving, zero at rest or without speed. */
+    /** Pace the five Pro-1 frames in multiples of the meter tick, up to the original 10 fps. */
     public static int horseStepMs(float kmh) {
         if (Float.isNaN(kmh) || Float.isInfinite(kmh) || kmh < 1f) return 0;
-        return 100;
+        return kmh < 10 ? 400 : kmh < 30 ? 300 : kmh < 80 ? 200 : 100;
     }
 
     /** Seoul night surcharge for an hour of the day (0..23). */
