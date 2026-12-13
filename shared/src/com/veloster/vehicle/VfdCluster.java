@@ -14,15 +14,20 @@ final class VfdCluster extends ClusterKit {
         fascia.window(c,334,184,766,323,9,0xff02100e);
     }
 
+    static float tachTop(int i){
+        float f=(i+.5f)/80;
+        return 156-(17+58*f*f);
+    }
+
     @Override protected void draw(Canvas c){
         float v=v(7),rpm=v(0),boost=v(Telemetry.BOOST),top=boostTop();
         float scale=prof.maxRpm;
         for(int i=0;i<80;i++){
-            float x=43+9*i,f=(i+.5f)/80,h=17+58*f*f;
+            float x=43+9*i,f=(i+.5f)/80,tip=tachTop(i);
             int glow=f*scale>=prof.redline?RED:f*scale>prof.redline-1000?AMB:ON;
             boolean lit=rpm>=scale*f;
-            line(c,x,156,x+9,156-h,6,lit?glow:glow==RED?0xff431512:GHOST);
-            if(lit)line(c,x+9,154-h,x+9,159-h,5,0xffc2fff5);
+            line(c,x,156,x+9,tip,6,lit?glow:glow==RED?0xff431512:GHOST);
+            if(lit)line(c,x+9,tip-2,x+9,tip+3,5,0xffc2fff5);
         }
         for(int k=0;k<=scale/1000;k++)mono(c,String.valueOf(k),44+720*k*1000/scale,176,15,k*1000>=prof.redline?RED:ON,Paint.Align.CENTER);
         mono(c,"RPM × 1000",46,98,16,AMB,Paint.Align.LEFT);

@@ -3,8 +3,8 @@ package com.veloster.vehicle;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
-import android.graphics.Shader;
 import android.graphics.RectF;
+import android.graphics.Shader;
 
 import static com.veloster.vehicle.DashboardPage.*;
 import static com.veloster.vehicle.DashMotion.remaining;
@@ -16,9 +16,6 @@ import static com.veloster.vehicle.DashMotion.sweep;
  */
 final class PageCeremony {
     private static final int WHITE=0xfff4fbff, ICE=0xff86dcff, MINT=0xff57f8cf, GOLD=0xffffbf57;
-    private static final int[] PHOSPHOR={0xff50ff98,0xff43f6c1,0xff57ffb4,0xffff791a,0xffff62a9,
-            0xffffa340,0xffffaf37,0xffdef94d,0xff49f7d0};
-    private final Shader[] backlights=new Shader[PHOSPHOR.length];
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect=new RectF();
     // One small batch of trailing dashes. No per-frame bitmap, path or blur-mask allocations.
@@ -194,41 +191,148 @@ final class PageCeremony {
     }
 
     private void retro(Canvas c,int style,float t){
-        int ink=PHOSPHOR[style];
-        if(style==1||style==7){
-            float x=style==1?252:205,y=style==1?278:282,r=style==1?144:173;
-            rim(c,x,y,r,140,260,t,ink);
-            rim(c,800-x,y,r,140,260,t,ink);
-            return;
-        }
-        // A single soft pulse inside the existing glass. Keep the trim, legends and warnings clear.
-        if(backlights[style]==null){
-            int rgb=ink&0xffffff;
-            backlights[style]=new RadialGradient(0,0,100,
-                new int[]{0x38000000|rgb,0x15000000|rgb,rgb},new float[]{0,.55f,1},Shader.TileMode.CLAMP);
-        }
-        p.setStyle(Paint.Style.FILL);
-        p.setShader(backlights[style]);
-        p.setColor(color(WHITE,sweep(t)));
+        RetroFascia.Screen screen=RetroFascia.screen(style);
+        if(screen!=null)powerOn(c,screen,t);
+        // Use only the native trim and unnumbered edges of the scales. Indicators keep their real values.
         switch(style){
-            case 0: // Twin pods
-                glow(c,205,264,178,151);glow(c,595,264,178,151);break;
-            case 2:glow(c,400,120,99,50);break;
-            case 3:glow(c,400,201,197,141);break;
-            // The two landscape displays already have a sun on their horizon.
-            case 4:glow(c,400,305,135,111);break;
-            case 5:glow(c,301,122,103,60);break;
-            case 6:glow(c,400,240,136,149);break;
+            case 0: // Two banks start at the centre divider and run out towards the pods.
+                for(int i=0;i<14;i++){
+                    float a=trail(delay(t,.34f),13-i,14);
+                    if(a>0){
+                        float x=38+i*4;
+                        line(c,x,249,x+18,135,6,0xff47ffb3,.21f*a);
+                        line(c,x,249,x+18,135,2,0xff7affe2,a);
+                    }
+                }
+                for(int i=0;i<40;i++){
+                    float a=trail(t,39-i,40);
+                    if(a>0)cap(c,47+i*8,293,6,4,0xff50ff98,a);
+                }
+                for(int i=0;i<48;i++){
+                    float a=trail(t,i,48);
+                    if(a>0)cap(c,RetroCluster.podBarX(i)+2,239-RetroCluster.podBarH(i),5,5,0xff50ff98,a);
+                }
+                break;
+            case 1: // The four small bezels follow the main pair.
+                for(int side=0;side<2;side++){
+                    rim(c,252+side*296,278,144,145,250,t,0xff43f6c1);
+                    for(int row=0;row<2;row++)
+                        rim(c,62+side*676,148+row*247,69,side==0?115:-65,130,delay(t,.1f+row*.13f),0xff43f6c1);
+                }
+                break;
+            case 2: // Pick up the curve from the left bank, then chase down the boost bank.
+                for(int i=0;i<12;i++){
+                    float y=393-(i+1)*14.5f;
+                    cap(c,138-i*5.5f,y,5,9,MINT,trail(t,i,12));
+                    cap(c,662+i*5.5f,y,5,9,MINT,trail(delay(t,.25f),11-i,12));
+                }
+                for(int i=0;i<64;i++){
+                    float a=trail(t,i,64);
+                    if(a>0)cap(c,RetroCluster.zx(i)+2.5f,381-RetroCluster.zh(i),5,6,0xff57ffb4,a);
+                }
+                break;
+            case 3: // The same 5x7 dot pitch as the amber and ice-blue displays.
+                matrix(c,236,84,13,3,t,0xffff9028);
+                matrix(c,230,370,5,11,delay(t,.17f),ICE);
+                matrix(c,230,416,5,11,delay(t,.26f),ICE);
+                break;
+            case 5: // Two pairs of lights accelerate down the edges of the perspective road.
+                for(int j=0;j<2;j++){
+                    float u=(t-.32f-j*.13f)/.53f;
+                    if(u<=0||u>=1)continue;
+                    for(int side=-1;side<=1;side+=2){
+                        float x=301+side*(50+186*u*u),y=145+178*u*u;
+                        float span=4+24*u*u;
+                        line(c,x-side*span,y-span,x,y,4+u*7,0xff4fffa7,.24f);
+                        line(c,x-side*span,y-span,x,y,1+u*3,0xffadffdc,.96f);
+                    }
+                }
+                break;
+            case 6: // Stagger the side mouldings of the three amber modules.
+                amberFrame(c,22,252,t);
+                amberFrame(c,264,536,delay(t,.13f));
+                amberFrame(c,548,778,delay(t,.26f));
+                for(int i=0;i<RetroCluster.T_N;i++){
+                    float a=trail(delay(t,.25f),i,RetroCluster.T_N);
+                    if(a>0)cap(c,RetroCluster.tcx(i)-7,RetroCluster.tcy(i)-9,4,5,GOLD,a);
+                }
+                break;
+            case 7: // The brass rings close towards one another.
+                rim(c,205,282,169,135,270,t,0xffdef94d);
+                c.save();c.translate(800,0);c.scale(-1,1);
+                rim(c,205,282,169,135,270,t,0xffdef94d);
+                c.restore();
+                break;
             case RETRO_VFD:
-                glow(c,178,253,144,69);glow(c,550,253,216,69);break;
+                float start=delay(t,.32f);
+                for(int i=0;i<80;i++){
+                    float a=trail(start,i,80);
+                    if(a>0)cap(c,52+9*i,VfdCluster.tachTop(i)-7,3,6,0xff49f7d0,a);
+                }
+                break;
         }
-        p.setShader(null);
     }
 
-    private void glow(Canvas c,float x,float y,float rx,float ry){
-        c.save();c.translate(x,y);c.scale(rx/100,ry/100);
+    // A pinprick, one white-hot bloom and a decaying green phosphor tail. No repeating flash.
+    private void powerOn(Canvas c,RetroFascia.Screen screen,float t){
+        if(t>=.65f)return;
+        float fire=RetroFascia.Screen.ease(t,0,.17f);
+        float decay=1-RetroFascia.Screen.ease(t,.17f,.48f);
+        float core=RetroFascia.Screen.ease(t,.075f,.13f);
+        float open=RetroFascia.Screen.ease(t,.12f,.16f);
+        c.save();screen.clip(c);
+        c.translate(screen.x,screen.y);
+        // Reach zero alpha before the edge of the lens, including at maximum expansion.
+        c.scale((8+(screen.rx-8)*(.62f*core+.38f*open))/100,(8+(screen.ry-8)*(.42f*core+.58f*open))/100);
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(TubeLight.BLOOM);
+        p.setColor(color(WHITE,(.26f+.74f*fire)*decay*decay));
         c.drawCircle(0,0,100,p);
+        p.setShader(null);
         c.restore();
+    }
+
+    private static final class TubeLight {
+        static final Shader BLOOM=new RadialGradient(0,0,100,
+            new int[]{0xffffffff,0xf4e9fff8,0xba99ffdf,0x5366fadd,0x0013c7c7},
+            new float[]{0,.14f,.40f,.68f,1},Shader.TileMode.CLAMP);
+    }
+
+    private static float trail(float t,int i,int count){
+        if(t<=0||t>=1)return 0;
+        float behind=t*1.24f-i/(count-1f);
+        return behind<0?0:clamp(1-behind/.24f);
+    }
+
+    private void cap(Canvas c,float x,float y,float w,float h,int ink,float a){
+        if(a<=0)return;
+        box(c,x-w,y-h,x+w,y+h,ink,.21f*a);
+        box(c,x-w*.5f,y-h*.5f,x+w*.5f,y+h*.5f,ink,a);
+        if(a>.82f)box(c,x-1.5f,y-1.5f,x+1.5f,y+1.5f,WHITE,a);
+    }
+
+    private void matrix(Canvas c,float x,float y,float pitch,int digits,float t,int ink){
+        if(t<=0||t>=1)return;
+        float head=t*(digits*6+10)-6;
+        for(int row=0;row<7;row++){
+            int first=Math.round(head+row);
+            for(int i=first-4;i<=first;i++){
+                if(i<0||i>=digits*6||i%6==5)continue;
+                float cx=x+i*pitch,cy=y+row*pitch;
+                box(c,cx,cy,cx+.77f*pitch,cy+.77f*pitch,ink,.52f-.1f*(first-i));
+            }
+        }
+    }
+
+    private void amberFrame(Canvas c,float l,float r,float t){
+        if(t<=0||t>=1)return;
+        for(int side=-1;side<=1;side+=2){
+            float x=side<0?l:r;
+            for(int dir=-1;dir<=1;dir+=2){
+                trace(c,x,241,x,241+dir*141,t,GOLD);
+                if(t>.55f)trace(c,x,241+dir*141,x-side*29,241+dir*141,delay(t,.55f),GOLD);
+            }
+        }
     }
 
     /** Full-screen surfaces have their own clock. Keep the cockpit controls and scene unobstructed. */

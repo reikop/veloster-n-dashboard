@@ -729,6 +729,33 @@ public class EntryChecks {
   check(horseHash(vacant)==horseHash(cabFrame(face,ride,0,4300)),"vacant horse rests");
   face.trim();
  }
+ static void tubeStartup(PageCeremony entry){
+  check(RetroFascia.Screen.width(0)<.02f&&RetroFascia.Screen.height(0)<.02f,"tube starts as a dot");
+  check(RetroFascia.Screen.width(.16f)>RetroFascia.Screen.height(.16f),"horizontal deflection first");
+  check(RetroFascia.Screen.height(.345f)>1,"brief overscan");
+  check(Math.abs(RetroFascia.Screen.height(.51f)-1)<.0001f&&Math.abs(RetroFascia.Screen.width(.51f)-1)<.0001f,"settles on the original glass");
+  for(int style=0;style<RetroCluster.COUNT;style++){
+   boolean tube=style==4||style==5||style==RETRO_VFD;
+   check((RetroFascia.screen(style)!=null)==tube,"tube styles "+style);
+   if(!tube)continue;
+   int x=style==5?311:400,y=style==4?250:style==5?247:270;
+   int bursts=0,peak=0;
+   boolean hot=false;
+   for(int step=0;step<=25;step++){
+    Canvas c=new Canvas(800,480);
+    float t=step/25f;
+    entry.begin(c,RETRO,t);entry.finish(c,RETRO,t,false,null,style,0,null);
+    int pixel=c.pixel(x,y);
+    int light=((pixel>>>8)&255)*(pixel>>>24)/255;
+    if(light>180&&!hot)bursts++;
+    hot=light>180;
+    peak=Math.max(peak,light);
+    check(t<.65f||light==0,"phosphor clears "+style);
+    if(t>=.32f&&style!=RETRO_VFD)check(c.pixel(58,250)==0&&c.pixel(742,250)==0,"side panels stay clear");
+   }
+   check(peak>235&&bursts==1&&!hot,"one ignition flash on style "+style);
+  }
+ }
  static void retroLights(PageCeremony entry){
   for(int style=0;style<RetroCluster.COUNT;style++){
    for(float phase:new float[]{.08f,.24f,.4f,.65f,.85f}){
@@ -939,6 +966,7 @@ public class EntryChecks {
   formulaWheel(data);
   PageCeremony entry=new PageCeremony();
   retroLights(entry);
+  tubeStartup(entry);
   for(int page=0;page<ID_LIMIT;page++){
    if(page==LEGACY_VFD)continue;
    int variants=page==RETRO?RetroCluster.COUNT:page==APEX?3:page==GAUGES||page==F1?2:1;
