@@ -25,12 +25,14 @@ python3 scripts/reproduce.py --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --
 
 | 앱 | 인터넷 권한 | 통신 |
 |---|---|---|
-| N 계기판 | 없음 | 없음. 차량 데이터는 헤드유닛 안의 순정 로컬 소켓으로만 받습니다. |
+| N 계기판 | 있음 (1.19.0부터) | 내장 Bluetooth PAN 웹 서비스, 로컬 이름 검색 |
 | 내 앱 | 없음 (1.16.0부터) | 없음 |
 | 폰 설치 앱 | 있음 | GitHub만 (새 버전 확인, 자기 업데이트) |
 | PC 설치기 | — | GitHub 릴리스, adb가 없을 때 Google 공식 platform-tools |
 
-광고, 분석, 계정, 원격 서버는 없습니다.
+N 계기판의 `INTERNET` 권한은 내장 웹 서비스에 필요합니다. 부팅·업데이트·실행 후 서비스가 자동으로 대기합니다. 웹 서버는 Bluetooth PAN의 사설 IPv4에만 바인딩하고, 해당 테더링 게이트웨이 주소에서 온 요청만 받습니다. mDNS는 PAN 인터페이스에서 veloster.local을 알립니다. 세션마다 새 난수를 쓰고 Host와 Origin을 검사합니다. 브라우저 통신은 HTTP와 WebSocket이며 별도 비밀번호나 TLS가 없습니다. 테더링 기기에서 접속한 사람은 웹앱에 접근할 수 있습니다. 신뢰하는 기기만 연결하세요.
+
+브라우저에 차량 신호와 CUSTOM 피드백을 표시하고 정차 시 누적 km를 조회합니다. 정차 시 목적지 전송과 설정 백업을 요청할 수 있습니다. 복구는 내비에서 확인해야 합니다. 외부 파일을 올릴 수 없으며 차량 주행 설정을 쓰지 않습니다. 검색어는 브라우저에서 Photon으로 전송되며 음성 처리는 브라우저 제공자에 따라 달라집니다. 차계부·사진은 해당 브라우저에 남습니다. [서버와 저장 범위](webapp/README.md)
 
 N 계기판 (`com.veloster.dashboard`)
 
@@ -56,7 +58,7 @@ N 계기판 (`com.veloster.dashboard`)
 
 폰 설치 앱 (`com.veloster.installer`): `INTERNET`, `REQUEST_INSTALL_PACKAGES`(자기 업데이트).
 
-권한이 이 표와 달라지거나 차량 앱에 네트워크 코드가 들어오면 CI가 실패합니다([`tests/test_security_policy.py`](tests/test_security_policy.py)).
+CI는 권한 목록과 웹 서버 코드의 위치, 금지된 네트워크·코드 로딩 API 사용을 검사합니다. [검사 범위](tests/test_security_policy.py)
 
 **서명**: 차량 앱은 헤드유닛이 받는 공개 AOSP 플랫폼 시험 키로 서명합니다. 누구나 구할 수 있는 키라 서명만으로는 이 저장소의 파일인지 알 수 없습니다. 이 저장소의 릴리스에서 받고 위 방법으로 확인하세요.
 

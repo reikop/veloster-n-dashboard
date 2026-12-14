@@ -48,6 +48,7 @@ def main():
     sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "ApkV1Signer", "ManifestVersion")]
     sources += [ROOT / "apps/dashboard/src/com/veloster/dashboard/NaviRecord.java"]
     libs = os.pathsep.join(str(ROOT / "third_party/dexlib2" / n) for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar"))
+    sources += [ROOT / "apps/dashboard/src/com/veloster/dashboard/WebVault.java"]
     sources += tests
     with tempfile.TemporaryDirectory(prefix="vn-public-tests-") as temporary:
         subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary,

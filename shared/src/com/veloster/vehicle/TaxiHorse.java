@@ -6,6 +6,7 @@ import android.graphics.Path;
 
 /** Five fixed Pro-1 lamp patterns traced from apps/dashboard/art/pro1.png. */
 final class TaxiHorse {
+    static final float LEFT=69, TOP=162, SCALE=.70f;
     private static final float WIDTH = 3.5f;
     private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int frame = -1;
@@ -34,7 +35,8 @@ final class TaxiHorse {
         // Hold the last complete pose at rest. Inactive lamps stay visible under the glass.
         Path lit = Lamps.POSES[frame < 0 ? Lamps.POSES.length-1 : frame];
         c.save();
-        c.translate(68,145);
+        c.translate(LEFT,TOP);
+        c.scale(SCALE,SCALE);
         stroke(c,Lamps.GLASS,WIDTH,0xff25373b);
         stroke(c,lit,8,0x1510dcff);
         stroke(c,lit,5,0x3623eaff);

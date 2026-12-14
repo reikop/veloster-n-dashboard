@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-13**. Both car apps and all installers use **1.18.1**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-15**. Both car apps and all installers use **1.19.0**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -19,7 +19,7 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 ## Current release
 
-[N Dashboard 1.18.1 (versionCode 42) and My Apps 1.18.1 (versionCode 28)](releases/v1.18.1.md) ship together. This update changes the floating music player, Cassette, My Car, Retro and the Korean taxi meter. The launcher retains its previous features. Host tests cover simulated inputs and the installer flows. The UI was exercised on an 800×480 API 24 emulator with a separate dashboard build using simulated readings. The release still requires the factory automotive library. Installation, frame times, audio, live navigation and shortcut recovery after a power cycle remain unverified on the API 17 head unit for this release.
+[N Dashboard 1.19.0 (43) and My Apps 1.19.0 (29)](releases/v1.19.0.md) include an embedded PAN web server in the dashboard. Host and browser tests use synthetic data. Boot, reconnection, destination forwarding, mileage, CUSTOM feedback and restore on the head unit await in-car testing. There is no drive-mode write path. [Previous release](releases/v1.18.1.md)
 
 ## Earlier vehicle checks and release history
 
@@ -57,9 +57,9 @@ The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module,
 
 ## 한국어
 
-**2026-12-13 · [1.18.1 변경 내역](releases/v1.18.1.md)**
+**2026-12-15 · [1.19.0 변경 내역](releases/v1.19.0.md)**
 
-계기판 1.18.1(버전 코드 42)과 내 앱 1.18.1(28)을 함께 배포합니다. 이번 변경은 음악 플로팅과 카세트, 내 차, 레트로, 한국형 택시 미터에 적용됩니다. 호스트에서 모의 입력과 설치기 동작을 시험했고, API 24 에뮬레이터에서 800×480 화면을 확인했습니다. 계기판 촬영용 빌드에는 모의 데이터를 사용했습니다. 배포용 계기판은 순정 자동차 라이브러리가 필요합니다. 이번 버전의 실차 설치, 장시간 3D 성능, 오디오 출력, 내비 안내와 재시동 후 바로가기 복원은 아직 확인하지 않았습니다.
+계기판 1.19.0(43)과 내 앱 1.19.0(29)을 함께 배포합니다. 계기판 내장 PAN 웹앱을 모의 신호와 브라우저에서 점검했습니다. 부팅·재연결, 목적지 전달, 누적 거리, CUSTOM 피드백과 설정 복구는 실차 확인 전입니다. 차량 주행 모드는 변경하지 않습니다. [이전 릴리스](releases/v1.18.1.md)
 
 ### 지원 대상과 이전 버전 확인 기록
 

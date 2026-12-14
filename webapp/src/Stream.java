@@ -1,0 +1,267 @@
+package com.veloster.dashboard;
+
+import java.io.*;
+import java.net.*;
+import java.security.SecureRandom;
+import java.security.MessageDigest;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
+/** One selected PAN gateway, one viewer. All session state dies with the link. */
+final class Stream implements Runnable {
+    interface Actions { String call(String cmd); }
+    volatile Actions settings;
+    interface Source { String sample(); String odometer(); }
+    // Browsers can preconnect to both literal IP and hostname before closing the first page.
+    // Limit pending requests separately from the single authenticated viewer.
+    private static final int MAX_PENDING=6;
+    private final Source source;
+    private final Destination.Sink navigation;
+    private final Destination.Gate gate=new Destination.Gate();
+    private volatile long lastNav;
+    private final byte[] html,withShortcut;
+    private final InetAddress peer;
+    private final ServerSocket listener;
+    private final Set<Socket> clients=new HashSet<Socket>();
+    private volatile boolean closed;
+    private volatile Socket viewer;
+    private long blockedUntil;
+    private volatile long lastPoll;
+    private volatile boolean pageSeen;
+    boolean pageSeen(){return pageSeen;}
+    String mode(){return viewer!=null?"WS":lastNav!=0&&System.nanoTime()-lastNav<12000000000L?"NAV":lastPoll!=0&&System.nanoTime()-lastPoll<1800000000L?"HTTP":"";}
+    private int failures;
+    final String url,alias,code;
+    private volatile boolean named,usedName;
+    void allowName(boolean ready){named=ready;}
+    boolean byName(){return usedName;}
+
+    Stream(InetAddress local,InetAddress gateway,int port,byte[] html,Source source) throws IOException {
+        this(local,gateway,port,html,source,null);
+    }
+    Stream(InetAddress local,InetAddress gateway,int port,byte[] html,Source source,Destination.Sink nav) throws IOException {
+        navigation=nav;
+        if(local==null||local.isAnyLocalAddress()||gateway==null)throw new IOException("Missing PAN address");
+        this.source=source;this.peer=gateway;
+        // Issue a fresh in-memory capability only to the selected phone's PAN gateway.
+        // No identifier or secret in the QR URL, browser history or storage.
+        byte[] nonce=new byte[16];new SecureRandom().nextBytes(nonce);
+        StringBuilder token=new StringBuilder(32);
+        for(byte b:nonce)token.append(Integer.toHexString(256+(b&255)).substring(1));
+        code=token.toString();
+        String template=new String(html,"UTF-8");
+        if(!template.contains("__PAN_SESSION__"))throw new IOException("Missing viewer");
+        listener=new ServerSocket(port,MAX_PENDING,local);
+        url="http://"+local.getHostAddress()+":"+listener.getLocalPort();
+        alias="http://"+Mdns.HOST+":"+listener.getLocalPort();
+        template=template.replace("__PAN_SESSION__",code);
+        this.html=template.replace("__LOCAL_URL__","").getBytes("UTF-8");
+        withShortcut=template.replace("__LOCAL_URL__",alias).getBytes("UTF-8");
+    }
+    boolean watching(){return !mode().isEmpty();}
+    boolean running(){return !closed;}
+
+    public void run(){
+        try{
+            while(!closed) {
+                final Socket s=listener.accept();
+                synchronized(this) {
+                    if(closed||!peer.equals(s.getInetAddress())||clients.size()>=MAX_PENDING+(viewer==null?0:1)){close(s);continue;}
+                    clients.add(s);
+                }
+                new Thread(new Runnable(){public void run(){
+                    try{serve(s);}catch(IOException ignored){}
+                    finally{
+                        synchronized(Stream.this){clients.remove(s);if(viewer==s)viewer=null;}
+                        close(s);
+                    }
+                }},"N-PAN-client").start();
+            }
+        } catch(IOException ignored){} finally{stop();}
+    }
+
+    private synchronized int authorize(String supplied) {
+        long now=System.nanoTime()/1000000;
+        if(blockedUntil!=0 && now<blockedUntil)return 429;
+        if(!code.equals(supplied)){
+            if(++failures>=5){failures=0;blockedUntil=now+30000;}
+            return 403;
+        }
+        if(closed)return 503;
+        failures=0;
+        return 200;
+    }
+    private synchronized int claim(Socket s,String supplied){
+        int auth=authorize(supplied);
+        if(auth!=200)return auth;
+        if(s==null&&viewer!=null)return 409;
+        if(s==null)lastPoll=System.nanoTime();
+        else lastPoll=0;
+        if(viewer!=null)close(viewer);
+        viewer=s;
+        return 200;
+    }
+    private synchronized String send(Destination place){
+        if(closed)return "CLOSED";
+        return gate.submit(navigation,place,System.nanoTime()/1000000L);
+    }
+    private final java.util.concurrent.atomic.AtomicBoolean readingKm=new java.util.concurrent.atomic.AtomicBoolean();
+    private String readKm(){
+        if(!readingKm.compareAndSet(false,true))return "BUSY";
+        try{return closed?"CLOSED":source.odometer();}
+        finally{readingKm.set(false);}
+    }
+    private void handlePhone(String route,HashMap<String,String> fields,InputStream in,OutputStream out)throws IOException{
+        boolean post=route.startsWith("POST");
+        if(navigation==null){reply(out,404,"text/plain");return;}
+        String pin=fields.get("x-n-code");
+        if((post&&!fields.containsKey("origin"))||pin==null||!pin.matches("[0-9a-f]{32}")){
+            reply(out,403,"text/plain");return;
+        }
+        int auth=authorize(pin);
+        if(auth!=200){reply(out,auth,"text/plain");return;}
+        String result;
+        if(post){
+            String length=fields.get("content-length"),type=fields.get("content-type");
+            if(length==null||!length.matches("[1-9][0-9]{0,3}")||Integer.parseInt(length)>Destination.MAX||
+               fields.containsKey("transfer-encoding")||!"text/plain;charset=UTF-8".equalsIgnoreCase(type)){
+                reply(out,400,"text/plain");return;
+            }
+            byte[] bytes=new byte[Integer.parseInt(length)];
+            long start=System.nanoTime();
+            for(int offset=0;offset<bytes.length;){
+                int n=in.read(bytes,offset,bytes.length-offset);
+                if(n<0||System.nanoTime()-start>3000000000L)return;
+                offset+=n;
+            }
+            if(route.equals("POST /settings HTTP/1.1")){
+                String cmd=new String(bytes,"US-ASCII");
+                if(!cmd.matches("list|backup|restore [0-9]{13}|custom [012]{5}[01][012][0123][012][01]|draft|vehicle")){
+                    reply(out,400,"text/plain");return;
+                }
+                Actions a=settings;
+                result=closed||a==null?"OFFLINE":a.call(cmd);
+            }else result=send(Destination.parse(bytes));
+        }else if(route.equals("GET /odometer HTTP/1.1"))result=readKm();
+        else result=navigation.status();
+        lastNav=System.nanoTime();
+        reply(out,200,"text/plain; charset=utf-8");
+        out.write(result.getBytes("US-ASCII"));
+    }
+    private void serve(Socket s) throws IOException {
+        s.setSoTimeout(1200);s.setTcpNoDelay(true);
+        BufferedInputStream in=new BufferedInputStream(s.getInputStream());
+        OutputStream out=s.getOutputStream();
+        StringBuilder header=new StringBuilder();
+        long start=System.nanoTime();
+        while(header.length()<4096) {
+            int ch=in.read();
+            if(ch<0||ch>127||System.nanoTime()-start>3000000000L)return;
+            if(header.length()==0)s.setSoTimeout(2500);
+            header.append((char)ch);
+            int n=header.length();
+            if(ch=='\n'&&n>=4&&header.substring(n-4).equals("\r\n\r\n"))break;
+        }
+        if(header.length()>=4096)return;
+        String[] lines=header.toString().split("\r\n");
+        HashMap<String,String> fields=new HashMap<String,String>();
+        for(int i=1;i<lines.length;i++){
+            int p=lines[i].indexOf(':');if(p<1)return;
+            String name=lines[i].substring(0,p).toLowerCase(Locale.US);
+            if(fields.put(name,lines[i].substring(p+1).trim())!=null)return;
+        }
+        String origin=fields.get("origin");
+        String endpoint="http://"+fields.get("host");
+        boolean fixed=named&&alias.equalsIgnoreCase(endpoint);
+        if((!fixed&&!url.equals(endpoint))||(origin!=null&&!endpoint.equalsIgnoreCase(origin))){
+            reply(out,403,"text/plain");return;
+        }
+        if("GET / HTTP/1.1".equals(lines[0])){
+            reply(out,200,"text/html; charset=utf-8");out.write(named&&!fixed?withShortcut:html);
+            if(fixed)usedName=true;
+            pageSeen=true;return;
+        }
+        if("POST /settings HTTP/1.1".equals(lines[0])||"POST /destination HTTP/1.1".equals(lines[0])||"GET /status HTTP/1.1".equals(lines[0])||
+           "GET /odometer HTTP/1.1".equals(lines[0])){
+            handlePhone(lines[0],fields,in,out);return;
+        }
+        if("GET /sample HTTP/1.1".equals(lines[0])){
+            String pin=fields.get("x-n-code");
+            if(pin==null||!pin.matches("[0-9a-f]{32}")){reply(out,403,"text/plain");return;}
+            int check=claim(null,pin);
+            reply(out,check,"application/json");
+            if(check==200)out.write(source.sample().getBytes("US-ASCII"));
+            return;
+        }
+        if(!"GET /live HTTP/1.1".equals(lines[0])){reply(out,404,"text/plain");return;}
+        String key=fields.get("sec-websocket-key"),protocol=fields.get("sec-websocket-protocol");
+        if(origin==null||!"websocket".equalsIgnoreCase(fields.get("upgrade"))||
+           !(" "+fields.get("connection")).toLowerCase(Locale.US).matches(".*\\bupgrade\\b.*")||
+           !"13".equals(fields.get("sec-websocket-version"))||key==null||
+           !key.matches("[A-Za-z0-9+/]{22}==")||protocol==null||!protocol.matches("n-live-v1, *session-[0-9a-f]{32}")){
+            reply(out,400,"text/plain");return;
+        }
+        int status=claim(s,protocol.substring(protocol.length()-32));
+        if(status!=200){reply(out,status,"text/plain");return;}
+        out.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"+
+            "Sec-WebSocket-Accept: "+acceptKey(key)+"\r\nSec-WebSocket-Protocol: n-live-v1\r\n\r\n").getBytes("US-ASCII"));
+        s.setSoTimeout(20000);
+        stream(s,in,out);
+    }
+    // RFC 6455. The server sends one short, unfragmented text message per sample.
+    static String acceptKey(String key) throws IOException {
+        final String abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        byte[] hash;
+        try{hash=MessageDigest.getInstance("SHA-1").digest((key+"258EAFA5-E914-47DA-95CA-C5AB0DC85B11").getBytes("US-ASCII"));}
+        catch(java.security.NoSuchAlgorithmException e){throw new IOException(e);}
+        StringBuilder result=new StringBuilder(28);
+        int bits=0,value=0;
+        for(byte b:hash){
+            value=(value<<8)|(b&255);bits+=8;
+            while(bits>=6){bits-=6;result.append(abc.charAt((value>>bits)&63));}
+        }
+        return result.append(abc.charAt((value<<(6-bits))&63)).append('=').toString();
+    }
+    private static void frame(OutputStream out,int type,byte[] bytes)throws IOException{
+        if(bytes.length>125)throw new IOException("Frame too long");
+        byte[] packet=new byte[2+bytes.length];
+        packet[0]=(byte)(128|type);packet[1]=(byte)bytes.length;
+        System.arraycopy(bytes,0,packet,2,bytes.length);
+        synchronized(out){out.write(packet);}
+    }
+    private void stream(final Socket s,InputStream input,final OutputStream out)throws IOException{
+        new Thread(new Runnable(){public void run(){
+            try{
+                int count=0;
+                while(!closed&&viewer==s){
+                    frame(out,1,source.sample().getBytes("US-ASCII"));
+                    if(++count%80==0)frame(out,9,new byte[0]);
+                    Thread.sleep(100);
+                }
+            }catch(IOException|InterruptedException ignored){}finally{close(s);}
+        }},"N-PAN-samples").start();
+        DataInputStream in=new DataInputStream(input);
+        while(!closed&&viewer==s){
+            int type=in.readUnsignedByte(),n=in.readUnsignedByte();
+            if(type<136||type>138||n<128||n>253)return; // only masked close, ping, pong
+            byte[] mask=new byte[4],body=new byte[n-128];in.readFully(mask);in.readFully(body);
+            for(int i=0;i<body.length;i++)body[i]^=mask[i%4];
+            if(type==136){frame(out,8,new byte[0]);return;}
+            if(type==137)frame(out,10,body);
+        }
+    }
+    private static void reply(OutputStream out,int status,String type)throws IOException{
+        out.write(("HTTP/1.1 "+status+(status==200?" OK":" Error")+"\r\nContent-Type: "+type+
+            "\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: same-origin\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff"+
+            "\r\nContent-Security-Policy: default-src 'none'; img-src data: blob:; font-src data:; connect-src 'self' https://photon.komoot.io; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n\r\n").getBytes("US-ASCII"));
+    }
+    private static void close(Socket s){try{s.close();}catch(IOException ignored){}}
+    synchronized void stop(){
+        closed=true;
+        try{listener.close();}catch(IOException ignored){}
+        for(Socket s:clients)close(s);
+        viewer=null;
+    }
+}

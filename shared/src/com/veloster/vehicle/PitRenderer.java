@@ -18,6 +18,8 @@ public final class PitRenderer {
     void tyreView(int selected){apex.tyreView(selected);}
     int apexPanel(){return apex.selected();}
     void apexPanel(int selected){apex.restore(selected);}
+    interface PhoneIcon { void icon(Canvas c,float x,float y,long now); }
+    PhoneIcon phone;
     private final DashMotion motion=new DashMotion();
     private final PageCeremony entry=new PageCeremony();
     void enter(int target){motion.enter(target);}
@@ -234,14 +236,15 @@ public final class PitRenderer {
         c.restoreToCount(saved);
         if(tabScroll>0.5f)edgeHint(c,DashboardPage.STRIP_LEFT,true);
         if(tabScroll<DashboardPage.maxScroll()-0.5f)edgeHint(c,DashboardPage.STRIP_RIGHT,false);
-        box(c,590,13,591,40,LINE);
-        for(int j=0;j<4;j++)soft(c,596+j*48,7,636+j*48,46,8,0xff14222c);
+        box(c,DashboardPage.STRIP_RIGHT+4,13,DashboardPage.STRIP_RIGHT+5,40,LINE);
+        for(int j=0;j<5;j++)soft(c,DashboardPage.LANG_LEFT+2+j*48,7,DashboardPage.LANG_LEFT+42+j*48,46,8,0xff14222c);
         centered(c,UiText.language().toUpperCase(Locale.US),DashboardPage.LANG_LEFT+22,32,15,MUTED,true);
         if(settingsOpen||listOpen){
             float l=settingsOpen?DashboardPage.GEAR_LEFT:DashboardPage.LIST_LEFT;
             soft(c,l+1,6,l+43,47,10,0xff1c303b);
         }
         listIcon(c,DashboardPage.LIST_LEFT+22,27,listOpen?BLUE:MUTED);
+        if(phone!=null)phone.icon(c,DashboardPage.PHONE_LEFT+22,27,now);
         gearIcon(c,DashboardPage.GEAR_LEFT+22,27,settingsOpen?BLUE:MUTED);
         homeIcon(c,DashboardPage.HOME_LEFT+22,27,MUTED);
         boolean own=page==DashboardPage.APEX||page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||page==DashboardPage.NEON||page==DashboardPage.CAR3D||kit(page)!=null||page==DashboardPage.SHOW;   // ported screens with their own media handling

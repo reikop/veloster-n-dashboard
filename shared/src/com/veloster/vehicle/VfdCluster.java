@@ -56,7 +56,8 @@ final class VfdCluster extends ClusterKit {
         hbar(c,182,Float.isNaN(cool)?0:(cool-40)/80,-1,13);mono(c,"C",182,422,12,DIM,Paint.Align.LEFT);mono(c,"H",298,422,12,DIM,Paint.Align.RIGHT);
         seg7(c,fmt("%.0f",cool).replace("—","--"),302,426,24,ON,GHOST,false);mono(c,"°C",186,448,12,DIM,Paint.Align.LEFT);
         String g=gear();boolean m=manualGate(g);if(m)g=g.substring(1);   // manual gate: the digit in segments, a small M beside it
-        boolean one=g.length()==1&&"0123456789PRND".indexOf(g.charAt(0))>=0;   // P R N D in segments too, not a letter over the glass
+        if(g.length()==0||"—".equals(g))g="-";   // seg7 lights the middle bar for a missing gear
+        boolean one=g.length()==1&&"0123456789PRND-".indexOf(g.charAt(0))>=0;
         seg7(c,one?g:" ",392,386,64,AMB,AMB_GHOST,false);
         if(m)mono(c,"M",398,386,18,AMB,Paint.Align.LEFT);
         else if(!one)bold(c,g,368,446,40,AMB,Paint.Align.CENTER);

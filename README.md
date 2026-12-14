@@ -8,13 +8,19 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 [![CI](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml) [![CodeQL](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml)
 
-The car apps have no internet permission. Release files are built by GitHub Actions with signed provenance, and the car APKs rebuild byte-for-byte from these sources. [How to check](SECURITY.md)
+N Dashboard uses the Internet permission for its local Bluetooth PAN server. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.18.1 · Dashboard and My Apps
+## v1.19.0 · N Web
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.18.1) · [Full release notes (Korean)](docs/releases/v1.18.1.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.0) · [Full release notes (Korean)](docs/releases/v1.19.0.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
-Choose **Music only** to see cover art and track details over other apps. **My Car** now has an outdoor racetrack and a steering wheel that follows the measured steering angle in the driver’s view.
+Open the **phone icon** for a QR code. The embedded server starts at boot and waits for a Bluetooth PAN connection. On the device providing tethering, visit `http://veloster.local:8787` or scan the numeric address. A working PAN is required. Hands-free pairing alone is insufficient. This release does not modify the factory Bluetooth stack.
+
+![Tablet with a circuit and N CUSTOM examples](docs/images/nweb-tablet.png)
+
+The Korean-language web UI includes destination search, eight gauge layouts, a fuel and expense log, and settings snapshots. Tablets can display six circuits alongside instruments. The [N CUSTOM panel](docs/images/nweb-custom.png) compares reported values with editable presets across nine equipment-dependent options. Saving a preset never changes the vehicle. [Usage and limits](webapp/README.md#english) · [Download interactive preview](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.0/vn-web-preview.html)
+
+The Korean taxi meter has a revised face and controls. The retro VFD now centres its missing-gear indicator.
 
 | Music only | My Car · Racetrack |
 | --- | --- |
@@ -126,7 +132,7 @@ In Retro, **Rainbow, Perspective road and VFD** flash once as the display powers
 
 **Taxi** starts two estimates together using the Korean region at departure and the Tokyo tariff. Switch between KR and JP without losing the distance, time or fares. Payment finalises both amounts. Vacant or Cancel clears both.
 
-The Korean meter’s horse cycles through five vector poses at a pace set by vehicle speed. Unlit legs, hooves and tail segments remain faintly visible.
+The Korean display draws on 1990s electronic taxi meters. Tap a colored key or its label. The fifth key switches to the Japanese meter. The amounts under N Performance show the base fare and extra charges as they appear on the receipt. The Korean meter’s horse cycles through five vector poses at a pace set by vehicle speed. Unlit legs, hooves and tail segments remain faintly visible.
 
 ### Floating window and navigation
 
@@ -142,7 +148,7 @@ Drag the **navigation card** inside the dashboard to save its position for that 
 
 The guarded installer supports **Korean Veloster N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental build `eng.vmadmin.20250902.081552` (`250902`, `STD_H`). The dashboard requires the factory `automotive` library. Other models, regions, firmware and ordinary Android devices are not validated.
 
-**v1.18.1** has host test and emulator coverage. Installation in the car, sustained performance and shortcut restoration after a full restart remain unverified for this version. [Verification by version](docs/STATUS.md)
+**v1.19.0** has host and browser fixture coverage. In-car testing for this version is pending. [Verification by version](docs/STATUS.md)
 
 ## Install
 

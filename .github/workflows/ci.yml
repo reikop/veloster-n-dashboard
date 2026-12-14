@@ -33,6 +33,10 @@ jobs:
               --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --java "$JAVA_HOME/bin/java" --out "build/ci-$app" \
               --platform-key build/ci-tools/platform.pk8 --platform-cert build/ci-tools/platform.x509.pem
           done
+      - name: Embedded Bluetooth PAN server and local preview
+        run: |
+          node webapp/tests/expenses.cjs
+          python3 webapp/build.py
       - name: Reproducible car APKs (two signed builds, two time zones, identical bytes; SECURITY.md)
         run: |
           AAPT2="$ANDROID_HOME/build-tools/34.0.0/aapt2"

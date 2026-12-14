@@ -25,6 +25,8 @@ python3 scripts/sign_apk_v1_legacy.py --key "$TOOLS/platform.pk8" --cert "$TOOLS
 python3 scripts/sign_apk_v1_legacy.py --key "$TOOLS/platform.pk8" --cert "$TOOLS/platform.x509.pem" "$OUT/build-hub/hub-UNSIGNED.apk" "$OUT/apks/My-Apps-API17.apk"
 APKS="$OUT/apks" OUT="$OUT/vn-installer-android.apk" bash installer/android/build.sh
 python3 scripts/package_installer.py --out "$OUT/assets" --apks "$OUT/apks" --android-apk "$OUT/vn-installer-android.apk"
+python3 webapp/build.py --out "$OUT/assets"
+(cd "$OUT/assets" && shasum -a 256 vn-web-preview.html >> SHA256SUMS.txt)
 # USB 업데이트 bundle, when the update key is given (UPDATE_KEY: its private half, PEM): listed in SHA256SUMS.txt too.
 if [ -n "${UPDATE_KEY:-}" ]; then
   python3 scripts/usb_update.py --dashboard "$OUT/apks/N-Dashboard-API17.apk" --hub "$OUT/apks/My-Apps-API17.apk" \

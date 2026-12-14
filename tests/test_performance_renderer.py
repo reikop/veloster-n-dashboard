@@ -10,6 +10,27 @@ ROOT = Path(__file__).resolve().parents[1]
 HARNESS = '''import com.veloster.vehicle.*;import com.veloster.i18n.UiText;import android.graphics.Canvas;
 public class PerformancePreview {
  static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
+ static void checkWon(Canvas c,String price){
+  // Read the seven lamps in each slot, including leading unlit digits and commas.
+  String[] masks={"abcdef","bc","abdeg","abcdg","bcfg","acdfg","acdefg","abc","abcdefg","abcdfg"};
+  String digits=price.replace(",","");
+  while(digits.length()<6)digits=" "+digits;
+  float h=Math.min(78,301/(digits.length()*.67f-.17f));
+  float[] x={.25f,.44f,.44f,.25f,.06f,.06f,.25f},y={.06f,.25f,.75f,.94f,.75f,.25f,.50f};
+  for(int i=0;i<digits.length();i++){
+   float left=534-h*((digits.length()-1-i)*.67f+.5f);
+   char ch=digits.charAt(i);
+   String mask=ch==' '?"":masks[ch-'0'];
+   for(int j=0;j<7;j++){
+    int rgb=c.pixel((int)(left+h*(x[j]+.1f*(1-y[j]))),(int)(211+h*(y[j]-.5f)));
+    check(((rgb&255)>150)==(mask.indexOf('a'+j)>=0),"fare "+price+" slot "+i+" lamp "+j);
+   }
+   if(i>0&&(digits.length()-i)%3==0){
+    int rgb=c.pixel((int)(left-h*.085f),(int)(211+h/2-2));
+    check(((rgb&255)>150)==(digits.charAt(i-1)!=' '),"fare comma "+price);
+   }
+  }
+ }
  static Telemetry fixture(){
   Telemetry t=new Telemetry();t.speed(75,1000);t.units(new byte[]{2,60,108},1000);
   t.rpm(new byte[]{0,0x22,0x38,0,0,0,0,0},1000);t.temperatures(new byte[]{(byte)176,(byte)185},1000);
@@ -366,7 +387,10 @@ public class PerformancePreview {
     Canvas view=new Canvas(800,480);dial.draw(view,800,480,false,data,1000);
     check(view.save()==1,"balanced layout canvas "+page);view.restore();
     if(page==DashboardPage.CIRCUIT)check(view.texts.contains("LAP —"),"GPS wait panel");
-    if(page==DashboardPage.TAXI)check(view.texts.contains("Vacant")&&view.texts.contains("4,800"),"grouped vacant fare");
+    if(page==DashboardPage.TAXI){
+     check(view.texts.contains("Vacant")&&view.texts.contains("4,800")&&view.texts.contains("0"),"vacant base and zero extra");
+     checkWon(view,"4,800");
+    }
     for(String t:view.texts){
      check(!t.contains("NaN")&&!t.contains("Infinity"),"non-finite display on page "+page);
      check(!t.matches(".*[가-힣].*"),"untranslated on page "+page+" "+t);
@@ -382,14 +406,28 @@ public class PerformancePreview {
   for(int state:new int[]{TaxiMeter.HIRED,TaxiMeter.PAID}){
    if(state==TaxiMeter.PAID)ride.stop();
    ride.setRegion(TaxiMeter.KOREA);
-   meter.setTaxi(ride,90,12,state==TaxiMeter.PAID,-1);
+   meter.setTaxi(ride,90,12,false,-1);
    Canvas won=new Canvas(800,480);meter.draw(won,800,480,false,new Telemetry(),1000);
-   check(won.texts.contains("12,300")&&!won.texts.contains("12300"),"grouped running and paid fares");
+   checkWon(won,"12,300");
+   check(won.texts.contains("Base")&&won.texts.contains("4,800")&&won.texts.contains("Extra")&&won.texts.contains("7,500"),
+         "running and paid breakdown matches the total");
+   if(state==TaxiMeter.PAID){
+    meter.setTaxi(ride,90,12,true,-1);
+    Canvas paper=new Canvas(800,480);meter.draw(paper,800,480,false,new Telemetry(),1000);
+    check(paper.texts.contains("12,300 KRW"),"grouped receipt agrees with the fare");
+   }
    ride.setRegion(TaxiMeter.JAPAN);
    yen=new Canvas(800,480);meter.draw(yen,800,480,false,new Telemetry(),1000);
    check(yen.texts.contains("4,500")&&yen.texts.contains("11.48 km"),"Tokyo fare for the same trip");
    if(state==TaxiMeter.PAID)check(yen.texts.contains("¥4,500円"),"switched receipt agrees with meter");
   }
+  ride.setRegion(TaxiMeter.KOREA);ride.reset();ride.start(12);
+  for(int i=0;i<30000;i++)ride.update(200,1000,12);
+  meter.setTaxi(ride,0,12,false,-1);
+  Canvas large=new Canvas(800,480);meter.draw(large,800,480,false,new Telemetry(),1000);
+  check(ride.fare()>=1000000,"long ride fixture");
+  checkWon(large,Fmt.f("%,d",ride.fare()));
+  check(large.texts.contains(Fmt.f("%,d",ride.stepsCharged())),"long ride keeps every extra charge digit");
   int rendered=0;
   for(String language:new String[]{"ko","en"})for(int height:new int[]{480,425})for(String state:new String[]{"received","waiting","stale","invalid"}){
    UiText.configure(language,language);Telemetry t=state.equals("waiting")?new Telemetry():fixture();
@@ -440,6 +478,11 @@ public class PerformancePreview {
     Canvas c=new Canvas(800,480);retro.draw(c,800,480,true,k==0?fixture():new Telemetry(),1000);
     for(String text:c.texts){check(!text.contains("NaN")&&!text.contains("Infinity"),"retro style "+style+": "+text);check(!text.matches(".*[가-힣].*"),"retro English: "+text);}
     check(c.texts.contains("TURBO   /   VFD")==(style==8),"VFD is the ninth Retro style only");
+    if(style==DashboardPage.RETRO_VFD){
+     check(c.pixel(381,398)==0xffffb23e,"third gear and missing gear light the same middle segment");
+     check(c.pixel(383,375)==(k==0?0xffffb23e:0xff261b09),"only third gear lights the top segment");
+     if(k==1)check(!c.texts.contains("—"),"no text dash over the VFD gear slot");
+    }
     if(k==0){
      int hash=0;
      for(int x=0;x<800;x+=4)hash=31*hash+c.pixel(x,58);
@@ -657,7 +700,7 @@ public class EntryChecks {
  }
  static int horseHash(Canvas c){
   int hash=1;
-  for(int y=143;y<286;y++)for(int x=57;x<273;x++)hash=hash*31+c.pixel(x,y);
+  for(int y=160;y<260;y++)for(int x=63;x<200;x++)hash=hash*31+c.pixel(x,y);
   return hash;
  }
  static Canvas cabFrame(TaxiRenderer face,TaxiMeter meter,float speed,long now){
@@ -672,7 +715,7 @@ public class EntryChecks {
   // The vector has a narrower bright core. Check its registration against each GIF crop.
   int lit=0,aligned=0;
   for(int y=0;y<54;y++)for(int x=0;x<72;x++){
-   int green=frame.pixel(68+(int)((x+.5)*2.5),145+(int)((y+.5)*2.5))>>8&255;
+   int green=frame.pixel((int)(TaxiHorse.LEFT+(x+.5)*2.5*TaxiHorse.SCALE),(int)(TaxiHorse.TOP+(y+.5)*2.5*TaxiHorse.SCALE))>>8&255;
    if(green<125)continue;
    boolean body=(y<26&&x<57)||(y>=26&&y<31&&x>=22&&x<54);
    int expected=i==0&&body ? 1 : i;
@@ -690,7 +733,7 @@ public class EntryChecks {
   checkLamp(frame,58,62,true);
  }
  static void checkLamp(Canvas frame,int x,int y,boolean on){
-  int green=frame.pixel(68+x,145+y)>>8&255;
+  int green=frame.pixel((int)(TaxiHorse.LEFT+(x+.5f)*TaxiHorse.SCALE),(int)(TaxiHorse.TOP+(y+.5f)*TaxiHorse.SCALE))>>8&255;
   check(on?green>185:green>=35&&green<=75,"lamp "+x+","+y+" on="+on+" green="+green);
  }
  public static void taximeter()throws Exception{
@@ -706,6 +749,14 @@ public class EntryChecks {
   java.util.Set<Integer> frames=new java.util.HashSet<Integer>();
   checkPro1(ready,original,4);
   check(ready.texts.contains("0.00 km"),"Korean trip distance remains visible");
+  check(!ready.texts.contains("Performance")&&!ready.texts.contains("VELOSTER  N"),"use the complete printed mark");
+  int white=0,red=0;
+  for(int y=330;y<354;y++)for(int x=522;x<735;x++){
+   int rgb=ready.pixel(x,y);
+   if(x>577&&(rgb&255)>210)white++;
+   if(x<577&&(rgb>>16&255)>170&&(rgb&255)<80)red++;
+  }
+  check(white>320&&red>5,"N Performance lettering and red insert");
   int[] step=new int[5];
   for(int i=0;i<step.length;i++){
    int t=1100+i*100;
@@ -726,8 +777,18 @@ public class EntryChecks {
   check(horseHash(cabFrame(face,ride,0,2610))==horseHash(ready),"immediate stop");
   check(horseHash(cabFrame(face,ride,50,2710))==step[0],"restart from the first pattern");
   check(horseHash(cabFrame(face,ride,Float.NaN,2720))==horseHash(ready),"no gallop without speed");
-  for(int i=0;i<4;i++)check(TaxiRenderer.hit(125+183*i,414,TaxiMeter.KOREA)==i,"KR action "+i);
-  check(TaxiRenderer.hit(708,110,TaxiMeter.KOREA)==TaxiRenderer.REGION_BUTTON,"JP switch");
+  for(int i=0;i<5;i++){
+   int x=92+88*i,slot=i==4?30:i;
+   for(int y:new int[]{337,375}){
+    check(TaxiRenderer.hit(x,y,TaxiMeter.KOREA)==i,"Korean label and cap "+i);
+    check(TaxiRenderer.slot(x,y,TaxiMeter.KOREA)==slot,"Korean press "+i);
+   }
+   face.setPressed(slot);
+   check(cabFrame(face,ride,0,2750).pixel(x,365)!=ready.pixel(x,365),"pressed cap "+i);
+   face.setPressed(-1);
+   check(TaxiRenderer.hit(x+44,375,TaxiMeter.KOREA)==-1,"gap between caps");
+  }
+  check(TaxiRenderer.hit(708,110,TaxiMeter.KOREA)==-1&&TaxiRenderer.hit(675,414,TaxiMeter.KOREA)==-1,"no old targets");
   ride.setRegion(TaxiMeter.JAPAN);face.load(context,ride.region());
   Canvas jp=cabFrame(face,ride,90,3900);
   check(jp.texts.contains("0.00 km"),"Japanese trip distance remains visible");
@@ -1123,6 +1184,7 @@ public class BitmapFactory {
 }'''),
                           ('android/util/Log.java','package android.util; public class Log {public static int w(String a,String b){return 0;}public static int w(String a,String b,Throwable t){return 0;}public static int i(String a,String b){return 0;}}'),
                           ('com/veloster/vehicle/EntryChecks.java',ENTRY_CHECKS),
+                          ('com/veloster/vehicle/PhoneLink.java','package com.veloster.vehicle; final class PhoneLink {void icon(android.graphics.Canvas c,float x,float y,long now){}}'),
                           ('com/veloster/vehicle/Fonts.java','package com.veloster.vehicle; public final class Fonts {public static volatile android.graphics.Typeface MEDIUM,BOLD;}'),
                           ('com/veloster/vehicle/ShiftBeep.java','package com.veloster.vehicle; final class ShiftBeep {static final int LATCH=1,UP=2,TAP=3;}')):   # the cassette keys' sound ids only
             q = root / rel; q.parent.mkdir(parents=True, exist_ok=True); q.write_text(body); sources.append(q)

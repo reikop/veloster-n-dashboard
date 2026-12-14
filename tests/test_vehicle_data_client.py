@@ -81,7 +81,16 @@ public class VehicleDataClientHarness {
  static void stopInvalidates(){VehicleDataClient c=fresh();c.start();NModeListener n=NModeManager.current;VehicleInfoListener v=VehicleInfoManager.current;PgsStatusListener r=PgsManager.current;BCMPowerListener p=BCMManager.current;c.stop();c.start();n.onOilCoolantTemperature(new byte[0]);v.onVehicleSpeedChanged(42);r.onRVMViewStatusChanged(1);p.onIgnitionChanged(false);check(VehicleDash.writes==0&&HscanDataClient.gate.accepts(),"old generation cannot mutate resumed session");c.stop();}
  static void boundedRetry(){VehicleDataClient c=fresh();PgsManager.failCreate=100;c.start();for(int i=0;i<12;i++){c.run();check(Handler.jobs.size()==1&&Handler.delay<=30000,"bounded single retry");}check(Handler.delay==30000,"delay caps at 30 sec");c.stop();check(Handler.jobs.isEmpty(),"stop cancels retries");c.start();check(Handler.delay==2000,"fresh session resets backoff");c.stop();}
  static void ignitionGate(){VehicleDataClient c=fresh();BCMManager.ignition=false;c.start();NModeManager.current.onOilCoolantTemperature(new byte[0]);check(VehicleDash.writes==0&&HscanDataClient.starts==0,"off gates receive");BCMManager.current.onIgnitionChanged(true);check(HscanDataClient.starts==1,"ignition starts receive");NModeManager.current.onOilCoolantTemperature(new byte[0]);check(VehicleDash.writes==1,"on delivers");BCMManager.current.onIgnitionChanged(false);check(HscanDataClient.stops==1&&!HscanDataClient.gate.accepts(),"off stops receive");c.stop();}
- public static void main(String[] a){ready();delayedRear();delayedHscan();failedRegistration();failedCleanup();powerFailure();stopInvalidates();boundedRetry();ignitionGate();System.out.println("PASS 9 vehicle subscription lifecycle scenarios");}
+ static void web(){
+  VehicleDataClient c=fresh();c.start();c.webViewer(true,true);c.stop();
+  check(NModeManager.adds==1&&NModeManager.removes==0,"viewer retains existing subscriptions");
+  DriveMode m=new DriveMode();NModeManager.current.onIndividualDriveModeChanged(m);
+  check(c.feedback()==m,"feedback observed");
+  c.webViewer(false,false);check(c.feedback()==null&&NModeManager.removes==1,"last viewer leaves");
+  c.webViewer(true,false);c.webViewer(false,true);check(NModeManager.adds==2&&NModeManager.removes==1,"handover to dashboard");
+  c.stop();
+ }
+ public static void main(String[] a){web();ready();delayedRear();delayedHscan();failedRegistration();failedCleanup();powerFailure();stopInvalidates();boundedRetry();ignitionGate();System.out.println("PASS 10 vehicle subscription lifecycle scenarios");}
 }'''
 
 class VehicleDataClientTests(unittest.TestCase):
@@ -102,7 +111,7 @@ class VehicleDataClientTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.dashboard.VehicleDataClientHarness'], capture_output=True, text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 9', result.stdout)
+            self.assertIn('PASS 10', result.stdout)
 
 if __name__ == '__main__':
     unittest.main()
