@@ -8,13 +8,19 @@
 
 [![CI](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml) [![CodeQL](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml)
 
-차량 앱에는 인터넷 권한이 없습니다. 릴리스 파일은 GitHub Actions가 서명된 출처 증명과 함께 빌드하고, 차량용 APK는 이 소스로 다시 빌드하면 바이트까지 같게 나옵니다. [확인 방법](SECURITY_ko.md)
+N 계기판은 Bluetooth PAN 웹 공유에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
-## v1.18.1 · 계기판과 내 앱
+## v1.19.0 · N Web
 
-[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.18.1) · [전체 변경 내역](docs/releases/v1.18.1.md) · [계기판 22개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
+[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.0) · [전체 변경 내역](docs/releases/v1.19.0.md) · [계기판 22개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
 
-**음악만**을 선택하면 다른 앱 위에 앨범 표지와 곡 정보만 띄울 수 있습니다. **내 차**에는 야외 서킷을 추가했고 운전석 시점의 핸들이 실제 조향각을 따라 움직입니다.
+**상단 휴대폰 아이콘**에서 QR을 확인하세요. N Web 서버는 계기판에 내장되어 부팅 후 자동 대기합니다. Bluetooth PAN 테더링을 제공하는 기기의 브라우저에서 `http://veloster.local:8787` 또는 QR의 숫자 주소를 엽니다. 통화·음악 연결과 별도로 PAN이 작동해야 하며 순정 Bluetooth를 바꾸는 패치는 포함하지 않습니다.
+
+![태블릿 서킷과 N CUSTOM 예시](docs/images/nweb-tablet.png)
+
+휴대폰에서는 네비·게이지 8종·차계부·설정을, 태블릿에서는 서킷 6종과 실시간 신호를 한눈에 볼 수 있습니다. [N CUSTOM 화면](docs/images/nweb-custom.png)에서 사양별 9개 항목을 확인하고 조합을 편집·저장할 수 있습니다. 차량에 직접 적용하는 기능은 제공하지 않습니다. [웹앱 사용법](webapp/README.md) · [브라우저 미리보기 다운로드](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.0/vn-web-preview.html)
+
+한국형 택시 미터의 외관과 조작부, 레트로 VFD의 기어 표시도 다듬었습니다.
 
 | 음악 전용 플로팅 | 내 차 · 야외 서킷 |
 | --- | --- |
@@ -140,7 +146,7 @@
 
 설치기 지원 대상은 **국내 벨로스터 N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental `eng.vmadmin.20250902.081552` (`250902`, `STD_H`)입니다. 계기판 실행에는 순정 `automotive` 라이브러리가 필요합니다. 다른 차종·지역·펌웨어·일반 Android 기기의 호환성은 확인하지 않았습니다.
 
-**v1.18.1**은 호스트 시험과 에뮬레이터에서 점검했습니다. 실차 설치, 장시간 주행 성능, 재시동 후 바로가기 복원은 확인 전입니다. [버전별 확인 범위](docs/STATUS.md#한국어)
+**v1.19.0**은 호스트와 모의 브라우저 환경에서 시험했습니다. 실차 검증은 남아 있습니다. [버전별 확인 범위](docs/STATUS.md#한국어)
 
 ## 설치
 

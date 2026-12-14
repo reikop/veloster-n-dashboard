@@ -25,12 +25,14 @@ python3 scripts/reproduce.py --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --
 
 | App | Internet permission | Network |
 |---|---|---|
-| N Dashboard | none | None. Car data comes only from the head unit's own local socket. |
+| N Dashboard | yes (since 1.19.0) | Embedded Bluetooth PAN service and local name discovery |
 | My Apps | none (from 1.16.0) | None |
 | Phone installer | yes | GitHub only (version check, its own update) |
 | PC installers | — | GitHub releases; Google's official platform-tools when adb is missing |
 
-No ads, analytics, accounts or remote servers.
+N Dashboard needs `INTERNET` for its built-in server. It waits automatically after boot, updates and launch. HTTP binds to the private Bluetooth PAN address and accepts only the tethering gateway. mDNS advertises veloster.local on PAN. Sessions have random tokens and Host and Origin checks. This is plain HTTP and WebSocket without TLS or a separate password. Anyone operating the tethering device can open the page. Use only trusted devices.
+
+The browser displays car readings and CUSTOM feedback. Stationary requests include odometer queries, destination dispatch and settings snapshots. Restoring requires confirmation on the head unit. There is no settings upload or drive-mode write. Searches go from the browser to Photon. Speech handling depends on the browser provider. Ledger entries and photos stay in that browser. [Service and storage details](webapp/README.md#english)
 
 N Dashboard (`com.veloster.dashboard`)
 
@@ -56,7 +58,7 @@ My Apps (`com.veloster.carplayhub`)
 
 Phone installer (`com.veloster.installer`): `INTERNET`, `REQUEST_INSTALL_PACKAGES` (its own update).
 
-CI fails if these permissions change or network code enters the car apps ([`tests/test_security_policy.py`](tests/test_security_policy.py)).
+CI checks the permission list, placement of network code and prohibited network and code-loading APIs. [Checks](tests/test_security_policy.py)
 
 **Signing**: the car apps carry the public AOSP platform test key, the only one the head unit accepts. Anyone can get that key, so a signature alone does not show a file is from this repository. Download from this repository's releases and check as above.
 

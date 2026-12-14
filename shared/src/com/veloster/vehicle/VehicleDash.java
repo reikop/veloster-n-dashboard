@@ -20,6 +20,7 @@ public final class VehicleDash extends View implements Runnable {
     private static WeakReference<VehicleDash> current=new WeakReference<VehicleDash>(null);
     private final Activity activity;
     private final PitRenderer renderer=new PitRenderer();
+    private PhoneLink phone;
     /** One track for the process: the floating window reads it while the dashboard is away (floatMusic). */
     private static final MediaState mediaState=new MediaState();
     private static final MediaReceiver mediaReceiver=new MediaReceiver(mediaState);
@@ -281,6 +282,7 @@ public final class VehicleDash extends View implements Runnable {
     private void stopRetroFeed(){if(retroFeed!=null)retroFeed.stop();}
     public static boolean back(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
+        if(d.phone!=null&&d.phone.closeSheet())return true;
         if(d.cellPicker.back()){d.touching=false;d.invalidate();return true;}
         if(d.page==DashboardPage.NEON&&d.neon!=null&&d.neon.view().getParent()!=null){d.exitNeon();return true;}
         if(d.page==DashboardPage.CAR3D&&d.car!=null&&d.car.view().getParent()!=null){d.exitCar();return true;}
@@ -341,6 +343,7 @@ public final class VehicleDash extends View implements Runnable {
         a.getWindow().setBackgroundDrawable(null);   // the dashboard and its pages cover the window: no full-screen fill under them each frame
         current=new WeakReference<VehicleDash>(dash);
         parent.addView(dash,new FrameLayout.LayoutParams(-1,-1));dash.setVisibility(VISIBLE);
+        dash.phone=new PhoneLink(a,dash);dash.renderer.phone=dash.phone;
         dash.introStart=SystemClock.elapsedRealtime();   // the welcome sweep on each start of the dashboard
         dash.backupOffer();
     }
@@ -361,7 +364,7 @@ public final class VehicleDash extends View implements Runnable {
         return d!=null&&d.resumed&&d.page==target&&d.renderer.fullEntry(c,target,width,height,now);
     }
     /** 설정 is open (the turn card steps aside). */
-    public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&(d.settings||d.listOpen||d.cellPicker.active());}
+    public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&(d.settings||d.listOpen||d.cellPicker.active()||d.phone!=null&&d.phone.showing());}
     /** The page on screen (-1 none), for overlays that take its look (navigation OSD, OsdSkin). */
     /** In the overview bar layout the RPM digits sit above the scale. */
     public static boolean overviewRpmBar(){
@@ -377,6 +380,7 @@ public final class VehicleDash extends View implements Runnable {
         if(d.page==DashboardPage.DRAG)d.renderer.loadDrag(a);
         if(d.page==DashboardPage.CASSETTE)d.renderer.loadDeck(a);
         if(d.page==DashboardPage.TAXI)d.renderer.loadTaxi(a,TAXI.region());
+        if(d.phone!=null)d.phone.resume();
         d.resumed=true;d.artwork.open();mediaReceiver.start(a.getApplicationContext());
         mediaReceiver.cassetteVisible(d.page==DashboardPage.CASSETTE);
         d.policy(false,"standalone-resume");d.setVisibility(VISIBLE);
@@ -386,6 +390,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         mediaReceiver.cassetteVisible(false);   // the floating music window may keep the subscription
+        if(d.phone!=null)d.phone.pause();
         d.resumed=false;d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.hideNeon();d.stopRetroFeed();
         // A singleTop relaunch can pause and resume in the same frame. Replacing the SurfaceView
         // in that frame can race the Android 7 renderer. Pause GL and data now, detach on stop.
@@ -626,6 +631,9 @@ public final class VehicleDash extends View implements Runnable {
             return true;
         }
         if(settings&&y>52)return true;
+        if(tap&&!blocked&&phone!=null&&DashboardPage.phone(x,y)&&DashboardPage.phone(downX,downY)){
+            playSoundEffect(android.view.SoundEffectConstants.CLICK);phone.show();return true;
+        }
         if(tap&&!blocked&&DashboardPage.gear(x,y)&&DashboardPage.gear(downX,downY)){if(settings)closeSettings();else{listOpen=false;openSettings(settingsState.cat);}return true;}
         if(tap&&!blocked&&page==DashboardPage.RACE){
             int cmd=renderer.raceCommand(x,y);
@@ -756,6 +764,7 @@ public final class VehicleDash extends View implements Runnable {
     private void closeSettings(){watchPatch(false);settings=false;cellPicker.dismiss();invalidate();}
     /** The back key: true when it closed the open settings. */
     public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
+        if(d.phone!=null&&d.phone.closeSheet())return true;
         if(d.cellPicker.back()){d.invalidate();return true;}
         if(d.listOpen){d.closeList();return true;}
         if(!d.settings)return false;d.closeSettings();return true;}
@@ -1067,6 +1076,24 @@ public final class VehicleDash extends View implements Runnable {
     /** Every component read its settings at start: a new process reads the restored ones. */
     private void restoreAndRestart(){
         if(!backupRestore(activity)){Toast.makeText(activity,UiText.t("저장해 둔 설정을 읽지 못했습니다."),Toast.LENGTH_LONG).show();return;}
+        restartAfterRestore();
+    }
+    public static Telemetry webTelemetry(){return DATA;}
+    public static boolean webParked(){
+        synchronized(DATA){
+            Telemetry.Sample speed=DATA.sample(7,SystemClock.elapsedRealtime());
+            return !DATA.rearCamera()&&speed.valid&&speed.value==0&&speed.ageMs>=0&&speed.ageMs<2500;
+        }
+    }
+    public static Activity webOwner(){
+        VehicleDash dash=current.get();
+        return dash!=null&&dash.resumed&&!dash.activity.isFinishing()&&webParked()?dash.activity:null;
+    }
+    public static void restartWeb(Activity owner){
+        VehicleDash dash=current.get();
+        if(dash!=null&&dash.activity==owner)dash.restartAfterRestore();
+    }
+    private void restartAfterRestore(){
         android.content.Intent again=activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
         ((android.app.AlarmManager)activity.getSystemService(android.content.Context.ALARM_SERVICE)).set(android.app.AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+500,
             android.app.PendingIntent.getActivity(activity,0,again,android.app.PendingIntent.FLAG_CANCEL_CURRENT));

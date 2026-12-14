@@ -33,6 +33,7 @@ public final class DashboardActivity extends Activity {
         naviTurn.follow(naviOsd);   // Neon Drive: the turn right under the alert
         // One car data client for the app: the floating window keeps it running while the dashboard is away.
         client=VehicleDataClient.shared(this);
+        WebSession.ensure(this);
     }
     private void shortcut(android.content.Intent intent){
         if(intent!=null&&intent.getBooleanExtra(FROM_FLOAT,false))VehicleDash.returnFromShortcut(this);

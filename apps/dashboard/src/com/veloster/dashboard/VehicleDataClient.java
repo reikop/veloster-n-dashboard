@@ -19,6 +19,13 @@ final class VehicleDataClient implements Runnable {
     private final Context context;
     private final Handler handler=new Handler();
     private volatile boolean active,ignition;
+    private boolean webViewer;
+    private volatile com.hkmc.micom.DriveMode feedback;
+    com.hkmc.micom.DriveMode feedback(){return active&&ignition?feedback:null;}
+    synchronized void webViewer(boolean visible,boolean local){
+        webViewer=visible;
+        if(visible)start();else if(!local)stop();
+    }
     private volatile int generation;
     private int retryMs=2000;
     private volatile HscanDataClient hscan;
@@ -51,7 +58,7 @@ final class VehicleDataClient implements Runnable {
                 synchronized(VehicleDataClient.this){
                 if(!active||token!=generation||plistener!=this)return;
                 if(ignition!=on){
-                    ignition=on;
+                    feedback=null;ignition=on;
                     HscanDataClient current=hscan;
                     if(current!=null)current.stop();
                     VehicleDash.ignition(on);
@@ -72,10 +79,10 @@ final class VehicleDataClient implements Runnable {
                 // Some OEM app subclasses declare this; captured250902 base/proxy lacks dispatch.
                 public void onNModeZeroSpeedChanged(byte[] b){if(nlistener==this&&accepts(token))VehicleDash.wheels(b);}
                 // Drive mode (read only): the service's notice when the mode changes; the stock N-mode app reads the same field.
-                public void onIndividualDriveModeChanged(com.hkmc.micom.DriveMode m){if(nlistener==this&&accepts(token)&&m!=null)VehicleDash.driveMode(m.mIsValid,m.mCurrentDrviceMode);}
+                public void onIndividualDriveModeChanged(com.hkmc.micom.DriveMode m){if(nlistener==this&&accepts(token)){feedback=m;if(m!=null)VehicleDash.driveMode(m.mIsValid,m.mCurrentDrviceMode);}}
             };
             nmode.registerNModeListener(nlistener);
-            try{com.hkmc.micom.DriveMode m=nmode.getIndividualDriveMode();if(m!=null&&accepts(token))VehicleDash.driveMode(m.mIsValid,m.mCurrentDrviceMode);}   // the mode now, once
+            try{com.hkmc.micom.DriveMode m=nmode.getIndividualDriveMode();if(m!=null&&accepts(token)){feedback=m;VehicleDash.driveMode(m.mIsValid,m.mCurrentDrviceMode);}}   // the mode now, once
             catch(RuntimeException e){log("drive mode",e);}catch(LinkageError e){log("drive mode",e);}
         }catch(RuntimeException e){releaseNmode();log("NMode",e);}catch(LinkageError e){releaseNmode();log("NMode",e);}
         if(vehicle==null)try{
@@ -108,7 +115,7 @@ final class VehicleDataClient implements Runnable {
         }else retryMs=2000;
     }
     synchronized void stop(){
-        if(!active)return;active=false;generation++;handler.removeCallbacks(this);
+        if(!active||webViewer)return;active=false;feedback=null;generation++;handler.removeCallbacks(this);
         if(hscan!=null){hscan.stop();hscan=null;}
         releaseNmode();releaseVehicle();releasePower();releaseRear();releaseVideo();retryMs=2000;
     }

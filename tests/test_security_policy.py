@@ -1,5 +1,5 @@
 """The security claims in SECURITY.md, checked on every push: each app's Android permissions are exactly the listed
-ones, the car apps carry no internet permission and no network, download or code-loading code, and root is used in one
+ones, only the isolated webapp sources may open PAN sockets, and root is used in one
 place only. Changing any of this fails CI until SECURITY.md and this list are updated together, in public."""
 import re
 import unittest
@@ -11,7 +11,7 @@ P = "android.permission."
 # Must match the permission tables in SECURITY.md / SECURITY_ko.md.
 PERMISSIONS = {
     "apps/dashboard/AndroidManifest.xml": {
-        "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "SYSTEM_ALERT_WINDOW", "RECEIVE_BOOT_COMPLETED",
+        "INTERNET", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "SYSTEM_ALERT_WINDOW", "RECEIVE_BOOT_COMPLETED",
         "ACCESS_FINE_LOCATION", "REBOOT"},
     "apps/hub/AndroidManifest.xml": {
         "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "ACCESS_NETWORK_STATE", "BLUETOOTH", "BLUETOOTH_ADMIN",
@@ -53,12 +53,12 @@ class SecurityPolicyTest(unittest.TestCase):
         found = {str(p.relative_to(ROOT)) for d in ("apps", "installer") for p in (ROOT / d).rglob("AndroidManifest.xml")}
         self.assertEqual(found, set(PERMISSIONS))
 
-    def test_car_apps_have_no_internet_permission(self):
+    def test_only_dashboard_has_car_internet_permission(self):
         for manifest in PERMISSIONS:
-            if manifest.startswith("apps/"):
+            if manifest.startswith("apps/") and manifest != "apps/dashboard/AndroidManifest.xml":
                 self.assertNotIn("INTERNET", declared(manifest), manifest)
 
-    def test_car_apps_have_no_network_download_or_code_loading(self):
+    def test_network_code_stays_in_webapp(self):
         hits = []
         for path in java_files(*CAR_SOURCES):
             for n, line in enumerate(path.read_text("utf-8").splitlines(), 1):
@@ -71,6 +71,18 @@ class SecurityPolicyTest(unittest.TestCase):
                        if "ProcessBuilder" in p.read_text("utf-8"))
         self.assertEqual(tuple(users), ROOT_USE)
         self.assertIn('AMOSSU="/system/bin/amossu"', (ROOT / ROOT_USE[0]).read_text("utf-8"))
+
+    def test_embedded_web_is_read_only_for_drive_modes(self):
+        manifest = (ROOT / "apps/dashboard/AndroidManifest.xml").read_text()
+        self.assertIn('name="com.veloster.dashboard.WebSession" android:exported="false"', manifest)
+        for path in java_files("webapp/src", "apps/dashboard/src"):
+            text = path.read_text("utf-8")
+            self.assertNotIn("setIndividualDriveMode", text, path)
+            if "webapp" in path.parts:
+                self.assertNotRegex(text, r'new (?:Socket|URL|DatagramSocket)\(|URLConnection|WebView|DexClassLoader')
+                self.assertNotIn("ProcessBuilder", text)
+                self.assertNotIn("Runtime.getRuntime()", text)
+        self.assertIn('new ServerSocket(port,MAX_PENDING,local)', (ROOT / "webapp/src/Stream.java").read_text())
 
     def test_phone_installer_talks_only_to_github(self):
         src = (ROOT / "installer/android/src/com/veloster/installer/Flow.java").read_text("utf-8")
