@@ -54,7 +54,9 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 ## 택시 미터기
 
-한국형과 일본형 미터기의 본체와 키캡 이미지(`apps/dashboard/assets/taxi/kr.png`, `jp.png`)는 OpenAI 이미지 생성 도구로 제작했습니다. 표시창의 숫자와 키 문자는 앱이 그립니다. 한국형 말은 사용자가 제공한 [중앙산전 Pro-1 작동 GIF](https://mblogthumb-phinf.pstatic.net/MjAyMTEyMDVfMTcx/MDAxNjM4NjgxMjcxMzQ0.EXwRQOAokCkHcuZ47A5JyNqVBYbP40VsGmgpnWn0goYg.DizY9FjHPc7jJZA6gMXqSOdP-y0LtNyNxH6nONiE7U4g.GIF.you_are_noob/KFASA.gif?type=w966)의 다섯 자세를 따라 그린 벡터입니다. `TaxiHorse.java`에서 머리와 몸통은 계속 켜 두고 다리·발굽·꼬리의 점등 위치를 원본 순서대로 바꿉니다. 꺼진 선은 유리판에 희미하게 남습니다. 차속에 따라 100~400ms 간격으로 전환하며 정차하면 마지막 자세를 유지합니다. 원본의 (216, 236)에서 72×54픽셀씩 잘라 모은 `apps/dashboard/art/pro1.png`는 모양을 대조하는 테스트에만 사용합니다. 원본 GIF의 SHA-256은 `9c5c271324711989061f087e0afc78a96735e25aafc8efc4895a6e3ead3e4db6`입니다.
+한국형 미터기 본체와 키캡(`apps/dashboard/assets/taxi/kr.png`)은 [1991년 9월 4일 MBC 뉴스데스크](https://imnews.imbc.com/replay/1991/nwdesk/article/1851755_30445.html)에 나온 국내 전자식 미터기의 표시창과 다섯 키 배치를 참고해 [BakeTaxiFace.java](scripts/BakeTaxiFace.java)로 그렸습니다. 일본형 본체와 키캡(`apps/dashboard/assets/taxi/jp.png`)은 OpenAI 이미지 생성 도구로 제작했습니다. 표시창의 숫자와 키 문자는 앱이 그립니다. 한국형 오른쪽 명판의 N Performance는 [현대자동차 N 퍼포먼스 Shop](https://nperformanceshop.com/)의 [로고 원본](https://nperformanceshop.com/_mupe/logo-wh.png)을 사용했습니다. 원본 `apps/dashboard/art/n-performance.png`는 본체 이미지를 만들 때 사용하며 APK에는 본체에 표시한 크기로만 포함합니다.
+
+한국형 말은 사용자가 제공한 [중앙산전 Pro-1 작동 GIF](https://mblogthumb-phinf.pstatic.net/MjAyMTEyMDVfMTcx/MDAxNjM4NjgxMjcxMzQ0.EXwRQOAokCkHcuZ47A5JyNqVBYbP40VsGmgpnWn0goYg.DizY9FjHPc7jJZA6gMXqSOdP-y0LtNyNxH6nONiE7U4g.GIF.you_are_noob/KFASA.gif?type=w966)의 다섯 자세를 따라 그린 벡터입니다. `TaxiHorse.java`에서 머리와 몸통은 계속 켜 두고 다리·발굽·꼬리의 점등 위치를 원본 순서대로 바꿉니다. 꺼진 선은 유리판에 희미하게 남습니다. 차속에 따라 100~400ms 간격으로 전환하며 정차하면 마지막 자세를 유지합니다. 원본의 (216, 236)에서 72×54픽셀씩 잘라 모은 `apps/dashboard/art/pro1.png`는 모양을 대조하는 테스트에만 사용합니다. 원본 GIF의 SHA-256은 `9c5c271324711989061f087e0afc78a96735e25aafc8efc4895a6e3ead3e4db6`입니다.
 
 ## 카세트 덱
 

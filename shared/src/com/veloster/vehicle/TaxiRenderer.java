@@ -9,7 +9,7 @@ import com.veloster.i18n.UiText;
 import java.util.Locale;
 
 /**
- * Taxi meter page below the common header: a Korean colour LCD meter (galloping horse, white fare)
+ * Taxi meter page below the common header: a Korean VFD meter (galloping horse, segmented fare)
  * or a Japanese meter (空車/賃走/支払 window, green fare in 円), a KR/JP switch, illuminated buttons (vacant, hired,
  * surcharge, pay) and a paper receipt after paying. Draws {@link TaxiMeter} state only.
  */
@@ -24,10 +24,10 @@ public final class TaxiRenderer {
 
     public static final int VACANT_BUTTON = 0, HIRE_BUTTON = 1, SURCHARGE_BUTTON = 2, PAY_BUTTON = 3,
         REGION_BUTTON = 4, RECEIPT_BUTTON = 5;
-    public static final RectF[] BUTTONS = {
-        new RectF(39,375,211,453), new RectF(224,375,394,453),
-        new RectF(408,375,576,453), new RectF(590,375,761,453)};
-    public static final RectF REGION = new RectF(626,90,748,132), JP_REGION = new RectF(436,402,625,448);
+    // The whole switch, including its legend above the 72 x 39 cap, responds to a tap.
+    private static RectF koreaKey(int i) { return new RectF(49+88*i,322,135+88*i,401); }
+    public static final RectF[] BUTTONS = {koreaKey(0),koreaKey(1),koreaKey(2),koreaKey(3)};
+    public static final RectF REGION = koreaKey(4), JP_REGION = new RectF(436,402,625,448);
     public static final RectF[] JP_KEYS = {
         new RectF(652,104,775,169), new RectF(652,175,775,237), new RectF(652,244,775,306),
         new RectF(652,312,775,376), new RectF(652,381,775,445)};
@@ -38,7 +38,7 @@ public final class TaxiRenderer {
     private static final String[] JP_LABELS = {"空車","実車","支払","合計","領収"};
     private static final String[] JP_KO = {"빈차","주행","지불","합계","영수증"};
     private static final String[] JP_EN = {"Vacant","Hired","Pay","Total","Receipt"};
-    private static final int[] KEY_TINT = {0xffeadfc8,0xfffa7782,0xffd9f38e,0xffffb978};
+    private static final int[] KR_TINT = {0xffd2cabb,0xff68acbc,0xffe3be69,0xffdd7763,0xffabb4c4};
     private static final int[] JP_TINT = {0xffc91721,0xff2474be,0xffe6e0d4,0xfff8ac2b,0xffb5b4b4};
 
     /** Decode once at entry or on a region switch. Keep just the visible face in memory. */
@@ -117,11 +117,12 @@ public final class TaxiRenderer {
             if (jp) {
                 round(c,25,109,623,383,9,0xff0b030d);
                 for (int i=0;i<JP_KEYS.length;i++) cap(c,JP_KEYS[i],JP_TINT[i]);
-                for (RectF box:JP_SOFT) cap(c,box,KEY_TINT[0]);
-                cap(c,JP_REGION,KEY_TINT[0]);
+                for (RectF box:JP_SOFT) cap(c,box,0xffeadfc8);
+                cap(c,JP_REGION,0xffeadfc8);
             } else {
-                round(c,40,82,760,347,12,0xff020507);
-                for (int i=0;i<BUTTONS.length;i++) cap(c,BUTTONS[i],KEY_TINT[i]);
+                round(c,46,122,754,308,3,0xff060e0f);
+                for (int i=0;i<BUTTONS.length;i++) keyCap(c,BUTTONS[i],KR_TINT[i]);
+                keyCap(c,REGION,KR_TINT[4]);
             }
         }
         if (jp) japan(c,m,hour);
@@ -151,30 +152,58 @@ public final class TaxiRenderer {
         text(c,s,x,y,w > room ? size*room/w : size,color,align,true);
     }
 
-    // The Korean LCD has tall white numerals. The Japanese VFD uses narrower, green phosphor glyphs.
-    private void fare(Canvas c, TaxiMeter m, boolean jp) {
+    // Reuse the cluster's slanted segments and cached paths for the six-place Korean fare.
+    private static final class FareDisplay extends ClusterKit {
+        private int won=-1, places;
+        private String digits;
+        void amount(int value) {
+            if (won==value) return;
+            won=value;
+            digits=String.valueOf(value);
+            places=digits.length();
+            while (digits.length()<6) digits=" "+digits;
+        }
+        @Override protected void draw(Canvas c) {
+            // Shrink unusually long totals to fit instead of dropping a leading digit.
+            float h=Math.min(78,301/(digits.length()*.67f-.17f));
+            segGlow=5;
+            seg7(c,digits,534,211-h/2,h,0xffbafaff,0xff132523,false);
+            // Each gap is .17 h wide. Put the thousands separators inside those gaps.
+            for (int i=3;i<places;i+=3) {
+                float x=534-(i*.67f-.085f)*h, y=211+h/2;
+                dot(c,x,y-2,h*.05f,0xffbafaff);
+                line(c,x+1,y-2,x-h*.045f,y+h*.09f,h*.042f,0xffbafaff);
+            }
+        }
+        void clock(Canvas c,String value,float y) {
+            int colons=value.indexOf(':')==value.lastIndexOf(':')?1:2;
+            float width=(value.length()-colons)*.67f+colons*.184f-.17f;
+            float h=Math.min(25,116/width);
+            segGlow=2;
+            seg7(c,value,673-h*width/2,y,h,0xff9de7e4,0,true);
+        }
+    }
+    private final FareDisplay display=new FareDisplay();
+
+    private void japanFare(Canvas c, TaxiMeter m) {
         boolean vacant = m.state() == TaxiMeter.VACANT;
         String price = Fmt.f("%,d",vacant ? m.tariff().baseFare : m.fare());
         p.setStyle(Paint.Style.FILL);
         p.setTextAlign(Paint.Align.RIGHT);
-        p.setTypeface(jp && Fonts.BOLD != null ? Fonts.BOLD : Typeface.DEFAULT_BOLD);
-        p.setTextSize(jp ? 144 : 150);
-        float width = p.measureText(price), room = jp ? 368 : 396;
-        float sx = Math.min(1,room/width);
-        // Keep commas clear of the lamps below, even at seven digits.
+        p.setTypeface(Fonts.BOLD != null ? Fonts.BOLD : Typeface.DEFAULT_BOLD);
+        p.setTextSize(144);
+        float sx = Math.min(1,368/p.measureText(price));
         float sy = Math.min(.87f,sx*1.45f);
         c.save();
-        c.translate(jp ? 548 : 683, (jp ? 209 : 202)+sy*49);
+        c.translate(548,209+sy*49);
         c.scale(sx,sy);
-        int color = jp ? (vacant ? 0xff79cfaa : MINT) : (vacant ? 0xffa7c4d3 : WHITE);
-        p.setColor(jp ? 0x554affb6 : 0x4426a4ff);
+        p.setColor(0x554affb6);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3);
         c.drawText(price,0,0,p);
-        p.setStyle(Paint.Style.FILL); p.setColor(color);
+        p.setStyle(Paint.Style.FILL); p.setColor(vacant ? 0xff79cfaa : MINT);
         c.drawText(price,0,0,p);
         c.restore();
-        if (jp) text(c,"円",580,252,38,MINT,Paint.Align.CENTER,true);
-        else fit(c,UiText.t("원"),718,247,38,54,ICE,Paint.Align.CENTER);
+        text(c,"円",580,252,38,MINT,Paint.Align.CENTER,true);
     }
 
     private void lamp(Canvas c, float x, float y, int color, boolean on) {
@@ -200,41 +229,64 @@ public final class TaxiRenderer {
         boolean running = state == TaxiMeter.HIRED, night = m.nightNow(hour)>0, outside = m.outOfCity();
         int light = running ? MINT : state == TaxiMeter.VACANT ? RED : AMBER;
         int active = state==TaxiMeter.PAID ? PAY_BUTTON : running ? HIRE_BUTTON : VACANT_BUTTON;
-        round(c,56,95,146,129,3,light);
-        fit(c,UiText.t(KR_LABELS[active]),101,121,24,82,INK,Paint.Align.CENTER);
-        fit(c,UiText.t(m.area()),203,121,22,97,ICE,Paint.Align.CENTER);
-        lamp(c,276,113,AMBER,night);
-        fit(c,UiText.t("심야"),291,120,19,66,night?AMBER:OFF,Paint.Align.LEFT);
-        lamp(c,387,113,RED,outside);
-        fit(c,UiText.t("시계외"),402,120,19,100,outside?RED:OFF,Paint.Align.LEFT);
-        fit(c,Math.round(m.rate(hour)*100)+"%",601,122,28,84,night||outside?AMBER:MUTED,Paint.Align.RIGHT);
-        round(c,629,95,744,129,5,0xff202c38);
-        round(c,631,97,686,127,4,0xffaadfff);
-        text(c,"KR",659,119,18,INK,Paint.Align.CENTER,true);
-        text(c,"JP",715,119,18,WHITE,Paint.Align.CENTER,true);
-        if (pressed==30) cap(c,REGION,0x66000000);
-        round(c,57,136,743,137,0,0xff23333d);
-
+        final int print=0xffc7bea7;
+        fit(c,UiText.t(m.area()),67,154,17,66,print,Paint.Align.LEFT);
+        fit(c,UiText.t(KR_LABELS[active]),198,154,18,63,light,Paint.Align.RIGHT);
         horse.draw(c,state,speed,now);
-        fare(c,m,false);
-        steps(c,m,hour,291,276,251,26,ICE);
+        fit(c,Fmt.f("%.2f km",m.distanceKm()),132,288,20,140,0xffbafaff,Paint.Align.CENTER);
+
+        round(c,234,148,322,149,0,0xff625f53);
+        round(c,490,148,578,149,0,0xff625f53);
+        fit(c,ui("승 차 요 금   FARE","T A X I    F A R E"),406,154,16,157,print,Paint.Align.CENTER);
+        display.amount(state==TaxiMeter.VACANT ? m.tariff().baseFare : m.fare());
+        display.draw(c);
+        fit(c,UiText.t("원"),568,221,20,43,print,Paint.Align.CENTER);
+        text(c,"WON",568,241,12,print,Paint.Align.CENTER,true);
+        steps(c,m,hour,234,278,146,21,0xff91e0dc);
         String next = running ? Fmt.f(UiText.t("다음 100원까지 %.0f m"),m.toNextStepM(hour))
                               : UiText.t(state==TaxiMeter.VACANT?"기본요금":"합계");
-        fit(c,next,742,284,15,188,ICE,Paint.Align.RIGHT);
+        fit(c,next,580,287,15,190,ICE,Paint.Align.RIGHT);
 
-        fit(c,Fmt.f("%.2f km",m.distanceKm()),158,312,22,196,ICE,Paint.Align.CENTER);
-        fit(c,UiText.t("운행 시간")+" "+time(m.elapsedMs()),414,312,20,232,WHITE,Paint.Align.CENTER);
-        fit(c,ui("저속","Slow")+" "+time(m.slowMs()),742,312,19,184,MUTED,Paint.Align.RIGHT);
+        fit(c,UiText.t("운행 시간"),674,152,14,120,print,Paint.Align.CENTER);
+        display.clock(c,time(m.elapsedMs()),160);
+        fit(c,ui("저속","Slow"),674,207,14,120,print,Paint.Align.CENTER);
+        display.clock(c,time(m.slowMs()),215);
+        lamp(c,618,260,AMBER,night);
+        fit(c,UiText.t("심야"),630,265,14,56,night?AMBER:MUTED,Paint.Align.LEFT);
+        lamp(c,618,282,RED,outside);
+        fit(c,UiText.t("시계외"),630,287,14,60,outside?RED:MUTED,Paint.Align.LEFT);
+        fit(c,Math.round(m.rate(hour)*100)+"%",739,280,20,44,night||outside?AMBER:MUTED,Paint.Align.RIGHT);
         if (noteTable!=m.tariff() || noteGps!=m.located() || noteOutside!=m.autoOutside() || !UiText.language().equals(noteLanguage)) {
             note=tariffNote(m); noteTable=m.tariff(); noteGps=m.located(); noteOutside=m.autoOutside(); noteLanguage=UiText.language();
         }
-        fit(c,note,400,335,13,680,MUTED,Paint.Align.CENTER);
+        fit(c,note,400,422,13,692,0xffbcb7a9,Paint.Align.CENTER);
+
         for (int i=0;i<BUTTONS.length;i++) {
             RectF r=BUTTONS[i];
             boolean on = i==active || (i==SURCHARGE_BUTTON && outside);
-            float offset = keyFace(c,r,i,on,enabled(i,m));
-            fit(c,UiText.t(KR_LABELS[i]),r.centerX(),r.centerY()+12+offset,34,140,INK,Paint.Align.CENTER);
+            boolean down=pressed==i;
+            int ink=on||down ? 0xffff885d : enabled(i,m) ? 0xffe2dccd : 0xff958e82;
+            if (on||down) round(c,r.left+5,327,r.right-5,348,2,0xff40221b);
+            fit(c,UiText.t(KR_LABELS[i]),r.centerX(),343,16,70,ink,Paint.Align.CENTER);
+            if (down) keyCap(c,r,0x6a080706);
         }
+        text(c,"KR",426,343,15,0xffff885d,Paint.Align.CENTER,true);
+        text(c,"/",444,343,14,OFF,Paint.Align.CENTER,true);
+        text(c,"JP",461,343,15,print,Paint.Align.CENTER,true);
+        if (pressed==30) keyCap(c,REGION,0x6a080706);
+        // Use the same rounded components as the receipt. Vacant shows the advertised base.
+        boolean vacant=state==TaxiMeter.VACANT;
+        charge(c,516,ui("기본","Base"),vacant?m.tariff().baseFare:m.baseCharged());
+        charge(c,639,ui("추가","Extra"),vacant?0:m.stepsCharged());
+    }
+
+    private void charge(Canvas c,float x,String label,int amount) {
+        fit(c,label,x,390,14,36,0xffc7bea7,Paint.Align.LEFT);
+        fit(c,Fmt.f("%,d",amount)+ui("원",""),x+102,390,17,66,0xffbafaff,Paint.Align.RIGHT);
+    }
+
+    private void keyCap(Canvas c,RectF r,int color) {
+        round(c,r.left+7,r.top+33,r.right-7,r.bottom-7,3,color);
     }
 
     /** Draw legends and key feedback over the photographed caps at their true touch positions. */
@@ -264,7 +316,7 @@ public final class TaxiRenderer {
         lamp(c,365,140,AMBER,m.outOfCity());
         text(c,"割増",381,148,20,m.outOfCity()?AMBER:OFF,Paint.Align.LEFT,true);
         fit(c,Math.round(m.rate(hour)*100)+"%",600,148,21,80,m.rate(hour)>0?AMBER:OFF,Paint.Align.RIGHT);
-        fare(c,m,true);
+        japanFare(c,m);
         steps(c,m,hour,49,279,555,48,MINT);
         fit(c,Fmt.f("%.2f km",m.distanceKm()),51,319,25,150,MINT,Paint.Align.LEFT);
         fit(c,"時間  "+time(m.elapsedMs()),329,318,22,212,WHITE,Paint.Align.CENTER);
@@ -405,6 +457,7 @@ public final class TaxiRenderer {
     public void trim() {
         if (face != null) { face.recycle(); face = null; }
         horse.reset();
+        display.trim();
     }
 
     // ------------------------------------------------------------ helpers
