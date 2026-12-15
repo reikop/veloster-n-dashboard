@@ -13,6 +13,11 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="48x48" href="./n-web-48.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./n-web-192.png">
+<script>
+if(navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches){
+ document.documentElement.classList.add('homeApp');
+}
+</script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none}
 :root{color-scheme:dark;background:#0a1019;color:#f5f9ff;font:16px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;--blue:#9addff;--muted:#9dacbf;--line:#253243;--pad:clamp(16px,5.1vw,34px)}
@@ -104,7 +109,19 @@ h1{position:relative;font-size:clamp(27px,8vw,39px);letter-spacing:-.06em;line-h
 #meta{flex:none;min-height:31px;color:var(--muted);font-size:11px}
 #credit{color:#98adc3;font-size:10px;line-height:26px}
 /* One viewport-wide tab bar, independent of the active panel's width. */
-footer{flex:none;margin-top:3px;padding:0 env(safe-area-inset-right) var(--bottom-inset) env(safe-area-inset-left);background:#101b2a;border-top:1px solid #2a3a50}
+:root{--tab-surface:#101b2a}
+footer{flex:none;margin-top:3px;padding:0 env(safe-area-inset-right) var(--bottom-inset) env(safe-area-inset-left);background:var(--tab-surface);border-top:1px solid #2a3a50}
+/* iOS can start with a shorter visible area than 100vh (WebKit 313800).
+   Let the root fill the screen. Only the tab background may extend below
+   the visible area, even before WebKit finishes resizing on launch. */
+html.homeApp{height:100vh;background:var(--tab-surface)}
+.homeApp body{height:100vh;position:relative}
+.homeApp body:is(.keyboard,.bookKeyboard){height:var(--vh,100vh)}
+.homeApp footer{padding-bottom:max(var(--bottom-inset),100vh - var(--vh,100vh))}
+/* iOS 26 blurs the top of black-translucent home-screen apps unless a full-width
+   opaque element is fixed to the top edge. It matches the body gradient start. */
+#topEdge{display:none}
+.homeApp #topEdge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),11px);background:#0d1929;z-index:3;pointer-events:none}
 nav{display:flex;max-width:610px;margin:auto}
 nav button{position:relative;flex:1;height:69px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;font-size:12px;font-weight:600;letter-spacing:-.02em;color:#9caec3}
 nav button:active:not(:disabled){transform:none}
@@ -196,7 +213,8 @@ body.keyboard #hint{font-size:13px}
 <link rel="stylesheet" href="phone.css">
 </head>
 <body data-tab="destination" data-mode="recent">
-<div id="ignition" hidden aria-hidden="true"></div>
+<div id="topEdge" aria-hidden="true"></div>
+<div id="ignition" hidden aria-hidden="true"><!-- N_DRIVE_WORDMARK --></div>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
 <symbol id="s-search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.6"/><path d="m16 16 5 5"/></symbol>
@@ -458,7 +476,7 @@ const portable=document.documentElement.hasAttribute('data-installable');
 const token='__PAN_SESSION__',fixed='__LOCAL_URL__',preview=false;
 const normalHint=$('hint').textContent;
 const labels={READY:'내비 연결됨',WAIT:'차량 신호 대기',CAMERA:'후방 카메라 사용 중',MOVING:'전송 대기',UNAVAILABLE:'내비 확인 필요',OFFLINE:'연결 다시 확인',EXPIRED:'공유 다시 열기',DEMO:'미리보기'};
-const messages={WAIT:'속도 신호를 기다리고 있습니다. 시동과 차량 연결을 확인하세요.',CAMERA:'후방 카메라 화면이 닫히면 다시 보내세요.',MOVING:'차량에서 전송을 보류했어요.',UNAVAILABLE:'순정 내비를 찾지 못했습니다.',EXPIRED:'웹 공유를 켜고 상단의 공유 다시 열기를 누르세요.',OFFLINE:'연결이 끊겼습니다. 웹 공유와 내비 화면을 확인하세요.',SLOW:'잠시 후에 다시 전송하세요.',FAILED:'전송하지 못했습니다. 순정 내비를 확인하세요.',INVALID:'주소와 좌표를 확인하세요.',UNKNOWN:'전송 결과를 확인할 수 없습니다. 내비 화면을 먼저 확인하세요.'};
+const messages={WAIT:'내비 연결을 확인하고 다시 시도하세요.',CAMERA:'후방 카메라 화면이 닫히면 다시 보내세요.',MOVING:'차량에서 전송을 보류했어요.',UNAVAILABLE:'순정 내비를 찾지 못했습니다.',EXPIRED:'웹 공유를 켜고 상단의 공유 다시 열기를 누르세요.',OFFLINE:'연결이 끊겼습니다. 웹 공유와 내비 화면을 확인하세요.',SLOW:'잠시 후에 다시 전송하세요.',FAILED:'전송하지 못했습니다. 순정 내비를 확인하세요.',INVALID:'주소와 좌표를 확인하세요.',UNKNOWN:'전송 결과를 확인할 수 없습니다. 내비 화면을 먼저 확인하세요.'};
 let status='',mode='recent',page=0,size=1,selection=null,sending=false,sent=false,editing=false;
 const navigation=document.querySelectorAll('nav button');
 const lastPage={recent:0,results:0,saved:0,connection:0,gauges:0,circuit:0,ledger:0};
@@ -916,7 +934,7 @@ $('voice').onclick=()=>{
 };
 let lastLayout='';
 function fit(){
- const h=Math.round(window.visualViewport?.height||window.innerHeight);
+ const h=Math.floor(Math.min(window.visualViewport?.height||window.innerHeight,window.innerHeight));
  const keyboard=document.activeElement===field&&h<window.innerHeight*.83;
  const layout=window.innerWidth+'-'+h+'-'+keyboard;
  if(layout===lastLayout)return;
@@ -937,14 +955,21 @@ $('linkHostLabel').textContent=preview?'차량에서 접속할 주소':'접속 �
 $('linkHost').textContent=preview?'http://veloster.local:8787':location.origin;
 $('recheck').hidden=preview;
 window.addEventListener('pagehide',()=>{stopVoice();cancelSearch()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden){requestAnimationFrame(fit);check()}
+});
 </script>
 <script src="place-order.js"></script>
 <script src="nav-quick.js"></script>
 <script>
 // A viewport resize can occur while the inline scripts are still loading.
 window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);
-field.onfocus=field.onblur=()=>requestAnimationFrame(fit);
+window.addEventListener('pageshow',fit);
+function refitInput(e){
+ if(e.target.matches('input,textarea,[contenteditable=true]'))requestAnimationFrame(fit);
+}
+document.addEventListener('focusin',refitInput);
+document.addEventListener('focusout',refitInput);
 fit();if(!portable){check();setInterval(check,5000)}
 </script>
 <script src="approach.js"></script>

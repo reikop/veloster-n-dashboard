@@ -141,8 +141,6 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
     private boolean share(){return web()>0&&web()<4;}
     private final class Sheet extends View {
         private int down;
-        private boolean install;
-        private final byte[] installQr=com.veloster.dashboard.WebSession.installationQr();
         private final String phoneName=PanPanel.phoneName(activity);
         private final Paint text=new Paint(Paint.ANTI_ALIAS_FLAG);
         Sheet(){super(activity);setFocusableInTouchMode(true);setClickable(true);setFilterTouchesWhenObscured(true);}
@@ -187,19 +185,16 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
             }
         }
         private void preview(Canvas c){
-            box(c,476,105,718,148,11,0xff081521);
-            box(c,install?598:479,108,install?715:596,145,9,ICE);
-            label(c,t("차량 연결","Live link"),538,133,16,106,install?GREY:INK,true,true);
-            label(c,t("N Drive 설치","Install N Drive"),657,133,16,106,install?INK:GREY,true,true);
-            byte[] qr=install?installQr:data.getByteArray("qr");
-            if((install||share())&&qr!=null&&qr.length==625){
+            label(c,t("차량 화면 QR","Vehicle page QR"),597,133,18,236,WHITE,true,true);
+            byte[] qr=data.getByteArray("qr");
+            if(share()&&qr!=null&&qr.length==625){
                 box(c,514,155,679,320,5,Color.WHITE);
                 pen.setColor(Color.BLACK);pen.setAntiAlias(false);
                 for(int i=0;i<625;i++)if(qr[i]!=0){
                     int x=534+(i%25)*5,y=175+(i/25)*5;c.drawRect(x,y,x+5,y+5,pen);
                 }
                 pen.setAntiAlias(true);
-                label(c,install?"reikop.io/n-web/":data.getString("url",""),597,344,16,252,ICE,true,true);
+                label(c,data.getString("url","").replace("http://",""),597,344,16,252,ICE,true,true);
                 return;
             }
             box(c,476,155,718,343,15,0xff142838);
@@ -221,9 +216,8 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
             usage(c);
             row(c,t("인터넷","Internet"),internet(),267,online()?accent():GREY);
             row(c,"N Drive",webState(),307,web()==3?GREEN:WHITE);
-            String alias=data.getString("alias","");
-            label(c,install?t("휴대폰으로 스캔 후 홈 화면에 추가하세요.","Scan and add to your home screen."):
-                alias.length()>0?alias:t("연결 후 QR 코드를 스캔하세요.","Scan the QR code once connected."),67,344,17,380,ICE,true,false);
+            label(c,share()?t("휴대폰 카메라로 QR을 스캔하세요.","Scan the QR code with your phone."):
+                t("연결 후 QR 코드를 스캔하세요.","Scan the QR code once connected."),67,344,17,380,ICE,true,false);
             preview(c);
             box(c,692,42,746,92,11,0xff1b3144);
             line(c,710,58,728,76,WHITE,2.5f);line(c,728,58,710,76,WHITE,2.5f);
@@ -236,7 +230,6 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
         private int hit(float x,float y){
             if(x<36||x>764||y<28||y>452||x>=680&&y<102)return 1;
             if(y>=40&&y<=96&&x>=425&&x<=678)return 5;
-            if(y>=103&&y<=152&&x>=476&&x<=718)return x<597?6:7;
             if(y<363||y>428)return 0;
             if(x>=65&&x<=242)return 2;
             if(x>=254&&x<=446)return 3;
@@ -249,7 +242,6 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
             if(e.getAction()!=MotionEvent.ACTION_UP||h==0||h!=down)return true;
             down=0;
             if(h==1){closeSheet();return true;}
-            if(h==6||h==7){install=h==7;invalidate();return true;}
             long now=SystemClock.elapsedRealtime();if(now-tapped<550)return true;tapped=now;
             if(h==5&&available){
                 PanPanel.setAutomatic(activity,!network.getBoolean("automatic"));update();

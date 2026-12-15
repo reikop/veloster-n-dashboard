@@ -1,0 +1,18 @@
+<svg class="ignitionTitle" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1746 260" role="img" aria-label="N Drive" shape-rendering="geometricPrecision">
+ <title>N Drive</title>
+ <g id="driveLetters" transform="translate(122.1 6) skewX(-25)" fill="#ecf0f5" fill-rule="evenodd">
+  <path d="M0 249V29.5C8.6 28.6 15.7 28.2 23.7 28.2
+   C129.7 28.2 198.5 111.5 244.5 133V30.5H272V0H407.5V249H381.6
+   C256.6 249 183.3 147.5 119.2 139.5V249Z"/>
+  <path fill="#ee3443" d="M250 35H285.4V123.2C285.4 141.2 272 145.6 250 135.6Z"/>
+  <path d="M469 49H1581V249H469ZM478 58V240H1572V58Z"/>
+  <path fill="#ee3443" d="M1606 49H1641V249H1606Z"/>
+  <g transform="translate(558 85) scale(0.871 0.696)" fill="#ecf0f5">
+   <path d="M0 0H82C150 0 185 31 185 92S150 184 82 184H0ZM25 22V162H81C133 162 159 139 159 92S133 22 81 22Z"/>
+   <path d="M274 0H377C422 0 444 18 444 54C444 85 427 102 393 106L457 184H425L363 108H299V184H274ZM299 22V86H376C404 86 418 76 418 54S404 22 376 22Z"/>
+   <path d="M539 0H565V184H539Z"/>
+   <path d="M643 0H671L745 158 819 0H846L758 184H731Z"/>
+   <path d="M924 0H1072V22H949V79H1059V101H949V162H1072V184H924Z"/>
+  </g>
+ </g>
+</svg>

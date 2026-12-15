@@ -4,6 +4,38 @@ const Ledger=(()=>{
  const dateString=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
  let db,loading=false,rows=[],month=dateString(new Date()).slice(0,7),page=0,view='home',draft,photos={},busy=false;
  let kmSource='',kmAttempted=false,kmRevision=0;
+ const validKm=value=>/^[1-9][0-9]{0,5}$/.test(value);
+ const linked=()=>!preview&&(!portable||CarLink.connected());
+ const canAsk=()=>linked()||portable&&location.origin==='https://reikop.io';
+ const kmLabel=value=>Number(value).toLocaleString('ko-KR')+' km';
+ const kmNote=value=>({
+  MOVING:'내비 앱이 조회를 보류했어요.',CAMERA:'후방 화면을 닫은 후 다시 조회하세요.',
+  WAIT:'내비의 계기판 앱을 최신 버전으로 업데이트하세요.',NO_VALUE:'내비에서 유효한 누적 거리를 받지 못했어요.',
+  UNAVAILABLE:'이 내비에서 누적 거리를 읽을 수 없어요.',POPUP:'차량 창을 열 수 없어요. 팝업 설정을 확인하세요.',
+  EXPIRED:'차량과 다시 연결해 주세요.'
+ }[value]||'누적 거리를 조회하지 못했어요.');
+ let refreshKm,kmRequest;
+ // Automatic reads use the active car session only. A separate vehicle
+ // visit must be initiated synchronously by a tap, never by a timer.
+ function distance(manual){
+  if(kmRequest)return kmRequest;
+  if(!linked()&&(!manual||!canAsk()))return Promise.resolve('OFFLINE');
+  const direct=!linked();
+  kmRequest=(async()=>{
+   if(direct)return CarLink.readOnce();
+   for(let i=0;i<4;i++){
+    const value=await vehicleKm();
+    if(i===3||!['BUSY','WAIT'].includes(value))return value;
+    await new Promise(resolve=>setTimeout(resolve,900));
+    if(book.hidden||document.hidden||!linked())return 'OFFLINE';
+   }
+  })().catch(()=>'OFFLINE').finally(()=>{kmRequest=null});
+  return kmRequest;
+ }
+ function connectionChanged(){
+  if(book.hidden||document.hidden)return;
+  refreshKm?.();
+ }
  const urls=[];
  const release=()=>{while(urls.length)URL.revokeObjectURL(urls.pop())};
  const transaction=(stores,access,fn)=>new Promise((resolve,reject)=>{
@@ -101,6 +133,7 @@ const Ledger=(()=>{
  }
  function screen(name){
   pause();
+  refreshKm=null;
   release();view=name;book.dataset.view=name;book.replaceChildren();
  }
  function title(name,back,tag){
@@ -119,7 +152,8 @@ const Ledger=(()=>{
   const head=node('div','bookHeading');
   head.append(node('h2','','차계부 시작하기'),btn('skipLedger','건너뛰기',()=>{rememberStart('skip');home()}));
   const card=node('div','startDistance'),label=node('label','','현재 누적 주행거리');
-  const source=node('span','distanceSource','직접 입력'),row=node('div','distanceRow'),input=node('input','');
+  const source=btn('initialRead','직접 입력',()=>refreshKm(true),'distanceSource'),row=node('div','distanceRow'),input=node('input','');
+  source.disabled=!canAsk();source.setAttribute('aria-label','차량에서 누적 거리 조회');
   label.htmlFor=input.id='initialKm';
   input.type='text';input.inputMode='numeric';input.enterKeyHint='done';input.autocomplete='off';
   input.placeholder='거리 입력';input.setAttribute('aria-describedby','distanceHelp');
@@ -175,25 +209,45 @@ const Ledger=(()=>{
    input.value=kmText(n);source.textContent=origin;
    help='현재 계기판과 같은지 확인하세요. 숫자를 눌러 수정할 수 있어요.';validate();
   }
-  input.oninput=()=>{input.dataset.edited='yes';source.textContent='직접 입력';help='계기판에 표시된 총 주행거리를 확인하세요.';validate()};
+  let revision=0,offer=null;
+  input.oninput=()=>{
+   revision++;offer=null;
+   if(input.value.trim())input.dataset.edited='yes';else delete input.dataset.edited;
+   source.textContent=canAsk()?'차량에서 조회':'직접 입력';
+   help='계기판에 표시된 총 주행거리를 확인하세요.';validate();
+  };
   input.onfocus=()=>{if(number()){input.value=String(number());input.select()}};
   input.onblur=()=>{if(number())input.value=kmText(number());validate()};
   input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
   if(prior)suggest(prior,'오늘 확인');else validate();
-  if(!preview&&(!portable||CarLink.connected())&&!book.hidden){
-   source.textContent='조회 중';
-   const show=value=>{
-    if(input.dataset.edited||input!==$('initialKm')||view!=='welcome'||day!==dateString(new Date()))return;
-    if(/^[1-9][0-9]{0,5}$/.test(value)&&Number(value)>=previous)suggest(Number(value),'차량 조회');
-    else if(prior)suggest(prior,'오늘 확인');
-    else{
-     source.textContent='직접 입력';
-     help=value==='MOVING'?'정차 후 계기판의 총 주행거리를 확인하세요.':'조회하지 못했어요. 직접 입력하거나 건너뛸 수 있어요.';
-     validate();
+  refreshKm=async(manual=false)=>{
+   if((!manual&&input.dataset.edited)||book.hidden||source.disabled)return;
+   if(manual&&offer){
+    delete input.dataset.edited;suggest(offer,'차량 조회 ↻');offer=null;return;
+   }
+   if(!linked()&&!manual){
+    source.textContent='차량에서 조회';return;
+   }
+   const before=revision;
+   source.disabled=true;source.textContent='조회 중';
+   help='내비에서 현재 누적 거리를 확인하고 있어요.';validate();
+   const value=await distance(manual);
+   source.disabled=false;
+   if(before!==revision||input!==$('initialKm')||view!=='welcome'||day!==dateString(new Date()))return;
+   if(validKm(value)&&Number(value)>=previous){
+    if(input.dataset.edited&&number()!==Number(value)){
+     offer=Number(value);source.textContent=kmText(offer)+' 적용';
+     help='차량 조회값은 '+kmLabel(offer)+'입니다. 바꾸려면 적용을 누르세요.';validate();
+    }else{
+     delete input.dataset.edited;suggest(Number(value),'차량 조회 ↻');
     }
-   };
-   vehicleKm().then(show,()=>show(''));
-  }
+   }else{
+    source.textContent='다시 조회';
+    help=validKm(value)?'이전 거리보다 작아요. 계기판을 확인하세요.':kmNote(value)+(prior&&!input.dataset.edited?' 오늘 저장한 거리입니다.':' 직접 입력할 수 있어요.');
+    validate();
+   }
+  };
+  refreshKm();
  }
  function entry(label,value){
   const line=node('div','bookValue');
@@ -218,7 +272,31 @@ const Ledger=(()=>{
   if(data.total)for(const n of [data.fuel,data.maintenance,data.other]){
    const part=node('div','');part.style.width=n/data.total*100+'%';split.append(part);
   }
-  summary.append(total,split,entry('주유비  ·  '+data.liters.toLocaleString('ko-KR')+' L',money(data.fuel)),
+  const line=node('div','monthTop'),meter=btn('monthKm','',()=>refreshKm(true),'monthKm');
+  const label=node('span',''),amount=node('strong','');
+  const saved=rows.reduce((km,item)=>Math.max(km,item.km||0),Records.savedKm()||0);
+  meter.append(label,amount);meter.setAttribute('aria-live','polite');
+  line.append(total,meter);
+  function display(caption,text){
+   label.textContent=caption;amount.textContent=text;
+   meter.setAttribute('aria-label',caption+' '+text+(canAsk()?' · 차량에서 다시 조회':''));
+  }
+  refreshKm=async(manual=false)=>{
+   meter.disabled=!canAsk();
+   display(saved?'최근 저장 거리':'누적 주행거리',saved?kmLabel(saved):canAsk()?'차량에서 조회':'— km');
+   if((!manual&&!linked())||book.hidden)return;
+   meter.disabled=true;
+   display('누적 주행거리','조회 중…');
+   const value=await distance(manual);
+   if(meter!==$('monthKm')||book.hidden)return;
+   meter.disabled=false;
+   if(validKm(value))display('차량 누적 거리',kmLabel(value));
+   else if(saved)display('최근 저장 거리',kmLabel(saved));
+   else display('누적 주행거리',value==='CAMERA'?'후방 화면 사용 중':'다시 조회');
+   if(manual&&!validKm(value))message(kmNote(value));
+   else $('bookStatus')?.remove();
+  };
+  summary.append(line,split,entry('주유비  ·  '+data.liters.toLocaleString('ko-KR')+' L',money(data.fuel)),
                  entry('정비비',money(data.maintenance)),entry('기타 지출',money(data.other)));
   const actions=bar(btn('addFuel','＋ 주유 기록',()=>begin('주유'),'primary'),btn('addCost','＋ 정비 · 기타',()=>begin('정비')));
   const left=node('div','monthInfo');left.append(top,summary,actions);
@@ -226,10 +304,10 @@ const Ledger=(()=>{
   head.append(node('h2','','지출 내역'),node('span','bookTag',data.list.length+'건'));
   const items=node('div','entries'),pager=node('div','pages');
   records.append(head,items,pager);book.append(left,records);
+  refreshKm();
   if(!data.list.length){
    const none=node('div','bookEmpty');none.innerHTML=icon('book');
-   const km=!rows.length&&Records.savedKm();
-   none.append(node('b','','이번 달 기록이 없어요'),node('span','',km?'누적 주행거리 '+km.toLocaleString('ko-KR')+' km':'영수증을 찍거나 금액을 직접 입력하세요.'));
+   none.append(node('b','','이번 달 기록이 없어요'),node('span','','영수증을 찍거나 금액을 직접 입력하세요.'));
    items.append(none);return;
   }
   const size=Math.max(1,Math.floor(items.clientHeight/57)),pages=Math.ceil(data.list.length/size);
@@ -396,7 +474,7 @@ const Ledger=(()=>{
    }catch(e){
     if(reading!==task)return;
     info.dataset.status='retry';heading.textContent='주유 내역을 읽지 못했어요';
-    hint.textContent=/(인식 도구|인식 파일|한국어|내비에 연결|기본 인식)/.test(e.message)?e.message:'영역 수정으로 테두리를 맞추거나 직접 입력해 주세요.';
+    hint.textContent=/(인식 도구|인식 파일|한국어|인터넷|영수증 인식을 지원)/.test(e.message)?e.message:'영역 수정으로 테두리를 맞추거나 직접 입력해 주세요.';
     scan.textContent='다시 읽기';
    }finally{
     if(reading===task){reading=null;$('receiptSettings').disabled=false}
@@ -435,20 +513,17 @@ const Ledger=(()=>{
  function updateKmLabel(){
   $('expense-km').previousElementSibling.textContent=kmSource==='today'?'누적 거리 · 오늘 (km)':kmSource?'누적 거리 · 차량 (km)':'누적 거리 (km)';
  }
- async function lookupKm(){
+ async function lookupKm(manual=false){
   const today=dateString(new Date());
   if(draft.date!==today){fail(Error('오늘 기록에만 차량 값을 사용할 수 있어요.'));return}
   const button=$('fetchKm'),revision=++kmRevision;
   kmAttempted=true;button.disabled=true;button.textContent='조회 중…';
-  let value;
-  try{value=await vehicleKm()}catch{}
+  const value=await distance(manual);
   if(button!==$('fetchKm'))return;
   button.disabled=false;button.textContent='거리 재조회';
-  if(revision!==kmRevision||book.hidden||document.hidden||view!=='form'||draft.date!==today||dateString(new Date())!==today)return;
-  if(!/^[1-9][0-9]{0,5}$/.test(value)){
-   const note={MOVING:'정차 후 후방 화면을 닫고 다시 시도하세요.',WAIT:'차량 속도 신호를 기다리고 있어요.',
-     NO_VALUE:'내비에서 유효한 누적 거리를 받지 못했어요.',UNAVAILABLE:'이 내비에서 누적 거리를 읽을 수 없어요.'};
-   fail(Error((note[value]||'누적 거리를 조회하지 못했어요.')+' 직접 입력할 수 있습니다.'));return;
+  if(revision!==kmRevision||book.hidden||(!manual&&document.hidden)||view!=='form'||draft.date!==today||dateString(new Date())!==today)return;
+  if(!validKm(value)){
+   fail(Error(kmNote(value)+' 직접 입력할 수 있습니다.'));return;
   }
   const apply=()=>{
    if(draft.date===dateString(new Date())){draft.km=value;kmSource='vehicle'}
@@ -467,7 +542,7 @@ const Ledger=(()=>{
  function form(){
   screen('form');const fuel=draft.kind==='주유';
   title('내역 입력',attachments,'02 / 03');
-  if(!preview&&(!portable||CarLink.connected()))book.firstElementChild.lastElementChild.before(btn('fetchKm','차량에서 조회',lookupKm));
+  if(canAsk())book.firstElementChild.lastElementChild.before(btn('fetchKm','차량에서 조회',()=>lookupKm(true)));
   const prior=portable&&!draft.id&&Records.recentKm();
   if(prior)book.firstElementChild.lastElementChild.before(btn('usePriorKm','오늘 '+prior.toLocaleString('ko-KR')+' km',()=>{
    if(draft.date!==dateString(new Date())||prior!==Records.recentKm()){
@@ -498,7 +573,11 @@ const Ledger=(()=>{
   const memo=fieldBox('memo','메모',fuel?'주유소명 등':'정비 내역, 상호명 등','text');
   memo.classList.add('memo');fields.append(memo);
   book.append(fields);updateKmLabel();message();quote();
-  if($('fetchKm')&&!draft.id&&!kmAttempted&&!draft.km&&draft.date===dateString(new Date()))lookupKm();
+  refreshKm=()=>{
+   const button=$('fetchKm');
+   if(linked()&&button&&!button.disabled&&!draft.id&&!draft.km&&draft.date===dateString(new Date()))lookupKm();
+  };
+  if(!kmAttempted)refreshKm();
   book.append(bar(btn('doneEntry','입력 완료',()=>document.activeElement.blur()),btn('review','계산 확인',()=>review(false),'primary')));
  }
  function candidate(){
@@ -563,5 +642,5 @@ const Ledger=(()=>{
  }
  book.addEventListener('focusin',keyboard);book.addEventListener('focusout',()=>requestAnimationFrame(keyboard));
  window.visualViewport?.addEventListener('resize',keyboard);
- return {open,records,merge,editing:()=>shown&&view!=='home'&&view!=='welcome',pause(){if(reading){pause();attachments()}}};
+ return {open,connectionChanged,records,merge,editing:()=>shown&&view!=='home'&&view!=='welcome',pause(){if(reading){pause();attachments()}}};
 })();

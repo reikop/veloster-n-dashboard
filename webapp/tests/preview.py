@@ -4,7 +4,7 @@ import sys
 from base64 import b64encode
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from build import PUBLIC
-from webapp import bundle, receipt_worker, home_assets
+from webapp import bundle, home_assets
 html=bundle(PUBLIC)
 assert html.count("preview=false")==1
 html=html.replace("preview=false","preview=true").replace("__PAN_SESSION__","").replace("__LOCAL_URL__","")
@@ -56,10 +56,5 @@ html=html.replace("// PREVIEW_ONLY", """
 """)
 assert "/circuit" not in html and "/odometer" not in html and "/live" not in html
 assert "local('/" not in html and "/destination" not in html and "/sample" not in html
-# The standalone file has no listener. Use exactly the same worker offline.
-worker=receipt_worker(PUBLIC).decode('utf-8')
-assert '</script' not in worker.lower()
-notices=(PUBLIC / 'third_party/receipt/NOTICES.txt').read_text()
-html=html.replace('</body>', '<script type="text/plain" id="receiptWorker">'+worker+
-                  '</script><script type="text/plain" id="receiptLicenses">'+notices+'</script></body>')
+# The standalone file has no listener. Receipt OCR needs the separate Korean reader file.
 Path(sys.argv[1]).write_text(html)

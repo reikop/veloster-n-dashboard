@@ -34,5 +34,11 @@ const VehicleUI=(()=>{
   }
   window.addEventListener('message',listen);
  }
- return {offer,address};
+ function open(event){
+  // Keep the real anchor as a fallback if the browser rejects window.open.
+  if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const child=window.open(address+'/#drive','_blank');
+  if(child){event.preventDefault();offer(child,address)}
+ }
+ return {offer,address,open};
 })();

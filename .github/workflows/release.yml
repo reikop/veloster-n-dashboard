@@ -20,6 +20,12 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: android-actions/setup-android@v3
         with: { packages: 'build-tools;34.0.0 platforms;android-34' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Package Korean receipt reader for N Drive and standalone use
+        run: |
+          npm ci --prefix webapp/ocr --ignore-scripts --no-audit --no-fund
+          python3 webapp/ocr/package_reader.py --download
       - name: Tests
         run: |
           python3 scripts/check_versions.py ${{ github.ref_type == 'tag' && format('--tag {0}', github.ref_name) || '' }}
@@ -29,12 +35,6 @@ jobs:
           bash installer/android/test/test.sh
       - uses: actions/setup-go@v5
         with: { go-version-file: installer/usb-tool/go.mod, cache: false }
-      - uses: actions/setup-node@v4
-        with: { node-version: '24' }
-      - name: Package standalone Korean receipt reader
-        run: |
-          npm ci --prefix webapp/ocr --ignore-scripts --no-audit --no-fund
-          python3 webapp/ocr/package_reader.py --download --out "$RUNNER_TEMP/receipt"
       - name: Build
         env:
           KS_B64: ${{ secrets.INSTALLER_KEYSTORE_B64 }}
@@ -46,7 +46,7 @@ jobs:
           export KS="$RUNNER_TEMP/installer.p12"; printf '%s' "$KS_B64" | base64 -d > "$KS"
           if [ -n "$USB_KEY" ]; then export UPDATE_KEY="$RUNNER_TEMP/usb-update.pem"; (umask 077; printf '%s\n' "$USB_KEY" > "$UPDATE_KEY"); fi
           bash scripts/build_release.sh
-          cp "$RUNNER_TEMP/receipt/vn-receipt-ko.html" build/release/assets/
+          cp build/receipt/vn-receipt-ko.html build/release/assets/
           (cd build/release/assets && shasum -a 256 vn-receipt-ko.html >> SHA256SUMS.txt)
           rm -f "$KS" "${UPDATE_KEY:-}"
           # USB 도구 (installer/usb-tool): Windows .exe and macOS .app ZIPs, listed in SHA256SUMS.txt (its self-update checks them)

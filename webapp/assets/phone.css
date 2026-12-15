@@ -46,6 +46,15 @@
 .summary{border:1px solid #324862;border-radius:18px;background:linear-gradient(135deg,#192e46,#101e2e 90%);padding:18px}
 .bookTotal{align-items:flex-start;flex-direction:column;color:#c4deef;font-size:13px}
 .bookTotal strong{font-size:clamp(25px,7.5vw,36px);color:white;letter-spacing:-.035em}
+.monthTop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.monthTop .bookTotal{min-width:0;flex-direction:column;align-items:flex-start;gap:4px}
+.monthTop .bookTotal strong{font-size:clamp(18px,5.8vw,29px);overflow-wrap:anywhere}
+#book .monthKm{display:grid;gap:4px;align-content:center;flex:none;text-align:right;color:var(--blue);padding:0;min-height:38px}
+.monthKm span{font-size:12px;color:#bbcee1;font-weight:500}
+.monthKm:not(:disabled) span:after{content:' ↻';color:var(--blue)}
+.monthKm strong{font:700 clamp(15px,4.5vw,22px)/1.2 Chakra,sans-serif;font-variant-numeric:tabular-nums}
+#book #initialRead{min-height:32px;font-size:12px}
+@media(max-height:610px){.monthTop .bookTotal strong,.monthKm strong{font-size:16px}}
 .split{display:flex;height:5px;border-radius:3px;background:#2b4259;overflow:hidden;margin:14px 0}
 .split div:nth-child(1),.monthInfo .bookValue:nth-child(3) span:before{background:#92dcff}
 .split div:nth-child(2),.monthInfo .bookValue:nth-child(4) span:before{background:#6be0bc}
@@ -756,21 +765,49 @@ body.options #search,body.options #content{display:none}
  #homeGuide{max-height:96dvh}
 }
 
-/* N Drive launch instrument. The document continues loading behind it. */
-#ignition{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#133555,#080f19 48%,#04070e 80%);animation:ignite 1.32s both}
-#ignition::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(124deg,#80cef908 0 1px,transparent 1px 6px);mask-image:radial-gradient(ellipse,#000,transparent 72%)}
-.sweepFace{position:relative;width:min(96vw,89vh,500px);display:grid;place-items:center;background:radial-gradient(closest-side,#112039,#080f19 48%,#13263b 83%,#274360 85%,#0a1521 86%,transparent 90%)}
-.sweepFace svg{width:100%;height:auto}
-.sweepMarks{font:700 15px Chakra,sans-serif;text-anchor:middle}
-.sweepBrand,.sweepFace b{position:absolute}
-.sweepBrand{width:41%}
-.sweepBrand .brand{width:100%;max-width:none}
-.sweepFace b{top:62%;font:700 clamp(9px,2.9vw,14px) Chakra,sans-serif;letter-spacing:.33em;color:#99c7ee;padding-left:.33em}
-.sweepBand{stroke-dasharray:100;stroke-dashoffset:100;animation:fillArc 1.11s cubic-bezier(.32,.03,.37,1) both;filter:drop-shadow(0 0 4px #71c7ff)}
-.sweepNeedle{transform-origin:180px 180px;animation:sweep 1.11s cubic-bezier(.32,.03,.37,1) both;filter:drop-shadow(0 0 4px #ff354c)}
-@keyframes sweep{0%,100%{transform:rotate(142deg)}54%,60%{transform:rotate(398deg)}}
-@keyframes fillArc{54%,60%{stroke-dashoffset:0}}
-@keyframes ignite{0%,82%{opacity:1}100%{opacity:0}}
+/* Veloster N self-test. Keep the dial and wordmark out of the cutouts. */
+#ignition{
+ --availableW:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+ --availableH:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ --dial:min(var(--availableW)*.865,var(--availableH)*.72,580px);
+ position:fixed;inset:0;z-index:1000;display:grid;place-items:center;place-content:center;
+ grid-template-areas:"dial" "title";row-gap:min(var(--availableH)*.062,var(--availableW)*.13,64px);
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ overflow:hidden;
+ background:radial-gradient(ellipse 72% 53% at var(--light,50% 39%),#101720 0%,#090e15 42%,#030609 76%,#010204 100%);
+ animation:ignite 1.78s both;
+}
+@supports(height:100dvh){
+ #ignition{--availableH:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+.sweepFace{
+ grid-area:dial;width:var(--dial);height:auto;overflow:visible;border-radius:50%;
+ box-shadow:0 0 0 2px #080b12,0 0 0 3px #627f9d55,0 0 0 7px #02050b,0 0 0 8px #060b12,0 14px 32px #000e,0 -4px 23px #8abaff16;
+}
+.ignitionTitle{grid-area:title;width:calc(var(--dial)*.685);height:auto;display:block}
+@media(min-aspect-ratio:6/5){
+ #ignition{--light:32% 50%;--dial:min(var(--availableW)*.48,var(--availableH)*.86,580px);grid-template-areas:"dial title";column-gap:min(var(--availableW)*.065,80px)}
+ .ignitionTitle{width:min(var(--availableW)*.34,408px)}
+}
+.rpmIllum{filter:drop-shadow(0 0 1px #90bdff5e)}
+.rpmCheck{filter:drop-shadow(0 0 1.75px #ff073f99);animation:rpmSelfCheck 1.78s both}
+.rpmShift{filter:drop-shadow(0 0 1.7px #ff433599)}
+.rpmShift g{animation-name:shiftCheck;animation-fill-mode:both}
+@keyframes shiftCheck{0%,100%{opacity:.34}7%,92%{opacity:1}}
+.sweepNeedle{transform-box:view-box;transform-origin:176px 178px;animation:rpmSweep 1.78s both;will-change:transform}
+.sweepCoolant{transform-box:view-box;transform-origin:241.5px 244px;animation:coolantSweep 1.78s both;will-change:transform}
+@keyframes coolantSweep{
+ 0%,14%{transform:rotate(0);animation-timing-function:cubic-bezier(.36,.02,.55,1)}
+ 49%,54%{transform:rotate(180deg);animation-timing-function:cubic-bezier(.45,.01,.4,1)}
+ 90%,100%{transform:rotate(0)}
+}
+@keyframes rpmSweep{
+ 0%,10%{transform:rotate(0);animation-timing-function:cubic-bezier(.36,.02,.55,1)}
+ 46%,51%{transform:rotate(270deg);animation-timing-function:cubic-bezier(.45,.01,.4,1)}
+ 90%,100%{transform:rotate(0)}
+}
+@keyframes rpmSelfCheck{0%,58%{opacity:1}70%,100%{opacity:0}}
+@keyframes ignite{0%,90%{opacity:1}100%{opacity:0}}
 .finding svg{width:146px;max-height:48px}
 .finding use{stroke-dasharray:30 100;animation:tracePath 1.15s infinite ease-in-out}
 @keyframes tracePath{from{stroke-dashoffset:30}to{stroke-dashoffset:-100}}
@@ -899,6 +936,8 @@ body.keyboard.suggesting .listHead{height:36px}
 [data-installable] .standalone #openVehicle{background:transparent;color:var(--muted);font-size:13px}
 .standalone #recheck{background:var(--blue);color:#061724;order:1}
 .standalone #openVehicle{order:2}
+[data-installable] .appleMobile.standalone #openVehicle{order:0;background:var(--blue);color:#091829;font-size:15px}
+.appleMobile.standalone #recheck{background:transparent;color:var(--muted);font-size:13px}
 .standalone #linkHost{font-family:inherit}
 .standalone #state[data-state=OFFLINE]{color:var(--muted)}
 #reserve,#tripStatus .action{background:var(--blue);color:#091829;font-size:15px;font-weight:700}
@@ -936,3 +975,16 @@ body:is(.detail,.suggesting,.keyboard) #tripCard,body:not(.detail) #tripCard:not
  #tripCard:not([hidden])~#searchHelp #hint:not(.attention){display:none}
  body.detail #explain{font-size:10px}
 }
+.ocrFetch{position:fixed;z-index:30;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(69px + var(--bottom-inset,0px) + 12px);margin:auto;max-width:420px;padding:14px 16px 13px;border:1px solid #31506b;border-radius:16px;background:#0e1d2df2;box-shadow:0 10px 30px #0009;color:#eff7ff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ocrFetch[hidden]{display:none}
+.ocrFetchHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ocrFetchHead strong{font-size:15px}
+.ocrFetchClose{border:0;background:none;color:#8fb3d1;font:inherit;font-size:13px;padding:4px 2px}
+.ocrFetchNote{margin:6px 0 10px;font-size:13px;line-height:1.45;color:#adc5dc;word-break:keep-all}
+.ocrFetchBar{height:6px;border-radius:6px;background:#22364e;overflow:hidden}
+.ocrFetchBar i{display:block;height:100%;width:0;border-radius:6px;background:var(--blue,#84cdff);transition:width .25s ease-out}
+.ocrFetch[data-state=done] .ocrFetchBar i{background:#74edc1}
+.ocrFetchMeta{margin:7px 0 0;font-size:12px;color:#8fb3d1;font-variant-numeric:tabular-nums}
+.ocrFetchMeta:empty{display:none}
+.ocrFetchRetry{margin-top:10px;border:0;border-radius:11px;padding:9px 16px;font:inherit;font-size:14px;color:#071729;background:#99dcff}
+@media(prefers-reduced-motion:reduce){.ocrFetchBar i{transition:none}}

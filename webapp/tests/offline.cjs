@@ -43,6 +43,16 @@ async function check(){
  assert.equal(new URL(manifest.start_url,scope).href,scope);
  assert.equal(new URL(manifest.scope,scope).href,scope);
  const page=file('index.html').toString();
+ assert.match(manifest.n_drive_revision,/^[0-9a-f]{16}$/);
+ assert.ok(page.includes("register('./sw.js?v="+manifest.n_drive_revision+"'"));
+ assert.ok(page.includes('sweepCoolant')&&page.includes('rpmSweep'));
+ assert.ok(page.includes('class="ignitionTitle"')&&!page.includes('ignitionSignature'));
+ const wordmark=fs.readFileSync(path.resolve(__dirname,'../assets/n-drive.svg'),'utf8').trim();
+ assert.ok(page.includes(wordmark)&&wordmark.includes('aria-label="N Drive"'));
+ assert.doesNotMatch(wordmark,/<(?:image|text|use|filter|mask)\b|data:/i);
+ // The symbol and all five letters share a single slant.
+ assert.deepEqual(wordmark.match(/skewX\([^)]+\)/g),['skewX(-25)']);
+ assert.doesNotMatch(page,/N WEB|N Web/);
  assert.ok(page.includes('<title>N Drive</title>'));
  assert.ok(page.includes('name="apple-mobile-web-app-title" content="N Drive"'));
  assert.ok(page.includes("frame-src http://veloster.local:8787/app-link;"));
@@ -69,13 +79,15 @@ async function check(){
   addEventListener:(event,listener)=>events[event]=listener,
   registration:{scope},clients:{claim:async()=>{}}
  };
- let damaged=true,offline=false;
+ let damaged='paddle-4.bin',offline=false;
+ const downloadsByName={};
  const env={self,URL,crypto:webcrypto,Uint8Array,
   fetch:async url=>{
    assert(!offline&&url.startsWith(scope));
    const name=new URL(url).pathname.split('/').pop();
    if(/\.(bin|txt)$/.test(name))assert.match(url,/\?v=[a-f0-9]{16}$/);
-   return new Response(damaged&&name==='reader.bin'?'damaged':file(name));
+   downloadsByName[name]=(downloadsByName[name]||0)+1;
+   return new Response(damaged===name?'damaged':file(name));
   },
   caches:{
    keys:async()=>[...storage.keys()],
@@ -89,9 +101,11 @@ async function check(){
  };
  vm.runInNewContext(file('sw.js').toString(),env);
  const activate=name=>new Promise(resolve=>events[name]({waitUntil:resolve}));
- await assert.rejects(activate('install'),/Incomplete version/);
+ await assert.rejects(activate('install'),/Incomplete version: paddle-4/);
  damaged=false;
  await activate('install');await activate('activate');
+ assert.equal(downloadsByName['paddle-1.bin'],1);
+ assert.equal(downloadsByName['paddle-4.bin'],2);
  assert.ok(storage.has('other-app'));
  offline=true;
  function load(url,options={}){
@@ -100,13 +114,22 @@ async function check(){
   return result;
  }
  assert.equal(await (await load('./')).text(),page);
- assert.deepEqual(Buffer.from(await (await load('reader.bin')).arrayBuffer()),file('reader.bin'));
+ const korean=require('../ocr/pack.json');
+ const chunks=[];
+ for(let i=1;i<=5;i++)chunks.push(Buffer.from(await (await load('paddle-'+i+'.bin')).arrayBuffer()));
+ const complete=Buffer.concat(chunks);
+ assert.equal(complete.length,korean.size);
+ assert.equal(require('node:crypto').createHash('sha256').update(complete).digest('hex'),korean.hash);
+ assert.match(page,/PaddleOCR · 한국어 인식/);
+ assert(!page.includes('__PRECISION_FILES__')&&!page.includes('__OFFLINE_MB__'));
  for(const name of ['car-view.bin','car-art.bin']){
   const bytes=file(name);
   assert.deepEqual(Buffer.from(await (await load(name)).arrayBuffer()),bytes);
   assert(page.includes(require('node:crypto').createHash('sha256').update(bytes).digest('hex')));
  }
  assert.match(file('car-view.bin').toString(),/__PAN_SESSION__/);
+ assert.doesNotMatch(file('car-view.bin').toString(),/location\.assign\('https:\/\/reikop\.io/);
+ assert.doesNotMatch(page,/n-drive\.cer|tlsSetup|https:\/\/veloster\.local|:8788/);
  assert.match(page,/N Drive 설치하기/);
  for(const label of ['주소 막대를 길게 눌러','페이지 메뉴','홈 화면에 추가','동작 편집','웹 앱으로 열기'])
   assert.ok(page.includes(label));

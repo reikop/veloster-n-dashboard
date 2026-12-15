@@ -65,8 +65,8 @@ public final class Check {
             InetAddress host=InetAddress.getByName("127.0.0.1");
             DestinationCheck.Mock navigation=new DestinationCheck.Mock();
             r.data.units(new byte[]{0,0,0},100);r.data.speed(87,100);
-            navigation.state=r.destinationState(110);
-            assert navigation.state.equals("READY")&&r.parkedState(110).equals("MOVING");
+            navigation.state=r.requestState();
+            assert navigation.state.equals("READY");
             Stream server=new Stream(host,host,0,Files.readAllBytes(Paths.get(args[0])),new Stream.Source(){
                 public String circuit(){return "{\"state\":\"timing\",\"index\":1,\"position\":37500,\"age\":400,\"lap\":2,\"ms\":36300,\"last\":98400,\"best\":98400,\"delta\":-251,\"top\":151,\"lastTop\":176,\"crossings\":[-1,-1],\"sectorBest\":[51000,26500,20900],\"bestRow\":[1,98400,51000,26500,20900],\"recent\":[[1,98400,51000,26500,20900]]}";}
                 public String odometer(){return "35200";}

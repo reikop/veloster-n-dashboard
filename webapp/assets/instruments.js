@@ -498,6 +498,9 @@ const Instruments=(()=>{
   if(!active||document.hidden||connection)return;
   const link=connection={};$('signal').textContent='차량 신호 대기 중';if(Circuit.visible())strip();else draw();
   if(portable&&!CarLink.connected()){
+   // PWA_BEGIN
+   if(CarLink.direct()){$('signal').textContent='상단 ‘차량 화면 열기’에서 실시간 게이지를 확인하세요.';return}
+   // PWA_END
    $('signal').textContent=CarLink.enabled()?'차량 미연결 · 설정에서 다시 시도할 수 있어요.':'설정에서 차량을 연결하세요.';return;
   }
   // PREVIEW_ONLY

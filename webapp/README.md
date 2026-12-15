@@ -5,7 +5,7 @@
 계기판을 설치하고 한 번 실행하세요. 이후 부팅·업데이트·실행 시 내장 서비스가 자동 시작합니다. 브라우저를 닫아도 서버는 대기합니다. Android가 앱을 강제 종료한 경우 계기판을 다시 여세요.
 
 1. 테더링 기기를 내비와 Bluetooth **PAN**으로 연결합니다. 통화와 음악 페어링만 지원하는 순정 장치에서는 별도의 PAN 환경이 필요합니다. 자동 연결과 앱 업데이트는 [PAN 연결 설정](../pan/README.md)을 참고하세요.
-2. 계기판 상단 휴대폰 아이콘을 누릅니다. **차량 연결** QR은 테더링 중인 휴대폰에서 실시간 화면을 여는 숫자 주소입니다. `http://veloster.local:8787`로도 열 수 있습니다. **N Drive 설치** QR은 연결 전에도 사용할 수 있고 인터넷에서 [설치용 N Drive](https://reikop.io/n-web/)를 엽니다. 기존에 같은 포트로 다른 웹 공유가 실행 중이면 해당 공유를 종료합니다.
+2. 계기판 상단 휴대폰 아이콘을 누르고 **차량 화면 QR**을 휴대폰 카메라로 스캔합니다. 테더링 중인 휴대폰에서 `http://veloster.local:8787/`이 바로 열립니다. 이름 주소가 응답하지 않을 때만 숫자 주소를 씁니다. 처음 한 번은 화면 파일을 내비에서 받고, 이후에는 저장된 화면으로 열립니다. 다른 웹 공유가 같은 포트를 사용 중이면 해당 공유를 종료합니다.
 3. 태블릿에서 보려면 태블릿이 테더링을 제공해야 합니다. 같은 Wi-Fi에 연결된 다른 기기는 접속할 수 없습니다. 테더링 제공 기기에서 별도 비밀번호 없이 열리므로 신뢰하는 기기만 사용하세요.
 
 ## 목적지 검색
@@ -23,7 +23,7 @@
 
 1. 휴대폰용 N Drive에서 **네비**를 열고 목적지나 검색어를 확인한 뒤 **전송 예약**을 누릅니다. 휴대폰이 한 건을 24시간 보관합니다. 다른 목적지를 선택하면 **예약 교체**, 네비 탭에서는 **예약 취소**가 가능합니다.
 2. 테더링을 연결한 뒤 예약한 홈 화면 앱을 다시 엽니다. 자동 연결을 지원하는 계기판에서 새로 만든 예약은 내비가 준비되면 한 번 보냅니다. 예전 버전의 예약은 **예약 전송**을 누르세요. 일반 브라우저에서 예약했다면 같은 브라우저의 **차량 화면 열기**를 사용합니다. 차량 QR로 따로 열면 휴대폰의 예약에 접근할 수 없습니다.
-3. 연결과 차량 신호가 확인되면 내비에 한 번 요청합니다. 이 버전의 계기판은 주행 중에도 목적지와 검색어를 받을 수 있습니다. 주행 중 조작은 동승자에게 맡겨 주세요. 후방 카메라 사용 중에는 요청을 보류하며 순정 내비가 경로를 처리하는 방식은 그대로입니다. 카카오맵 장소는 인터넷으로 다시 조회해 같은 결과일 때만 전송합니다. 직접 입력한 좌표는 재조회하지 않습니다. 검색어만 보냈다면 내비에서 결과를 선택하세요. 경로 탐색으로 기존 경로가 바뀔 수 있습니다.
+3. 내비 연결이 확인되면 내비에 한 번 요청합니다. 이 버전의 계기판은 주행 중에도 목적지와 검색어를 받을 수 있습니다. 주행 중 조작은 동승자에게 맡겨 주세요. 후방 카메라 사용 중에는 요청을 보류하며 순정 내비가 경로를 처리하는 방식은 그대로입니다. 카카오맵 장소는 인터넷으로 다시 조회해 같은 결과일 때만 전송합니다. 직접 입력한 좌표는 재조회하지 않습니다. 검색어만 보냈다면 내비에서 결과를 선택하세요. 경로 탐색으로 기존 경로가 바뀔 수 있습니다.
 4. 전송 결과를 차량에서 확인하세요. 응답이 불분명하면 자동으로 재전송하지 않습니다. 팝업이나 앱 사이의 창 연결을 지원하지 않는 환경에서는 복사를 이용하세요.
 
 거리순으로 예약하면 처음 검색한 위치를 소수점 셋째 자리까지 함께 저장하고 같은 위치를 기준으로 다시 조회합니다. 예약 데이터는 이 브라우저에만 보관하고 백업과 CSV에서 제외합니다. 카카오맵 결과는 입력한 검색어와 재조회 결과를 비교할 검증값으로 구분합니다. 장소명·주소·좌표를 카카오맵 응답에서 따로 저장하지 않습니다.
@@ -33,26 +33,30 @@
 
 <img src="assets/n-web-192.png" width="80" alt="파란 계기판과 흰색 N 심벌">
 
-[N Drive](https://reikop.io/n-web/)를 처음 열면 휴대폰에 맞는 설치 방법이 먼저 나옵니다. 새 계기판에서 **차량 연결** QR이나 고정 주소를 처음 열 때도 온라인이면 이 안내로 이동합니다. 이미 설치한 경우에는 홈 화면 아이콘을 열어 주세요. 브라우저와 설치한 앱이 서로의 설치 상태를 확인하지 못할 수 있습니다. **설치 없이 차량 화면 열기**로도 연결할 수 있습니다.
+차 밖에서도 사용하려면 [N Drive](https://reikop.io/n-web/)를 홈 화면에 추가하세요. 처음에는 인터넷에 연결한 상태로 **홈 화면 아이콘**을 열어 **설정 → 휴대폰 저장 상태 → 오프라인 준비 완료**를 확인합니다. **설치 내역**에서 N Drive와 차량 화면, 한국어 영수증 인식기가 함께 저장됐는지 확인할 수 있습니다. 총 약 25.3 MB이며 모바일 데이터 요금이 발생할 수 있습니다. 설치 중 연결이 끊기면 인터넷에 연결하고 다시 시도하세요. 이미 검증된 파일은 재사용합니다. 이후에는 내비와 인터넷이 모두 끊겨도 차계부와 저장한 즐겨찾기를 볼 수 있습니다. 카카오맵에서 새 결과를 가져오거나 서버에 백업하려면 인터넷이 필요합니다.
 
-**홈 화면에서 N Drive를 열면 차량을 자동으로 찾습니다.** 휴대폰에 로컬 네트워크 권한 요청이 나타나면 연결을 허용하세요. 연결되면 앱 안에서 게이지가 열립니다. 검색이나 차계부 사용 중에 연결돼도 화면은 유지됩니다. 앱을 닫거나 백그라운드로 보내면 차량 통신을 멈추고, 다시 열 때 연결을 시도합니다.
+iPhone에서는 홈 화면 앱을 실행해도 내비에 자동 접속하지 않습니다. 앱 안에서 자동 연결을 지원하는 안드로이드 기기는 연결 후 게이지와 서킷을 볼 수 있습니다. 이때 앱을 백그라운드로 보내면 실시간 통신을 멈추고 다시 열 때 연결을 시도합니다.
 
-상단의 연결 상태를 누르면 설정에서 다시 시도할 수 있습니다. 자동 연결이 지원되지 않거나 내비에 이전 버전이 설치돼 있다면 **직접 연결**로 차량 창을 여세요. 브라우저에서는 **차량 화면 열기**를 이용할 수 있습니다. 인터넷이 없고 설치 안내로 넘어갈 수 없을 때는 테더링을 연결하고 `http://veloster.local:8787/#drive`로 바로 여세요. 별도 차량 창에서 저장한 기록은 설치용 앱과 분리됩니다.
+N Drive의 차계부 조회, 목적지 전송과 백업·복구는 차량 속도 신호를 기다리지 않습니다. 후방 카메라가 켜지면 이 요청을 보류합니다. 내비 앱 설치에는 기존 정차 확인을 유지합니다.
+
+- **iPhone**에서는 내비와 블루투스 테더링으로 연결한 뒤 오른쪽 위 **차량 화면 열기**를 누르세요. Safari에서 실시간 계기판이 열립니다. 아이폰에 인증서를 설치할 필요가 없습니다. 예약한 목적지를 보내려면 네비 탭에서 **예약 전송**을 선택하세요. 안드로이드에서는 필요할 때 **설정 → 직접 연결**을 누르세요.
+- **내비 전용 바로가기**는 Safari에서 `http://veloster.local:8787/`을 열어 등록합니다. 내비의 고정 주소나 숫자 QR로 접속하면 처음부터 인터넷 없이 내비에서 화면을 받습니다. 내비 연결이 끊기면 이 바로가기로 새로 열 수 없습니다.
+- 내비의 고정 주소가 열리지 않으면 **차량 연결** QR을 이용하세요. 숫자 주소는 연결할 때마다 달라질 수 있습니다. 주소와 브라우저별로 기록을 따로 보관합니다.
 
 | 실행 방법 | 연결이 필요할 때 | 사용할 수 있는 기능 |
 |---|---|---|
 | 내비의 QR 또는 `http://veloster.local:8787`에서 만든 바로가기 | 앱을 열 때마다 내비에 연결 | 실시간 계기판·랩 기록, 목적지 전송, 차량 설정 백업과 복구 |
-| 설치용 N Drive | 설치·업데이트와 새 장소 검색에 인터넷 필요 | 차량 연결 시 게이지·서킷·목적지 전송, 연결 없이 차계부·기본 영수증 인식·즐겨찾기·서킷 지도·N CUSTOM 초안 사용 |
+| 설치용 N Drive | 설치·업데이트와 새 장소 검색에 인터넷 필요 | 차량 연결 시 게이지·서킷·목적지 전송, 연결 없이 차계부·한국어 영수증 정밀 인식·즐겨찾기·서킷 지도·N CUSTOM 초안 사용 |
 
 - **아이폰 · 아이패드** — Safari에 공유 버튼이 보이면 누르세요. 보이지 않으면 주소 막대를 길게 눌러 **공유**를 찾거나, 주소 막대 옆 **더 보기(⋯)** 또는 **페이지 메뉴**에서 **공유**를 누르세요. 목록을 내려 **홈 화면에 추가**를 선택하세요. **웹 앱으로 열기**가 보이면 켜고 **추가**를 누르세요. 항목이 없으면 공유 목록 맨 아래의 **동작 편집**을 확인하세요. [Apple 안내](https://support.apple.com/ko-kr/guide/iphone/iphea86e5236/ios)
 - **안드로이드** — Chrome에서 **N Drive 설치 → 앱 설치**가 표시되면 눌러 진행하세요. 직접 등록하려면 **⋮ → 설치 및 바로가기 만들기** 또는 **홈 화면에 추가**를 여세요. 설치용 페이지는 **설치**, 내비 주소는 **바로가기 만들기 → 추가**를 선택하세요. [Google 설치 안내](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=ko) · [바로가기 안내](https://support.google.com/chrome/answer/15085120?co=GENIE.Platform%3DAndroid&hl=ko)
-- **설치 후 처음 한 번** 인터넷에 연결된 상태로 홈 화면의 아이콘을 열고 **설정 → 오프라인 준비 완료**를 확인하세요. 브라우저가 사이트 데이터를 정리한 경우 준비가 다시 필요합니다. 로컬 미리보기 HTML과 배포 ZIP은 설치 주소가 아닙니다.
-- **차량 연결**은 설치용 앱의 **설정 → 차량 화면 열기**를 이용하세요. 이름 주소가 안 열리면 계기판의 QR을 사용하세요. QR로 열린 숫자 주소는 연결할 때마다 달라질 수 있습니다. 숫자 주소로 접속할 때도 설치 안내에서 해당 차량 창으로 돌아갈 수 있습니다.
+- 휴대폰이 사이트 데이터를 정리하면 오프라인 저장을 다시 해야 합니다. 로컬 미리보기 HTML과 배포 ZIP은 설치 주소가 아닙니다.
+- 실시간 RPM과 서킷 위치, 차량 누적 거리는 내비 연결이 필요합니다. 차량 화면은 로컬 주소에서 직접 열리며 외부 서버에 주행 데이터를 중계하지 않습니다.
 - 차계부와 사진은 각 주소 및 브라우저의 저장 공간에 보관됩니다. [Apple 기기의 홈 화면 웹앱](https://web.dev/learn/pwa/installation/)도 별도 저장 공간을 사용할 수 있습니다. 기존 기록이 자동으로 옮겨지지 않으니 같은 아이콘으로 기록하세요.
 
 ### 연결 시 전송되는 파일
 
-- 홈 화면 앱은 `https://reikop.io`에서 실행할 때 차량의 `http://veloster.local:8787/app-link`와 직접 통신합니다. 이 주소는 고정 이름과 지원되는 계기판이 필요합니다. 차량 세션은 내비에서 제공한 프레임 내부에만 유지됩니다. 게이지와 위치 정보는 휴대폰에서 처리합니다. 대시보드 설정 복원 같은 관리 작업은 차량 화면에서만 가능합니다.
+- 자동 연결을 지원하는 기기에서는 내비의 `http://veloster.local:8787/app-link`를 사용합니다. 차량 세션은 내비에서 제공한 프레임에만 유지됩니다. 계기판 설정 복원은 차량 화면에서만 가능합니다.
 - 자동 연결이 되지 않을 때 여는 별도 창에는 다음 캐시가 사용됩니다.
 
 - 설치형 앱은 차량 화면 코드와 이미지·글꼴을 각각 `car-view.bin`, `car-art.bin`으로 저장합니다. 업데이트할 때는 파일별로 SHA-256을 확인해 같은 파일을 재사용합니다. 게시할 때 두 파일을 먼저 올리고 `index.html`과 `sw.js`를 교체합니다.
@@ -67,8 +71,8 @@
 - **설정 → 내 기록**에서 파일로 저장하고, 다른 화면에서 파일 가져오기를 선택합니다. 파일에는 차계부, 메모, 즐겨찾기 이름·별명·바로가기·주소·좌표, 누적 거리와 확인 시각, 선택한 차량 ID가 평문으로 담깁니다. 영수증 사진은 원래 기기에 남습니다. 이동한 파일은 안전하게 보관하거나 삭제하세요.
 - 차계부와 내 기록에서 차량 인증을 요청하지 않습니다. 누적 주행거리는 차계부에서 자동 조회하거나 직접 입력할 수 있습니다. 백업을 켠 경우에만 내비가 차대번호로 내부 식별값을 만듭니다. 원문은 저장하거나 전송하지 않습니다.
 - **내 데이터 목록 · CSV 받기**에서 전체, 차계부, 즐겨찾기, 주행거리를 선택할 수 있습니다. 선택 항목의 모든 페이지가 한글 UTF-8 CSV에 들어갑니다. 주행거리는 거리와 측정 시각만 포함합니다. 주소와 메모는 평문입니다. 기기 사이의 파일 복원에는 JSON을 사용합니다.
-- [설치용 N Drive](https://reikop.io/n-web/)의 **설정 → 내 기록 · 백업**에서 저장 항목과 보관 기간을 읽고 선택 동의합니다. 처음에는 정차한 상태에서 계기판에 선택해 둔 휴대폰으로 블루투스 테더링을 켜세요. 계기판이 해당 휴대폰 한 대와 테더링 중이면 **자동 백업 켜기**로 연결이 끝납니다. 한 대용 시험 서비스로 최초 차량 등록은 운영자가 별도로 확인합니다. 사용자는 키 파일을 받거나 공유하지 않습니다. 미동의 시 기기 저장을 유지합니다.
-- 등록 후에는 앱을 열거나 기기에 새 차계부·장소를 저장할 때 자동으로 서버 사본에 추가합니다. 오프라인에서 추가한 기록은 인터넷 재연결 또는 다음 실행 때 다시 시도합니다. 정차 중 등록한 차량과 자동 연결되면 서명을 확인해 같은 차의 누적 거리를 갱신합니다. 차량 화면에서 따로 저장한 차계부·장소는 JSON으로 옮깁니다. 차량 연결 창이 열리지 않으면 팝업 설정과 테더링을 확인합니다.
+- [설치용 N Drive](https://reikop.io/n-web/)의 **설정 → 내 기록 · 백업**에서 저장 항목과 보관 기간을 읽고 선택 동의합니다. 계기판에 선택해 둔 휴대폰으로 블루투스 테더링을 켜세요. 계기판이 해당 휴대폰 한 대와 테더링 중이면 **자동 백업 켜기**로 연결이 끝납니다. 한 대용 시험 서비스로 최초 차량 등록은 운영자가 별도로 확인합니다. 사용자는 키 파일을 받거나 공유하지 않습니다. 미동의 시 기기 저장을 유지합니다.
+- 등록 후에는 앱을 열거나 기기에 새 차계부·장소를 저장할 때 자동으로 서버 사본에 추가합니다. 오프라인에서 추가한 기록은 인터넷 재연결 또는 다음 실행 때 다시 시도합니다. 등록한 차량과 자동 연결되면 서명을 확인해 같은 차의 누적 거리를 갱신합니다. 차량 화면에서 따로 저장한 차계부·장소는 JSON으로 옮깁니다. 차량 연결 창이 열리지 않으면 팝업 설정과 테더링을 확인합니다.
 - 새 휴대폰이나 브라우저에서는 같은 방법으로 백업에 동의한 뒤 **보관함 열기 · 복원 → 이 기기에 복원 → 확인하고 합치기**를 누릅니다. 차량이 다르거나 같은 내역이 다르게 수정되면 자동으로 합치지 않습니다. 수정·삭제한 기록은 자동으로 서버에서 지워지지 않습니다. **백업 데이터 목록 · CSV 받기**로 내용을 확인하고, 필요할 때만 **사본 교체**를 사용하세요.
 - **동의 관리 → 동의 철회**는 해당 브라우저의 접근을 중단합니다. 기존 사본까지 지우려면 **보관함 열기 → 서버 사본 삭제 → 삭제하고 동의 철회**를 선택하세요. 휴대폰의 기록과 사진은 남습니다. [서버 구성 및 검증](backup/README.md)
 
@@ -108,17 +112,19 @@ v1.19.1에서는 휴대폰과 태블릿의 하단 메뉴가 **네비 · 게이�
 
 ## 기록과 백업
 
-- 오늘의 새 기록은 정차 후 누적 km를 먼저 조회합니다. 업데이트가 늦을 수 있으니 계기판을 확인하고 수정하세요. 조회할 수 없으면 직접 입력합니다. 사진 없이 직접 입력해도 됩니다.
-- 처음 **차계부**를 열면 **차계부 시작하기**가 나타납니다. 차량용 화면은 정차 시 내비에서 누적 주행거리를 자동 조회하고, 설치용 앱은 오늘 확인해 둔 거리가 있으면 미리 채웁니다. 계기판과 일치하는지 확인하고 **시작 거리 저장**을 누르세요. 값을 읽지 못하면 직접 입력하거나 **건너뛰기**로 계속할 수 있습니다. 차대번호 조회나 서버 백업 동의는 필요하지 않습니다.
+- 차량에 연결한 상태에서 오늘의 새 기록을 작성하면 빈 거리 칸에 누적 km가 자동으로 들어갑니다. 업데이트가 늦을 수 있으니 계기판을 확인하고 수정하세요. 조회할 수 없으면 직접 입력합니다. 사진 없이 직접 입력해도 됩니다.
+- 처음 **차계부**를 열면 **차계부 시작하기**가 나타납니다. 내비에 연결되면 누적 주행거리를 자동 조회합니다. 수기로 입력한 값은 유지합니다. 계기판과 일치하는지 확인하고 **시작 거리 저장**을 누르세요. 값을 읽지 못하면 직접 입력하거나 **건너뛰기**로 계속할 수 있습니다. 차대번호 조회나 서버 백업 동의는 필요하지 않습니다.
+- **이달의 지출** 오른쪽에서 누적 거리를 확인하고 눌러서 다시 조회할 수 있습니다. **차량 누적 거리**는 내비에서 받은 값이고, **최근 저장 거리**는 차량에 연결할 수 없을 때 보여주는 기존 기록입니다.
+- 자동 연결이 안 되면 차계부에서 **차량에서 조회**를 누르세요. 차량 창에서 거리만 읽어 기존 차계부에 전달합니다. 브라우저가 두 창의 통신을 차단하면 새 창에 표시된 km를 원래 차계부에 입력하세요. 거리 조회 자체는 계정이나 서버 백업이 필요 없습니다.
 - 시작 거리는 지출로 집계하지 않습니다. 오늘 첫 내역에 자동으로 채우고, 날짜를 바꾸면 그 값은 지웁니다. 주유는 날짜와 누적 거리, 금액·주유량·단가 중 두 가지가 필요합니다. 정비 등 다른 지출은 날짜·항목·금액만 있어도 됩니다. 이미 기록이 있으면 월별 차계부가 바로 열립니다.
 - **차계부 → 주유 기록 → 촬영**을 누르고 네 모서리를 화면에 맞추세요. 브라우저가 카메라를 직접 사용할 수 있으면 화면이 잠시 안정된 뒤 자동으로 촬영합니다. 내비의 HTTP 주소에서는 휴대폰 기본 카메라로 찍어 주세요. 촬영이 끝나거나 **앨범**에서 사진을 고르면 즉시 읽습니다.
 - 숫자가 빠지거나 영수증 방향이 잘못됐을 때만 **영역 수정**을 여세요. 네 점을 끌거나 회전하고 **완료**를 누르면 선택한 부분만 다시 읽습니다.
-- **인식 설정**에서 기본 인식을 미리 저장할 수 있습니다. 처음 읽을 때도 내비에서 약 2.7 MB를 받아 저장합니다. 정밀 인식을 원하면 배포 파일 중 `vn-receipt-ko.html`(약 27.8 MB)을 한 번 받아 **한국어 정밀 인식 설치**에서 선택하세요. 브라우저에는 약 20.5 MB가 저장됩니다. 두 도구는 서로 교체되며 **인식 도구만 삭제**해도 차계부와 사진은 남습니다.
-- 두 방식 모두 사진을 외부로 보내지 않습니다. 도구를 저장해 두면 내비 연결이 끊겨도 열린 탭에서 계속 읽을 수 있습니다. 탭을 새로 열 때에는 내비 연결이 필요합니다. 브라우저가 사이트 데이터를 삭제하면 도구를 다시 저장하세요.
+- 영수증 인식은 한국어 PaddleOCR(20.5 MB) 하나만 사용합니다. **QR로 연 차량 화면**은 인터넷이 연결된 첫 접속 때 `reikop.io`에서 한 번 받아 휴대폰에 저장하고, 이후에는 다시 받지 않습니다. 진행 상태는 **차계부 → 주유 기록 → 인식 설정**에서 확인합니다. 인터넷이 없으면 배포 파일 `vn-receipt-ko.html`을 **파일로 설치**에서 선택하세요. **인식 파일 삭제**를 해도 차계부와 사진은 남습니다. 지원하지 않는 브라우저(iOS 16.3 이하 등)에서는 직접 입력하세요.
+- 사진은 외부로 보내지 않습니다. 인식 파일을 저장해 두면 내비 연결이 끊겨도 열린 탭에서 계속 읽을 수 있습니다. 내비 주소로 탭을 새로 열 때에는 내비 연결이 필요합니다. 브라우저가 사이트 데이터를 삭제하면 다시 받습니다.
 - 내비 없이 읽으려면 로컬 HTML을 실행할 수 있는 브라우저에서 **vn-receipt-ko.html**을 직접 여세요. **판독 결과 저장**으로 받은 JSON에는 인식한 숫자와 날짜만 들어갑니다. 나중에 **인식 설정 → 오프라인 판독 결과 불러오기**에서 선택하면 검토할 수 있습니다. 파일 미리보기에서 스크립트가 실행되지 않는 기기는 N Drive 탭을 열어 두세요.
 - **인식값 사용**을 누른 다음 영수증과 숫자·날짜를 대조하고, 누적 거리와 가득 주유 여부를 확인해 저장하세요. **인식값으로 교체**는 금액·주유량·단가 세 칸을 교체합니다. 읽지 못한 칸은 비워 둡니다. 흐리거나 기울어진 사진, 할인·분할 결제, 지원하지 않는 사진 형식에서는 직접 입력하거나 다시 찍으세요. 정비·기타는 수기 입력과 사진 보관을 지원합니다.
 - 차계부와 사진은 해당 브라우저의 IndexedDB에 보관합니다. 숫자 주소와 이름 주소는 저장 공간이 다릅니다. 같은 주소를 사용하세요. 브라우저 데이터를 지우면 기록도 지워집니다.
-- 계기판 설정 백업은 계기판 내부 저장소에 최대 64개를 보관합니다. **정차한 상태에서 계기판을 띄우고** 설정에서 백업이나 복구를 선택하세요. 복구는 30초 안에 내비에서 승인해야 하며 현재 설정도 먼저 백업합니다. 그 사이 차량이 움직이거나 속도 신호가 끊기면 승인창이 닫힙니다. 앱 삭제 시 이 백업도 지워집니다. 주행 기록·순정 내비·차계부·시스템 글꼴은 포함하지 않습니다.
+- 계기판 설정 백업은 계기판 내부 저장소에 최대 64개를 보관합니다. **내비에서 계기판을 열고** 설정에서 백업이나 복구를 선택하세요. 복구는 30초 안에 내비에서 승인해야 하며 현재 설정도 먼저 백업합니다. 후방 카메라가 켜지거나 계기판을 벗어나면 승인창이 닫힙니다. 앱 삭제 시 이 백업도 지워집니다. 주행 기록·순정 내비·차계부·시스템 글꼴은 포함하지 않습니다.
 
 ## English
 
@@ -126,13 +132,15 @@ On the **네비** tab, tap a shortcut to assign Home, Office or a frequent desti
 
 **정확도순** prioritizes exact place and address matches. **거리순** uses the phone location with permission. The app rounds coordinates to three decimal places for the search service and Kakao Maps. The vehicle page opens an HTTPS window for consent and receives only the results and their straight-line distances. Autocomplete does not send location. A distance-based reservation retains the rounded search centre locally to repeat the lookup.
 
-To send a single destination later, select **전송 예약** on your phone. Reopen the same installed app while tethered. New reservations made in standalone mode send once when the head unit is ready. Use **예약 전송** for older reservations or **차량 화면 열기** from a regular browser. Passengers can send destinations and search terms in motion with the updated dashboard. Requests pause when the rear camera is active or the vehicle signal is stale. Opening a separate QR link will not transfer a reservation. Both pages need this feature and a browser that keeps the two windows connected. The reservation expires after 24 hours and stays out of backups and CSV exports. Kakao results are matched against a fresh search. Check the route on the head unit, especially if the delivery result is unknown.
+To send a single destination later, select **전송 예약** on your phone. Reopen the same installed app while tethered. New reservations made in standalone mode send once when the head unit is ready. Use **예약 전송** for older reservations or **차량 화면 열기** from a regular browser. Passengers can send destinations and search terms in motion with the updated dashboard. Requests pause when the rear camera is active. The ledger, navigation and backups work independently of speed updates. Opening a separate QR link will not transfer a reservation. Both pages need this feature and a browser that keeps the two windows connected. The reservation expires after 24 hours and stays out of backups and CSV exports. Kakao results are matched against a fresh search. Check the route on the head unit, especially if the delivery result is unknown.
 
-The **차량 연결** QR opens the head unit. The **N Drive 설치** QR opens [the installable site](https://reikop.io/n-web/). In **설정 → 내 기록** choose **CSV 받기** for a readable copy, or JSON to merge data between the two sites. The mileage view and CSV omit vehicle identifiers. Both formats include unencrypted personal information. Photos stay local. Private automatic backup is limited to one operator-enrolled car. While parked, use the paired phone selected for Bluetooth tethering on the dashboard. With that phone as the only active tether, opt in on each browser to link it automatically. The installation remembers this browser without a key file. New records are added on save, reopening or reconnection. Reconnect while parked to refresh the signed mileage. Review edits and deletions before replacing a backup. Restore explicitly on a new phone. Withdraw consent to remove this browser's credentials or use **서버 사본 삭제** first to delete the encrypted copy.
+The dashboard QR opens the vehicle page at `http://veloster.local:8787/` (a numeric address only if the name does not answer). In **설정 → 내 기록** choose **CSV 받기** for a readable copy, or JSON to merge data between the two sites. The mileage view and CSV omit vehicle identifiers. Both formats include unencrypted personal information. Photos stay local. Private automatic backup is limited to one operator-enrolled car. Use the paired phone selected for Bluetooth tethering on the dashboard. With that phone as the only active tether, opt in on each browser to link it automatically. The installation remembers this browser without a key file. New records are added on save, reopening or reconnection. Reconnect to refresh the signed mileage. Review edits and deletions before replacing a backup. Restore explicitly on a new phone. Withdraw consent to remove this browser's credentials or use **서버 사본 삭제** first to delete the encrypted copy.
 
-On first online use, the vehicle address redirects to the N Drive installation guide. To skip installation, tap **설치 없이 차량 화면 열기**. The installed app preloads the vehicle layout and artwork. When a fallback window is needed, it checks each file against the dashboard’s expected SHA-256 and accepts matching files from its cache or the app. Missing or mismatched files come from the car over compressed HTTP. The session value stays in memory on the vehicle page. If the installer is unreachable, use `http://veloster.local:8787/#drive` on the tethered phone.
+For use away from the car, add [N Drive](https://reikop.io/n-web/) to your home screen. Open the installed icon online once and wait for **오프라인 준비 완료** under Settings. The ledger and saved favorites then work even with no car or internet. New Kakao searches and server backups need internet access.
 
-Open **설정 → 홈 화면에 추가** for the on-device instructions. In Safari, tap Share. If hidden, look for Share by holding the address bar or opening More (…) or the page menu. Choose Add to Home Screen, enable Open as Web App, then tap Add. If the action is missing, use Edit Actions at the bottom of the share sheet. In Chrome use the install button when available, or the menu's install or shortcut action. The HTTP vehicle shortcut needs the head unit each time it starts. The separate HTTPS edition can launch offline after initial setup. Open the installed icon online first and wait for **오프라인 준비 완료**. The phone ledger and the vehicle site use separate storage. The installed app connects directly to a compatible head unit at launch and when returning to the foreground. It opens live gauges without an extra window and preserves ongoing searches. If local network access is blocked or the head unit is older, use **설정 → 직접 연결** after the first failed connection.
+In Safari, open Share from the address bar or page menu. Choose Add to Home Screen, enable Open as Web App if available, then tap Add. In Chrome, use the install or shortcut action. On iPhone the app does not automatically connect to the car. Tap **차량 화면 열기** to open live gauges in Safari over Bluetooth tethering. This requires no certificate installation. For a pending destination use **예약 전송** in the navigation tab.
+
+A shortcut to `http://veloster.local:8787/` requires the car each time it starts. It loads the dashboard directly even on first use without internet. The launcher checks the layout and artwork against the dashboard’s SHA-256 hashes and downloads missing files from the car. The session stays in memory. The phone app and vehicle address have separate storage.
 
 
 N Drive is embedded in N Dashboard and starts at boot, package replacement and launch. It requires an existing Bluetooth PAN. See [PAN setup and temporary routes](../pan/README.md#english) for automatic connection and app updates. Open the dashboard once after installation. On the device providing tethering, scan the QR from the phone icon or open `http://veloster.local:8787`. The server remains available while the browser is closed. It follows the PAN address and accepts the gateway device only. See [security and data handling](../SECURITY.md).
@@ -141,7 +149,7 @@ The Korean UI has five tabs for navigation, gauges, circuit, expenses and settin
 
 The table shows the current lap, the session best and the last five completed laps with three sector times in seconds. KIC full-course splits are estimates based on the [2013 FIA map](https://www.fia.com/sites/default/files/external_archive/node4128/14-korea-circuit-print.pdf). The other five layouts use virtual thirds. The amber marker on the RPM bar indicates the last sample before a detected gear change.
 
-At 600 × 500 CSS pixels or larger, the circuit tab also shows N CUSTOM. Smaller screens offer it under 설정. Green values are experimental feedback. Blue selections are drafts. Saving stores the selected draft, never a command to the car. Only the relevant transmission options apply. This working tree shares lap and sector timing and progress along a known course with the tethering device on the circuit page. This reveals approximate position on that course. Raw GPS coordinates stay on the head unit. A five-second gap in fixes or leaving the 30 m course corridor invalidates the current lap. Fuel receipt recognition runs on the phone. The camera captures a steady document automatically where the browser allows live video. On the head unit's HTTP site, take a photo with the system camera. Reading starts as soon as the photo is available. The browser saves the basic Tesseract reader on demand. For optional PaddleOCR, select the downloaded `vn-receipt-ko.html` under 차계부 → 주유 기록 → 인식 설정. An open tab works offline with a saved reader. The same file also works independently in browsers that run local HTML. Its exported JSON can be reviewed in the logbook. Confirm the values before saving. No receipt is uploaded. Other expense categories retain manual entry and photo storage. Keep using the same browser and address to retain local records. To restore a snapshot, park, open the dashboard and confirm there within 30 seconds. The dashboard retains the latest 64 snapshots, including a snapshot before each restore. Removing the app deletes these snapshots.
+At 600 × 500 CSS pixels or larger, the circuit tab also shows N CUSTOM. Smaller screens offer it under 설정. Green values are experimental feedback. Blue selections are drafts. Saving stores the selected draft, never a command to the car. Only the relevant transmission options apply. This working tree shares lap and sector timing and progress along a known course with the tethering device on the circuit page. This reveals approximate position on that course. Raw GPS coordinates stay on the head unit. A five-second gap in fixes or leaving the 30 m course corridor invalidates the current lap. Fuel receipt recognition runs on the phone. The camera captures a steady document automatically where the browser allows live video. On the head unit's HTTP site, take a photo with the system camera. Reading starts as soon as the photo is available. The browser saves the basic Tesseract reader on demand. For optional PaddleOCR, select the downloaded `vn-receipt-ko.html` under 차계부 → 주유 기록 → 인식 설정. An open tab works offline with a saved reader. The same file also works independently in browsers that run local HTML. Its exported JSON can be reviewed in the logbook. Confirm the values before saving. No receipt is uploaded. Other expense categories retain manual entry and photo storage. Keep using the same browser and address to retain local records. To restore a snapshot, open the dashboard and confirm there within 30 seconds. The dashboard retains the latest 64 snapshots, including a snapshot before each restore. Removing the app deletes these snapshots.
 
 ## Local checks
 
@@ -162,15 +170,15 @@ The generated preview is `build/webapp/vn-web-preview.html`. The dashboard build
 
 See [WebDAV deployment](DEPLOY.md) for Mac setup, local verification and version tag publishing.
 
-Run `python3 webapp/pwa.py` from the repository root. Serve the contents of `build/webapp/n-web/` or its equivalent `build/webapp/vn-web-pwa.zip` in a dedicated directory on a trusted HTTPS origin. Keep the directory URL stable, serve `sw.js` as JavaScript with revalidation, and preserve the file bytes. A loopback origin works for local testing. Opening the HTML from disk cannot register a [service worker](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register).
+Prepare the Korean reader using the commands below, then run `python3 webapp/pwa.py` from the repository root. Serve the contents of `build/webapp/n-web/` or its equivalent `build/webapp/vn-web-pwa.zip` in a dedicated directory on a trusted HTTPS origin. Keep the directory URL stable, serve `sw.js` as JavaScript with revalidation, and preserve the file bytes. A loopback origin works for local testing. Opening the HTML from disk cannot register a [service worker](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register).
 
-The worker checks the SHA-256 of every static file before activating an update. Its offline cache excludes location queries, session pages, vehicle telemetry, commands and receipts. An update takes effect after closing the previous app windows. The phone build includes a compressed basic OCR reader. It needs no vehicle credentials. Vehicle functions use the direct Bluetooth link and never go through the HTTPS site.
+The worker checks the SHA-256 of every static file before activating an update. Its offline cache excludes location queries, session pages, vehicle telemetry, commands and receipts. An update takes effect after closing the previous app windows. The phone build includes the dashboard HTML, JavaScript and artwork, basic OCR and a Korean PaddleOCR pack. The install downloads about 25.3 MB. The worker verifies the five model parts and reuses them across UI updates. After setup, the phone can scan receipts offline. The vehicle page accepts matching UI files when the browser keeps the windows connected. Otherwise it tries its own local storage, then downloads the missing parts from the head unit. It needs no vehicle credentials. Vehicle functions use the direct Bluetooth link and never go through the HTTPS site.
 
 The master icon is `apps/dashboard/art/n-dashboard.svg`. The checked-in PNGs can be re-exported with `apps/dashboard/art/export-icon.cjs` and `@resvg/resvg-js` 2.6.2. The normal build needs no image tools.
 
-### Optional offline Korean reader
+### Korean reader for the PWA and standalone file
 
-The normal dashboard and preview builds need no additional network or Node packages. To build the independent reader, use Node 24 and run these commands at the repository root.
+The normal dashboard and preview builds need no additional network or Node packages. Before building the PWA or running the deployment tests, use Node 24 and run these commands at the repository root.
 
 ```sh
 npm ci --prefix webapp/ocr --ignore-scripts --no-audit --no-fund

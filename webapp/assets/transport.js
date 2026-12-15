@@ -11,5 +11,5 @@ async function local(path,body,controller=new AbortController()){
  }finally{clearTimeout(timer)}
 }
 function liveSocket(){
- return new WebSocket('ws://'+location.host+'/live',['n-live-v1','session-'+token]);
+ return new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live',['n-live-v1','session-'+token]);
 }

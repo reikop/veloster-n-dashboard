@@ -190,10 +190,6 @@ const Records=(()=>{
   if(message)note(message,'recStatus');
   actions(['localCsv','내 데이터 목록 · CSV 받기',()=>csvView(data,home),'yes']);
   if(portable)await Cloud.menu();
-  else if(!preview){
-   note('서버 백업은 휴대폰 설치용 N Drive에서 동의 후 사용할 수 있어요.');
-   const link=put('a','','설치용 N Drive 열기 ↗');link.href='https://reikop.io/n-web/';link.target='_blank';link.rel='noopener noreferrer';
-  }
   put('h3','','기기 간 기록 이동');
   note('사진을 제외한 기록을 JSON 파일로 옮길 수 있어요. 파일에 포함된 주소와 메모 등은 암호화되지 않아요.');
   actions(['downloadRecords','JSON 저장',exportFile],['readRecords','JSON 가져오기',()=>selectFile('.json,application/json',loadFile)]);

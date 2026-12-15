@@ -20,8 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = 'https://reikop.io/n-web/'
 REPO = 'reikop/veloster-n-dashboard'
 KEYCHAIN = ['-s', 'io.reikop.n-web.deploy', '-a', 'n-web-deploy']
-FILES = ('apple-touch-icon.png', 'n-web-48.png', 'n-web-192.png', 'n-web-512.png',
-         'n-web.webmanifest', 'receipt-notices.txt', 'reader.bin', 'car-art.bin',
+PACKS = tuple(f'paddle-{n}.bin' for n in range(1, 6))
+FILES = (*PACKS, 'apple-touch-icon.png', 'n-web-48.png', 'n-web-192.png', 'n-web-512.png',
+         'n-web.webmanifest', 'receipt-notices.txt', 'car-art.bin',
          'car-view.bin', 'index.html', 'sw.js')
 LIMIT = 16 * 1024 * 1024
 
@@ -38,6 +39,12 @@ def load_build(folder):
         if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= LIMIT:
             raise DeployError('Missing or invalid build asset: ' + name)
         data[name] = path.read_bytes()
+    pinned = json.loads((ROOT/'webapp/ocr/pack.json').read_text())
+    digest = hashlib.sha256()
+    for name in PACKS:
+        digest.update(data[name])
+    if digest.hexdigest() != pinned['hash']:
+        raise DeployError('Invalid Korean receipt reader')
     expected = {name: hashlib.sha256(data[name]).hexdigest() for name in FILES[:-1]}
     manifest = re.search(rb'^const files=(\{[^\n]+\}),base=', data['sw.js'], re.M)
     if (not manifest or json.loads(manifest[1]) != expected or

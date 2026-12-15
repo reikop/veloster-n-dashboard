@@ -45,6 +45,7 @@ def build(out, download):
         (modules/'js-yaml/LICENSE').read_text(),
         'Clipper 6.4.2 copyright Angus Johnson 2010-2017. JavaScript translation by Timo.',
         *[(out/name).read_text() for name in FILES if name.endswith('.txt')]]
+    (out/'paddle-notices.txt').write_text('\n'.join(notices), encoding='utf-8')
     css = (ASSETS/'phone.css').read_text()
     css = css[css.index('.scanPanel{'):css.index('#book #receiptSettings')]
     scripts = '<script>'+(ASSETS/'expenses.js').read_text()+'</script>'+reader_scripts(APP)

@@ -41,17 +41,18 @@ const Trip=(()=>{
   card.hidden=!current||mode!=='recent'||!!selection;
   const waiting=current?.state==='pending';
   const app=installed();
-  open.firstChild.textContent=app?(waiting?'직접 연결 · 예약 전송 ':'직접 연결 '):waiting?'차량 화면 열기 · 예약 전송 ':'차량 화면 열기 ';
+  const label=app?'직접 연결':'차량 화면 열기';
+  open.firstChild.textContent=label+(waiting?' · 예약 전송 ':' ');
   if(!current)return;
   const until=new Date(current.created+lifetime);
   const fmt=v=>String(v).padStart(2,'0');
   $('tripBadge').textContent=waiting?'전송 예약 · '+(until.getMonth()+1)+'/'+until.getDate()+' '+fmt(until.getHours())+':'+fmt(until.getMinutes())+'까지':'내비 확인 필요';
   $('tripTitle').textContent=current.query||(current.place.type==='search'?current.place.name:
    current.place.name==='입력한 좌표'?current.place.lat+', '+current.place.lon:current.place.name);
-  const help=app?(current.auto?'앱을 다시 열고 차량에 연결되면 자동으로 보내요.':'연결 후 예약 전송을 눌러 주세요.'):'차량 화면을 열면 자동으로 보내요.';
+  const help=app?(current.auto?'앱을 다시 열고 차량에 연결되면 자동으로 보내요.':'연결 후 예약 전송을 눌러 주세요.'):'예약 전송을 누르면 차량 화면을 열고 내비로 보내요.';
   $('tripNote').textContent=notice||(waiting?help:'전송 여부를 확인할 수 없어요. 내비를 먼저 확인하세요.');
   $('tripCancel').textContent=waiting?'예약 취소':'목록에서 삭제';
-  if(app)$('tripLaunch').textContent='예약 전송';
+  $('tripLaunch').textContent='예약 전송';
   $('tripLaunch').hidden=!waiting||app&&!CarLink.connected();
   $('tripCancel').disabled=$('tripLaunch').disabled=busy;
  }
@@ -67,7 +68,7 @@ const Trip=(()=>{
   $('explain').className='';
   $('explain').textContent=(prev?'기존 예약을 교체해요. ':'')+
    (PlaceOrder.originOf(p)?'검색 기준 위치도 휴대폰에 최대 24시간 보관해요. ':'휴대폰에 24시간 보관해요. ')+
-   (installed()?'다음에 앱을 열고 차량에 연결되면 ':'차량 화면을 열면 ')+
+   (installed()?'다음에 앱을 열고 차량에 연결되면 ':'예약 전송을 누르면 ')+
    (p.kakaoQuery?'같은 장소를 다시 조회해 보내요.':
     p.type==='search'?'순정 내비에 검색어를 보내요.':'이 지점으로 경로 탐색을 요청해요.')+
    (p.type==='route'?' 기존 경로가 바뀔 수 있어요.':'');

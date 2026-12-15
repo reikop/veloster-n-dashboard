@@ -16,7 +16,6 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
         return s!=null&&(s.watching()||s.following());
     }
     public static Bundle status(){return state;}
-    public static byte[] installationQr(){return LocalQr.encode(LocalQr.INSTALL);}
     public static void ensure(Context c){
         try{c.startService(new Intent(c,WebSession.class));}
         catch(RuntimeException unavailable){android.util.Log.w("NWeb","Web service not started",unavailable);}
@@ -31,7 +30,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
     private PanName name;
     private PanAddress lease;
     private PanPeer peer;
-    private byte[] qr;
+    private byte[] qr,fixedQr;
     private volatile boolean closed;
     private boolean viewer,following;
     public String circuit(){
@@ -60,14 +59,20 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
     public int onStartCommand(Intent intent,int flags,int id){Wake.ensure(this);return START_STICKY;}
     public String sample(){return readings.line(SystemClock.elapsedRealtime());}
     public String odometer(){
-        String s=readings.parkedState(SystemClock.elapsedRealtime());
-        if(!"READY".equals(s))return s;
+        String s=readings.requestState();
+        if(!"READY".equals(s)){
+            android.util.Log.i("NDriveLedger","odometer="+s);
+            return s;
+        }
         String km=Odometer.read(getApplicationContext());
-        s=readings.parkedState(SystemClock.elapsedRealtime());
-        return "READY".equals(s)?km:s;
+        s=readings.requestState();
+        String result="READY".equals(s)?km:s;
+        // Diagnostic status only, never log the reading or the selected phone.
+        android.util.Log.i("NDriveLedger",result.matches("[1-9][0-9]{0,5}")?"odometer=OK":"odometer="+result);
+        return result;
     }
     private synchronized String profile(){
-        String state=readings.parkedState(SystemClock.elapsedRealtime());
+        String state=readings.requestState();
         if(!"READY".equals(state))return state;
         // Not part of the exportable gauge preferences. Never persist the manufacturer's value.
         SharedPreferences prefs=getSharedPreferences("nweb_vehicle_private",MODE_PRIVATE);
@@ -79,7 +84,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
             if(!prefs.edit().putString("seed",secret).commit())return "UNAVAILABLE";
         }
         String label=VehicleIdentity.read(getApplicationContext(),secret);
-        state=readings.parkedState(SystemClock.elapsedRealtime());
+        state=readings.requestState();
         return !closed&&"READY".equals(state)?label:"UNAVAILABLE";
     }
     private boolean trusted(Stream source,PanPeer selected){
@@ -87,7 +92,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
     }
     private synchronized String pair(Stream source,PanPeer selected,String key){
         if(!trusted(source,selected))return "PHONE";
-        if(!"READY".equals(readings.parkedState(SystemClock.elapsedRealtime())))return "PARK";
+        if(!"READY".equals(readings.requestState()))return "CAMERA";
         String car=profile();
         if(!car.startsWith("CAR "))return "NO_VIN";
         try{
@@ -100,7 +105,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
             String bound=binding.getString("verifier",null);
             if(bound!=null&&!bound.equals(e.verifier))return "CHANGED";
             if(bound==null&&!binding.edit().putString("verifier",e.verifier).commit())return "UNAVAILABLE";
-            return trusted(source,selected)&&"READY".equals(readings.parkedState(SystemClock.elapsedRealtime()))?
+            return trusted(source,selected)&&"READY".equals(readings.requestState())?
                 e.reply:"OFFLINE";
         }catch(Exception unavailable){return "UNAVAILABLE";}
     }
@@ -124,7 +129,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
                 ModeFeedback.read(m.mIsValid,m.mCurrentDrviceMode,m.mIndividualModeFeedback):ModeFeedback.UNKNOWN;
         }
         if(cmd.equals("backup")||cmd.startsWith("restore ")){
-            String s=readings.parkedState(SystemClock.elapsedRealtime());
+            String s=readings.requestState();
             if(!"READY".equals(s))return s;
         }
         return settings.call(cmd);
@@ -142,6 +147,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
             public InputStream open(String name)throws IOException{return getAssets().open("nweb/"+name);}
         };
         lease=p;peer=selected;qr=LocalQr.encode(stream.url);
+        fixedQr=LocalQr.FIXED.equals(stream.alias)?LocalQr.encode(stream.alias):null;
         final Stream source=stream;
         stream.settings=new Stream.Actions(){
             public String call(String cmd){return WebSession.this.call(source,selected,cmd);}
@@ -173,9 +179,11 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
                 next.putBoolean("online",true);
                 next.putInt("web",viewer?3:2);
                 next.putBoolean("signal",readings.fresh(SystemClock.elapsedRealtime()));
-                next.putString("url",stream.url);
-                next.putString("alias",name!=null&&name.ready()?stream.alias:"");
-                next.putByteArray("qr",qr);
+                // Open the fixed name once it answers, so the ledger stays on one origin.
+                boolean named=name!=null&&name.ready()&&fixedQr!=null;
+                next.putString("url",named?stream.alias:stream.url);
+                next.putString("alias",named?stream.alias:"");
+                next.putByteArray("qr",named?fixedQr:qr);
             }else{
                 next.putString("stage",PanAddress.iface==null?"WAIT":"PAN_DHCP");
                 next.putString("detail",PanAddress.stage);

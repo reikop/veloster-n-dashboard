@@ -148,43 +148,25 @@ const ReceiptReader=(()=>{
    if(stop.aborted)throw Error();
    url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}));
    worker=new Worker(url);
-   if(parts){
-    const init=await send(parts,Object.values(parts));
-    if(!init.ready)throw Error();
-    progress('paddle');
-    // Paddle's detector already thresholds its text probability map. Preserve
-    // color and punctuation for the first pass on automatic captures. If it
-    // fails, retry at higher detail and then on the deskewed, binary paper.
-    const passes=scan.automatic?['photo','detail','binary']:['auto','binary'];
-    for(const mode of passes){
-     if(mode!==passes[0])progress('detail');
-     const limit=mode===passes[0]?960:1280;
-     if(canvas&&canvas!==scan.source)canvas.width=1;
-     canvas=mode==='photo'||mode==='detail'?scan.source:await process(scan,stop,mode);
-     const image=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
-     const {items}=await send({image,limit},[image.data.buffer]);
-     const fields=columns(items);
-     if(fields.won)return fields;
-    }
-    return {};
+   if(!parts)throw Error();
+   const init=await send(parts,Object.values(parts));
+   if(!init.ready)throw Error();
+   progress('paddle');
+   // Paddle's detector already thresholds its text probability map. Preserve
+   // color and punctuation for the first pass on automatic captures. If it
+   // fails, retry at higher detail and then on the deskewed, binary paper.
+   const passes=scan.automatic?['photo','detail','binary']:['auto','binary'];
+   for(const mode of passes){
+    if(mode!==passes[0])progress('detail');
+    const limit=mode===passes[0]?960:1280;
+    if(canvas&&canvas!==scan.source)canvas.width=1;
+    canvas=mode==='photo'||mode==='detail'?scan.source:await process(scan,stop,mode);
+    const image=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
+    const {items}=await send({image,limit},[image.data.buffer]);
+    const fields=columns(items);
+    if(fields.won)return fields;
    }
-   let first;
-   for(const mode of ['auto','binary']){
-    if(mode==='binary')progress('retry');
-    canvas=await process(scan,stop,mode);
-    const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-    const input=await png.arrayBuffer();
-    canvas.width=1;
-    const {text}=await send(input,[input]);
-    const fields=parse(text);
-    if(fields.won&&fields.liters&&fields.price&&!first)return fields;
-    if(first){
-     const score=r=>Number(!!r.won)+Number(!!r.price)+Number(!!r.liters);
-     const conflict=first.won&&fields.won&&first.won!==fields.won;
-     return !conflict&&score(fields)>score(first)?fields:first;
-    }
-    first=fields;
-   }
+   return {};
   }finally{
    clearTimeout(timer);worker?.terminate();
    if(url)URL.revokeObjectURL(url);

@@ -77,29 +77,35 @@ def hash_script(app):
     return verifier.decode()
 
 
-def reader_scripts(app):
-    # Embed only the pinned verifier and metadata, never the optional pack.
-    basic = receipt_worker(app)
-    meta = {'size': len(basic), 'hash': sha256(basic).hexdigest()}
+def phone_only(code, installable):
+    # Keep PWA-only changes out of the byte hashes requested by installed head units.
+    code = re.sub(r'^[ ]*// VEHICLE_BEGIN\n(.*?)^[ ]*// VEHICLE_END\n',
+                  '' if installable else (lambda match: match[1]), code, flags=re.M | re.S)
+    return re.sub(r'^[ ]*// PWA_BEGIN\n(.*?)^[ ]*// PWA_END\n',
+                  (lambda match: match[1]) if installable else '', code, flags=re.M | re.S)
+
+
+def reader_scripts(app, installable=False):
+    # Embed only the pinned verifier and metadata, never the pack itself.
     pack = json.loads((ASSETS.parent / 'ocr/pack.json').read_text())
     scripts = [hash_script(app)]
     for name in ('receipt-image', 'receipt-scanner', 'receipt-tools', 'receipt'):
-        code = (ASSETS / (name+'.js')).read_text()
-        scripts.append(code.replace('__RECEIPT_PACK__', json.dumps(pack))
-                       .replace('__RECEIPT_BASIC__', json.dumps(meta)))
+        code = phone_only((ASSETS / (name+'.js')).read_text(), installable)
+        scripts.append(code.replace('__RECEIPT_PACK__', json.dumps(pack)))
     if any('</script' in code.lower() for code in scripts):
         raise ValueError('Invalid inline script')
     return ''.join('<script>'+script+'</script>' for script in scripts)
 
 
-def bundle(app, embed_art=True):
+def bundle(app, embed_art=True, installable=False):
     html = (ASSETS / 'index.html').read_text()
+    html = html.replace('<!-- N_DRIVE_WORDMARK -->', (ASSETS / 'n-drive.svg').read_text())
     html = html.replace('/* LOCAL_TRANSPORT */', (ASSETS / 'transport.js').read_text())
     css = (ASSETS / 'phone.css').read_text()
     html = html.replace('<link rel="stylesheet" href="phone.css">', f'<style>{css}</style>')
-    html = html.replace('<!-- RECEIPT_READER -->', reader_scripts(app))
+    html = html.replace('<!-- RECEIPT_READER -->', reader_scripts(app, installable))
     for name in ('ignition', 'nav-quick', 'place-order', 'nearby', 'trip-receive', 'home-screen', 'approach', 'circuit', 'instruments', 'expenses', 'ledger', 'preferences', 'record-csv', 'records'):
-        script = (ASSETS / f'{name}.js').read_text()
+        script = phone_only((ASSETS / f'{name}.js').read_text(), installable)
         html = html.replace(f'<script src="{name}.js"></script>', f'<script>{script}</script>')
     html = html.replace('__TRACKS__', circuits(app))
     for key in RESOURCES:
@@ -142,7 +148,13 @@ def part_info(parts):
 def vehicle_assets(app):
     parts = vehicle_parts(app)
     page = (ASSETS / 'launch.html').read_text()
+    # Same wordmark as the app, inline so the first Bluetooth load needs no image request.
+    logo = (ASSETS / 'n-drive.svg').read_text().replace('class="ignitionTitle"', 'class="logo"', 1)
+    if page.count('<!-- N_DRIVE_WORDMARK -->') != 1 or 'class="logo"' not in logo:
+        raise ValueError('Check the launch wordmark')
+    page = page.replace('<!-- N_DRIVE_WORDMARK -->', logo)
     loader = (ASSETS / 'launch.js').read_text().replace('__PARTS__', json.dumps(part_info(parts)))
+    loader = loader.replace('/* LOCAL_TRANSPORT */', (ASSETS / 'transport.js').read_text())
     page = page.replace('/* LOADER */', hash_script(app) + '\n' + loader)
     link = (ASSETS / 'app-link.js').read_text()
     link = link.replace('/* LOCAL_TRANSPORT */', (ASSETS / 'transport.js').read_text())
@@ -150,26 +162,6 @@ def vehicle_assets(app):
         raise ValueError('Invalid N Drive link template')
     return {'index.html': page.encode(), 'app-link.js': link.encode(),
             **{name+'.gz': compressed(data) for name, data in parts.items()}}
-
-
-def receipt_worker(app):
-    """Package an offline OCR worker without increasing the initial page size."""
-    def checked(name, digest):
-        data = (app / 'third_party/receipt' / name).read_bytes()
-        if sha256(data).hexdigest() != digest:
-            raise ValueError('Check receipt OCR dependency ' + name)
-        return data
-
-    checked('NOTICES.txt', 'd98fefb08b44ea156f0e7653929b51d71368bc747980682ef87887031e404fe9')
-    loader = checked('tesseract-core-lstm.js', '48a3ee8e00924cb8c7f0cc0d099b1318fea120af56b3ee8fb3a70dd2311806c2')
-    binary = checked('tesseract-core-lstm.wasm', '220e2e87551edccb85519796a170469f8ab2a8055216789e3b8b1ada18b7bc2b')
-    korean = checked('kor.traineddata', '6b85e11d9bbf07863b97b3523b1b112844c43e713df8b66418a081fd1060b3b2')
-    worker = (ASSETS / 'receipt-worker.js').read_text().encode('utf-8')
-    return loader + b'\n' + worker.replace(b'__OCR_BINARY__', b64encode(binary)).replace(b'__OCR_KOREAN__', b64encode(korean))
-
-
-def compressed_worker(app):
-    return compressed(receipt_worker(app))
 
 
 def compressed(data):

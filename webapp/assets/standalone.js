@@ -5,9 +5,33 @@ const CarLink=(()=>{
  const origin='http://veloster.local:8787',channel='nweb-standalone-1';
  const calls=new Map();
  let enabled=false,connected=false,frame,port,nonce,stream,next=0,timer,deadline,attempt=0;
- let initial=true,phase='idle',cacheLabel='',active=false,reserved,permission;
+ let initial=true,phase='idle',cacheLabel='',active=false,reserved,permission,apple=false,installed=false;
+ // A real, user-tapped link can open the tethered site in Safari even when
+ // iOS cannot embed it in the HTTPS app. Never navigate the PWA on startup.
+ function addShortcut(){
+  const shortcut=node('a','pill','차량 화면 열기');
+  shortcut.id='carShortcut';
+  shortcut.href=origin+'/#drive';
+  shortcut.target='_blank';shortcut.rel='noopener noreferrer';
+  shortcut.onclick=VehicleUI.open;
+  shortcut.setAttribute('aria-label','Safari에서 차량 화면 열기');
+  $('state').hidden=true;
+  $('state').after(shortcut);
+ }
+ // Old bookmarks should open the installed UI without leaving its origin.
+ if(window===top&&location.origin==='https://reikop.io'&&location.hash==='#drive')
+  history.replaceState(null,'',location.pathname+location.search);
  function render(cache){
   if(cache)cacheLabel=cache;
+  if(apple){
+   $('linkTitle').textContent='차량 화면';
+   $('linkNote').textContent='내비와 블루투스 테더링으로 연결한 뒤 차량 화면을 열면 Safari에서 실시간 계기판을 볼 수 있어요.';
+   $('linkHostLabel').textContent='휴대폰 저장 상태';
+   $('linkHost').textContent=cacheLabel;
+   $('openVehicle').hidden=false;
+   $('recheck').hidden=true;
+   return;
+  }
   if(!enabled)return;
   document.body.classList.toggle('connected',connected);
   const trying=phase==='checking',denied=phase==='denied';
@@ -22,7 +46,8 @@ const CarLink=(()=>{
    '테더링과 내비 계기판을 확인하세요. 자동 연결을 지원하지 않는 기기는 직접 연결할 수 있어요.';
   $('linkHostLabel').textContent='휴대폰 저장 상태';
   $('linkHost').textContent=cacheLabel;
-  $('openVehicle').hidden=$('recheck').hidden=phase!=='offline'&&!denied;
+  $('recheck').hidden=phase!=='offline'&&!denied;
+  $('openVehicle').hidden=$('recheck').hidden;
   $('recheck').lastElementChild.textContent='다시 시도';
   $('direct').lastChild.textContent=connected?'내비에서 검색':'검색어 확인';
   $('direct').setAttribute('aria-label',connected?'순정 내비 검색어 확인':'검색어 즐겨찾기 확인');
@@ -31,6 +56,7 @@ const CarLink=(()=>{
  }
  function update(){
   render();Trip.render();statusInfo();
+  if(mode==='ledger')Ledger.connectionChanged();
   if(mode==='gauges'||mode==='circuit')Instruments.reconnect();
   if(mode==='recent'&&!selection)draw();
  }
@@ -100,10 +126,13 @@ const CarLink=(()=>{
   timer=setTimeout(ping,4000);
   if(first){
    update();
-   if(initial&&!Trip.pending()&&mode==='recent'&&!selection&&!field.value&&!document.querySelector('dialog[open]'))show('gauges');
+   if(installed&&initial&&!Trip.pending()&&mode==='recent'&&!selection&&!field.value&&!document.querySelector('dialog[open]'))show('gauges');
    initial=false;
    Cloud.refreshMileage();
-  }else if(changed)statusInfo();
+  }else if(changed){
+   statusInfo();
+   if(mode==='ledger'&&status==='READY')Ledger.connectionChanged();
+  }
   if(reserved&&status==='READY'&&mode==='recent'&&!selection&&!field.value&&!document.querySelector('dialog[open]')){
    const id=reserved;reserved=null;Trip.deliver(id);
   }
@@ -135,11 +164,17 @@ const CarLink=(()=>{
  }
  function resume(){
   if(document.hidden||active)return;
-  reserved=Trip.automatic();active=true;connect();
+  reserved=installed?Trip.automatic():null;active=true;connect();
  }
- function start(){
-  if(enabled||window!==top||location.origin!=='https://reikop.io'||!window.MessageChannel)return;
-  enabled=true;document.body.classList.add('standalone');
+ function start(ios,app){
+  if(enabled||apple||window!==top||location.origin!=='https://reikop.io')return;
+  // iOS uses a top-level HTTP link only. Do not start a bridge, schedule
+  // retries, request permissions, or mark an offline reservation as automatic.
+  if(ios){
+   apple=true;addShortcut();render();Trip.render();return;
+  }
+  if(!window.MessageChannel)return;
+  installed=app;enabled=true;document.body.classList.add('standalone');
   $('state').onclick=()=>{if(!sending)show('connection',true)};
   $('recheck').onclick=()=>{attempt=0;connect()};
   for(const name of ['pointerdown','keydown','input'])document.addEventListener(name,()=>{initial=false;reserved=null},true);
@@ -153,7 +188,27 @@ const CarLink=(()=>{
   if(!connected||document.hidden||status!=='READY')return 'WAIT';
   return await request('destination',body)||'UNKNOWN';
  }
- return {start,render,request,socket,send,connected:()=>connected,enabled:()=>enabled};
+ async function readOnce(){
+  // Called synchronously by a manual lookup when the in-app link is down.
+  // Use the HTTP launcher, including on iOS, and only accept its nonce reply.
+  const nonce=requestId(),channel='n-drive-odometer';
+  const child=window.open(origin+'/#km-'+nonce,'_blank');
+  if(!child)return Promise.resolve('POPUP');
+  return new Promise(resolve=>{
+   const timer=setTimeout(()=>finish('OFFLINE'),45000);
+   function finish(value){
+    clearTimeout(timer);window.removeEventListener('message',receive);resolve(value);
+   }
+   function receive(e){
+    if(e.origin!==origin||e.source!==child||e.data?.channel!==channel||e.data.nonce!==nonce||
+       typeof e.data.km!=='string'||!/^[1-9][0-9]{0,5}$/.test(e.data.km))return;
+    child.postMessage({channel,nonce,action:'received'},origin);
+    finish(e.data.km);
+   }
+   window.addEventListener('message',receive);
+  });
+ }
+ return {start,render,request,socket,send,readOnce,connected:()=>connected,enabled:()=>enabled,direct:()=>apple};
 })();
 function liveSocket(){return CarLink.socket()}
 function readCircuit(ctl){return CarLink.request('circuit',null,ctl.signal)}

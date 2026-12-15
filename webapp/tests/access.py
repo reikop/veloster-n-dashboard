@@ -22,7 +22,9 @@ def request(status,route='/live',**changes):
         assert b'rel="manifest"' in data and b'rel="apple-touch-icon"' in data
         assert b'<title>N Drive</title>' in data
         assert b'data-installable>' not in data
-        assert b'vn-receipt-ko.html' not in data and b'location.replace(' in data
+        assert b'vn-receipt-ko.html' not in data and b'location.replace(' not in data
+        assert b'name="apple-mobile-web-app-capable" content="yes"' in data
+        assert b'name="apple-mobile-web-app-title" content="N Drive"' in data
         assert r.getheader('Cache-Control')=='no-store'
         assert len(data)<20000
     if route=='/sample' and status==200:assert data.startswith(b'[87,4620,3,')
@@ -166,17 +168,8 @@ request(404,'/n-web-512.png?extra')
 request(404,'/sw.js')
 request(404,'/index.html')
 print('OK: vehicle-only app manifest, icons, host and origin checks')
-request(403,'/receipt-v1.js',Origin='http://other.invalid')
-request(404,'/receipt-v1.js?file=x')
-c=HTTPConnection('127.0.0.1',endpoint.port,timeout=5)
-c.request('GET','/receipt-v1.js')
-r=c.getresponse()
-assert r.status==200 and r.getheader('Content-Encoding')=='gzip'
-assert "connect-src 'none'" in r.getheader('Content-Security-Policy')
-asset=gzip.decompress(r.read())
-assert b'TesseractCore' in asset and b'kor.traineddata' in asset and code.encode() not in asset
-c.close()
-print('OK: static OCR worker, pinned asset route, no worker connections')
+request(404,'/receipt-v1.js')
+print('OK: no OCR worker route on the head unit')
 request(403,'/sample')
 request(403,'/sample',**{'Origin':'http://other.invalid','X-N-Code':code})
 request(403,'/sample',**{'X-N-Code':'0'*32})

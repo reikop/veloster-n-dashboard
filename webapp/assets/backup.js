@@ -191,7 +191,7 @@ const Cloud=(()=>{
      }else if(keys&&typeof msg.reply==='string'){
       const reply=msg.reply;
       if(!/^LINK [0-9a-f]{512}$/.test(reply)){
-       const reason={PARK:'정차 후 연결해 주세요.',NO_VIN:'내비에서 백업에 필요한 값을 받지 못했어요. 이 기기에만 저장합니다.',
+       const reason={CAMERA:'후방 화면을 닫고 다시 연결해 주세요.',PARK:'차량 화면을 다시 열어 주세요.',NO_VIN:'내비에서 백업에 필요한 값을 받지 못했어요. 이 기기에만 저장합니다.',
         CHANGED:'처음 등록한 차량과 달라 연결하지 않았어요.',
         PHONE:'계기판에서 선택한 휴대폰으로 블루투스 테더링을 연결해 주세요.',CANCEL:'연결을 취소했어요.'};
        finish(reason[reply]||'차량과 연결하지 못했어요. 계기판 버전과 테더링을 확인해 주세요.');return;
@@ -215,10 +215,11 @@ const Cloud=(()=>{
   // can participate in a private backup or a reserved destination handoff.
   const peer=VehicleUI.address;
   const mileage=peer===origin&&session();
-  const child=window.open(peer+(mileage?'/#meter-link':'/#drive'),'_blank');
+  if(!mileage)return VehicleUI.open(event);
+  const child=window.open(peer+'/#meter-link','_blank');
   if(!child)return;
   event.preventDefault();
-  if(mileage)visitMileage(child);else VehicleUI.offer(child,peer);
+  visitMileage(child);
  }
  function visitMileage(child){
   if(child)VehicleUI.offer(child);
@@ -318,7 +319,7 @@ const Cloud=(()=>{
   info('선택 사항','내 기록을 다른 휴대폰에서도 복원할 수 있도록 reikop.io 운영자의 시놀로지에 암호화해 보관해요. 켜지 않아도 차계부와 CSV를 사용할 수 있어요.');
   put('h3','','백업할 내용');
   note('기존 내역과 새 차계부·메모, 즐겨찾기 이름·주소·좌표, 누적 거리와 측정 시각, 백업 시각을 저장해요. 사진과 실시간 위치는 제외해요.');
-  note('내비는 차대번호로 백업용 식별값을 만들고 원문은 전송하지 않아요. 정차 중 계기판에서 선택한 휴대폰이 블루투스 테더링으로 연결돼 있으면 이 브라우저에 백업 연결 정보를 저장해요.');
+  note('내비는 차대번호로 백업용 식별값을 만들고 원문은 전송하지 않아요. 계기판에서 선택한 휴대폰이 블루투스 테더링으로 연결돼 있으면 이 브라우저에 백업 연결 정보를 저장해요.');
   note('앱 실행, 기록 저장, 인터넷 재연결 시 자동으로 백업해요. 모바일 데이터가 사용될 수 있어요.');
   put('h3','','보관과 삭제');
   note('최신 사본과 버전은 삭제할 때까지, 식별값은 등록 해제까지 보관해요. 접속 로그가 남을 수 있어요.');
@@ -346,7 +347,7 @@ const Cloud=(()=>{
    note('지금은 이 기기에만 저장해요.');
    actions(['notice','자동 백업 설정',policy]);return;
   }
-  note(bound?(status||'이 기기에서 새 기록을 자동으로 백업합니다.'):'정차 중 계기판에 연결한 휴대폰으로 블루투스 테더링을 켜 주세요.','recStatus').id='syncStatus';
+  note(bound?(status||'이 기기에서 새 기록을 자동으로 백업합니다.'):'계기판에 연결한 휴대폰으로 블루투스 테더링을 켜 주세요.','recStatus').id='syncStatus';
   actions(['notice','동의 관리',policy],bound?
    ['cloudOpen','보관함 열기 · 복원',()=>serial(()=>overview(id)),'yes']:
    ['connectVehicle','백업 다시 연결',()=>guardedPair(id)]);

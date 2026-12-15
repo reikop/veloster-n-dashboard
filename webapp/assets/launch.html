@@ -1,35 +1,32 @@
 <!doctype html>
 <html lang="ko"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="N Drive">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#091320"><title>N Drive</title>
 <link rel="manifest" href="/n-web.webmanifest"><link rel="icon" href="data:,">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at top,#162d46,#091320 66%);color:#eef6ff;display:grid;place-items:center;font:15px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center}
-main{width:min(86%,320px)}strong{font-size:30px;letter-spacing:.08em;font-style:italic}strong:before{content:"";display:inline-block;background:#fc435b;transform:skew(-20deg);width:6px;height:21px;margin-right:9px}
+main{width:min(86%,320px)}.logo{display:block;width:min(100%,260px);height:auto;margin:0 auto 4px}strong{display:block;margin-top:18px;font-size:30px;font-variant-numeric:tabular-nums}
 p{margin:20px 0;color:#b7cce3;line-height:1.6;word-break:keep-all}
 i{display:block;width:80%;height:3px;margin:auto;background:#22364e;overflow:hidden;border-radius:3px}
 i:after{content:"";display:block;background:#9edcff;height:100%;width:42%;animation:move 1.1s ease-in-out infinite alternate}
-@keyframes move{to{transform:translateX(139%)}}@media(prefers-reduced-motion:reduce){i:after{animation:none;width:100%}}
+@keyframes move{to{transform:translateX(139%)}}
+i.bar:after{animation:none;width:var(--p,0%);transition:width .2s ease-out}
+small{display:block;margin-top:10px;color:#8fb3d1;font-size:12px;font-variant-numeric:tabular-nums}small:empty{display:none}@media(prefers-reduced-motion:reduce){i:after{animation:none;width:100%}}
 button{border:0;border-radius:14px;padding:13px 24px;font:inherit;color:#071729;background:#99dcff}
 </style></head><body>
-<main><strong>N DRIVE</strong><p role="status">차량 화면을 준비하고 있어요.</p><i></i><button hidden>다시 연결</button></main>
+<main><!-- N_DRIVE_WORDMARK --><strong hidden></strong><p role="status">차량 화면을 준비하고 있어요.</p><i></i><small></small><button hidden>다시 연결</button></main>
 <script>
 (()=>{
 'use strict';
 const session='__PAN_SESSION__',shortcut='__LOCAL_URL__';
-const fragment=location.hash,known='vn.car.prepared.v1';
-const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-let prepared=false;
-try{prepared=localStorage.getItem(known)==='1'}catch{}
-// Only the first bare address goes to installation. Keep fragment-based
-// handoffs, previous versions and offline launches on the tethered origin.
-if(!fragment&&!standalone&&!prepared&&navigator.onLine!==false&&location.port==='8787'){
- const host=location.hostname==='veloster.local'?'':'-'+location.hostname;
- location.replace('https://reikop.io/n-web/#connect'+host);
- return;
-}
+// A Bluetooth link can be online with no upstream internet, even on first use.
+const fragment=location.hash;
 /* LOADER */
 })();
 </script></body></html>

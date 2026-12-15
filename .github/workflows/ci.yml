@@ -19,6 +19,12 @@ jobs:
         run: python3 scripts/check_versions.py
       - name: Translations
         run: python3 scripts/generate_translations.py --check
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Prepare offline Korean receipt reader
+        run: |
+          npm ci --prefix webapp/ocr --ignore-scripts --no-audit --no-fund
+          python3 webapp/ocr/package_reader.py --download
       - name: Host tests
         run: |
           python3 scripts/test.py

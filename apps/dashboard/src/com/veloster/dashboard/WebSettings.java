@@ -43,7 +43,7 @@ final class WebSettings {
         if(cmd.equals("list"))return "LIST "+android.text.TextUtils.join(",",vault.ids());
         if(cmd.equals("backup")){
             synchronized(LOCK){
-                if(!VehicleDash.webParked())return "WAIT";
+                if(VehicleDash.webTelemetry().rearCamera())return "CAMERA";
                 long now=SystemClock.elapsedRealtime();
                 if(lastBackup!=0&&now-lastBackup<5000)return "SLOW";
                 vault.save(current(),System.currentTimeMillis());lastBackup=now;

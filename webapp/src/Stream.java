@@ -258,19 +258,6 @@ final class Stream implements Runnable {
             }finally{file.close();}
             return;
         }
-        if("GET /receipt-v1.js HTTP/1.1".equals(lines[0])&&assets!=null){
-            InputStream worker=assets.open("receipt.js.gz");
-            try{
-                out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/javascript; charset=utf-8\r\n"+
-                    "Content-Encoding: gzip\r\nCache-Control: private, max-age=86400\r\nConnection: close\r\n"+
-                    "Cross-Origin-Resource-Policy: same-origin\r\nX-Content-Type-Options: nosniff\r\n"+
-                    "Content-Security-Policy: default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'\r\n\r\n"
-                ).getBytes("US-ASCII"));
-                byte[] buffer=new byte[16384];int n;
-                while(!closed&&(n=worker.read(buffer))!=-1)out.write(buffer,0,n);
-            }finally{worker.close();}
-            return;
-        }
         if("GET / HTTP/1.1".equals(lines[0])){
             boolean zip=acceptsGzip(fields.get("accept-encoding")),shortcut=named&&!fixed;
             reply(out,200,"text/html; charset=utf-8",zip);
@@ -357,7 +344,7 @@ final class Stream implements Runnable {
         out.write(("HTTP/1.1 "+status+(status==200?" OK":" Error")+"\r\nContent-Type: "+type+
             (zipped?"\r\nContent-Encoding: gzip\r\nVary: Accept-Encoding":"")+
             "\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: same-origin\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff"+
-            "\r\nContent-Security-Policy: default-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; font-src data:; connect-src 'self' https://reikop.io/n-web/search.php; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n\r\n").getBytes("US-ASCII"));
+            "\r\nContent-Security-Policy: default-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; font-src data:; connect-src 'self' https://reikop.io/n-web/search.php https://reikop.io/n-web/ocr.php; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n\r\n").getBytes("US-ASCII"));
     }
     private static void close(Socket s){try{s.close();}catch(IOException ignored){}}
     synchronized void stop(){

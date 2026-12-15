@@ -15,6 +15,15 @@ python3 scripts/deploy_n_web.py --setup --github
 
 ## 확인과 게시
 
+처음 빌드할 때와 인식 모델을 바꿀 때는 Node 24로 다음 두 명령을 실행합니다. CI와 릴리스 작업에도 이 단계가 있습니다.
+
+```sh
+npm ci --prefix webapp/ocr --ignore-scripts --no-audit --no-fund
+python3 webapp/ocr/package_reader.py --download
+```
+
+설치용 앱에는 `build/receipt/pack.gz`의 검증된 데이터를 `paddle-1.bin`부터 `paddle-5.bin`까지 나누어 넣습니다. 다섯 파일과 나머지 앱을 한 번에 설치합니다. 배포 전 합친 해시를 `webapp/ocr/pack.json`과 대조합니다. 스마트폰의 서비스 워커는 파일별 해시를 확인하고, 화면만 바뀌면 저장해 둔 모델을 재사용합니다. 웹 주소별 저장소가 다르므로 내비 주소에서 별도로 저장한 기록은 유지됩니다.
+
 ```sh
 # 실제 NAS에 쓰지 않고 업로드, 캐시, 실패 복구 과정을 로컬 HTTPS 서버에서 시험
 python3 -m unittest discover -s tests -p 'test_n_web_deploy.py' -v
@@ -29,7 +38,7 @@ python3 scripts/deploy_n_web.py --publish
 python3 scripts/deploy_n_web.py --site build/release/pwa/n-web --publish
 ```
 
-- 첫 화면과 등록된 워커가 운영 사이트와 다르면 업로드 전에 중지합니다. 대상은 코드에 명시된 정적 파일 11개입니다. 다른 파일은 삭제하거나 덮어쓰지 않습니다. 홈페이지, PHP 서비스, 데이터베이스, API 키와 APK는 대상에서 제외됩니다.
+- 첫 화면과 등록된 워커가 운영 사이트와 다르면 업로드 전에 중지합니다. 대상은 코드에 명시된 정적 파일 16개입니다. 다른 파일은 삭제하거나 덮어쓰지 않습니다. 홈페이지, PHP 서비스, 데이터베이스, API 키와 APK는 대상에서 제외됩니다.
 - 바뀐 파일은 임시 이름으로 업로드해 다시 읽어본 후 WebDAV의 `MOVE`로 교체합니다. 마지막 두 파일은 `index.html`과 `sw.js` 순서로 바꿉니다. 앱이 등록하는 버전별 워커 주소와 정적 파일 전체를 공개 HTTPS 주소에서 다시 확인합니다.
 - 교체나 검증에 실패하면 해당 실행에서 바뀐 파일의 복원을 시도합니다. 다른 쪽에서 바꾼 파일은 덮어쓰지 않습니다. 프로세스 강제 종료나 연결 단절 시에는 복원이 끝나지 않을 수 있습니다. 복원 오류가 표시되면 파일 목록을 확인하고 직전 배포본을 대조하세요. 같은 시간에 맥과 Actions에서 동시에 게시하지 마세요.
 - 설치한 앱은 열려 있는 이전 창을 닫고 다시 열면 갱신됩니다. 처음 한 번은 인터넷 연결이 필요합니다. 설정에서 **오프라인 준비 완료**를 확인하세요.

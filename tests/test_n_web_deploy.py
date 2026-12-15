@@ -173,6 +173,13 @@ class WebDAVTest(unittest.TestCase):
         with self.assertRaises(web.DeployError):
             web.load_build(self.folder)
 
+    def test_incomplete_reader(self):
+        asset = self.folder / 'paddle-2.bin'
+        self.addCleanup(asset.write_bytes, asset.read_bytes())
+        asset.write_bytes(b'broken model')
+        with self.assertRaisesRegex(web.DeployError, 'Korean receipt reader'):
+            web.load_build(self.folder)
+
 
 if __name__ == '__main__':
     unittest.main()
