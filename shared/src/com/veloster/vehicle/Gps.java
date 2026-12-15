@@ -12,7 +12,7 @@ import android.os.SystemClock;
 
 /**
  * The head unit's GPS into GpsFix through LocationManager "gps" (the firmware's gps.tcc893x.so HAL over /dev/ttyGPS0, a Trimble
- * receiver with dead reckoning), for the taxi meter's fare area. Runs while the dashboard is attached. Once a minute it
+ * receiver with dead reckoning), for the taxi meter's fare area. Runs while the dashboard is attached or the tablet is watching the circuit. Once a minute it
  * logs how many fixes came, their accuracy and the fare table they fall in (시·도 level, never the position), so a
  * [진단 기록] shows whether the GPS reaches the app at all on a given car.
  */
@@ -27,7 +27,13 @@ final class Gps implements LocationListener {
     private int fixes;
     private long logAt,startAt;private boolean extrasLogged;
 
-    static void start(Context c){
+    private static boolean dashboard,web;
+    static void start(Context c){dashboard=true;ensure(c);}
+    static void web(Context c,boolean active){
+        web=active;
+        if(active)ensure(c);else release();
+    }
+    private static void ensure(Context c){
         if(running!=null)return;
         // The taxi areas (23,000 points) and circuits decode on first use, a few hundred ms on the head unit: do it now, off
         // the UI thread, rather than at the first fix inside a frame. Their decode is synchronized, so a frame that needs
@@ -42,15 +48,23 @@ final class Gps implements LocationListener {
             android.util.Log.i("VehicleDash","GPS requested (gps provider enabled="+g.lm.isProviderEnabled(LocationManager.GPS_PROVIDER)+")");
         }catch(RuntimeException e){android.util.Log.w("VehicleDash","GPS unavailable: "+e);if(g.thread!=null)g.thread.quit();}   // no permission in a host app, no provider
     }
-    static void stop(){
+    static void stop(){dashboard=false;release();}
+    private static void release(){
+        if(dashboard||web)return;
         Gps g=running;running=null;
         if(g!=null){try{g.lm.removeUpdates(g);}catch(RuntimeException e){/* already gone */}g.thread.quit();}
     }
     @Override public void onLocationChanged(final Location l){ui.post(new Runnable(){public void run(){fix(l);}});}
     private void fix(Location l){
+        if(running!=this)return;
         long now=SystemClock.elapsedRealtime();
         if(!GpsFix.any())android.util.Log.i("VehicleDash","GPS first fix after "+(now-startAt)/1000+" s");
         GpsFix.set(l.getLatitude(),l.getLongitude(),l.hasAccuracy()?l.getAccuracy():Float.NaN,l.hasSpeed()?l.getSpeed()*3.6f:Float.NaN);fixes++;
+        // Frames may pause or skip a fix. CircuitCluster also calls sync(), which
+        // takes the same sequence only once and supports the host renderer.
+        CircuitSession.LIVE.sync();
+        Telemetry.Sample speed=VehicleDash.webTelemetry().sample(7,now);
+        if(speed.valid&&speed.ageMs<2000)CircuitSession.LIVE.speed(speed.value);
         if(!extrasLogged){extrasLogged=true;logExtras(l);}
         if(now-logAt>=60000){
             int z=TaxiZones.ready()?TaxiZones.at(GpsFix.lat,GpsFix.lon):-1;   // not decoded again just for this line while the dashboard is away

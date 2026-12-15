@@ -16,6 +16,7 @@ def request(status,route='/live',**changes):
     assert r.status==status,(status,r.status)
     data=r.read()
     if route=='/sample' and status==200:assert data.startswith(b'[87,4620,3,')
+    elif route=='/circuit' and status==200:assert b'"position":37500' in data
     elif route=='/odometer' and status==200:assert data==b'35200'
     else:assert not data or (status==200 and b'/destination' in data and code.encode() in data and b"__PAN_SESSION__" not in data)
     c.close()
@@ -26,6 +27,9 @@ named='http://'+fixed
 assert named.encode() in request(200,'/')
 assert named.encode() not in request(200,'/',Host=fixed,Origin=named)
 request(200,'/sample',Host=fixed,Origin=named,**{'X-N-Code':code})
+request(403,'/circuit')
+request(403,'/circuit',Host=fixed,Origin=url,**{'X-N-Code':code})
+request(200,'/circuit',Host=fixed,Origin=named,**{'X-N-Code':code})
 request(403,'/odometer')
 request(403,'/odometer',Host=fixed,Origin=url,**{'X-N-Code':code})
 request(200,'/odometer',Host=fixed,Origin=named,**{'X-N-Code':code})
@@ -72,6 +76,18 @@ print('OK: fixed destination endpoint, origin, session token, body bounds, dupli
 request(403,Origin='http://example.invalid')
 request(403,Host='example.invalid')
 request(404,'/update')
+request(403,'/receipt-v1.js',Origin='http://other.invalid')
+request(404,'/receipt-v1.js?file=x')
+c=HTTPConnection('127.0.0.1',endpoint.port,timeout=5)
+c.request('GET','/receipt-v1.js')
+r=c.getresponse()
+assert r.status==200 and r.getheader('Content-Encoding')=='gzip'
+assert "connect-src 'none'" in r.getheader('Content-Security-Policy')
+import gzip
+asset=gzip.decompress(r.read())
+assert b'TesseractCore' in asset and b'kor.traineddata' in asset and code.encode() not in asset
+c.close()
+print('OK: static OCR worker, pinned asset route, no worker connections')
 request(403,'/sample')
 request(403,'/sample',**{'Origin':'http://other.invalid','X-N-Code':code})
 request(403,'/sample',**{'X-N-Code':'0'*32})

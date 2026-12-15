@@ -11,7 +11,7 @@ const Expenses=(()=>{
   const n=Number(raw.replaceAll(',',''));
   return n<=limits[key]&&(key==='liters'||Number.isInteger(n))&&(key==='km'||n>0)?n:NaN;
  }
- // A future provider can propose these fields only. Never accept an id,
+ // Recognition can propose these fields only. Never accept an id,
  // photo, full-tank assumption or derived economy figure from a provider.
  function proposal(raw,fuel){
   const out={};

@@ -1,0 +1,171 @@
+package com.veloster.dashboard;
+
+import java.io.*;
+import java.net.URL;
+import java.util.*;
+import static com.veloster.dashboard.ReleaseFile.*;
+
+/** HTTPS byte ranges only. Every redirect is checked before starting the next process. */
+final class ReleaseHttp implements Source {
+    static final String BASE="https://github.com/reikop/veloster-n-dashboard/releases/";
+    static final String ASSET="/vn-usb-update.zip";
+    interface Route {
+        boolean valid();
+        List<String> binding();
+    }
+    interface Scoped extends Route {
+        void begin(String host)throws Exception;
+        void end();
+    }
+    private static final String AGENT="N-Dashboard";
+    // The allowed URLs are ASCII, with no nonstandard port or fragment.
+    // This is the complete HTTP/1.1 request generated for one ranged GET.
+    static int requestBytes(URL url,String range){
+        return "GET  HTTP/1.1\r\nHost: \r\nRange: bytes=\r\nUser-Agent: \r\nAccept: */*\r\n\r\n".length()
+            +url.getFile().length()+url.getAuthority().length()+range.length()+AGENT.length();
+    }
+    private final File curl,ca;
+    private final Route route;
+    private String latestTag;
+    private final InternetUsage usage;
+    ReleaseHttp(File exe,File pem,Route route,InternetUsage usage){
+        curl=exe;ca=pem;this.route=route;this.usage=usage;
+    }
+    static String version(String location)throws Exception{
+        String prefix=BASE+"download/v";
+        need(location!=null&&location.startsWith(prefix)&&location.endsWith(ASSET),"HOST");
+        String tag=location.substring(prefix.length(),location.length()-ASSET.length());
+        need(tag.matches("[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}"),"HOST");
+        return tag;
+    }
+    static void asset(String location)throws Exception{
+        need(location!=null&&location.length()<8192&&location.matches("[!-~]+")&&location.indexOf('\\')<0,"HOST");
+        URL url=new URL(location);
+        need("https".equals(url.getProtocol())&&"release-assets.githubusercontent.com".equals(url.getAuthority())
+            &&url.getRef()==null&&url.getPath().matches("/github-production-release-asset/1430667807/[a-fA-F0-9-]{36}"),"HOST");
+    }
+    void probe(Stop stop)throws Exception{
+        // Only validate the HTTPS redirect, without a second release download.
+        try{version(request(BASE+"latest/download"+ASSET,0,1,null,stop));}
+        catch(Failure primary){
+            if(!"NETWORK".equals(primary.code))throw primary;
+            // A service-specific failure must not disrupt a working PAN. Use the other
+            // existing HTTPS host without following any redirect or accepting content.
+            active(stop);
+            try{request("https://release-assets.githubusercontent.com/",0,1,null,stop);}
+            catch(Failure second){
+                if("NETWORK".equals(second.code))throw new Failure("BOTH_OFFLINE");
+                if("STOP".equals(second.code))throw second;
+            }
+            throw new Failure("PRIMARY");
+        }
+    }
+    ReleaseFile check(Stop stop)throws Exception{
+        latestTag=null;
+        ReleaseFile f=ReleaseFile.latest(this,stop);
+        need(f.bundle.release.equals(latestTag),"SIGNATURE");
+        return f;
+    }
+    public void get(String release,long start,int length,OutputStream out,Stop stop)throws Exception{
+        need(length>0&&length<=64*1024*1024&&start>=0&&start<=134217728,"RANGE");
+        String url=BASE+(release==null?"latest/download":"download/v"+release)+ASSET;
+        if(release==null){
+            url=request(url,start,length,null,stop);
+            latestTag=version(url);
+        }else need(version(url).equals(release),"HOST");
+        String cdn=request(url,start,length,null,stop);
+        asset(cdn);
+        request(cdn,start,length,out,stop);
+    }
+    private static String line(InputStream in,int[] budget)throws IOException{
+        StringBuilder s=new StringBuilder();
+        while(--budget[0]>=0){
+            int c=in.read();
+            if(c<0)throw new EOFException();
+            if(c=='\n')return s.toString().trim();
+            need(c!=0&&s.length()<8192,"PROTOCOL");
+            s.append((char)c);
+        }
+        throw new Failure("PROTOCOL");
+    }
+    static String response(InputStream in,long start,int length,OutputStream out,Stop stop)throws Exception{
+        int[] budget={32768};
+        String status=line(in,budget);
+        need(status.matches("HTTP/1\\.[01] [0-9]{3}( .*)?"),"PROTOCOL");
+        int code=Integer.parseInt(status.substring(9,12));
+        if(code==404)throw new Failure("MISSING");
+        if(code==403||code==429)throw new Failure("BUSY");
+        need(out==null?(code==302||code==301||code==307||code==308):code==206,"RANGE");
+        String redirect=null,range=null,size=null;
+        for(;;){
+            String header=line(in,budget);
+            if(header.length()==0)break;
+            int i=header.indexOf(':');need(i>0,"PROTOCOL");
+            String key=header.substring(0,i),value=header.substring(i+1).trim();
+            if("Location".equalsIgnoreCase(key)){need(redirect==null,"PROTOCOL");redirect=value;}
+            if("Content-Range".equalsIgnoreCase(key)){need(range==null,"PROTOCOL");range=value;}
+            if("Content-Length".equalsIgnoreCase(key)){need(size==null,"PROTOCOL");size=value;}
+        }
+        if(out==null){need(redirect!=null,"HOST");return redirect;}
+        String prefix="bytes "+start+"-"+(start+length-1)+"/";
+        need(range!=null&&range.startsWith(prefix)&&range.substring(prefix.length()).matches("[0-9]{1,9}")
+            &&Long.parseLong(range.substring(prefix.length()))>=start+length
+            &&(size==null||String.valueOf(length).equals(size)),"RANGE");
+        byte[] buffer=new byte[32768];
+        while(length>0){
+            active(stop);
+            int n=in.read(buffer,0,Math.min(buffer.length,length));
+            if(n<0)throw new EOFException();
+            out.write(buffer,0,n);length-=n;
+        }
+        need(in.read()==-1,"RANGE");
+        return null;
+    }
+    private static class Watch {volatile boolean done,lost;}
+    private String request(String url,long at,int size,OutputStream out,final Stop stop)throws Exception{
+        active(stop);
+        Scoped scope=route instanceof Scoped?(Scoped)route:null;
+        try{
+            if(scope!=null)scope.begin(new URL(url).getHost());
+            return transfer(url,at,size,out,stop);
+        }finally{if(scope!=null)scope.end();}
+    }
+    private String transfer(String url,long at,int size,OutputStream out,final Stop stop)throws Exception{
+        active(stop);need(route.valid(),"ROUTE");
+        String range=at+"-"+(at+size-1);
+        int sent=requestBytes(new URL(url),range);
+        List<String> command=new ArrayList<String>(Arrays.asList(curl.getPath(),"-q","--silent","--globoff",
+            "--ipv4","--http1.1","--proto","=https","--tlsv1.2","--cacert",ca.getPath(),"--proxy","","--noproxy","*",
+            "--connect-timeout",size==1?"5":"10","--max-time",size==1?"10":size<=PREFIX||out==null?"45":"1800","--speed-time","30",
+            "--speed-limit","1","--max-filesize",String.valueOf(out==null?8192:size),
+            "--range",range,"--user-agent",AGENT,"--dump-header","-"));
+        command.addAll(route.binding());
+        command.add("--url");command.add(url);
+        final Process child=new ProcessBuilder(command).start();
+        final Watch watch=new Watch();
+        Thread watcher=new Thread(new Runnable(){public void run(){
+            try{
+                while(!watch.done){
+                    Thread.sleep(500);
+                    if(!watch.done&&(stop.stopped()||!route.valid())){watch.lost=true;child.destroy();break;}
+                }
+            }catch(InterruptedException ignored){}
+        }},"ota-route");
+        watcher.setDaemon(true);watcher.start();
+        InputStream in=new BufferedInputStream(usage.count(child.getInputStream(),sent),32768);
+        try{
+            child.getOutputStream().close();
+            String result;
+            try{result=response(in,at,size,out,stop);}
+            catch(EOFException failure){result=null;if(child.waitFor()==0)throw new Failure("NETWORK");}
+            if(out==null&&result!=null)while(in.read()!=-1){active(stop);}
+            int exit=child.waitFor();
+            active(stop);need(!watch.lost&&route.valid(),"ROUTE");
+            if(exit!=0)throw new Failure(exit==60||exit==35?"TLS":exit==6?"DNS":exit==63?"RANGE":"NETWORK");
+            return result;
+        }finally{
+            watch.done=true;watcher.interrupt();child.destroy();
+            try{in.close();child.getErrorStream().close();}catch(IOException ignored){}
+        }
+    }
+}

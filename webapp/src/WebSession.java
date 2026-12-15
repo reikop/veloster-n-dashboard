@@ -4,11 +4,17 @@ import android.app.*;
 import android.content.*;
 import android.os.*;
 import com.veloster.vehicle.VehicleDash;
+import com.veloster.vehicle.ShiftGuide;
 import java.io.*;
 
 /** Persistent local listener. A new PAN lease gets a fresh token and new sockets. */
 public final class WebSession extends Service implements Stream.Source,Stream.Actions,Runnable {
     private static volatile Bundle state=new Bundle();
+    private static volatile Stream listening;
+    static boolean inUse(){
+        Stream s=listening;
+        return s!=null&&(s.watching()||s.following());
+    }
     public static Bundle status(){return state;}
     public static void ensure(Context c){
         try{c.startService(new Intent(c,WebSession.class));}
@@ -25,13 +31,23 @@ public final class WebSession extends Service implements Stream.Source,Stream.Ac
     private PanAddress lease;
     private byte[] qr;
     private volatile boolean closed;
-    private boolean viewer;
+    private boolean viewer,following;
+    public String circuit(){
+        return com.veloster.vehicle.CircuitSession.LIVE.json(System.nanoTime()/1000000L);
+    }
+    private void follow(final boolean active){
+        if(following==active)return;
+        following=active;
+        ui.post(new Runnable(){public void run(){
+            if(!closed)VehicleDash.webCircuit(getApplicationContext(),active);
+        }});
+    }
 
     public IBinder onBind(Intent i){return null;}
     public void onCreate(){
         super.onCreate();
         Notification notice=new Notification.Builder(this).setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("N Web").setContentText("Bluetooth PAN · veloster.local:8787")
+            .setContentTitle("N Web").setContentText("휴대폰 연결 · veloster.local:8787")
             .setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,DashboardActivity.class),0))
             .setOngoing(true).setPriority(Notification.PRIORITY_MIN).build();
         startForeground(8787,notice);
@@ -39,7 +55,7 @@ public final class WebSession extends Service implements Stream.Source,Stream.Ac
         settings=new WebSettings(this);
         worker.start();monitor=new Handler(worker.getLooper());monitor.post(this);
     }
-    public int onStartCommand(Intent intent,int flags,int id){return START_STICKY;}
+    public int onStartCommand(Intent intent,int flags,int id){Wake.ensure(this);return START_STICKY;}
     public String sample(){return readings.line(SystemClock.elapsedRealtime());}
     public String odometer(){
         String s=readings.navState(SystemClock.elapsedRealtime());
@@ -70,7 +86,11 @@ public final class WebSession extends Service implements Stream.Source,Stream.Ac
         }finally{in.close();}
         if(readings==null)readings=new Readings(VehicleDash.webTelemetry());
         stream=new Stream(p.local,p.gateway,8787,page.toByteArray(),this,new NaviDestination(this,readings));
+        stream.receipt=new Stream.ReceiptAsset(){
+            public InputStream open()throws IOException{return getAssets().open("nweb/receipt.js.gz");}
+        };
         lease=p;qr=LocalQr.encode(stream.url);stream.settings=this;
+        listening=stream;
         new Thread(stream,"N-Web").start();
         try{name=new PanName(p,stream);new Thread(name,"N-Web-name").start();}
         catch(IOException|RuntimeException unavailable){name=null;}
@@ -87,10 +107,12 @@ public final class WebSession extends Service implements Stream.Source,Stream.Ac
         Bundle next=new Bundle();
         try{
             PanAddress p=PanAddress.current();
+            if(p!=null&&!AutoPan.accepts(this,p))p=null;
             if(stream!=null&&(!lease.same(p)||!stream.running()))disconnect();
             if(p!=null){
                 if(stream==null)open(p);
-                viewer(stream.watching());
+                readings.shiftTarget=ShiftGuide.clamp(getSharedPreferences("pit_vehicle_ui",0).getInt("shift_target",ShiftGuide.DEFAULT));
+                viewer(stream.watching());follow(stream.following());
                 next.putBoolean("online",true);
                 next.putInt("web",viewer?3:2);
                 next.putBoolean("signal",readings.fresh(SystemClock.elapsedRealtime()));
@@ -106,11 +128,12 @@ public final class WebSession extends Service implements Stream.Source,Stream.Ac
     }
     private void disconnect(){
         if(name!=null){name.stop();name=null;}
-        if(stream!=null){stream.stop();stream=null;}
-        lease=null;qr=null;viewer(false);
+        if(stream!=null){if(listening==stream)listening=null;stream.stop();stream=null;}
+        lease=null;qr=null;viewer(false);follow(false);
     }
     public void onDestroy(){
         closed=true;state=new Bundle();
+        VehicleDash.webCircuit(getApplicationContext(),false);
         vehicle.webViewer(false,DashboardActivity.resumed||FloatService.wanted);
         monitor.removeCallbacks(this);
         monitor.post(new Runnable(){public void run(){disconnect();worker.quit();}});

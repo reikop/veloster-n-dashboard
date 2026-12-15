@@ -1,6 +1,6 @@
 'use strict';
 // CircuitData geometry © OpenStreetMap contributors, ODbL 1.0.
-// The vehicle feed contains no GPS. Never integrate speed into a fictitious position.
+// The vehicle sends progress along a known course. Never infer a position from speed.
 const Circuit=(()=>{
  const tracks=__TRACKS__;
  const board=$('trackBoard'),box=$('trackPlot'),svg=$('course'),key='vn.circuit';
@@ -26,10 +26,252 @@ const Circuit=(()=>{
   return best;
  }
  const pathOf=pts=>'M'+pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join('L')+'Z';
+ // The server owns lap timing. Interpolate only the clock between snapshots.
+ let live=null,map=null,browsing=false,received=0,task=null;
+ const pad=n=>String(n).padStart(2,'0');
+ function clock(ms){
+  if(!Number.isFinite(ms)||ms<0)return '—';
+  ms=Math.floor(ms);
+  return Math.floor(ms/60000)+':'+pad(Math.floor(ms/1000)%60)+'.'+String(ms%1000).padStart(3,'0');
+ }
+ // Completed rows arrive as [lap number, total, S1, S2, S3] in milliseconds.
+ const split=ms=>Number.isFinite(ms)&&ms>=0?(ms/1000).toFixed(3):'—';
+ function makeRow(style){
+  const row=node('div','lapRow '+style);
+  row.setAttribute('role','row');
+  const cells=Array.from({length:5},(_,i)=>{
+   const cell=node('span','','—');cell.setAttribute('role',i?'cell':'rowheader');
+   row.append(cell);return cell;
+  });
+  $('lapTable').append(row);return cells;
+ }
+ const current=makeRow('running'),best=makeRow('bestLap');
+ const rows=Array.from({length:5},()=>makeRow('recent')),personal=makeRow('sectorBest');
+ best[4].id='lapBest';
+ let lastHistory=null;
+ function set(cell,value){if(cell.textContent!==value)cell.textContent=value}
+ function history(data){
+  const pb=data?.sectorBest;
+  function complete(cells,record,isBest){
+   const number=record?.[0];
+   set(cells[0],isBest?'BEST'+(number?' '+number:''):number?'L'+number:'—');
+   for(let i=0;i<3;i++){
+    const ms=record?.[i+2];
+    set(cells[i+1],split(ms));
+    cells[i+1].dataset.pb=String(!isBest&&ms>0&&ms===pb?.[i]);
+   }
+   set(cells[4],clock(record?.[1]??(isBest?data?.best:null)));
+  }
+  complete(best,data?.bestRow,true);
+  rows.forEach((cells,i)=>complete(cells,data?.recent?.[i],false));
+  set(personal[0],'구간 PB');
+  for(let i=0;i<3;i++)set(personal[i+1],split(pb?.[i]));
+  set(personal[4],'초');
+ }
+ function running(data){
+  const a=data?.crossings?.[0],b=data?.crossings?.[1];
+  set(current[0],data?'L'+data.lap:'진행');
+  set(current[1],a>0?split(a):'—');
+  set(current[2],b>a&&a>0?split(b-a):'—');
+  set(current[3],'—');
+  const sector=b>0?3:a>0?2:1;
+  set(current[4],data?'S'+sector:'—');
+  for(let i=1;i<=3;i++)current[i].dataset.active=String(!!data&&i===sector);
+ }
+ // Per-corner absolute lateral peaks are measured by the head unit in hundredths of g.
+ // Wait for the exit before comparing so a developing peak never reads as a loss.
+ const strip=$('cornerStrip'),sheet=$('cornerSheet');
+ let group=0,older=false,focus=-1,active=-1;
+ const idOf=i=>'C'+pad(i+1);
+ const measured=v=>Number.isInteger(v)&&v>=0;
+ const peak=v=>measured(v)?(v/100).toFixed(2):'—';
+ function difference(label,value,ref,inside,short){
+  const ready=measured(value)&&measured(ref),d=ready?value-ref:0;
+  label.dataset.trend=inside?'inside':d>0?'up':d<0?'down':'';
+  set(label,inside?'측정 중':!ready?(measured(value)&&!short?'첫 기록':'—'):
+   (d>0?'↑ +':d<0?'↓ −':'= ')+peak(Math.abs(d)));
+ }
+ function showSheet(open){
+  sheet.hidden=!open;
+  strip.setAttribute('aria-expanded',String(open));
+  strip.disabled=open;
+  box.disabled=open||!$('trackChoices').hidden;
+  $('selectTrack').disabled=open;
+  if(open){
+   older=false;group=0;
+   listPeaks(true);
+  }
+ }
+ function listPeaks(center){
+  if(sheet.hidden||strip.hidden)return;
+  const bends=tracks[selected].bends,rows=live.cornerG,n=live.lap-(older?1:0);
+  const now=rows[older?1:0],prev=rows[older?2:1];
+  $('olderG').disabled=live.lap<2;
+  set($('olderG'),older?'이번 랩':'지난 랩');
+  set($('gLap'),'L'+n);
+  set($('gRef'),n>1?'L'+(n-1):'직전');
+  const list=$('gList'),size=Math.max(1,Math.floor(list.clientHeight/(sheet.clientHeight>=400?32:23)));
+  const pages=Math.ceil(bends.length/size);
+  if(center&&focus>=0)group=Math.floor((live.reverse?bends.length-1-focus:focus)/size);
+  group=Math.max(0,Math.min(pages-1,group));
+  $('prevG').disabled=group===0;$('nextG').disabled=group===pages-1;
+  set($('gPage'),(group+1)+' / '+pages);
+  const first=group*size,count=Math.min(size,bends.length-first);
+  if(list.children.length!==count){
+   list.replaceChildren();
+   for(let j=0;j<count;j++){
+    const row=node('div','gRow');
+    for(let k=0;k<4;k++)row.append(node('span',''));
+    list.append(row);
+   }
+  }
+  for(let j=0;j<count;j++){
+   const i=live.reverse?bends.length-1-first-j:first+j;
+   const row=list.children[j],cells=row.children;
+   row.dataset.current=String(!older&&i===focus);
+   set(cells[0],idOf(i));set(cells[1],peak(now[i]));set(cells[2],peak(prev[i]));
+   difference(cells[3],now[i],prev[i],!older&&i===active,true);
+  }
+ }
+ function corners(data){
+  const bends=tracks[selected].bends,rows=data?.cornerG;
+  focus=active=-1;
+  strip.hidden=!(bends?.length&&Array.isArray(rows)&&rows.length===3&&
+   rows.every(r=>Array.isArray(r)&&r.length===bends.length)&&Number.isInteger(data.lap));
+  if(strip.hidden){if(!sheet.hidden)showSheet(false);return}
+  const pos=data.position;
+  for(let j=0;j<bends.length;j++){
+   const i=data.reverse?bends.length-1-j:j,[a,b]=bends[i];
+   if(pos>=a&&pos<b){active=focus=i;break}
+   if(data.reverse?pos>=b:pos<a)break;
+   focus=i;
+  }
+  const i=focus>=0?focus:data.reverse?bends.length-1:0;
+  set($('cornerNumber'),idOf(i));
+  set($('cornerPeak'),peak(rows[0][i]));
+  set($('cornerRef'),peak(rows[1][i]));
+  difference($('cornerDiff'),rows[0][i],rows[1][i],i===active,false);
+  if(focus<0)set($('cornerDiff'),'진입 전');
+  strip.setAttribute('aria-label',idOf(i)+' 최대 횡G '+peak(rows[0][i])+', 직전 랩 '+peak(rows[1][i])+', '+$('cornerDiff').textContent+', 코너별 기록 열기');
+  listPeaks(false);
+ }
+ strip.onclick=()=>showSheet(true);
+ $('closeG').onclick=()=>showSheet(false);
+ $('olderG').onclick=()=>{older=!older;listPeaks(false)};
+ $('prevG').onclick=()=>{group--;listPeaks(false)};
+ $('nextG').onclick=()=>{group++;listPeaks(false)};
+ new ResizeObserver(()=>listPeaks(false)).observe(sheet);
+ let ahead=false;
+ function view(on){
+  ahead=on;
+  box.setAttribute('aria-pressed',String(on));
+  $('ahead').hidden=!on;
+  $('viewHint').textContent=on?'전체 보기':'전방 보기';
+  mark();
+ }
+ box.onclick=()=>view(!ahead);
+ function mark(){
+  const fix=live?.index===selected?live:null;
+  const title=tracks[selected].name+(ahead?' 전방 코스, 전체 보기':' 전체 코스, 전방 보기');
+  box.setAttribute('aria-label',title);
+  if(ahead&&visible()&&!document.hidden)Approach.update(tracks[selected],fix);
+  else Approach.stop();
+  if(!map)return;
+  const {road,trail,dot,total,bend}=map;
+  const zone=live?.index===selected&&focus>=0?tracks[selected].bends[focus]:null;
+  bend.style.display=zone?'':'none';
+  if(zone){
+   const a=total*zone[0]/100000,b=total*zone[1]/100000;
+   bend.setAttribute('stroke-dasharray','0 '+a+' '+(b-a)+' '+total);
+  }
+  const show=!!live&&live.index===selected;
+  dot.style.display=show?'':'none';
+  trail.style.display=show&&live.state==='timing'?'':'none';
+  if(!show)return;
+  map.marks.forEach((label,i)=>set(label,'S'+(live.reverse?2-i:i+1)));
+  const length=total*live.position/100000,p=road.getPointAtLength(length);
+  dot.setAttribute('transform','translate('+p.x+' '+p.y+')');
+  trail.setAttribute('stroke-dasharray',live.reverse?'0 '+length+' '+(total-length)+' '+total:length+' '+total);
+ }
+ function tick(){
+  if(!live)return;
+  const elapsed=performance.now()-received;
+  if(elapsed+live.age>=5000){present({state:'lost'});return}
+  if(live.index===selected&&live.state==='timing'){
+   const ms=live.ms+elapsed;
+   $('lapTime').textContent=clock(ms);
+   const a=live.crossings?.[0],b=live.crossings?.[1];
+   if(b>0)current[3].textContent=split(ms-b);
+   else if(a>0)current[2].textContent=split(ms-a);
+   else current[1].textContent=split(ms);
+  }
+ }
+ function present(data){
+  const valid=['timing','line'].includes(data?.state)&&Number.isInteger(data.index)&&tracks[data.index]&&
+   Number.isFinite(data.position)&&data.position>=0&&data.position<=100000&&data.age>=0&&data.age<5000;
+  live=valid?data:null;
+  received=performance.now();
+  if(live&&!browsing&&selected!==live.index)pick(live.index);
+  const different=live&&live.index!==selected,show=different?null:live,timing=show?.state==='timing';
+  $('followTrack').hidden=!different;
+  $('lapStatus').textContent=different?'다른 코스':timing?'LAP '+live.lap:show?'출발선 대기':
+   ({wait:'GPS 수신 대기',lost:'GPS 끊김',away:'서킷 밖',expired:'연결 만료'})[data?.state]||'연결 대기';
+  $('lapStatus').dataset.active=String(!!show);
+  // Progress is relative to the start line in the direction of this lap.
+  const position=$('lapPosition');
+  position.hidden=!timing;
+  position.textContent=timing?'현위치 '+((live.reverse?100000-live.position:live.position)/1000).toFixed(1)+'%':'';
+  if(!timing)$('lapTime').textContent='—';
+  if(live)lastHistory=live;
+  else if(data?.state!=='lost')lastHistory=null;
+  const records=lastHistory?.index===selected?lastHistory:null;
+  history(records);running(timing?show:null);
+  $('lapLast').textContent=clock(records?.last);
+  const delta=timing&&Number.isFinite(live.delta)?live.delta:null;
+  $('lapDelta').textContent=delta===null?'—':(delta>0?'+':'')+(delta/1000).toFixed(3);
+  $('lapDelta').style.color=delta===null?'':delta<=0?'#5cf1c2':'#ff687a';
+  $('lapPrediction').textContent=clock(delta!==null&&live.best>0?live.best+delta:-1);
+  $('lapTop').textContent=show?(show.top??'—')+' / '+(show.lastTop??'—')+' km/h':'';
+  corners(timing?show:null);mark();tick();
+ }
+ function refresh(){
+  if(!live){history(null);return}
+  const elapsed=performance.now()-received;
+  present({...live,age:live.age+elapsed,ms:live.ms+elapsed});
+ }
+ $('followTrack').onclick=()=>{view(false);browsing=false;refresh()};
+ function watch(event){
+  const on=event?.type!=='pagehide'&&visible()&&!document.hidden;
+  if(on===!!task)return;
+  if(!on){
+   view(false);
+   choices(false);
+   task.abort?.abort();clearInterval(task.clock);clearTimeout(task.next);task=null;
+   present({state:'wait'});return;
+  }
+  const run=task={clock:setInterval(tick,50)};
+  async function read(){
+   run.abort=new AbortController();
+   let data;
+   try{
+    // PREVIEW_CIRCUIT
+    if(!preview){
+     const response=await readCircuit(run.abort);
+     data=response==='EXPIRED'?{state:'expired'}:JSON.parse(response);
+    }
+   }catch{}
+   if(task!==run)return;
+   present(data);
+   // Match the animation interval only while following a live forward view.
+   const following=ahead&&sheet.hidden&&live?.index===selected;
+   run.next=setTimeout(read,following?Approach.interval:800);
+  }
+  read();
+ }
  function render(){
   const w=box.clientWidth,h=box.clientHeight;
-  if(!w||!h||board.hidden)return;
-  const track=tracks[selected],r=Math.max(10,Math.min(17,Math.min(w,h)*.029)),pad=r*2.25;
+  if(w<10||h<10||board.hidden)return;
+  const track=tracks[selected],r=Math.min(17,Math.min(w,h)*.045,Math.max(7,Math.min(w,h)*.029)),pad=r*2.25;
   const {pts,angle,scale}=fit(track,w-pad*2,h-pad*2);
   svg.setAttribute('viewBox','0 0 '+w+' '+h);
   svg.setAttribute('aria-label',track.name+' 코스 · '+track.meters+' m');
@@ -42,21 +284,40 @@ const Circuit=(()=>{
   stroke('#0d2538',r*1.35);
   const road=stroke('#c0e8ff',r*.74);
   stroke('#82d4ff',r*.36);
-  const total=road.getTotalLength();
-  for(let m=1000;m<track.meters-150;m+=1000){
-   const pos=road.getPointAtLength(m*total/track.meters);
+  const total=road.getTotalLength(),trail=stroke('#4df0bf',r*.68);
+  const bend=stroke('#ffc27b',r*.74);
+  bend.setAttribute('stroke-linecap','butt');
+  // S1 and S2 mark the ends of those sectors. The chequered line ends S3.
+  const reverse=live?.index===selected&&live.reverse;
+  const marks=track.gates.map((gate,i)=>{
+   const pos=road.getPointAtLength(gate*total/100000);
    const tag=shape(g,'g',{transform:'translate('+pos.x+' '+pos.y+')'});
-   shape(tag,'circle',{r:r*.86,fill:'#112537',stroke:'#d5f2ff','stroke-width':1.4});
-   shape(tag,'text',{'text-anchor':'middle',y:r*.34,fill:'#effaff','font-size':r*1.02,'font-family':'Chakra,sans-serif','font-weight':700}).textContent=m/1000;
-  }
+   const size=Math.min(17,Math.max(8,r*1.16));
+   shape(tag,'circle',{r:size,fill:'#14263b',stroke:'#ffc978','stroke-width':1.6});
+   const label=shape(tag,'text',{'text-anchor':'middle',y:size*.32,fill:'#ffdb9b','font-size':size*.88,'font-family':'Chakra,sans-serif','font-weight':700});
+   label.textContent='S'+(reverse?2-i:i+1);
+   return label;
+  });
   const [x,y]=pts[0],f=road.getPointAtLength(7);
   const flag=shape(g,'g',{transform:'translate('+x+' '+y+') rotate('+Math.atan2(f.y-y,f.x-x)*180/Math.PI+')'});
   shape(flag,'rect',{x:-r*.51,y:-r*1.35,width:r*1.02,height:r*2.7,rx:1.8,fill:'#ff405c'});
   const q=r*.46;
   for(let i=0;i<8;i++)shape(flag,'rect',{x:(i%2-1)*q,y:(Math.floor(i/2)-2)*q,width:q,height:q,fill:[0,3,4,7].includes(i)?'#081422':'#fff'});
-  const compass=shape(svg,'g',{transform:'translate(28 30) rotate('+angle+')'});
-  shape(compass,'path',{d:'M0 -12L6 9 0 5 -6 9Z',fill:'#849cb5'});
-  shape(compass,'text',{'text-anchor':'middle',y:-15,fill:'#a2bacb','font-size':10}).textContent='N';
+  const dot=shape(g,'g',{id:'carPosition','aria-label':'차량 위치'});
+  const radius=Math.max(5,r*.94);
+  shape(dot,'circle',{r:radius*2.05,fill:'#ff405c',opacity:.30});
+  shape(dot,'circle',{r:radius,fill:'#ff354e',stroke:'#fff','stroke-width':Math.max(2,r*.24)});
+  map={road,total,trail,dot,marks,bend};mark();
+  if(h<145||w<210)return;
+  // Leave the racing line and the position marker clear on narrow maps.
+  const corner=[28,w-28].find(cx=>!pts.some(([x,y])=>Math.hypot(x+pad-cx,y+pad-30)<28+radius*2));
+  if(corner!==undefined){
+   const compass=shape(svg,'g',{transform:'translate('+corner+' 30) rotate('+angle+')'});
+   shape(compass,'path',{d:'M0 -12L6 9 0 5 -6 9Z',fill:'#849cb5'});
+   shape(compass,'text',{'text-anchor':'middle',y:-15,fill:'#a2bacb','font-size':10}).textContent='N';
+  }
+  // Keep labels out of the track even for wide circuits with a low left turn.
+  if(pts.some(([x,y])=>x+pad<110&&y+pad>h-40))return;
   const meters=scale>1?50:scale>.42?100:200,x0=16,x1=x0+scale*meters;
   shape(svg,'path',{d:'M'+x0+' '+(h-10)+'v4H'+x1+'v-4',stroke:'#7897ad',fill:'none'});
   shape(svg,'text',{x:x0,y:h-15,fill:'#9cb3c5','font-size':10}).textContent=meters+' m';
@@ -64,9 +325,10 @@ const Circuit=(()=>{
  function pick(index){
   selected=index;
   const t=tracks[index];
+  $('sectorSource').textContent=t.id==='kic'?'FIA 2013 · 위치 추정':'가상 3분할';
+  $('trackMarks').textContent=(t.estimate?'출발선 추정':'출발선')+' · S3';
   $('trackName').textContent=t.name;$('trackLength').textContent=(t.meters/1000).toFixed(3);
-  $('trackMarks').textContent=(t.estimate?'출발선 추정':'출발선')+'  ·  1 km 간격';
-  $('trackChoices').hidden=true;$('selectTrack').setAttribute('aria-expanded','false');
+  choices(false);
   [...$('trackChoices').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
   try{localStorage.setItem(key,t.id)}catch{}
   render();
@@ -75,41 +337,23 @@ const Circuit=(()=>{
   const b=node('button',''),pic=shape(b,'svg',{viewBox:'-6 -6 172 102','aria-hidden':'true'});
   shape(pic,'path',{d:pathOf(fit(track,160,90).pts),stroke:'currentColor','stroke-linejoin':'round','stroke-width':3,fill:'none'});
   b.append(node('b','',track.name),node('span','',(track.meters/1000).toFixed(3)+' km'));
-  b.onclick=()=>pick(i);$('trackChoices').append(b);
+  b.onclick=()=>{
+   view(false);browsing=i!==live?.index;pick(i);
+   refresh();
+  };$('trackChoices').append(b);
  });
- $('selectTrack').onclick=()=>{
-  $('trackChoices').hidden=!$('trackChoices').hidden;
-  $('selectTrack').setAttribute('aria-expanded',String(!$('trackChoices').hidden));
- };
- pick(selected);new ResizeObserver(render).observe(box);
- const dials=[['부스트 (계산)',3,'bar',2,'#ffbb70'],['스로틀',6,'%',100,'#58e0bd'],['오일 온도',4,'°C',150,'#9cbdff'],['냉각수 온도',5,'°C',130,'#78d9fa']].map(([name,i,unit,max,color])=>{
-  const tile=node('div','auxDial');tile.style.setProperty('--tint',color);
-  const svg=shape(tile,'svg',{viewBox:'0 0 138 120','aria-hidden':'true',fill:'none'});
-  const d='M25.16 107.84 A62 62 0 1 1 112.84 107.84';
-  shape(svg,'path',{d,stroke:'#263b50','stroke-width':6});
-  const arc=shape(svg,'path',{d,stroke:color,'stroke-width':6,pathLength:100,'stroke-dasharray':'0 100'});
-  for(let j=0;j<=24;j++){
-   const a=(135+j*270/24)*Math.PI/180,r=j%4?51:47;
-   shape(svg,'line',{x1:69+r*Math.cos(a),y1:60+r*Math.sin(a),x2:69+55*Math.cos(a),y2:64+55*Math.sin(a),stroke:j%4?'#3e556e':'#89a3ba','stroke-width':1.4});
-  }
-  const num=node('b','','—'),legend=node('div','');
-  legend.append(node('span','',name),num,node('small','',unit));tile.append(legend);$('aux').append(tile);
-  return {i,num,arc,max};
- });
- const showTrack=on=>{
-  $('instrument').dataset.layout=on?'track':'faces';
-  $('mapMode').setAttribute('aria-pressed',String(on));$('dialMode').setAttribute('aria-pressed',String(!on));
- };
- $('mapMode').onclick=()=>showTrack(true);$('dialMode').onclick=()=>showTrack(false);
- const width=matchMedia('(min-width:600px) and (min-height:500px)');
- function visible(){return width.matches&&$('instrument').dataset.layout==='track'}
- function update(v,fmt){
-  for(const [key,i] of [['trackSpeed',0],['trackGear',2],['trackRpm',1]])if($(key).textContent!==fmt(i))$(key).textContent=fmt(i);
-  $('rpmRail').firstElementChild.style.clipPath='inset(0 '+(100-Math.min(100,Math.max(0,(v[1]||0)/80)))+'% 0 0)';
-  for(const {i,num,arc,max} of dials){
-   if(num.textContent===fmt(i))continue;
-   num.textContent=fmt(i);arc.setAttribute('stroke-dasharray',Math.max(0,Math.min(100,100*v[i]/max))+' 100');
-  }
+ function choices(open){
+  if(open&&ahead)view(false);
+  $('trackChoices').hidden=!open;
+  $('selectTrack').setAttribute('aria-expanded',String(open));
+  box.disabled=open||!sheet.hidden;
+  strip.style.visibility=open?'hidden':'';
  }
- return {visible,update};
+ $('selectTrack').onclick=()=>choices($('trackChoices').hidden);
+ pick(selected);new ResizeObserver(render).observe(box);
+ function visible(){return !$('race').hidden}
+ document.addEventListener('visibilitychange',watch);
+ window.addEventListener('pageshow',watch);
+ window.addEventListener('pagehide',watch);
+ return {visible,watch};
 })();

@@ -6,11 +6,15 @@
 # build-tools;34.0.0 and platforms;android-34.
 # env: ANDROID_HOME  KS (phone installer keystore, outside the repo)  KS_PASS or KS_PASS_FILE
 #      TOOLS (default build/ci-tools: scripts/ci_tools.sh fills it)  OUT (default build/release)
-#      UPDATE_KEY (optional: the USB update key, PEM; adds vn-usb-update.zip)
+#      UPDATE_KEY (USB/OTA key, required for version tags, optional for local preview builds)
 # Never connects to a vehicle.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"; cd "$REPO"
 VERSION="$(python3 scripts/check_versions.py ${TAG:+--tag "$TAG"})"
+if [ -n "${TAG:-}" ] && [ -z "${UPDATE_KEY:-}" ]; then
+  echo "Tagged releases require UPDATE_KEY for the signed USB/OTA bundle" >&2
+  exit 1
+fi
 TOOLS="${TOOLS:-$REPO/build/ci-tools}"; OUT="${OUT:-$REPO/build/release}"
 SDK="${ANDROID_HOME:?set ANDROID_HOME}"; AAPT2="$SDK/build-tools/34.0.0/aapt2"
 JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
@@ -31,6 +35,10 @@ python3 webapp/build.py --out "$OUT/assets"
 if [ -n "${UPDATE_KEY:-}" ]; then
   python3 scripts/usb_update.py --dashboard "$OUT/apks/N-Dashboard-API17.apk" --hub "$OUT/apks/My-Apps-API17.apk" \
     --key "$UPDATE_KEY" --cert "$TOOLS/platform.x509.pem" --out "$OUT/assets/vn-usb-update.zip"
+  mkdir -p "$OUT/check-ota"
+  "${JAVA_HOME:+$JAVA_HOME/bin/}javac" -cp "$OUT/build-dashboard/classes" -d "$OUT/check-ota" pan/tests/BundleCheck.java
+  "$JAVA" -cp "$OUT/build-dashboard/classes:$OUT/check-ota" com.veloster.dashboard.BundleCheck \
+    "$OUT/assets/vn-usb-update.zip" "$VERSION" "$OUT/apks/N-Dashboard-API17.apk" "$OUT/apks/My-Apps-API17.apk"
   (cd "$OUT/assets" && shasum -a 256 vn-usb-update.zip >> SHA256SUMS.txt)
 fi
 echo "release $VERSION:"; cat "$OUT/assets/SHA256SUMS.txt"

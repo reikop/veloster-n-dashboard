@@ -1,7 +1,4 @@
 'use strict';
-// Reserved integration point. A configured reader must return a proposal, never
-// write a record. This build deliberately has no URL, API key or upload code.
-const ReceiptReader=null;
 const Ledger=(()=>{
  const book=$('book'),money=n=>n.toLocaleString('ko-KR')+'원';
  const dateString=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -66,7 +63,12 @@ const Ledger=(()=>{
   return b;
  }
  function bar(...children){const box=node('div','bookActions');box.append(...children);return box}
+ let reading=null;
+ function pause(){
+  if(reading){reading.abort();reading=null}
+ }
  function screen(name){
+  pause();
   release();view=name;book.dataset.view=name;book.replaceChildren();
  }
  function title(name,back,tag){
@@ -176,13 +178,13 @@ const Ledger=(()=>{
     if(!/^image\/(jpe?g|png|webp|heic|heif|avif)$/i.test(file.type)||!file.size||file.size>20*1024*1024){
      input.value='';fail(Error('20 MB 이하의 사진을 선택하세요.'));return;
     }
-    photos[key]=file;attachments();
+    photos[key]=file;attachments(key==='receipt');
    };
    controls.append(input,btn('',camera?'촬영':'앨범',()=>input.click()));
   }
   slot.append(controls);return slot;
  }
- function attachments(){
+ function attachments(autoRead=false){
   screen('photos');
   const fuel=draft.kind==='주유';
   title(fuel?'주유 기록':'정비 · 기타',draft.id?()=>inspect(rows.find(r=>r.id===draft.id)):home,'01 / 03');
@@ -190,25 +192,58 @@ const Ledger=(()=>{
   slots.append(photoSlot('receipt','영수증'));
   if(photos.odometer)slots.append(photoSlot('odometer','기존 계기판 사진'));
   book.append(slots);
-  const info=node('div','aiInfo');
-  info.append(node('b','',ReceiptReader?'AI 영수증 인식':'AI 인식 · 서버 미설정'),
-    node('p','',ReceiptReader?'인식 버튼을 누르면 첨부한 사진을 AI 서버로 전송해요.':'사진은 이 브라우저에만 저장돼요. 사진 없이도 직접 입력할 수 있어요.'));
-  book.append(info);message();
-  const controls=bar(btn('manual','직접 입력',form,'primary'));
-  if(ReceiptReader&&photos.receipt)controls.prepend(btn('recognize','전송 후 인식',recognize));
-  book.append(controls);
- }
- async function recognize(){
-  if(!ReceiptReader||busy)return;
-  busy=true;message('사진을 확인하고 있어요…');
-  try{
-   const result=await ReceiptReader.read({kind:draft.kind,receipt:photos.receipt});
-   const proposal=Expenses.proposal(result,draft.kind==='주유');
-   if(!Object.keys(proposal).length)throw Error();
-   if(proposal.date&&proposal.date!==draft.date&&kmFromCar){kmFromCar=false;draft.km=''}
-   Object.assign(draft,proposal);form();message('인식된 값과 영수증을 비교해 주세요.');
-  }catch{fail(Error('사진을 읽지 못했어요. 직접 입력해 주세요.'))}
-  finally{busy=false}
+  const info=node('div','aiInfo');info.setAttribute('role','status');
+  const manual=btn('manual','직접 입력',form,'primary'),controls=bar(manual);
+  book.append(info);message();book.append(controls);
+  if(!fuel){
+   info.append(node('b','','영수증 보관'),node('p','','사진은 이 브라우저에만 저장돼요. 금액과 내역은 직접 입력하세요.'));
+   return;
+  }
+  const heading=node('b','','휴대폰에서 자동 인식'),hint=node('p','','금액과 주유량이 선명하게 보이도록 찍어 주세요. 사진은 휴대폰 밖으로 전송하지 않아요.');
+  info.append(heading,hint);
+  if(!photos.receipt)return;
+  const scan=btn('recognize','사진 읽기',recognize,'primary');
+  manual.className='sub';controls.append(scan);
+  function apply(values){
+   if(values.date&&values.date!==draft.date&&kmFromCar){kmFromCar=false;draft.km=''}
+   // Accepting a new receipt replaces the entire fuel group, including blanks.
+   draft.price=draft.won=draft.liters='';
+   Object.assign(draft,values);
+   form();message('인식한 숫자와 날짜를 영수증과 비교해 주세요.');
+  }
+  async function recognize(){
+   if(reading)return;
+   const task=new AbortController();reading=task;
+   info.dataset.status='loading';
+   scan.disabled=true;scan.textContent='인식 중…';
+   heading.textContent='영수증 인식 준비 중';
+   hint.textContent=preview?'사진을 기기 안에서 처리해요.':'처음에는 내비에서 인식 도구를 받아요. 사진은 전송하지 않아요.';
+   try{
+    const result=await ReceiptReader.read(photos.receipt,task.signal,()=>{
+     heading.textContent='휴대폰에서 숫자를 읽고 있어요';
+     hint.textContent='결제 금액과 주유량, 단가를 대조하고 있어요.';
+    });
+    if(reading!==task)return;
+    const values=Expenses.proposal(result,true);
+    if(!values.won&&!values.liters&&!values.price)throw Error();
+    info.dataset.status='ready';
+    heading.textContent=(values.date?values.date+' · ':'')+(!values.won||!values.liters?'빈칸을 확인해 주세요':'인식 결과 확인');
+    const list=node('div','receiptValues');
+    for(const [name,value] of [['결제 금액',values.won&&money(values.won)],['주유량',values.liters&&values.liters+' L'],['리터당',values.price&&money(values.price)]]){
+     const item=node('span','',name);item.append(node('strong','',value||'—'));list.append(item);
+    }
+    hint.replaceWith(list);
+    scan.textContent=draft.won||draft.liters||draft.price?'인식값으로 교체':'인식값 사용';scan.onclick=()=>apply(values);
+   }catch{
+    info.dataset.status='retry';heading.textContent='주유 내역을 읽지 못했어요';
+    hint.textContent='사진을 다시 찍거나 직접 입력해 주세요.';
+    scan.textContent='다시 읽기';
+   }finally{
+    if(reading===task)reading=null;
+    scan.disabled=false;
+   }
+  }
+  if(autoRead)recognize();
  }
  function fieldBox(key,title,placeholder,type='numeric'){
   const wrap=node('label','entryField'),input=node('input','');
@@ -358,5 +393,5 @@ const Ledger=(()=>{
  }
  book.addEventListener('focusin',keyboard);book.addEventListener('focusout',()=>requestAnimationFrame(keyboard));
  window.visualViewport?.addEventListener('resize',keyboard);
- return {open};
+ return {open,pause(){if(reading){pause();attachments()}}};
 })();

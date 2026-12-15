@@ -2,17 +2,16 @@ package com.veloster.vehicle;
 
 import android.app.Activity;
 import android.content.*;
-import android.content.pm.PackageManager;
+import com.veloster.dashboard.PanPanel;
+import com.veloster.dashboard.OtaScreen;
 import android.graphics.*;
 import android.os.*;
 import android.view.*;
 import android.widget.FrameLayout;
 import com.veloster.i18n.UiText;
 
-/** QR and status come from the embedded listener. A paired connection manager can supply
- * additional connectivity diagnostics, but never owns or starts the web session. */
-final class PhoneLink implements ServiceConnection, PitRenderer.PhoneIcon, Runnable {
-    private static final String PACKAGE="com.veloster.pan", CONTRACT="com.veloster.pan.dashboard.v1";
+/** Both the QR listener and the selected phone's connection manager run in this app. */
+final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
     private static final int GREY=0xffa2b6c6,ICE=0xff97d8ff,GREEN=0xff64ecc0,AMBER=0xffffb754,
         WHITE=0xfff2f8ff,RED=0xffff6773,INK=0xff09151f;
     private final Activity activity;
@@ -25,66 +24,28 @@ final class PhoneLink implements ServiceConnection, PitRenderer.PhoneIcon, Runna
     private boolean visible;
     public void run(){
         if(!visible)return;
-        data=com.veloster.dashboard.WebSession.status();
-        status=data.getString("stage","START");
-        if("WAIT".equals(status)&&available)status=network.getString("stage","WAIT");
-        refresh();ui.postDelayed(this,1000);
+        update();ui.postDelayed(this,1000);
     }
-    private boolean bound,trusted,available;
-    private IBinder bridge;
+    private void update(){
+        data=com.veloster.dashboard.WebSession.status();
+        network=PanPanel.summary(activity,sheet!=null);
+        available=network.getBoolean("selected");
+        status=data.getString("stage","START");
+        if(available)status=network.getString("stage","WAIT");
+        else if(!online())status="CHOOSE";
+        refresh();
+    }
+    private boolean available;
     private long tapped;
     private String status="ABSENT";
-    private final Messenger updates=new Messenger(new Handler(){
-        public void handleMessage(Message msg){
-            if(msg.what!=1||!bound||bridge==null)return;
-            network=msg.getData();available=true;
-            refresh();
-        }
-    });
     PhoneLink(Activity owner,View view){activity=owner;dashboard=view;}
     private void refresh(){dashboard.invalidate();if(sheet!=null)sheet.invalidate();}
-    private void clear(String state){
-        available=false;bridge=null;network=new Bundle();refresh();
-    }
-    void resume(){
-        if(visible)return;visible=true;run();
-        trusted=false;
-        try{
-            PackageManager pm=activity.getPackageManager();
-            trusted=pm.checkSignatures(activity.getPackageName(),PACKAGE)==PackageManager.SIGNATURE_MATCH;
-            if(trusted){
-                Intent i=new Intent().setClassName(PACKAGE,PACKAGE+".DashBridge");
-                if(pm.resolveService(i,0)!=null){
-                    clear("START");bound=activity.bindService(i,this,Context.BIND_AUTO_CREATE);
-                    if(visible)return;visible=true;run();
-                }
-            }
-        }catch(RuntimeException ignored){}
-        clear(trusted?"OLD":"ABSENT");
-    }
-    void pause(){
-        visible=false;ui.removeCallbacks(this);closeSheet();
-        if(bound)try{activity.unbindService(this);}catch(RuntimeException ignored){}
-        bound=false;clear("START");
-    }
-    public void onServiceConnected(ComponentName name,IBinder service){
-        if(!bound||!PACKAGE.equals(name.getPackageName()))return;
-        bridge=service;command(0);
-    }
-    public void onServiceDisconnected(ComponentName name){clear("LOST");}
-    private void command(int action){
-        if(bridge==null)return;
-        Parcel p=Parcel.obtain();
-        try{
-            p.writeInterfaceToken(CONTRACT);p.writeInt(action);p.writeStrongBinder(updates.getBinder());
-            if(!bridge.transact(IBinder.FIRST_CALL_TRANSACTION,p,null,IBinder.FLAG_ONEWAY))clear("LOST");
-        }catch(RemoteException e){clear("LOST");}catch(RuntimeException e){clear("LOST");}
-        finally{p.recycle();}
-    }
+    void resume(){if(!visible){visible=true;run();}}
+    void pause(){visible=false;ui.removeCallbacks(this);closeSheet();}
     boolean showing(){return sheet!=null;}
     void show(){
         if(sheet!=null)return;
-        sheet=new Sheet();
+        sheet=new Sheet();update();
         activity.addContentView(sheet,new FrameLayout.LayoutParams(-1,-1));
         sheet.requestFocus();
     }
@@ -94,7 +55,7 @@ final class PhoneLink implements ServiceConnection, PitRenderer.PhoneIcon, Runna
         sheet=null;dashboard.invalidate();return true;
     }
     private static String t(String ko,String en){return "ko".equals(UiText.language())?ko:en;}
-    private boolean online(){return data.getBoolean("online");}
+    private boolean online(){return available?network.getBoolean("online"):data.getBoolean("online");}
     private String net(){return network.getString("internet","");}
     private int web(){return data.getInt("web");}
     private boolean ok(){return "HTTPS_OK".equals(net())||"GITHUB_OK".equals(net());}
@@ -133,23 +94,25 @@ final class PhoneLink implements ServiceConnection, PitRenderer.PhoneIcon, Runna
         c.restore();
     }
     private String title(){
+        if("MANUAL".equals(status))return t("휴대폰 연결 대기","Ready to connect");
+        if(!available&&!online())return t("휴대폰 미연결","Phone not connected");
         if(online()&&!available)return web()==3?t("기기 연결됨","Device connected"):t("웹 계기판 준비됨","Web dashboard ready");
-        if("RETRY".equals(status))return t("웹 서버 다시 연결 중","Retrying web server");
-        if(online())return ok()?t("인터넷 연결됨","Internet online"):checking()?t("인터넷 확인 중","Checking internet"):t("PAN 연결 · 인터넷 미확인","PAN only · Check internet");
+        if(!online()&&"RETRY".equals(status))return t("다시 연결 중","Reconnecting");
+        if(online())return ok()?t("인터넷 연결됨","Internet online"):checking()?t("인터넷 확인 중","Checking internet"):t("인터넷 연결 확인 필요","Check phone internet");
 
-        if("PAN_DEVICE".equals(status))return t("PAN 장치 확인 중","Waiting for PAN device");
-        if("PAN_DHCP".equals(status))return t("주소 받는 중","Getting address");
+        if("PAN_DEVICE".equals(status))return t("휴대폰 응답 대기","Waiting for phone");
+        if("PAN_DHCP".equals(status))return t("인터넷 연결 준비 중","Preparing internet");
         if("BT_WAIT".equals(status))return t("블루투스 꺼짐","Bluetooth off");
         if("BUSY".equals(status))return t("다른 휴대폰 연결됨","Another phone connected");
         if("BOND_WAIT".equals(status))return t("페어링 필요","Pairing required");
         if("NO_IGN".equals(status)||"OFF".equals(status))return t("시동 대기","Waiting for ignition");
-        if("PAN_DISABLED".equals(status))return t("PAN 서비스 대기","Waiting for PAN service");
+        if("PAN_DISABLED".equals(status))return t("블루투스 인터넷 사용 불가","Internet sharing unavailable");
         return waiting()?t("휴대폰 연결 중","Connecting"):t("휴대폰 미연결","Phone offline");
     }
     private String internet(){
-        if(!online())return t("연결 후 확인","Waiting for PAN");
+        if(!online())return linkDetail();
         if(!available)return t("외부 연결 미확인","Not checked");
-        if(ok())return network.getBoolean("modem")?t("OTA 접속 확인 · 차량 통신망 유지","OTA online · Vehicle network retained"):t("HTTPS 접속 확인","HTTPS verified");
+        if(ok())return t("휴대폰 데이터 사용 중","Using mobile data");
         if(checking())return t("휴대폰으로 접속 확인 중","Checking via phone");
         String n=net();
         if(n.contains("DNS"))return t("서버 주소 조회 실패","DNS lookup failed");
@@ -160,24 +123,27 @@ final class PhoneLink implements ServiceConnection, PitRenderer.PhoneIcon, Runna
         return t("업데이트 서버 확인 실패","Update check failed");
     }
     private String linkDetail(){
-        if(online())return t("블루투스 PAN 연결됨","Bluetooth PAN connected");
-        if("RETRY".equals(status))return t("기존 웹 공유를 종료하세요","Check for another server");
-        return t(data.getString("detail","PAN 연결 대기"),"Waiting for Bluetooth PAN");
+        if(!available)return t("연결 설정에서 휴대폰을 선택하세요","Choose a phone in Settings");
+        if("MANUAL".equals(status))return t("지금 연결을 눌러 주세요","Tap Connect now");
+        String detail=network.getString("detail","");
+        return detail.isEmpty()?t("휴대폰 연결 대기","Waiting for phone"):t(detail,title());
     }
     private String webState(){
+        if("RETRY".equals(data.getString("stage")))return t("웹 서버 다시 연결 중","Retrying web server");
         switch(web()){
             case 1:return t("공유 준비 중","Starting");
             case 2:return t("QR 스캔 대기","Scan to connect");
             case 3:return data.getBoolean("signal")?t("실시간 전송 중","Streaming live"):t("휴대폰 접속 · 차량 신호 대기","Waiting for car data");
 
-            default:return t("자동 연결 대기","Standing by");
+            default:return t("휴대폰 연결 대기","Waiting for phone");
         }
     }
     private boolean share(){return web()>0&&web()<4;}
     private final class Sheet extends View {
         private int down;
+        private final String phoneName=PanPanel.phoneName(activity);
         private final Paint text=new Paint(Paint.ANTI_ALIAS_FLAG);
-        Sheet(){super(activity);setFocusableInTouchMode(true);setClickable(true);}
+        Sheet(){super(activity);setFocusableInTouchMode(true);setClickable(true);setFilterTouchesWhenObscured(true);}
         private void label(Canvas c,String s,float x,float y,float size,float limit,int color,boolean bold,boolean center){
             if(s==null)return;
             text.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
@@ -188,12 +154,35 @@ final class PhoneLink implements ServiceConnection, PitRenderer.PhoneIcon, Runna
             c.drawText(s,x,y,text);
         }
         private void row(Canvas c,String key,String value,int y,int color){
-            line(c,67,y-28,446,y-28,0xff273b4e,1);
+            line(c,67,y-23,446,y-23,0xff273b4e,1);
             label(c,key,68,y+3,15,85,GREY,false,false);
             label(c,value,166,y+3,17,278,color,true,false);
         }
         private void button(Canvas c,int a,int b,String title,int bg,int fg){
             box(c,a,367,b,423,11,bg);label(c,title,(a+b)/2,401,18,b-a-16,fg,true,true);
+        }
+        private void automatic(Canvas c){
+            boolean on=network.getBoolean("automatic");
+            box(c,430,42,675,92,13,0xff1b3144);
+            label(c,t("시동 시 자동 연결","Auto-connect at start"),447,73,16,148,WHITE,true,false);
+            if(!available){
+                label(c,t("설정","Set up"),635,73,16,57,ICE,true,true);
+                return;
+            }
+            box(c,604,52,661,82,15,on?GREEN:0xff50677c);
+            pen.setColor(on?INK:WHITE);c.drawCircle(on?646:619,67,11,pen);
+            label(c,on?t("켬","On"):t("끔","Off"),on?621:645,72,13,23,on?INK:WHITE,true,true);
+        }
+        private void usage(Canvas c){
+            String total=network.getString("total","");
+            box(c,65,161,446,233,12,0xff182e40);
+            label(c,t("인터넷 사용량","Internet data"),79,189,17,160,WHITE,true,false);
+            label(c,t("이번 연결 · 계기판 앱 추정치","Dashboard estimate · This link"),79,216,14,184,GREY,false,false);
+            label(c,total.isEmpty()?"—":total,350,193,25,165,total.isEmpty()?GREY:ICE,true,true);
+            if(!total.isEmpty()){
+                String parts="↓ "+network.getString("received")+"   ↑ "+network.getString("sent");
+                label(c,parts,350,216,13,171,GREY,false,true);
+            }
         }
         private void preview(Canvas c){
             byte[] qr=data.getByteArray("qr");
@@ -210,35 +199,38 @@ final class PhoneLink implements ServiceConnection, PitRenderer.PhoneIcon, Runna
             box(c,476,111,718,343,15,0xff142838);
             c.save();c.translate(597,184);c.scale(2.5f,2.5f);icon(c,0,0,SystemClock.elapsedRealtime());c.restore();
             label(c,online()?t("웹 계기판","Web dashboard"):t("휴대폰 연결","Connect phone"),597,252,22,219,WHITE,true,true);
-            label(c,online()?t("QR을 켜고 휴대폰 카메라로","Show QR and scan with"):t("개인용 핫스팟 또는","Enable Personal Hotspot"),597,284,16,214,GREY,false,true);
-            label(c,online()?t("스캔하면 바로 열립니다.","your phone camera."):t("블루투스 테더링을 켜세요.","or Bluetooth tethering."),597,307,16,214,GREY,false,true);
+            label(c,online()?t("QR 코드 준비 중","Preparing QR code"):t("개인용 핫스팟 또는","Enable Personal Hotspot"),597,284,16,214,GREY,false,true);
+            label(c,online()?t("잠시 기다려 주세요.","Please wait."):t("블루투스 테더링을 켜세요.","or Bluetooth tethering."),597,307,16,214,GREY,false,true);
         }
         @Override protected void onDraw(Canvas c){
             c.drawColor(0xc600060b);c.save();c.scale(getWidth()/800f,getHeight()/480f);
             box(c,36,28,764,452,19,0xff101e2b);
-            box(c,64,52,94,57,2,ICE);box(c,98,52,110,57,2,RED);
-            label(c,"PHONE   /   BLUETOOTH PAN",121,61,14,254,ICE,true,false);
-            label(c,title(),65,111,31,379,accent(),true,false);
-            String phone=network.getString("phone","");
-            if(phone.length()==0)phone=t("테더링 기기 전용 · 자동 공유","Auto-share with tethering device");
-            label(c,phone,67,145,18,375,WHITE,false,false);
-            row(c,t("휴대폰","Phone"),linkDetail(),197,online()?GREEN:GREY);
-            row(c,t("인터넷","Internet"),internet(),247,online()?accent():GREY);
-            row(c,t("웹 계기판","Web"),webState(),297,web()==3?GREEN:WHITE);
+            box(c,65,63,90,69,2,ICE);box(c,94,63,106,69,2,RED);
+            label(c,t("휴대폰 연결 정보","Phone connection"),118,73,18,275,ICE,true,false);
+            automatic(c);
+            label(c,title(),65,118,29,384,accent(),true,false);
+            String phone=phoneName;
+            if(phone.isEmpty())phone=available?t("선택한 휴대폰","Selected phone"):t("블루투스로 인터넷 공유","Bluetooth internet sharing");
+            label(c,phone,67,146,17,375,WHITE,false,false);
+            usage(c);
+            row(c,t("인터넷","Internet"),internet(),267,online()?accent():GREY);
+            row(c,t("웹 계기판","Web"),webState(),307,web()==3?GREEN:WHITE);
             String alias=data.getString("alias","");
-            label(c,alias.length()>0?alias:t("PAN 연결 시 QR로 접속하세요.","Scan the QR code when PAN is ready."),67,337,18,380,ICE,true,false);
+            label(c,alias.length()>0?alias:t("연결 후 QR 코드를 스캔하세요.","Scan the QR code once connected."),67,344,17,380,ICE,true,false);
             preview(c);
             box(c,692,42,746,92,11,0xff1b3144);
             line(c,710,58,728,76,WHITE,2.5f);line(c,728,58,710,76,WHITE,2.5f);
-            if(trusted)button(c,65,242,t("연결 설정","Settings"),0xff243a4b,WHITE);
-            button(c,trusted?254:65,446,t("다시 확인","Refresh"),0xff243a4b,WHITE);
-            button(c,476,718,t("닫기","Done"),ICE,INK);
+            button(c,65,242,t("연결 설정","Settings"),0xff243a4b,WHITE);
+            button(c,254,446,"MANUAL".equals(status)?t("지금 연결","Connect now"):t("다시 확인","Refresh"),0xff243a4b,WHITE);
+            button(c,476,718,network.getBoolean("updateReady")?t("새 업데이트","Update ready"):t("앱 업데이트","App update"),
+                network.getBoolean("updateReady")?GREEN:ICE,INK);
             c.restore();
         }
         private int hit(float x,float y){
             if(x<36||x>764||y<28||y>452||x>=680&&y<102)return 1;
+            if(y>=40&&y<=96&&x>=425&&x<=678)return 5;
             if(y<363||y>428)return 0;
-            if(x>=65&&x<=242)return trusted?2:3;
+            if(x>=65&&x<=242)return 2;
             if(x>=254&&x<=446)return 3;
             return x>=476&&x<=718?4:0;
         }
@@ -250,13 +242,11 @@ final class PhoneLink implements ServiceConnection, PitRenderer.PhoneIcon, Runna
             down=0;
             if(h==1){closeSheet();return true;}
             long now=SystemClock.elapsedRealtime();if(now-tapped<550)return true;tapped=now;
-            if(h==2&&trusted){
-                try{activity.startActivity(new Intent().setClassName(PACKAGE,PACKAGE+".Panel"));}
-                catch(RuntimeException ignored){clear("ABSENT");}
-            }else if(h==3){
-                if(available)command(1);
-                com.veloster.dashboard.WebSession.ensure(activity);
-            }else if(h==4)closeSheet();
+            if(h==5&&available){
+                PanPanel.setAutomatic(activity,!network.getBoolean("automatic"));update();
+            }else if(h==2||h==5)activity.startActivity(new Intent(activity,PanPanel.class));
+            else if(h==3)PanPanel.refresh(activity);
+            else if(h==4)activity.startActivity(new Intent(activity,OtaScreen.class));
             return true;
         }
     }

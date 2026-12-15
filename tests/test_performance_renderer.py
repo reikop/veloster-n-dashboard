@@ -398,6 +398,33 @@ public class PerformancePreview {
    }
   }
   TaxiMeter ride=new TaxiMeter();ride.setRegion(TaxiMeter.JAPAN);
+  // Go through the real frame dispatcher. The lap math alone cannot prove that
+  // it receives fixes or that independent off-screen counters get any ticks.
+  {
+   PitRenderer background=new PitRenderer();Telemetry data=fixture();
+   background.setPage(DashboardPage.OVERVIEW);
+   for(int second=1;second<=4;second++){
+    data.speed(90,second*1000);
+    background.draw(new Canvas(800,480),800,480,false,data,second*1000);
+   }
+   background.setPage(DashboardPage.WARP);
+   Canvas distance=new Canvas(800,480);background.draw(distance,800,480,false,data,4800);
+   check(distance.texts.contains("0.1 km"),"warp distance while off screen "+distance.texts);
+   double[] origin=Circuits.start(0);
+   TrackPath route=new TrackPath(Circuits.outline(0,origin[0],origin[1]));
+   for(int n=-1;n<=1;n+=2){
+    double[] pos=route.at(n*12);
+    GpsFix.set(origin[0]+pos[1]/110540,origin[1]+pos[0]/(111320*Math.cos(Math.toRadians(origin[0]))),3);
+    GpsFix.at-=n<0?1000:0;
+    background.draw(new Canvas(800,480),800,480,false,data,5000+n*500);
+   }
+   background.setPage(DashboardPage.CIRCUIT);
+   Canvas timing=new Canvas(800,480);background.draw(timing,800,480,false,data,6000);
+   check(timing.texts.contains("LAP 1"),"native circuit did not receive crossing "+timing.texts);
+   GpsFix.at-=6000;
+   Canvas lost=new Canvas(800,480);background.draw(lost,800,480,false,data,12000);
+   check(lost.texts.contains("LAP —"),"native clock continued across stale fix");
+  }
   PitRenderer meter=new PitRenderer();meter.setPage(DashboardPage.TAXI);meter.setTaxi(ride,0,12,false,-1);
   Canvas yen=new Canvas(800,480);meter.draw(yen,800,480,false,new Telemetry(),1000);
   check(yen.texts.contains("Fare")&&yen.texts.contains("500")&&yen.texts.contains("円"),"Japanese fare display");
@@ -1191,7 +1218,7 @@ public class BitmapFactory {
         p = root / 'PerformancePreview.java'
         p.write_text(HARNESS)
         sources.append(p)
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-15**. Both car apps and all installers use **1.19.0**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-15**. Both car apps and all installers use **1.19.1**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -19,7 +19,7 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 ## Current release
 
-[N Dashboard 1.19.0 (43) and My Apps 1.19.0 (29)](releases/v1.19.0.md) include an embedded PAN web server in the dashboard. Host and browser tests use synthetic data. Boot, reconnection, destination forwarding, mileage, CUSTOM feedback and restore on the head unit await in-car testing. There is no drive-mode write path. [Previous release](releases/v1.18.1.md)
+[N Dashboard 1.19.1 (44) and My Apps 1.19.1 (30)](releases/v1.19.1.md) replace the withdrawn v1.19.0 release. Its source tag remains available. The dashboard now includes phone reconnection, internet recovery, signed app updates and N Web lap timing. A separate prototype was tested in a vehicle. The integrated build has host and browser coverage only. In-car verification of startup, connectivity, updates, positioning, destination transfer, mileage, CUSTOM feedback and settings restore remains pending.
 
 ## Earlier vehicle checks and release history
 
@@ -57,9 +57,9 @@ The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module,
 
 ## 한국어
 
-**2026-12-15 · [1.19.0 변경 내역](releases/v1.19.0.md)**
+**2026-12-15 · [1.19.1 변경 내역](releases/v1.19.1.md)**
 
-계기판 1.19.0(43)과 내 앱 1.19.0(29)을 함께 배포합니다. 계기판 내장 PAN 웹앱을 모의 신호와 브라우저에서 점검했습니다. 부팅·재연결, 목적지 전달, 누적 거리, CUSTOM 피드백과 설정 복구는 실차 확인 전입니다. 차량 주행 모드는 변경하지 않습니다. [이전 릴리스](releases/v1.18.1.md)
+계기판 1.19.1(44)과 내 앱 1.19.1(30)이 회수한 v1.19.0을 대체합니다. 기존 태그는 유지합니다. 별도 시험 앱으로 실차 연결과 복구를 확인했습니다. 통합판은 호스트와 모의 브라우저에서 확인했습니다. 부팅·자동 연결, 다운로드와 설치, 서킷 위치·랩 계측, 목적지 전달, 누적 거리, CUSTOM 피드백과 설정 복구는 실차 확인 전입니다. [이전 릴리스](releases/v1.18.1.md)
 
 ### 지원 대상과 이전 버전 확인 기록
 
