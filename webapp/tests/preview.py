@@ -1,13 +1,18 @@
 """Phone destination preview, no PAN session or vehicle command."""
 from pathlib import Path
 import sys
+from base64 import b64encode
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from build import PUBLIC
-from webapp import bundle, receipt_worker
+from webapp import bundle, receipt_worker, home_assets
 html=bundle(PUBLIC)
 assert html.count("preview=false")==1
 html=html.replace("preview=false","preview=true").replace("__PAN_SESSION__","").replace("__LOCAL_URL__","")
-html=html.replace("VELOSTER N · 모바일","미리보기 · 모바일")
+html=html.replace('<title>N Drive</title>', '<title>N Drive · 미리보기</title>')
+html=html.replace('<link rel="manifest" href="./n-web.webmanifest">','')
+for name,data in home_assets().items():
+    if name.endswith('.png'):
+        html=html.replace('./'+name, 'data:image/png;base64,'+b64encode(data).decode())
 start=html.index("async function local(")
 end=html.index("let checking=",start)
 html=html[:start]+html[end:]

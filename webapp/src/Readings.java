@@ -15,12 +15,16 @@ final class Readings {
     final Telemetry data;
     Readings(Telemetry data){this.data=data;}
 
-    String navState(long now){
+    // A passenger can send a destination in motion. This does not authorize
+    // settings, odometer, pairing or update operations.
+    String destinationState(long now){return readiness(now,false);}
+    String parkedState(long now){return readiness(now,true);}
+    private String readiness(long now,boolean parkedOnly){
         synchronized(data){
             Telemetry.Sample speed=data.sample(7,now);
-            if(data.rearCamera())return "MOVING";
+            if(data.rearCamera())return parkedOnly?"MOVING":"CAMERA";
             if(!speed.valid||speed.ageMs<0||speed.ageMs>=2500)return "WAIT";
-            return speed.value==0?"READY":"MOVING";
+            return parkedOnly&&speed.value!=0?"MOVING":"READY";
         }
     }
     boolean fresh(long now){

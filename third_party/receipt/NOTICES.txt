@@ -1,4 +1,4 @@
-N Web / On-device fuel receipt OCR
+N Drive / On-device fuel receipt OCR
 
 Unmodified tesseract-core-lstm.js and tesseract-core-lstm.wasm from
 https://registry.npmjs.org/tesseract.js-core/-/tesseract.js-core-6.1.2.tgz

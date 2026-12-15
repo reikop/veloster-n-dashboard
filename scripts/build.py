@@ -102,7 +102,7 @@ def main():
             native_assets[dest] = data
         tracked += sorted((ROOT / "third_party/receipt").glob("*"))
         tracked += sorted((ROOT / "webapp/assets").glob("*"))
-        tracked += [ROOT / "webapp/webapp.py", app / "art/n-performance.png", ROOT / "third_party/chakra-petch/OFL.txt"]
+        tracked += [ROOT / "webapp/webapp.py", ROOT / "webapp/ocr/pack.json", app / "art/n-performance.png", ROOT / "third_party/chakra-petch/OFL.txt"]
     tracked += sorted((app / 'res').rglob('*')) if (app / 'res').is_dir() else []
     tracked += sorted((app / 'assets').rglob('*')) if (app / 'assets').is_dir() else []
     source_hashes = {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -139,10 +139,12 @@ def main():
         run("bridge-d8", [java, "-cp", r8, "com.android.tools.r8.D8", "--min-api", "17", "--lib", sdk,
                           "--classpath", bridge / "stubs", "--output", bridge / "dex", *sorted((bridge / "classes").rglob("*.class"))])
         sys.path.insert(0, str(ROOT / "webapp"))
-        from webapp import bundle, compressed_worker
+        from webapp import compressed_worker, home_assets, vehicle_assets
+        car_assets = {**home_assets(), **vehicle_assets(ROOT)}
+        for name, data in car_assets.items():
+            native_assets["assets/nweb/" + name] = data
         native_assets["assets/nweb/receipt.js.gz"] = compressed_worker(ROOT)
         native_assets["assets/nweb/receipt-notices.txt"] = (ROOT / "third_party/receipt/NOTICES.txt").read_bytes()
-        native_assets["assets/nweb/index.html"] = bundle(ROOT).encode("utf-8")
         native_assets["assets/navipatch/bridge.dex"] = (bridge / "dex" / "classes.dex").read_bytes()
         if args.platform_key and args.platform_cert:
             native_assets["assets/navipatch/platform.pk8"] = args.platform_key.read_bytes()
@@ -185,8 +187,9 @@ def main():
                 if ("Lcom/veloster/dashboard/" + component + ";").encode() not in classes_dex:
                     raise SystemExit("Missing dashboard component: " + component)
             for name in ("lib/armeabi-v7a/libvnnet.so", "assets/updates/ca.pem",
-                         "assets/updates/THIRD_PARTY_NOTICES.txt", "assets/nweb/index.html",
-                         "assets/nweb/receipt.js.gz", "assets/nweb/receipt-notices.txt"):
+                         "assets/updates/THIRD_PARTY_NOTICES.txt",
+                         "assets/nweb/receipt.js.gz", "assets/nweb/receipt-notices.txt",
+                         *("assets/nweb/" + key for key in car_assets)):
                 if apk.read(name) != native_assets[name]:
                     raise SystemExit("Missing or different dashboard asset: " + name)
     for name, digest in source_hashes.items():

@@ -20,6 +20,7 @@ const Preferences=(()=>{
   const b=document.createElement('button');b.textContent=text;b.onclick=click;parent.append(b);return b;
  }
  async function action(cmd){
+  if(portable)return cmd==='vehicle'&&CarLink.connected()?CarLink.request('mode'):'OFFLINE';
   if(preview){
    if(cmd==='vehicle')return 'MODE 2111102-- N CUSTOM';
    if(cmd==='list')return 'LIST '+demoDates.join(',');
@@ -55,7 +56,7 @@ const Preferences=(()=>{
    choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(+slots[chosen][i]===j)));
   });
   $('readCustom').disabled=!/[0123]/.test(reported);
-  $('customStatus').textContent=msg||((preview?'예시 · ':'')+(saved===chosen+slots[chosen]?'계기판에 저장됨':'조합 편집')+' · 차량 미적용');
+  $('customStatus').textContent=portable?'이 기기에 저장 · 차량 미적용':msg||((preview?'예시 · ':'')+(saved===chosen+slots[chosen]?'계기판에 저장됨':'조합 편집')+' · 차량 미적용');
  }
  $('readCustom').onclick=()=>{if(/[0123]/.test(reported)){slots[chosen]=[...reported].map((v,i)=>v==='-'?slots[chosen][i]:v).join('');store();paint()}};
  $('saveCustom').onclick=async()=>{
@@ -67,6 +68,14 @@ const Preferences=(()=>{
  };
  async function refresh(){
   if(document.hidden||pending||!panel.offsetWidth)return;
+  if(portable){
+   $('readCustom').hidden=!CarLink.connected();
+   if(!CarLink.connected()){
+    $('driveStatus').textContent='오프라인';
+    if(reported!=='---------'){reported='---------';paint()}
+    return;
+   }
+  }
   pending=true;
   const result=await action('vehicle'),m=/^MODE ([0123-]{9}) (N CUSTOM|ECO|NORMAL|SPORT|N|-)$/.exec(result);
   $('driveStatus').textContent='차량 · '+(m&&m[2]!=='-'?m[2]:'신호 대기');
@@ -81,7 +90,12 @@ const Preferences=(()=>{
  function localStorageAvailable(){try{return !!localStorage.getItem(key)}catch{return false}}
  let started=false;
  new ResizeObserver(()=>{if(panel.offsetWidth){refresh();if(!started){started=true;loadSaved()}}}).observe(panel);
- setInterval(refresh,2000);paint();
+ if(portable){
+  $('readCustom').hidden=$('saveCustom').hidden=true;
+  $('driveStatus').textContent='오프라인';
+ }
+ setInterval(refresh,2000);
+ paint();
  function close(){
   dock.append(panel);options.hidden=true;document.body.classList.remove('options');
  }

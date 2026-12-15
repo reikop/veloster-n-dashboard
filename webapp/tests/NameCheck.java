@@ -45,6 +45,10 @@ final class NameCheck {
             dns.inspect(mutation,mutation.length);
         }
         assert LocalQr.encode("http://172.20.10.2:8787").length==625;
+        assert LocalQr.encode("https://reikop.io/n-web/").length==625;
+        for(String bad:new String[]{"https://reikop.io/","https://reikop.io/n-web/?id=1","https://other.example/"}){
+            try{LocalQr.encode(bad);throw new AssertionError();}catch(IllegalArgumentException expected){}
+        }
         System.out.println("OK: veloster.local, A/AAAA/ANY, compressed questions, QU, known answers, conflicts, lease change, goodbye, IP QR");
     }
 }

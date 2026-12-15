@@ -497,6 +497,9 @@ const Instruments=(()=>{
  function start(){
   if(!active||document.hidden||connection)return;
   const link=connection={};$('signal').textContent='차량 신호 대기 중';if(Circuit.visible())strip();else draw();
+  if(portable&&!CarLink.connected()){
+   $('signal').textContent=CarLink.enabled()?'차량 미연결 · 설정에서 다시 시도할 수 있어요.':'설정에서 차량을 연결하세요.';return;
+  }
   // PREVIEW_ONLY
   async function poll(){
    if(connection!==link)return;
@@ -525,7 +528,10 @@ const Instruments=(()=>{
  // Both views share the same signal feed. The map alone requests lap timing.
  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
  window.addEventListener('pagehide',stop);window.addEventListener('pageshow',start);
- return {activate(on){
+ return {reconnect(){
+  if(!active)return;
+  stop();Circuit.watch({type:'pagehide'});Circuit.watch();start();
+ },activate(on){
   active=on;Circuit.watch();
   if(!on){stop();return}
   if(!connection)start();

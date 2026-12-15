@@ -128,7 +128,7 @@ final class Ota {
     }
     static boolean parked(){
         return AutoPan.ignitionOn()&&"READY".equals(new Readings(com.veloster.vehicle.VehicleDash.webTelemetry())
-            .navState(SystemClock.elapsedRealtime()));
+            .parkedState(SystemClock.elapsedRealtime()));
     }
     private static UsbInstaller.Offer ordered(UsbInstaller installer,File folder)throws Exception{
         UsbInstaller.Offer result=installer.check(folder);

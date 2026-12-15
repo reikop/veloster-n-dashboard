@@ -64,6 +64,17 @@ final class PanNameCheck {
             worker=new PanName(pan,s);f=new Phone(pan,worker);f.conflict=true;
             try{worker.listen(f);}finally{f.close();}
             assert worker.status().equals("CONFLICT")&&f.announcements==0;
+            // A missing interface must back off without blocking HTTP or delaying shutdown.
+            PanAddress missing=PanAddress.resolve("bt-pan99999999999999999",pan.local,28,"");
+            final PanName retry=new PanName(missing,s);
+            Thread background=new Thread(retry);
+            background.setDaemon(true);background.start();
+            try{
+                for(int i=0;i<100&&!"UNAVAILABLE".equals(retry.status());i++)Thread.sleep(10);
+                assert "UNAVAILABLE".equals(retry.status())&&background.isAlive();
+                assert request(s,literal)==200&&request(s,fixed)==403;
+            }finally{retry.stop();background.join(1000);}
+            assert !background.isAlive();
             assert request(s,literal)==200&&request(s,fixed)==403;
         }finally{s.stop();listener.join(3000);}
         assert !listener.isAlive();

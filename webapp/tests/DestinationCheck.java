@@ -28,12 +28,24 @@ final class DestinationCheck {
         assert gate.submit(m,q,500).equals("SLOW")&&m.calls==1;
         assert gate.submit(m,q,3000).equals("SENT")&&m.calls==2;
         Readings r=new Readings(new com.veloster.vehicle.Telemetry());
-        assert r.navState(0).equals("WAIT");
+        assert r.destinationState(0).equals("WAIT")&&r.parkedState(0).equals("WAIT");
         r.data.units(new byte[]{0,0,0},100);r.data.speed(0,100);
-        assert r.navState(110).equals("READY");
-        r.data.rearView(1);assert r.navState(115).equals("MOVING");
-        r.data.rearView(0);r.data.speed(23,120);assert r.navState(130).equals("MOVING");
-        assert r.navState(3000).equals("WAIT");
-        System.out.println("OK: Korean search and route, coordinate bounds, ignition samples, reversed, stale and repeated requests");
+        assert r.destinationState(110).equals("READY")&&r.parkedState(110).equals("READY");
+        r.data.rearView(1);
+        assert r.destinationState(115).equals("CAMERA")&&r.parkedState(115).equals("MOVING");
+        r.data.rearView(0);r.data.speed(23,120);
+        assert r.destinationState(130).equals("READY")&&r.parkedState(130).equals("MOVING");
+        Destination.Gate moving=new Destination.Gate();Mock passenger=new Mock();
+        passenger.state=r.destinationState(130);
+        assert moving.submit(passenger,p,130).equals("SENT");
+        assert moving.submit(passenger,p,200).equals("DUPLICATE");
+        r.data.speed(87,2700);r.data.rearView(1);
+        passenger.state=r.destinationState(2710);
+        assert moving.submit(passenger,q,2710).equals("CAMERA")&&passenger.calls==1;
+        r.data.rearView(0);passenger.state=r.destinationState(2720);
+        assert r.parkedState(2720).equals("MOVING");
+        assert moving.submit(passenger,q,2720).equals("SENT")&&passenger.calls==2;
+        assert r.destinationState(5200).equals("WAIT")&&r.parkedState(5200).equals("WAIT");
+        System.out.println("OK: moving route and search, parked-only operations, rear camera, stale signals and duplicates");
     }
 }

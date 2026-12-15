@@ -4,6 +4,7 @@ import java.io.*;
 import java.net.*;
 import java.security.SecureRandom;
 import java.security.MessageDigest;
+import java.util.zip.GZIPOutputStream;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
@@ -13,8 +14,8 @@ import java.util.Set;
 final class Stream implements Runnable {
     interface Actions { String call(String cmd); }
     volatile Actions settings;
-    interface ReceiptAsset { InputStream open()throws IOException; }
-    ReceiptAsset receipt;
+    interface WebAssets { InputStream open(String name)throws IOException; }
+    WebAssets assets;
     interface Source { String sample(); String odometer(); String circuit(); }
     // Browsers can preconnect to both literal IP and hostname before closing the first page.
     // Limit pending requests separately from the single authenticated viewer.
@@ -27,7 +28,7 @@ final class Stream implements Runnable {
         long t=lastCircuit;
         return t!=0&&System.nanoTime()-t<5000000000L;
     }
-    private final byte[] html,withShortcut;
+    private final byte[] html,withShortcut,compressedHtml,compressedShortcut;
     private final InetAddress peer;
     private final ServerSocket listener;
     private final Set<Socket> clients=new HashSet<Socket>();
@@ -65,6 +66,18 @@ final class Stream implements Runnable {
         template=template.replace("__PAN_SESSION__",code);
         this.html=template.replace("__LOCAL_URL__","").getBytes("UTF-8");
         withShortcut=template.replace("__LOCAL_URL__",alias).getBytes("UTF-8");
+        compressedHtml=gzip(this.html);
+        compressedShortcut=gzip(withShortcut);
+    }
+    private static byte[] gzip(byte[] input)throws IOException{
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        GZIPOutputStream zip=new GZIPOutputStream(bytes);
+        try{zip.write(input);}finally{zip.close();}
+        return bytes.toByteArray();
+    }
+    private static boolean acceptsGzip(String accepted){
+        if(accepted!=null)for(String token:accepted.split(","))if("gzip".equalsIgnoreCase(token.trim()))return true;
+        return false;
     }
     boolean watching(){return !mode().isEmpty();}
     boolean running(){return !closed;}
@@ -144,7 +157,7 @@ final class Stream implements Runnable {
             }
             if(route.equals("POST /settings HTTP/1.1")){
                 String cmd=new String(bytes,"US-ASCII");
-                if(!cmd.matches("list|backup|restore [0-9]{13}|custom [012]{5}[01][012][0123][012][01]|draft|vehicle")){
+                if(!cmd.matches("list|backup|restore [0-9]{13}|custom [012]{5}[01][012][0123][012][01]|draft|vehicle|pair [89a-f][0-9a-f]{510}[13579bdf]|mileage [0-9a-f]{32} [0-9a-f]{64}")){
                     reply(out,400,"text/plain");return;
                 }
                 Actions a=settings;
@@ -187,9 +200,66 @@ final class Stream implements Runnable {
         if((!fixed&&!url.equals(endpoint))||(origin!=null&&!endpoint.equalsIgnoreCase(origin))){
             reply(out,403,"text/plain");return;
         }
-        // Immutable code and model only. No photo or OCR text endpoint.
-        if("GET /receipt-v1.js HTTP/1.1".equals(lines[0])&&receipt!=null){
-            InputStream worker=receipt.open();
+        // Only this small adapter can be embedded, and only by our HTTPS site.
+        // All data requests still originate here and require the live PAN session.
+        if(fixed&&assets!=null&&"GET /app-link HTTP/1.1".equals(lines[0])){
+            InputStream file=assets.open("app-link.js");
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+            try{
+                byte[] buffer=new byte[4096];int n;
+                while((n=file.read(buffer))!=-1)bytes.write(buffer,0,n);
+            }finally{file.close();}
+            String script=bytes.toString("UTF-8").replace("__PAN_SESSION__",code);
+            byte[] page=("<!doctype html><meta charset=utf-8><title>N Drive</title><script>"+script+"</script>").getBytes("UTF-8");
+            boolean zip=acceptsGzip(fields.get("accept-encoding"));
+            out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"+
+                "Connection: close\r\nCache-Control: private, no-store\r\nReferrer-Policy: no-referrer\r\n"+
+                (zip?"Content-Encoding: gzip\r\nVary: Accept-Encoding\r\n":"")+
+                "X-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; "+
+                "script-src 'unsafe-inline'; connect-src 'self' ws://veloster.local:8787/live; "+
+                "frame-ancestors https://reikop.io; base-uri 'none'; form-action 'none'\r\n\r\n").getBytes("US-ASCII"));
+            out.write(zip?gzip(page):page);
+            if(!closed){pageSeen=true;usedName=true;}
+            return;
+        }
+        // Public resources are selected from fixed paths only. The two UI
+        // parts never contain a token. The launcher verifies and stores them
+        // separately, including when it received them from the installed app.
+        boolean view="GET /car-view.bin HTTP/1.1".equals(lines[0]);
+        if(assets!=null&&(view||"GET /car-art.bin HTTP/1.1".equals(lines[0]))){
+            InputStream file=assets.open(view?"car-view.bin.gz":"car-art.bin.gz");
+            try{
+                out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n"+
+                    "Content-Encoding: gzip\r\nCache-Control: private, no-store\r\nConnection: close\r\n"+
+                    "Cross-Origin-Resource-Policy: same-origin\r\nContent-Security-Policy: default-src 'none'\r\n"+
+                    "X-Content-Type-Options: nosniff\r\n\r\n").getBytes("US-ASCII"));
+                byte[] buffer=new byte[16384];int n;
+                while(!closed&&(n=file.read(buffer))!=-1)out.write(buffer,0,n);
+            }finally{file.close();}
+            return;
+        }
+        String asset=null;
+        if("GET /n-web.webmanifest HTTP/1.1".equals(lines[0]))asset="n-web.webmanifest";
+        else if("GET /apple-touch-icon.png HTTP/1.1".equals(lines[0])||
+                "GET /apple-touch-icon-precomposed.png HTTP/1.1".equals(lines[0]))asset="apple-touch-icon.png";
+        else if("GET /n-web-48.png HTTP/1.1".equals(lines[0])||
+                "GET /favicon.ico HTTP/1.1".equals(lines[0]))asset="n-web-48.png";
+        else if("GET /n-web-192.png HTTP/1.1".equals(lines[0]))asset="n-web-192.png";
+        else if("GET /n-web-512.png HTTP/1.1".equals(lines[0]))asset="n-web-512.png";
+        if(asset!=null&&assets!=null){
+            String mime=asset.endsWith(".png")?"image/png":"application/manifest+json; charset=utf-8";
+            InputStream file=assets.open(asset);
+            try{
+                out.write(("HTTP/1.1 200 OK\r\nContent-Type: "+mime+
+                    "\r\nCache-Control: private, max-age=86400\r\nConnection: close\r\n"+
+                    "Cross-Origin-Resource-Policy: same-origin\r\nX-Content-Type-Options: nosniff\r\n\r\n").getBytes("US-ASCII"));
+                byte[] block=new byte[8192];int n;
+                while(!closed&&(n=file.read(block))!=-1)out.write(block,0,n);
+            }finally{file.close();}
+            return;
+        }
+        if("GET /receipt-v1.js HTTP/1.1".equals(lines[0])&&assets!=null){
+            InputStream worker=assets.open("receipt.js.gz");
             try{
                 out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/javascript; charset=utf-8\r\n"+
                     "Content-Encoding: gzip\r\nCache-Control: private, max-age=86400\r\nConnection: close\r\n"+
@@ -202,7 +272,9 @@ final class Stream implements Runnable {
             return;
         }
         if("GET / HTTP/1.1".equals(lines[0])){
-            reply(out,200,"text/html; charset=utf-8");out.write(named&&!fixed?withShortcut:html);
+            boolean zip=acceptsGzip(fields.get("accept-encoding")),shortcut=named&&!fixed;
+            reply(out,200,"text/html; charset=utf-8",zip);
+            out.write(zip?(shortcut?compressedShortcut:compressedHtml):(shortcut?withShortcut:html));
             if(fixed)usedName=true;
             pageSeen=true;return;
         }
@@ -279,9 +351,13 @@ final class Stream implements Runnable {
         }
     }
     private static void reply(OutputStream out,int status,String type)throws IOException{
+        reply(out,status,type,false);
+    }
+    private static void reply(OutputStream out,int status,String type,boolean zipped)throws IOException{
         out.write(("HTTP/1.1 "+status+(status==200?" OK":" Error")+"\r\nContent-Type: "+type+
+            (zipped?"\r\nContent-Encoding: gzip\r\nVary: Accept-Encoding":"")+
             "\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: same-origin\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff"+
-            "\r\nContent-Security-Policy: default-src 'none'; img-src data: blob:; font-src data:; connect-src 'self' https://photon.komoot.io; script-src 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n\r\n").getBytes("US-ASCII"));
+            "\r\nContent-Security-Policy: default-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; font-src data:; connect-src 'self' https://reikop.io/n-web/search.php; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n\r\n").getBytes("US-ASCII"));
     }
     private static void close(Socket s){try{s.close();}catch(IOException ignored){}}
     synchronized void stop(){
