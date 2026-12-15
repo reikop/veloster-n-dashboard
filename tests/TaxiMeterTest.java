@@ -14,6 +14,46 @@ public final class TaxiMeterTest {
         m.update(60, 100, 12);
         check(m.distanceKm() == 0, "vacant meter does not run");
 
+        TaxiMeter pickup = new TaxiMeter();
+        pickup.cycleAvailability();
+        check(!pickup.autoStart(50,12), "pickup movement does not start a trip");
+        drive(pickup,50,120,12);
+        pickup.stop();
+        check(pickup.state() == TaxiMeter.RESERVED && pickup.distanceKm() == 0 && pickup.elapsedMs() == 0
+            && pickup.fare() == 0 && pickup.receiptNo() == 0, "reservation is not a paid ride");
+        pickup.cycleAvailability();
+        check(pickup.state() == TaxiMeter.OFF_DUTY && !pickup.autoStart(0,12)
+            && !pickup.autoStart(50,12), "off duty stays idle after stopping and moving again");
+        drive(pickup,50,120,12);
+        pickup.stop();
+        pickup.setRegion(TaxiMeter.JAPAN);
+        check(pickup.state() == TaxiMeter.OFF_DUTY && pickup.distanceKm() == 0 && pickup.elapsedMs() == 0
+            && pickup.fare() == 0 && pickup.receiptNo() == 0, "off duty cannot accumulate a fare in either region");
+        pickup.setRegion(TaxiMeter.KOREA);
+        pickup.cycleAvailability();
+        check(pickup.state() == TaxiMeter.VACANT && !pickup.autoStart(40,12), "return to vacant in motion");
+        check(!pickup.autoStart(0,12) && pickup.autoStart(20,12), "normal auto-start resumes after a stop");
+        pickup.reset();
+        pickup.cycleAvailability();
+        pickup.setRegion(TaxiMeter.JAPAN);
+        check(!pickup.autoStart(0,12) && !pickup.autoStart(35,12) && pickup.fare() == 0, "pickup survives KR/JP");
+        pickup.start(12,1000L);
+        pickup.cycleAvailability();
+        check(pickup.state() == TaxiMeter.HIRED && pickup.fare() == 500, "manual start from reserved");
+        pickup.setRegion(TaxiMeter.KOREA);
+        pickup.stop(3000L);
+        pickup.cycleAvailability();
+        check(pickup.state() == TaxiMeter.PAID && pickup.fare() == 4800 && pickup.receiptNo() == 1,
+            "availability sign cannot change the receipt");
+        pickup.reset();
+        pickup.cycleAvailability();
+        pickup.reset();
+        check(pickup.state() == TaxiMeter.VACANT, "vacant key also clears a reservation");
+        pickup.cycleAvailability();
+        pickup.cycleAvailability();
+        pickup.reset();
+        check(pickup.state() == TaxiMeter.VACANT, "vacant key ends off duty");
+
         m.start(12);
         check(m.fare() == 4800, "day base fare 4,800");
         drive(m, 60, 96, 12);                       // 1,600 m at 60 km/h: still the base fare

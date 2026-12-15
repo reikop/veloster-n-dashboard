@@ -144,6 +144,8 @@ In Retro, **Rainbow, Perspective road and VFD** flash once as the display powers
 
 The Korean display draws on 1990s electronic taxi meters. Tap a colored key or its label. The fifth key switches to the Japanese meter. The amounts under N Performance show the base fare and extra charges as they appear on the receipt. The Korean meter’s horse cycles through five vector poses at a pace set by vehicle speed. Unlit legs, hooves and tail segments remain faintly visible.
 
+Tap the dot-matrix sign above the Korean meter to cycle through red **빈차** (Vacant), blue **예약** (Reserved) and green **휴무** (Off duty). The **Vacant** key returns directly to Vacant. Driving while reserved or off duty adds no fare. Tap **Hired** to start the ride. The sign stays dark during the ride and payment.
+
 ### Floating window and navigation
 
 Open **Settings → Floating → Presets → Music only** for a dedicated player. Choose from four sizes. The player remembers its size separately from the gauges. For gauges, choose the N look and a driving, temperature, tyre or custom set. Drag the window over another app and release it to show size and content controls for five seconds. Tap to return to the dashboard or hold to open My Apps.

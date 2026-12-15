@@ -678,6 +678,7 @@ public final class VehicleDash extends View implements Runnable {
                 playSoundEffect(android.view.SoundEffectConstants.CLICK);
                 int hour=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
                 if(button==TaxiRenderer.VACANT_BUTTON){TAXI.reset();taxiReceipt=false;}
+                else if(button==TaxiRenderer.SIGN_BUTTON)TAXI.cycleAvailability();
                 else if(button==TaxiRenderer.HIRE_BUTTON){if(TAXI.state()!=TaxiMeter.HIRED){TAXI.start(hour);taxiReceipt=false;}}
                 else if(button==TaxiRenderer.SURCHARGE_BUTTON)TAXI.toggleOutOfCity();
                 else if(button==TaxiRenderer.PAY_BUTTON){if(TAXI.state()==TaxiMeter.HIRED)TAXI.stop();if(TAXI.state()==TaxiMeter.PAID&&TaxiRenderer.payShowsReceipt(region))taxiReceipt=true;}   // pressing again re-opens the receipt

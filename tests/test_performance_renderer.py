@@ -771,6 +771,11 @@ public class EntryChecks {
   face.load(context,TaxiMeter.KOREA);face.load(context,TaxiMeter.KOREA);
   Canvas ready=cabFrame(face,ride,0,1000);
   check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+1,"Korean face loaded once, no bitmap for the horse");
+  int sign=TaxiRenderer.SIGN_BUTTON;
+  check(TaxiRenderer.hit(400,85,TaxiMeter.KOREA)==sign && TaxiRenderer.slot(400,85,TaxiMeter.KOREA)==sign
+     && TaxiRenderer.hit(400,51,TaxiMeter.KOREA)==-1 && TaxiRenderer.hit(400,124,TaxiMeter.KOREA)==-1
+     && TaxiRenderer.hit(400,85,TaxiMeter.JAPAN)==-1,"sign is separate from tabs, fare and Japanese meter");
+  check(!TaxiRenderer.enabled(sign,ride),"hired sign is inactive");
   java.awt.image.BufferedImage original=javax.imageio.ImageIO.read(new java.io.File(System.getProperty("vn.assets"),"../art/pro1.png"));
   check(original.getWidth()==72&&original.getHeight()==54*5,"five full Pro-1 display crops");
   java.util.Set<Integer> frames=new java.util.HashSet<Integer>();
@@ -826,11 +831,35 @@ public class EntryChecks {
   check(TaxiRenderer.hit(130,429,TaxiMeter.JAPAN)==0&&TaxiRenderer.hit(315,429,TaxiMeter.JAPAN)==2
      &&TaxiRenderer.hit(488,423,TaxiMeter.JAPAN)==TaxiRenderer.REGION_BUTTON,"JP bottom key row");
   face.trim();ride.setRegion(TaxiMeter.KOREA);face.load(context,ride.region());ride.stop();
-  check(horseHash(cabFrame(face,ride,90,4000))==horseHash(ready),"paid horse rests after reload");
+  Canvas paid=cabFrame(face,ride,90,4000);
+  check(horseHash(paid)==horseHash(ready),"paid horse rests after reload");
+  check(!TaxiRenderer.enabled(sign,ride) && paid.pixel(348,65)==ready.pixel(348,65)
+      && (paid.pixel(348,65)>>16&255)<80,"sign dark during a trip and after payment");
   ride.reset();
   Canvas vacant=cabFrame(face,ride,90,4100);
   checkPro1(vacant,original,4);
   check(horseHash(vacant)==horseHash(cabFrame(face,ride,0,4300)),"vacant horse rests");
+  check(TaxiRenderer.enabled(sign,ride) && (vacant.pixel(348,65)>>16&255)>200
+     && (vacant.pixel(348,65)>>8&255)<125 && (vacant.pixel(444,65)>>16&255)>200,"red vacant dots in both cells");
+  ride.cycleAvailability();
+  Canvas reserved=cabFrame(face,ride,90,4400);
+  check(TaxiRenderer.enabled(sign,ride) && !TaxiRenderer.enabled(TaxiRenderer.PAY_BUTTON,ride)
+     && (reserved.pixel(348,65)>>16&255)<80 && (reserved.pixel(376,65)&255)>215
+     && (reserved.pixel(416,65)&255)>215 && (reserved.pixel(416,65)>>16&255)<125,"blue reserved dots in both cells");
+  check(horseHash(reserved)==horseHash(vacant) && reserved.texts.contains("Reserved")
+     && reserved.texts.contains("4,800"),"pickup rests at the advertised base fare");
+  ride.setRegion(TaxiMeter.JAPAN);face.load(context,ride.region());
+  check(!TaxiRenderer.enabled(sign,ride) && cabFrame(face,ride,0,4500).texts.contains("予約"),"shared pickup status");
+  ride.setRegion(TaxiMeter.KOREA);face.load(context,ride.region());
+  ride.cycleAvailability();
+  Canvas rest=cabFrame(face,ride,90,4600);
+  check(TaxiRenderer.enabled(sign,ride) && !TaxiRenderer.enabled(TaxiRenderer.PAY_BUTTON,ride)
+     && (rest.pixel(376,65)&255)<80 && (rest.pixel(368,65)>>8&255)>215
+     && (rest.pixel(432,105)>>8&255)>215 && (rest.pixel(432,105)&255)<160,"green off-duty dots in both cells");
+  check(horseHash(rest)==horseHash(vacant) && rest.texts.contains("Off duty")
+     && rest.texts.contains("4,800"),"off duty rests at the advertised base fare");
+  ride.setRegion(TaxiMeter.JAPAN);face.load(context,ride.region());
+  check(cabFrame(face,ride,0,4700).texts.contains("回送"),"shared off-duty status");
   face.trim();
  }
  static void tubeNoise(){
