@@ -25,7 +25,7 @@ python3 scripts/reproduce.py --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --
 
 | App | Internet permission | Network |
 |---|---|---|
-| N Dashboard | yes (since 1.19.0) | Bluetooth PAN, local name discovery and optional GitHub release checks and downloads |
+| N Dashboard | yes | Bluetooth PAN, local name discovery and optional GitHub release checks and downloads |
 | My Apps | none (from 1.16.0) | None |
 | Phone installer | yes | GitHub only (version check, its own update) |
 | PC installers | — | GitHub releases; Google's official platform-tools when adb is missing |

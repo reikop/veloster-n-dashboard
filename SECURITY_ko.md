@@ -25,7 +25,7 @@ python3 scripts/reproduce.py --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --
 
 | 앱 | 인터넷 권한 | 통신 |
 |---|---|---|
-| N 계기판 | 있음 (1.19.0부터) | Bluetooth PAN 웹 서비스, 로컬 이름 검색, 선택한 휴대폰을 통한 GitHub 앱 업데이트 |
+| N 계기판 | 있음 | Bluetooth PAN 웹 서비스, 로컬 이름 검색, 선택한 휴대폰을 통한 GitHub 앱 업데이트 |
 | 내 앱 | 없음 (1.16.0부터) | 없음 |
 | 폰 설치 앱 | 있음 | GitHub만 (새 버전 확인, 자기 업데이트) |
 | PC 설치기 | — | GitHub 릴리스, adb가 없을 때 Google 공식 platform-tools |

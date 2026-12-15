@@ -14,7 +14,7 @@ N Dashboard uses the Internet permission for its local Bluetooth PAN server and 
 
 [Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.1) · [Full release notes (Korean)](docs/releases/v1.19.1.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
-**Use an installer for a first installation.** Upgrade both car apps from v1.18.1 or the withdrawn v1.19.0 via an installer or USB. For subsequent releases, open the **phone icon → 앱 업데이트** on the head unit. Mobile data charges may apply to automatic checks and downloads.
+**Use an installer for a first installation.** To upgrade both car apps from v1.18.1, use an installer or USB. For subsequent releases, open the **phone icon → 앱 업데이트** on the head unit. Mobile data charges may apply to automatic checks and downloads.
 
 Choose a paired device under **phone icon → 연결 설정** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The head unit must support Bluetooth PAN tethering. Hands-free pairing alone is insufficient. This release leaves the factory Bluetooth app unchanged. [Setup and updates](pan/README.md#english)
 

@@ -177,7 +177,7 @@ def main():
         for name,data in native_assets.items():
             archive.writestr(entry(name, zipfile.ZIP_STORED if name.endswith(".gz") else zipfile.ZIP_DEFLATED), data)
     if args.app == "dashboard":
-        # Check the shipped APK itself. Source tests alone missed these in v1.19.0.
+        # Check the shipped APK itself so packaging omissions fail the build.
         with zipfile.ZipFile(target) as apk:
             classes_dex = apk.read("classes.dex")
             for component in ("WebSession", "AutoPan", "InternetRecovery", "PanPanel",
