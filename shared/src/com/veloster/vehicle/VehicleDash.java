@@ -174,10 +174,17 @@ public final class VehicleDash extends View implements Runnable {
             if(slot>=0){touching=false;if(graphs)graphEditor.edit(slot,DATA.profile());else gaugeEditor.edit(slot,DATA.profile());invalidate();}
         }
     }};
+    public static void webCircuit(android.content.Context context,boolean active){
+        if(active)initRecords(context);
+        Gps.web(context,active);
+    }
+    private static void initRecords(android.content.Context a){
+        final android.content.SharedPreferences rp=a.getApplicationContext().getSharedPreferences("pit_vehicle_records",0);   // 기록실
+        Records.store(new Records.Store(){public String get(String k){return rp.getString(k,"");}
+             public void put(String k,String l){rp.edit().putString(k,l).apply();}public void clear(){rp.edit().clear().apply();}});
+    }
     private VehicleDash(Activity a) { super(a); activity=a; artwork=new ArtworkLoader(a,this);
-        {final android.content.SharedPreferences rp=a.getApplicationContext().getSharedPreferences("pit_vehicle_records",0);   // 기록실
-         Records.store(new Records.Store(){public String get(String k){return rp.getString(k,"");}
-             public void put(String k,String l){rp.edit().putString(k,l).apply();}public void clear(){rp.edit().clear().apply();}});}
+        initRecords(a);
         try{settingsState.version=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;}catch(Exception e){/* no name shown */}
         settingsState.backupPath=backupFile().getPath();
         try{android.content.SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);
@@ -456,7 +463,11 @@ public final class VehicleDash extends View implements Runnable {
     public static void computed(float power,float torque,float boostKpa) { DATA.computed(power,torque,boostKpa); }
     public static void calculateObserved(){DATA.calculateObserved(SystemClock.elapsedRealtime());}
     public static void temperatures(byte[] data) { DATA.temperatures(data,SystemClock.elapsedRealtime()); }
-    public static void gforce(byte[] data) { DATA.gforce(data,SystemClock.elapsedRealtime()); }
+    public static void gforce(byte[] data) {
+        long t=System.nanoTime()/1000000L; // same clock as GpsFix
+        float lateral=DATA.gforce(data,SystemClock.elapsedRealtime());
+        CircuitSession.LIVE.lateral(lateral,t);
+    }
     /** My Car: longitudinal and lateral g, km/h and steering angle. Missing values are NaN. */
     public static void carReadings(float[] out,long now){ DATA.carReadings(out,now); }
     public static void wheels(byte[] data) { DATA.wheels(data,SystemClock.elapsedRealtime()); }

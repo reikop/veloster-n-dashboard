@@ -1,13 +1,16 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.dashboard" android:versionCode="43" android:versionName="1.19.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.dashboard" android:versionCode="44" android:versionName="1.19.1">
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <!-- settings backup (SettingsBackup): a file on the head unit's storage that stays when the app is removed -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <!-- floating window (FloatService) over other apps, and back after boot when switched on -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- taxi meter: the head unit GPS picks the fare area (TaxiZones); the position never leaves the app -->
+    <!-- GPS for taxi zones and circuit timing. PAN shares course progress only, never raw fixes. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- 설정 → 글꼴: the reboot a system font change needs (the same request as My Apps → 강제 재시작) -->
     <uses-permission android:name="android.permission.REBOOT" />
@@ -16,6 +19,16 @@
         <activity android:name="com.veloster.dashboard.DashboardActivity" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTop">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
+        <activity android:name="com.veloster.dashboard.PanPanel" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" />
+        <activity android:name="com.veloster.dashboard.OtaScreen" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" />
+        <service android:name="com.veloster.dashboard.AutoPan" android:exported="false" />
+        <receiver android:name="com.veloster.dashboard.Wake" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.adapter.action.STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <service android:name="com.veloster.dashboard.WebSession" android:exported="false" />
         <service android:name="com.veloster.dashboard.FloatService" android:exported="false" />
         <!-- 설정 → 내비 → 내비 패치: rewrites the head unit's own navigation in its own process (framework odex files read whole) -->

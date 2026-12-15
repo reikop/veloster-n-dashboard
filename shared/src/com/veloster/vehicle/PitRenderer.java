@@ -206,7 +206,10 @@ public final class PitRenderer {
         mediaPage=cluster && media;music=track;
         shiftTarget=ShiftGuide.clamp(target);frameTime=now;
         samples=model.snapshot(now);cue=ShiftGuide.evaluate(samples,shiftTarget);
-        retro.vfd.background(samples,now);   // keep the trip distance through page and style changes
+        // These three keep state across page changes. frame() only draws the visible page.
+        retro.vfd.background(samples,now);
+        warp.background(samples,now);
+        circuit.background(samples,now);
         shaders();
         c.save();c.scale(width/800f,height/480f);   // no drawColor: the opaque gradient below covers all of it
         paint.setShader(background);c.drawRect(0,0,800,480,paint);paint.setShader(null);

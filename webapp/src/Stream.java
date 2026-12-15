@@ -13,14 +13,20 @@ import java.util.Set;
 final class Stream implements Runnable {
     interface Actions { String call(String cmd); }
     volatile Actions settings;
-    interface Source { String sample(); String odometer(); }
+    interface ReceiptAsset { InputStream open()throws IOException; }
+    ReceiptAsset receipt;
+    interface Source { String sample(); String odometer(); String circuit(); }
     // Browsers can preconnect to both literal IP and hostname before closing the first page.
     // Limit pending requests separately from the single authenticated viewer.
     private static final int MAX_PENDING=6;
     private final Source source;
     private final Destination.Sink navigation;
     private final Destination.Gate gate=new Destination.Gate();
-    private volatile long lastNav;
+    private volatile long lastNav,lastCircuit;
+    boolean following(){
+        long t=lastCircuit;
+        return t!=0&&System.nanoTime()-t<5000000000L;
+    }
     private final byte[] html,withShortcut;
     private final InetAddress peer;
     private final ServerSocket listener;
@@ -145,7 +151,10 @@ final class Stream implements Runnable {
                 result=closed||a==null?"OFFLINE":a.call(cmd);
             }else result=send(Destination.parse(bytes));
         }else if(route.equals("GET /odometer HTTP/1.1"))result=readKm();
-        else result=navigation.status();
+        else if(route.equals("GET /circuit HTTP/1.1")){
+            lastCircuit=System.nanoTime();
+            result=source.circuit();
+        }else result=navigation.status();
         lastNav=System.nanoTime();
         reply(out,200,"text/plain; charset=utf-8");
         out.write(result.getBytes("US-ASCII"));
@@ -178,13 +187,27 @@ final class Stream implements Runnable {
         if((!fixed&&!url.equals(endpoint))||(origin!=null&&!endpoint.equalsIgnoreCase(origin))){
             reply(out,403,"text/plain");return;
         }
+        // Immutable code and model only. No photo or OCR text endpoint.
+        if("GET /receipt-v1.js HTTP/1.1".equals(lines[0])&&receipt!=null){
+            InputStream worker=receipt.open();
+            try{
+                out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/javascript; charset=utf-8\r\n"+
+                    "Content-Encoding: gzip\r\nCache-Control: private, max-age=86400\r\nConnection: close\r\n"+
+                    "Cross-Origin-Resource-Policy: same-origin\r\nX-Content-Type-Options: nosniff\r\n"+
+                    "Content-Security-Policy: default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'\r\n\r\n"
+                ).getBytes("US-ASCII"));
+                byte[] buffer=new byte[16384];int n;
+                while(!closed&&(n=worker.read(buffer))!=-1)out.write(buffer,0,n);
+            }finally{worker.close();}
+            return;
+        }
         if("GET / HTTP/1.1".equals(lines[0])){
             reply(out,200,"text/html; charset=utf-8");out.write(named&&!fixed?withShortcut:html);
             if(fixed)usedName=true;
             pageSeen=true;return;
         }
         if("POST /settings HTTP/1.1".equals(lines[0])||"POST /destination HTTP/1.1".equals(lines[0])||"GET /status HTTP/1.1".equals(lines[0])||
-           "GET /odometer HTTP/1.1".equals(lines[0])){
+           "GET /circuit HTTP/1.1".equals(lines[0])||"GET /odometer HTTP/1.1".equals(lines[0])){
             handlePhone(lines[0],fields,in,out);return;
         }
         if("GET /sample HTTP/1.1".equals(lines[0])){
@@ -210,7 +233,7 @@ final class Stream implements Runnable {
         s.setSoTimeout(20000);
         stream(s,in,out);
     }
-    // RFC 6455. The server sends one short, unfragmented text message per sample.
+    // RFC 6455. The server sends one unfragmented text message per sample.
     static String acceptKey(String key) throws IOException {
         final String abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
         byte[] hash;
@@ -224,11 +247,14 @@ final class Stream implements Runnable {
         }
         return result.append(abc.charAt((value<<(6-bits))&63)).append('=').toString();
     }
-    private static void frame(OutputStream out,int type,byte[] bytes)throws IOException{
-        if(bytes.length>125)throw new IOException("Frame too long");
-        byte[] packet=new byte[2+bytes.length];
-        packet[0]=(byte)(128|type);packet[1]=(byte)bytes.length;
-        System.arraycopy(bytes,0,packet,2,bytes.length);
+    static void frame(OutputStream out,int type,byte[] bytes)throws IOException{
+        int n=bytes.length,header=n<=125?2:4;
+        if(n>65535||(type>=8&&n>125))throw new IOException("Frame too long");
+        byte[] packet=new byte[header+n];
+        packet[0]=(byte)(128|type);
+        if(header==2)packet[1]=(byte)n;
+        else{packet[1]=126;packet[2]=(byte)(n>>>8);packet[3]=(byte)n;}
+        System.arraycopy(bytes,0,packet,header,n);
         synchronized(out){out.write(packet);}
     }
     private void stream(final Socket s,InputStream input,final OutputStream out)throws IOException{
@@ -255,7 +281,7 @@ final class Stream implements Runnable {
     private static void reply(OutputStream out,int status,String type)throws IOException{
         out.write(("HTTP/1.1 "+status+(status==200?" OK":" Error")+"\r\nContent-Type: "+type+
             "\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: same-origin\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff"+
-            "\r\nContent-Security-Policy: default-src 'none'; img-src data: blob:; font-src data:; connect-src 'self' https://photon.komoot.io; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n\r\n").getBytes("US-ASCII"));
+            "\r\nContent-Security-Policy: default-src 'none'; img-src data: blob:; font-src data:; connect-src 'self' https://photon.komoot.io; script-src 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n\r\n").getBytes("US-ASCII"));
     }
     private static void close(Socket s){try{s.close();}catch(IOException ignored){}}
     synchronized void stop(){

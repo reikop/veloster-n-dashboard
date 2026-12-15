@@ -89,6 +89,9 @@ public class VehicleDataClientHarness {
   c.webViewer(false,false);check(c.feedback()==null&&NModeManager.removes==1,"last viewer leaves");
   c.webViewer(true,false);c.webViewer(false,true);check(NModeManager.adds==2&&NModeManager.removes==1,"handover to dashboard");
   c.stop();
+  c.updateScreen(true,false);c.webViewer(true,false);c.webViewer(false,false);c.stop();
+  check(NModeManager.adds==3&&NModeManager.removes==2,"OTA retains a speed feed even if the viewer leaves");
+  c.updateScreen(false,false);check(NModeManager.removes==3,"last OTA screen releases subscriptions");
  }
  public static void main(String[] a){web();ready();delayedRear();delayedHscan();failedRegistration();failedCleanup();powerFailure();stopInvalidates();boundedRetry();ignitionGate();System.out.println("PASS 10 vehicle subscription lifecycle scenarios");}
 }'''

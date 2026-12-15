@@ -13,7 +13,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none}
 :root{color-scheme:dark;background:#0a1019;color:#f5f9ff;font:16px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;--blue:#9addff;--muted:#9dacbf;--line:#253243;--pad:clamp(16px,5.1vw,34px)}
 html,body{margin:0;height:100%;width:100%;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%}
-body{position:fixed;inset:0;background:linear-gradient(177deg,#0d1929,#0a1019 55%)}
+body{position:fixed;inset:0;display:flex;flex-direction:column;height:var(--vh,100dvh);--bottom-inset:max(14px,env(safe-area-inset-bottom));background:linear-gradient(177deg,#0d1929,#0a1019 55%)}
 [hidden]{display:none!important}
 button,input{appearance:none;-webkit-appearance:none;font:inherit;border:0;color:inherit;background:transparent;border-radius:0;min-width:0;padding:0}
 input{user-select:text;-webkit-user-select:text;touch-action:manipulation;font-size:17px;flex:1;outline:none;caret-color:var(--blue);height:100%;width:100%;letter-spacing:-.02em}
@@ -24,7 +24,7 @@ button:disabled{opacity:.46;cursor:default}
 a{color:var(--blue)}
 svg{flex:none}
 .i{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
-main{width:100%;height:var(--vh,100dvh);margin:auto;max-width:680px;position:relative;display:flex;flex-direction:column;overflow:hidden;padding:max(env(safe-area-inset-top),12px) max(env(safe-area-inset-right),var(--pad)) max(env(safe-area-inset-bottom),14px) max(env(safe-area-inset-left),var(--pad))}
+main{flex:1;min-height:0;width:100%;margin:0 auto;max-width:680px;position:relative;display:flex;flex-direction:column;overflow:hidden;padding:max(env(safe-area-inset-top),12px) max(env(safe-area-inset-right),var(--pad)) 0 max(env(safe-area-inset-left),var(--pad))}
 header,#meta,.row,.choice,#queryBar,.pill,.action,.tools,.mark,.listHead,.icon,.pages,.state,.cardHead{display:flex;align-items:center}
 header,#meta,.listHead,.row,.pages,.cardHead{justify-content:space-between}
 header{height:45px;flex:none;gap:10px;z-index:2}
@@ -99,10 +99,11 @@ h1{position:relative;font-size:clamp(27px,8vw,39px);letter-spacing:-.06em;line-h
 #send .i{color:inherit}
 #meta{flex:none;min-height:31px;color:var(--muted);font-size:11px}
 #credit{color:#98adc3;font-size:10px;line-height:26px}
-footer{flex:none;position:relative;margin:10px calc(-1 * var(--pad)) 0;background:#101b2a;border-top:1px solid #2a3a50}
-footer:after{content:"";position:absolute;top:100%;left:0;right:0;height:max(14px,env(safe-area-inset-bottom));background:inherit}
+/* One viewport-wide tab bar, independent of the active panel's width. */
+footer{flex:none;margin-top:3px;padding:0 env(safe-area-inset-right) var(--bottom-inset) env(safe-area-inset-left);background:#101b2a;border-top:1px solid #2a3a50}
 nav{display:flex;max-width:610px;margin:auto}
 nav button{position:relative;flex:1;height:69px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;font-size:12px;font-weight:600;letter-spacing:-.02em;color:#9caec3}
+nav button:active:not(:disabled){transform:none}
 nav .i{width:23px;height:23px}
 nav button[aria-current]{color:var(--blue);background:linear-gradient(180deg,#84cdff12,transparent)}
 nav button[aria-current]:before{content:"";position:absolute;top:-1px;width:42px;height:3px;background:var(--blue);border-radius:0 0 3px 3px;box-shadow:0 2px 12px #70cbff55}
@@ -135,7 +136,7 @@ body.detail .tools,body.detail #form{display:none}
  header{height:36px}#hero{height:96px;padding-bottom:14px}#queryBar{height:53px}.tools{margin-top:8px}.action{min-height:42px}
  #hint{min-height:28px;padding-top:6px;font-size:11px}.listHead{height:40px}
  .state{gap:6px}.state .mark{display:none}#selected{gap:6px}#send{min-height:45px}
- footer{margin-top:5px}nav button{height:57px;gap:3px}nav .i{width:21px;height:21px}#meta{min-height:26px}
+ nav button{height:57px;gap:3px}nav .i{width:21px;height:21px}#meta{min-height:26px}
  #linkInfo{gap:10px}#linkCard{padding:14px}#linkHostLabel{padding-top:10px;margin-top:10px}
  #selected h2,#address{-webkit-line-clamp:2}
 }
@@ -145,11 +146,11 @@ body.detail .tools,body.detail #form{display:none}
 }
 @media(min-aspect-ratio:6/5) and (min-width:550px){
  :root{--pad:22px}
- main{max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto minmax(0,1fr) auto;gap:0 28px}
+ main{max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto minmax(0,1fr);gap:0 28px}
  header{grid-row:1;grid-column:1/3}
  #search{grid-row:2;grid-column:1;align-self:center}
  #content{grid-row:2;grid-column:2;padding:0;min-width:0}
- footer{grid-row:3;grid-column:1/3}nav button{height:48px;flex-direction:row;gap:8px;font-size:13px}
+ nav button{height:48px;flex-direction:row;gap:8px;font-size:13px}
  #hero,body.detail #hero{height:clamp(78px,29vh,165px);padding-bottom:15px}
  .state p{font-size:12px}
  #selected{gap:6px}#send{min-height:42px}#explain,#address{font-size:12px}
@@ -162,8 +163,13 @@ body.detail .tools,body.detail #form{display:none}
  #linkHostLabel{display:none}#linkHost{margin-top:8px;font-size:12px}#fixed{min-height:32px;font-size:12px}
  #linkCard .mark{height:26px;width:26px}
 }
+@media(min-width:600px) and (min-height:500px){
+ nav{max-width:960px}
+ nav button{height:clamp(45px,6.5vh,64px);flex-direction:row;gap:9px;font-size:14px}
+}
 @media(max-height:395px){
- main{padding-top:max(5px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom))}
+ body{--bottom-inset:max(4px,env(safe-area-inset-bottom))}
+ main{padding-top:max(5px,env(safe-area-inset-top))}
  #hero,body.detail #hero{height:74px;padding-bottom:10px}nav button{height:44px}
  #placeCard{gap:2px;padding:0;border:0;background:none}#kind{display:none}
  #selected{gap:3px}#selected h2,#address{-webkit-line-clamp:1}
@@ -176,6 +182,7 @@ body.detail .tools,body.detail #form{display:none}
  #meta{min-height:18px}#credit{line-height:18px}
 }
 body.keyboard #hero,body.keyboard #content,body.keyboard footer{display:none}
+body:is(.keyboard,.bookKeyboard) main{padding-bottom:var(--bottom-inset)}
 body.keyboard main{display:flex;justify-content:flex-start}
 body.keyboard header{margin-bottom:8px}
 body.keyboard #search{width:100%}
@@ -199,6 +206,7 @@ body.keyboard #hint{font-size:13px}
 <symbol id="s-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 <symbol id="s-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
 <symbol id="s-car" viewBox="0 0 24 24"><path d="m3 12 2-6h14l2 6v7h-3v-2H6v2H3Zm0 0h18M6 14.5h2m8 0h2"/></symbol>
+<symbol id="s-circuit" viewBox="0 0 24 24"><path d="M4 21V4m0 1c5-5 11 4 16-1v11c-5 5-11-4-16 1"/><path fill="currentColor" stroke="none" d="M4 5q2-2 5.3-.7V10Q6 8.7 4 10.5zM9.3 10l5.4 1.8v5.5l-5.4-1.8zm5.4-3.7Q18 7 20 4v5.5q-2 3-5.3 2.3z"/></symbol>
 <symbol id="s-gauges" viewBox="0 0 24 24"><path d="M3.3 18a10 10 0 1 1 17.4 0ZM12 5v2M5 9l1 1m13-1-1 1m-6 4 4-6"/><circle cx="12" cy="14" r="1.3"/></symbol>
 <symbol id="s-book" viewBox="0 0 24 24"><path d="M5 2h14v20l-3.5-2-3.5 2-3.5-2L5 22zM9 7h6m-6 4h6m-6 4h3"/></symbol>
 <symbol id="s-gear" viewBox="0 0 24 24"><path d="m10 2-.7 2.6-2 .9-2.6-.9-2 3.6 2 2.1v3.4l-2 2.1 2 3.6 2.6-.9 2 .9L10 22h4l.7-2.6 2-.9 2.6.9 2-3.6-2-2.1v-3.4l2-2.1-2-3.6-2.6.9-2-.9L14 2Z"/><circle cx="12" cy="12" r="3.4"/></symbol>
@@ -209,7 +217,6 @@ body.keyboard #hint{font-size:13px}
  <!-- Original white wordmark, https://nperformanceshop.com/_mupe/logo-wh.png. Embedded for offline PAN use. -->
  <img class="brand" alt="N Performance" width="2250" height="253" draggable="false"
       src="data:image/png;base64,__BRAND__">
- <div id="driveView" role="group" aria-label="태블릿 화면"><button id="mapMode" aria-pressed="true">서킷</button><button id="dialMode" aria-pressed="false">계기판 8종</button></div>
  <button id="state" class="pill" aria-label="내비 연결 상태 확인">연결 확인 중</button>
 </header>
 <div id="search">
@@ -279,33 +286,55 @@ body.keyboard #hint{font-size:13px}
 </div>
 <div id="meta"><a id="credit" href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener" target="_blank">© OpenStreetMap · Photon</a><span>정차 후 전송</span></div>
 </section>
-<section id="instrument" hidden aria-label="계기판" data-layout="track">
+<section id="race" hidden aria-label="서킷">
  <div id="trackBoard">
   <section id="trackBox">
    <div id="trackHeading">
     <button id="selectTrack" aria-controls="trackChoices" aria-expanded="false">
      <span class="kicker">CIRCUIT</span><strong id="trackName"></strong> <span class="caret">▾</span>
     </button>
-    <div class="trackLength"><strong id="trackLength"></strong> km</div>
+    <button id="followTrack" hidden>현재 코스로</button>
+    <div class="trackLength"><span id="lapPosition" hidden></span><strong id="trackLength"></strong> km</div>
    </div>
-   <div id="trackPlot"><svg id="course" role="img"></svg></div>
-   <div class="trackNotes"><span id="trackMarks"></span><a href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener" target="_blank">© OpenStreetMap · ODbL</a></div>
+   <button id="cornerStrip" aria-controls="cornerSheet" aria-expanded="false" hidden>
+    <b id="cornerNumber"></b><span>최대 횡G <strong id="cornerPeak"></strong></span>
+    <span class="refG">직전 <b id="cornerRef"></b></span>
+    <strong id="cornerDiff"></strong><span aria-hidden="true">›</span>
+   </button>
+   <button id="trackPlot" aria-label="전방 코스 보기" aria-pressed="false">
+    <svg id="course" role="img"></svg>
+    <canvas id="ahead" hidden aria-hidden="true"></canvas>
+    <span id="viewHint">전방 보기</span>
+   </button>
+   <div class="trackNotes"><span id="trackMarks"></span><b id="lapTop" title="최고 속도 · 이번 랩 / 지난 랩"></b><a href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener" target="_blank">© OpenStreetMap · ODbL</a></div>
    <div id="trackChoices" hidden></div>
+   <section id="cornerSheet" aria-label="코너별 최대 횡G" hidden>
+    <div class="gTitle"><strong>최대 횡G</strong><button id="olderG">지난 랩</button><button id="closeG">지도</button></div>
+    <div class="gRow gLabels"><span>코너</span><span id="gLap"></span><span id="gRef"></span><span>차이</span></div>
+    <div id="gList"></div>
+    <div class="gPages"><span>코스 형상 기준 · G</span><button id="prevG" aria-label="앞 코너 목록">‹</button><b id="gPage"></b><button id="nextG" aria-label="다음 코너 목록">›</button></div>
+   </section>
+  </section>
+  <section id="timing" aria-label="랩 계측">
+   <div class="lapHeading"><div><strong id="lapStatus">GPS 수신 대기</strong><small id="sectorSource"></small></div><b id="lapTime">—</b></div>
+   <div class="lapMeta"><span>LAST <b id="lapLast">—</b></span><span>Δ s <b id="lapDelta">—</b></span><span>예상 <b id="lapPrediction">—</b></span></div>
+   <div id="lapTable" role="table" aria-label="현재 구간, 베스트랩, 최근 완료 5랩과 구간별 최고 기록">
+    <div class="lapRow labels" role="row"><span role="columnheader">LAP</span><span role="columnheader">S1</span><span role="columnheader">S2</span><span role="columnheader">S3</span><span role="columnheader">TIME</span></div>
+   </div>
   </section>
   <section id="customDock" aria-label="N CUSTOM"></section>
-  <section id="trackReadings" aria-label="차량 신호">
-   <div id="pace">
-    <div class="speedGear">
-     <div><span>차량 속도</span><div><b id="trackSpeed">—</b> <small>km/h</small></div></div>
-     <div class="gearBox"><span>GEAR</span><b id="trackGear">—</b></div>
-    </div>
-    <div class="tach"><div><span>엔진 회전수</span><div><b id="trackRpm">—</b> <small>rpm</small></div></div>
-     <div id="rpmRail"><div></div></div><div class="rpmScale"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span></div>
-    </div>
-   </div>
-   <div id="aux"></div>
-  </section>
  </div>
+ <section id="raceStrip" aria-label="실시간 주행 정보">
+  <div class="raceSpeed"><b id="raceSpeed">—</b><small>km/h</small><b id="raceGear" aria-label="기어">—</b></div>
+  <div class="raceRev"><div><span><b id="raceRpm">—</b> RPM</span><span class="shiftLabel">직전 변속 <b id="shiftRpm">—</b></span></div>
+   <div class="revLine" aria-label="0에서 8000 rpm"><i id="rpmFill"></i><i id="shiftMark" hidden></i></div>
+  </div>
+  <div class="pedals"><div>THR<i><em id="thrFill"></em></i><b id="raceThrottle">—</b>%</div><div>BRK<i><em id="brakeFill"></em></i><b id="raceBrake">—</b>bar</div></div>
+  <div class="raceG"><div class="gCross"><i id="gPoint" hidden></i></div><div><div>횡 <b id="raceLat">—</b> G</div><div>종 <b id="raceLong">—</b> G</div></div></div>
+  <div class="raceTemp"><div>OIL <b id="raceOil">—</b> °C</div><div>수온 <b id="raceWater">—</b> °C</div></div>
+ </section>
+</section>
+<section id="instrument" hidden aria-label="계기판">
  <div id="tabletFaces"></div>
  <div class="switcher">
   <button id="previousFace" aria-label="이전 계기판"><svg class="i"><use href="#s-prev"/></svg></button>
@@ -315,6 +344,8 @@ body.keyboard #hint{font-size:13px}
  <div id="cluster">
   <canvas id="meters" role="img"></canvas>
   <div id="windowSize" hidden><button>1분</button><button>5분</button></div>
+  <div id="gaugeCount" hidden><button>6칸</button><button>12칸</button></div>
+  <div id="fieldPicker" hidden role="dialog" aria-label="표시할 항목 선택"></div>
   <div id="faces" hidden></div>
  </div>
  <div id="signal"></div>
@@ -332,15 +363,16 @@ body.keyboard #hint{font-size:13px}
  </div>
 </section>
 <section id="book" hidden aria-label="차계부"></section>
+</main>
 <footer>
  <nav aria-label="주요 메뉴">
   <button id="destination" aria-current="page"><svg class="i" aria-hidden="true"><use href="#s-pin"/></svg>네비</button>
   <button id="gauges"><svg class="i" aria-hidden="true"><use href="#s-gauges"/></svg>게이지</button>
+  <button id="circuit" aria-controls="race"><svg class="i" aria-hidden="true"><use href="#s-circuit"/></svg>서킷</button>
   <button id="ledger"><svg class="i" aria-hidden="true"><use href="#s-book"/></svg>차계부</button>
   <button id="connection"><svg class="i" aria-hidden="true"><use href="#s-gear"/></svg>설정</button>
  </nav>
 </footer>
-</main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), field=$('query');
@@ -350,7 +382,7 @@ const labels={READY:'내비 연결됨',WAIT:'차량 신호 대기',MOVING:'전�
 const messages={WAIT:'속도 신호를 기다리고 있습니다. 시동과 차량 연결을 확인하세요.',MOVING:'정차하고 후방 카메라가 꺼지면 전송할 수 있습니다.',UNAVAILABLE:'순정 내비를 찾지 못했습니다.',EXPIRED:'웹 공유를 켜고 상단의 공유 다시 열기를 누르세요.',OFFLINE:'연결이 끊겼습니다. 웹 공유와 내비 화면을 확인하세요.',SLOW:'잠시 후에 다시 전송하세요.',FAILED:'전송하지 못했습니다. 순정 내비를 확인하세요.',INVALID:'주소와 좌표를 확인하세요.',UNKNOWN:'전송 결과를 확인할 수 없습니다. 내비 화면을 먼저 확인하세요.'};
 let status='',mode='recent',page=0,size=1,selection=null,sending=false,sent=false,editing=false;
 const navigation=document.querySelectorAll('nav button');
-const lastPage={recent:0,results:0,saved:0,connection:0,gauges:0,ledger:0};
+const lastPage={recent:0,results:0,saved:0,connection:0,gauges:0,circuit:0,ledger:0};
 let homeMode='recent';
 let results=[],recents=[],stars=[],pending=false,reason='',lookup,attempt=0,recognizer,ime=false,dictating=false,deliveryId='';
 const cache=new Map();
@@ -397,7 +429,7 @@ function updateStatus(value){
  statusInfo();
 }
 async function local(path,body,controller=new AbortController()){
- const timer=setTimeout(()=>controller.abort(),path==='/sample'?1500:5000);
+ const timer=setTimeout(()=>controller.abort(),path==='/sample'||path==='/circuit'?1500:5000);
  const headers={'X-N-Code':token};
  if(body)headers['Content-Type']='text/plain;charset=UTF-8';
  try{
@@ -412,6 +444,7 @@ function liveSocket(){
  return new WebSocket('ws://'+location.host+'/live',['n-live-v1','session-'+token]);
 }
 function dashboardAction(cmd){return local('/settings',cmd)}
+function readCircuit(controller){return local('/circuit',null,controller)}
 function vehicleKm(){return local('/odometer')}
 function gaugeSample(controller){return local('/sample',null,controller)}
 let checking=false;
@@ -442,14 +475,16 @@ function resetList(){
  if(!$("options").hidden)Preferences.close();
  selection=null;sent=false;
  const link=mode==='connection',saved=mode==='saved';
- const tab=link||mode==='gauges'||mode==='ledger'?mode:'destination';
+ const driving=mode==='gauges'||mode==='circuit';
+ const tab=link||driving||mode==='ledger'?mode:'destination';
  document.body.dataset.mode=mode;
  $('saved').innerHTML=saved?icon('prev')+'검색으로':icon('star')+'즐겨찾기';
- $('search').hidden=$('content').hidden=tab==='gauges'||tab==='ledger';
+ $('search').hidden=$('content').hidden=driving||tab==='ledger';
  $('instrument').hidden=tab!=='gauges';
+ $('race').hidden=tab!=='circuit';
  $('book').hidden=tab!=='ledger';
- Instruments.activate(tab==='gauges');
- if(tab==='ledger')Ledger.open();
+ Instruments.activate(driving);
+ if(tab==='ledger')Ledger.open();else Ledger.pause();
  document.body.dataset.tab=tab;
  document.body.classList.toggle('hasResults',mode==='results');
  for(const btn of navigation){
@@ -732,9 +767,11 @@ window.addEventListener('pagehide',()=>{stopVoice();cancelSearch()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 fit();check();setInterval(check,5000);
 </script>
+<script src="approach.js"></script>
 <script src="circuit.js"></script>
 <script src="instruments.js"></script>
 <script src="expenses.js"></script>
+<script src="receipt.js"></script>
 <script src="ledger.js"></script>
 <script src="preferences.js"></script>
 </body>

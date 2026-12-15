@@ -1,5 +1,9 @@
 # 권리 및 외부 의존성
 
+주유 영수증 인식에는 [Tesseract.js Core 6.1.2](https://github.com/naptha/tesseract.js-core/tree/v6.1.2)와 [한국어 모델](https://github.com/tesseract-ocr/tessdata_fast)을 사용합니다. 원본 파일과 라이선스는 [고지문](third_party/receipt/NOTICES.txt)을 참고하세요. APK의 `assets/nweb/receipt-notices.txt`와 미리보기에도 고지문을 포함합니다.
+
+계기판의 ARMv7 HTTPS 실행 파일과 CA 묶음은 [별도 고지문](third_party/vnnet/THIRD_PARTY_NOTICES.txt)의 curl, OpenSSL, c-ares, Mozilla 인증서 조건을 따릅니다. 이 고지문을 APK에도 넣습니다.
+
 별도 라이선스를 명시한 모듈을 제외하고, 이 폴더에서 직접 작성한 Java/Python 코드와 문서는 MIT 라이선스로 배포합니다. `compile-stubs/`는 호환성 컴파일을 위해 작성한 최소 클래스·메서드 선언이며 제조사 구현을 제공하지 않습니다. 기존 배포 APK의 정의된 클래스는 `com.veloster` 네임스페이스에 한정됩니다. 새 무선 수신기 preview에는 아래 JmDNS 클래스도 포함됩니다.
 
 [연구 과정](docs/RESEARCH_ko.md)에 소개한 외부 도구 `nudl`은 GPL-3.0-only이며 별도로 설치합니다. 해당 도구 소스를 이 MIT 프로젝트로 복사하거나 라이선스를 변경해 배포하지 않습니다. 다운로더가 오픈소스라는 것과 내려받은 제조사 펌웨어의 권리는 구분합니다.

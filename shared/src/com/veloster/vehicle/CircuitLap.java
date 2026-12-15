@@ -43,8 +43,43 @@ public final class CircuitLap {
     private long[] curT=new long[128],bestT;
     private int curSN;
 
+    // Elapsed milliseconds at the two intermediate lines, in driving order.
+    // Only consecutive forward GPS samples may bracket a line.
+    private final double[] boundaries={1.0/3,2.0/3};
+    private final long[] crossings={-1,-1};
+    final long[] finishedSectors={-1,-1,-1};
+    void gates(int first,int second){
+        boundaries[0]=first/100000.0;boundaries[1]=second/100000.0;
+    }
+    long firstSplit(){return crossings[0];}
+    long secondSplit(){return crossings[1];}
+    private void clearSplits(){crossings[0]=crossings[1]=-1;}
+    private void split(double s,long t){
+        if(curSN==0||crossings[1]>=0)return;
+        double prev=curS[curSN-1],step=s-prev;
+        long start=curT[curSN-1],dt=t-start;
+        if(dt<=0||dt>=5000||step<=0||step>dt*.1+15)return;
+        int next=crossings[0]<0?0:1;
+        double line=boundaries[next]*path.length;
+        if(prev<line&&line<=s)crossings[next]=start+Math.round((line-prev)/step*dt);
+    }
+    private void finishSplits(long ms){
+        long a=crossings[0],b=crossings[1];
+        finishedSectors[0]=a>0&&a<ms?a:-1;
+        finishedSectors[1]=b>a&&a>0&&b<ms?b-a:-1;
+        finishedSectors[2]=b>0&&b<ms?ms-b:-1;
+        clearSplits();
+    }
+
     public int state(){return state;}
-    public void reset(){state=NONE;lat0=Double.NaN;px=Double.NaN;qx=Double.NaN;path=null;laps=0;last=-1;best=-1;bestBefore=-1;gap=Long.MIN_VALUE;curN=0;curSN=0;bestS=null;}
+    public void reset(){clearSplits();sense=1;state=NONE;lat0=Double.NaN;px=Double.NaN;qx=Double.NaN;path=null;laps=0;last=-1;best=-1;bestBefore=-1;gap=Long.MIN_VALUE;curN=0;curSN=0;bestS=null;}
+    boolean reverse(){return sense<0;}
+    /** Never interpolate a crossing through a GPS outage or a trip off the course. */
+    void interrupt(){
+        clearSplits();
+        if(state==TIMING)state=WAIT;
+        px=qx=Double.NaN;gap=Long.MIN_VALUE;curN=curSN=0;
+    }
     /** Time laps on track p, its points in metres east / north of (lat, lon); directionKnown: they run the driving way. */
     public void track(double lat,double lon,TrackPath p,boolean directionKnown){
         reset();lat0=lat;lon0=lon;kx=111320*Math.cos(Math.toRadians(lat));path=p;known=directionKnown;
@@ -65,10 +100,10 @@ public final class CircuitLap {
                     if(state==WAIT){
                         if(sc<sp){hx=-hx;hy=-hy;}   // moving against the guessed direction (sp may be exactly 0)
                         sense=hx*(path.at(1)[0]-ax)+hy*(path.at(1)[1]-ay)>0?1:-1;
-                        state=TIMING;startAt=t;
+                        clearSplits();state=TIMING;startAt=t;
                         curN=0;add(ix,iy);curSN=0;sample(0,0);
                     }else if(t-startAt>=MIN_LAP_MS){
-                        long lap=t-startAt;last=lap;bestBefore=best;best=best<0?lap:Math.min(best,lap);laps++;startAt=t;
+                        long lap=t-startAt;finishSplits(lap);last=lap;bestBefore=best;best=best<0?lap:Math.min(best,lap);laps++;startAt=t;
                         if(lap==best){sample(path.length,lap);bestS=java.util.Arrays.copyOf(curS,curSN);bestT=java.util.Arrays.copyOf(curT,curSN);}
                         curN=0;add(ix,iy);curSN=0;sample(0,0);
                     }
@@ -80,7 +115,7 @@ public final class CircuitLap {
             double s=path.along(x,y);if(sense<0)s=(path.length-s)%path.length;
             long e=tMs-startAt;
             if(s>path.length*0.75&&e<15000)s=0;   // just past the line, but placed a little behind it
-            sample(s,e);
+            split(s,e);sample(s,e);
             gap=bestS==null?Long.MIN_VALUE:e-bestAt(s);
         }
         qx=px;qy=py;qt=pt;px=x;py=y;pt=tMs;

@@ -1,6 +1,5 @@
 """The security claims in SECURITY.md, checked on every push: each app's Android permissions are exactly the listed
-ones, only the isolated webapp sources may open PAN sockets, and root is used in one
-place only. Changing any of this fails CI until SECURITY.md and this list are updated together, in public."""
+ones, local PAN sockets are isolated from native updates and privileged helpers are explicitly listed. Changing any of this fails CI until SECURITY.md and this list are updated together, in public."""
 import re
 import unittest
 from pathlib import Path
@@ -12,7 +11,7 @@ P = "android.permission."
 PERMISSIONS = {
     "apps/dashboard/AndroidManifest.xml": {
         "INTERNET", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "SYSTEM_ALERT_WINDOW", "RECEIVE_BOOT_COMPLETED",
-        "ACCESS_FINE_LOCATION", "REBOOT"},
+        "ACCESS_FINE_LOCATION", "REBOOT", "BLUETOOTH", "BLUETOOTH_ADMIN", "INSTALL_PACKAGES"},
     "apps/hub/AndroidManifest.xml": {
         "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "ACCESS_NETWORK_STATE", "BLUETOOTH", "BLUETOOTH_ADMIN",
         "WRITE_EXTERNAL_STORAGE", "REBOOT", "RECEIVE_BOOT_COMPLETED", "SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE",
@@ -83,6 +82,25 @@ class SecurityPolicyTest(unittest.TestCase):
                 self.assertNotIn("ProcessBuilder", text)
                 self.assertNotIn("Runtime.getRuntime()", text)
         self.assertIn('new ServerSocket(port,MAX_PENDING,local)', (ROOT / "webapp/src/Stream.java").read_text())
+
+    def test_native_pan_and_update_boundary(self):
+        manifest = (ROOT / "apps/dashboard/AndroidManifest.xml").read_text()
+        for component in ("AutoPan", "PanPanel", "OtaScreen", "Wake"):
+            self.assertIn('name="com.veloster.dashboard.' + component + '" android:exported="false"', manifest)
+        native = list(java_files("pan/src"))
+        self.assertEqual({p.name for p in native if "ProcessBuilder" in p.read_text()},
+                         {"NetGuard.java", "ReleaseHttp.java"})
+        self.assertEqual({p.name for p in native if "amossu" in p.read_text()}, {"NetGuard.java"})
+        for p in native:
+            src = p.read_text()
+            self.assertNotRegex(src, r"Runtime.getRuntime|DexClassLoader|WebView|setIndividualDriveMode")
+            self.assertNotIn('"http://', src)
+            self.assertLessEqual(set(re.findall(r'"https://([^/"]+)', src)),
+                                 {"github.com", "release-assets.githubusercontent.com"})
+        for p in java_files("webapp/src"):
+            self.assertNotRegex(p.read_text(), r"Ota[.]|OtaScreen|UsbInstaller|AutoPan[.](?:retry|refresh)")
+        self.assertIn('getBondState()!=BluetoothDevice.BOND_BONDED', (ROOT / "pan/src/Wake.java").read_text())
+        self.assertIn('need(parked(),"PARK")', (ROOT / "pan/src/Ota.java").read_text())
 
     def test_phone_installer_talks_only_to_github(self):
         src = (ROOT / "installer/android/src/com/veloster/installer/Flow.java").read_text("utf-8")

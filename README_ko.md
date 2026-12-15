@@ -8,17 +8,27 @@
 
 [![CI](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml) [![CodeQL](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml)
 
-N 계기판은 Bluetooth PAN 웹 공유에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
+N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
-## v1.19.0 · N Web
+## v1.19.1 · 휴대폰 연결과 앱 업데이트, N Web 서킷
 
-[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.0) · [전체 변경 내역](docs/releases/v1.19.0.md) · [계기판 22개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
+[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.1) · [전체 변경 내역](docs/releases/v1.19.1.md) · [계기판 22개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
 
-**상단 휴대폰 아이콘**에서 QR을 확인하세요. N Web 서버는 계기판에 내장되어 부팅 후 자동 대기합니다. Bluetooth PAN 테더링을 제공하는 기기의 브라우저에서 `http://veloster.local:8787` 또는 QR의 숫자 주소를 엽니다. 통화·음악 연결과 별도로 PAN이 작동해야 하며 순정 Bluetooth를 바꾸는 패치는 포함하지 않습니다.
+**처음 설치할 때는 설치기를 사용하세요.** v1.18.1에서 업데이트할 때는 설치기나 USB 업데이트로 계기판과 내 앱을 함께 올리세요. 이후 버전은 계기판의 **휴대폰 아이콘 → 앱 업데이트**에서 받을 수 있습니다. 자동 버전 확인과 다운로드에는 휴대폰 데이터 요금이 발생할 수 있습니다.
 
-![태블릿 서킷과 N CUSTOM 예시](docs/images/nweb-tablet.png)
+**휴대폰 아이콘 → 연결 설정**에서 페어링한 기기를 고르면 시동 시 블루투스 인터넷 연결과 복구를 시도합니다. 자동 연결을 끄거나 이번 연결의 계기판 인터넷 사용량 추정치를 볼 수 있습니다. 내비에 Bluetooth PAN 기능이 필요합니다. 통화·음악 페어링만 지원하는 내비용 Bluetooth 교체 패치는 포함하지 않습니다. [연결과 업데이트 안내](pan/README.md)
 
-휴대폰에서는 네비·게이지 8종·차계부·설정을, 태블릿에서는 서킷 6종과 실시간 신호를 한눈에 볼 수 있습니다. [N CUSTOM 화면](docs/images/nweb-custom.png)에서 사양별 9개 항목을 확인하고 조합을 편집·저장할 수 있습니다. 차량에 직접 적용하는 기능은 제공하지 않습니다. [웹앱 사용법](webapp/README.md) · [브라우저 미리보기 다운로드](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.0/vn-web-preview.html)
+테더링을 제공하는 휴대폰이나 태블릿에서 계기판의 **QR 코드**를 스캔하거나 `http://veloster.local:8787`을 여세요. **네비 · 게이지 · 서킷 · 차계부 · 설정** 다섯 탭에서 목적지를 전송하고, 계기판 8종을 보고, 주유 영수증을 기기 안에서 읽고, 계기판 설정을 백업할 수 있습니다.
+
+![태블릿의 인제 스피디움 현재 위치, 랩 기록과 N CUSTOM 모의 화면](docs/images/nweb-laps.png)
+
+**서킷**에서 6개 코스의 현위치와 최근 5랩, 베스트랩, 구간 기록을 봅니다. 지도를 누르면 최대 약 200m 앞의 코스가 보이고, 최대 횡G 줄을 누르면 직전 랩의 같은 코너와 비교할 수 있습니다.
+
+| 전방 보기 | 코너별 최대 횡G | 전체 조망 |
+| --- | --- | --- |
+| ![전방 코스](docs/images/nweb-approach.png) | ![코너별 횡G 비교](docs/images/nweb-corner.png) | ![웹 계기판](docs/images/nweb-gauges.png) |
+
+[N CUSTOM 화면](docs/images/nweb-custom.png)에서 사양별 9개 항목을 확인하고 조합을 편집·저장할 수 있습니다. 차량에 직접 적용하는 기능은 제공하지 않습니다. [웹앱 사용법](webapp/README.md) · [브라우저 미리보기 다운로드](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.1/vn-web-preview.html)
 
 한국형 택시 미터의 외관과 조작부, 레트로 VFD의 기어 표시도 다듬었습니다.
 
@@ -58,7 +68,7 @@ N 계기판은 Bluetooth PAN 웹 공유에 인터넷 권한을 사용합니다. 
 
 플로팅 창·설정 백업·기록실·테마·화면 목록·레이스/람다/타코·소리·택시 지역 요금·차주용 설치기는 i30 PD 포팅 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)(MIT)에서 가져와 벨로스터 N에 맞췄습니다. 차주용 설치 안내: [INSTALL.md](INSTALL.md).
 
-차량 데이터는 기존 수신 경로를 사용하며 ECU 진단 요청을 새로 보내지 않습니다. 미수신·만료 값은 알 수 없음으로 남깁니다. Bluetooth 앨범아트 수신·배기온·e-LSD는 미해결이며 무선 CarPlay·자동 업데이트는 구현하지 않았습니다. [상세 한계](docs/LIMITATIONS.md)
+차량 데이터는 기존 수신 경로를 사용하며 ECU 진단 요청을 새로 보내지 않습니다. 미수신·만료 값은 알 수 없음으로 남깁니다. Bluetooth 앨범아트 수신·배기온·e-LSD는 미해결이며 무선 CarPlay는 지원하지 않습니다. 앱 업데이트를 설치하려면 사용자 확인이 필요합니다. [상세 한계](docs/LIMITATIONS.md)
 
 ## 화면
 
@@ -146,7 +156,7 @@ N 계기판은 Bluetooth PAN 웹 공유에 인터넷 권한을 사용합니다. 
 
 설치기 지원 대상은 **국내 벨로스터 N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental `eng.vmadmin.20250902.081552` (`250902`, `STD_H`)입니다. 계기판 실행에는 순정 `automotive` 라이브러리가 필요합니다. 다른 차종·지역·펌웨어·일반 Android 기기의 호환성은 확인하지 않았습니다.
 
-**v1.19.0**은 호스트와 모의 브라우저 환경에서 시험했습니다. 실차 검증은 남아 있습니다. [버전별 확인 범위](docs/STATUS.md#한국어)
+**v1.19.1**은 호스트와 모의 브라우저 환경에서 시험했습니다. 실차 검증은 남아 있습니다. [버전별 확인 범위](docs/STATUS.md#한국어)
 
 ## 설치
 

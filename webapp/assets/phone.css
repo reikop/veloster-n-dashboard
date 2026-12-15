@@ -11,7 +11,7 @@
  body[data-tab=connection] #search{align-self:start}
  body[data-tab=connection] #hero{height:clamp(52px,20vh,150px)}
 }
-#instrument,#book{grid-row:2;grid-column:1/-1;display:flex;flex-direction:column;min-height:0;flex:1;position:relative;width:100%;margin:0 auto}
+#instrument,#race,#book{grid-row:2;grid-column:1/-1;display:flex;flex-direction:column;min-height:0;flex:1;position:relative;width:100%;margin:0 auto}
 .switcher,.switcher button,#face{display:flex;align-items:center;justify-content:center}
 .switcher{height:54px;flex:none;justify-content:space-between}
 .switcher button{min-height:44px;min-width:44px;color:var(--blue)}
@@ -166,87 +166,53 @@ body.bookKeyboard #doneEntry{display:block}
 .photoOverlay span{line-height:36px}
 .photoSlot:only-child{grid-column:1/-1}
 
-/* Tablet circuit and alternate cluster selector. The course gets the largest pane. */
-#driveView,#trackBoard,#tabletFaces{display:none}
+/* Separate circuit and gauge tabs use the same safe areas. */
+body:is([data-tab=gauges],[data-tab=circuit]) header{margin-bottom:6px}
+/* Keep focus changes inside the fixed circuit view from moving a scroll container. */
+body[data-tab=circuit] :is(main,#race,#trackBox,#trackPlot,#timing,#gList){
+ overflow:hidden;overflow:clip;overscroll-behavior:none
+}
+#tabletFaces,#customDock{display:none}
+#trackBoard{display:grid;min-height:0;flex:1;gap:clamp(7px,1.2vw,18px);grid-template:"map" minmax(0,1fr) "laps" clamp(172px,30.5vh,330px) / minmax(0,1fr)}
+#tabletFaces button,#trackChoices button{color:#a3bbce;background:#112135;border:1px solid #253f59;border-radius:14px;font-weight:600;font-size:15px}
+#tabletFaces span{font:700 14px Chakra,sans-serif;color:#7799b5;display:block;margin-bottom:6px}
+#tabletFaces [aria-pressed=true],#trackChoices [aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:#193750}
+#trackBox{grid-area:map;position:relative;min-width:0;min-height:0;border-radius:18px;border:1px solid #294259;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(ellipse at 47% 48%,#0c3146,#081726 72%,#0a1624)}
+#trackBox:before{position:absolute;content:"";inset:0;pointer-events:none;background-image:linear-gradient(#8bdefb0c 1px,transparent 1px),linear-gradient(90deg,#8bdefb0c 1px,transparent 1px);background-size:32px 32px}
+#trackHeading,.trackNotes{display:flex;align-items:center;justify-content:space-between;position:relative;padding:0 clamp(14px,2vw,32px);gap:8px}
+#trackHeading{padding-top:clamp(12px,2vh,22px)}
+#selectTrack{text-align:left;min-height:44px;letter-spacing:-.03em}
+#selectTrack strong{font-size:clamp(19px,2.15vw,34px)}
+#selectTrack .kicker{font:700 11px Chakra,sans-serif;margin-bottom:3px}
+.caret,.trackLength{color:var(--blue)}
+.trackLength{font-size:14px;white-space:nowrap;text-align:right}
+#lapPosition{display:block;font:600 clamp(12px,1.15vw,17px)/1.3 system-ui,sans-serif;color:#e9f6ff;font-variant-numeric:tabular-nums}
+#lapPosition:before{content:"";display:inline-block;vertical-align:2px;width:7px;height:7px;border-radius:50%;margin-right:7px;background:#ff405c;box-shadow:0 0 0 3px #ff405c33}
+.trackLength strong{font:700 clamp(22px,2.2vw,36px) Chakra,sans-serif}
+#trackPlot{position:relative;flex:1;min-height:0;margin:4px 12px;overflow:hidden;border-radius:10px}
+#trackPlot:active:not(:disabled){transform:none}
+#viewHint{position:absolute;bottom:3px;right:4px;background:#071723df;border:1px solid #43667c;border-radius:14px;font:600 clamp(10px,1.1vw,14px) system-ui;color:#bae5ff;padding:4px 9px}
+#ahead{position:absolute;inset:0;width:100%;height:100%}
+#trackPlot[aria-pressed=true] #course{visibility:hidden}
+#trackPlot[aria-pressed=true] #viewHint{background:#123448ea;color:#91f7fa}
+@media(max-height:420px){#viewHint{font-size:9px;bottom:1px;padding:2px 6px}}
+#course{position:absolute;inset:0;width:100%;height:100%}
+.trackNotes{color:#90aabe;font-size:clamp(10px,1.15vw,13px);padding-bottom:12px}
+.trackNotes a{color:inherit}.trackNotes span:before{content:"";display:inline-block;background:#ff405c;width:5px;height:10px;margin-right:6px;transform:skew(-18deg)}
+#trackChoices{position:absolute;inset:clamp(74px,10vh,98px) 12px 10px;background:#091726;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:8px}
+#trackChoices button{display:flex;flex-direction:column;gap:4px;padding:8px;align-items:center;justify-content:center;font-size:clamp(11px,1.3vw,16px);min-height:0}
+#trackChoices svg{flex:1;min-height:0;width:90%;max-height:58%}
+#trackChoices span{font:700 12px Chakra,sans-serif}
 @media(min-width:600px) and (min-height:500px){
- body[data-tab=gauges] main{display:flex;max-width:1640px;--pad:clamp(16px,2.3vw,34px)}
- body[data-tab=gauges] header{display:grid;grid-template-columns:1fr auto 1fr;height:clamp(48px,7vh,74px);margin-bottom:9px}
- body[data-tab=gauges] .brand{max-width:100%;width:clamp(124px,19vw,202px)}
- body[data-tab=gauges] .pill{justify-self:end}
- body[data-tab=gauges] #driveView{display:flex;gap:4px;background:#08121f;border:1px solid #243950;border-radius:14px;padding:3px}
- #driveView button{font-size:14px;font-weight:700;color:#aabdd0;min-height:39px;width:clamp(92px,11vw,130px);border-radius:10px}
- #driveView [aria-pressed=true]{background:var(--blue);color:#081d2a}
+ body:is([data-tab=gauges],[data-tab=circuit]) main{display:flex;max-width:1640px;--pad:clamp(16px,2.3vw,34px)}
+ body:is([data-tab=gauges],[data-tab=circuit]) .brand{width:clamp(124px,19vw,202px)}
  #instrument{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,32%);grid-template-rows:minmax(0,1fr) 24px;column-gap:18px}
- #instrument .switcher,#instrument[data-layout=track] #cluster{display:none}
+ #instrument .switcher{display:none}
  #instrument #signal{grid-row:2;grid-column:1/-1;align-self:end;font-size:12px;line-height:19px}
- #instrument[data-layout=faces] #cluster{grid-area:1/1/2/2}
- #instrument[data-layout=faces] #tabletFaces{grid-area:1/2/2/3;display:grid;grid-template-columns:1fr 1fr;gap:8px}
- #tabletFaces button,#trackChoices button{color:#a3bbce;background:#112135;border:1px solid #253f59;border-radius:14px;font-weight:600;font-size:15px}
- #tabletFaces span{font:700 14px Chakra,sans-serif;color:#7799b5;display:block;margin-bottom:6px}
- #tabletFaces [aria-pressed=true],#trackChoices [aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:#193750}
- #instrument[data-layout=track] #trackBoard{grid-area:1/1/2/3;display:grid;grid-template-columns:minmax(0,1fr) clamp(232px,28%,440px);grid-template-rows:minmax(0,1fr);gap:clamp(10px,1.3vw,20px)}
- #trackBox,#pace,.auxDial{position:relative;min-width:0;min-height:0;border-radius:18px;border:1px solid #294259;background:linear-gradient(132deg,#14273a,#0b1623 78%);overflow:hidden}
- #trackBox{display:flex;flex-direction:column;background:radial-gradient(ellipse at 47% 48%,#0c3146,#081726 72%,#0a1624)}
- #trackBox:before{position:absolute;content:"";inset:0;pointer-events:none;background-image:linear-gradient(#8bdefb0c 1px,transparent 1px),linear-gradient(90deg,#8bdefb0c 1px,transparent 1px);background-size:32px 32px}
- #trackHeading,.trackNotes{display:flex;align-items:center;justify-content:space-between;position:relative;padding:0 clamp(14px,2vw,32px);gap:8px}
- #trackHeading{padding-top:clamp(12px,2vh,22px);align-items:end}
- #selectTrack{text-align:left;min-height:44px;letter-spacing:-.03em}
- #selectTrack strong{font-size:clamp(19px,2.15vw,34px)}
- #selectTrack .kicker{font:700 11px Chakra,sans-serif;margin-bottom:3px}
- .caret,.trackLength{color:var(--blue)}
- .trackLength{font-size:14px;white-space:nowrap}
- .trackLength strong{font:700 clamp(22px,2.2vw,36px) Chakra,sans-serif}
- #trackPlot{position:relative;flex:1;min-height:0;margin:4px 12px}
- #course{position:absolute;inset:0;width:100%;height:100%}
- .trackNotes{color:#90aabe;font-size:clamp(10px,1.15vw,13px);padding-bottom:12px}
- .trackNotes a{color:inherit}.trackNotes span:before{content:"";display:inline-block;background:#ff405c;width:5px;height:10px;margin-right:6px;transform:skew(-18deg)}
- #trackChoices{position:absolute;inset:clamp(74px,10vh,98px) 12px 10px;background:#091726;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:8px}
- #trackChoices button{display:flex;flex-direction:column;gap:4px;padding:8px;align-items:center;justify-content:center;font-size:clamp(11px,1.3vw,16px);min-height:0}
- #trackChoices svg{flex:1;min-height:0;width:90%;max-height:58%}
- #trackChoices span{font:700 12px Chakra,sans-serif}
- #trackReadings{min-width:0;display:grid;grid-template-rows:minmax(0,38fr) minmax(0,62fr);gap:10px}
- #pace{padding:clamp(10px,1.3vw,22px);display:grid;grid-template-rows:1.3fr 1fr;gap:8px;color:#b6cce0;font-size:clamp(12px,1.35vw,17px)}
- #pace b,.auxDial b{color:#f0f8ff;font:700 clamp(32px,4vw,65px)/1 Chakra,sans-serif;font-variant-numeric:tabular-nums}
- .speedGear,.tach>div,.rpmScale{display:flex;align-items:center;justify-content:space-between}
- .speedGear{min-height:0}
- #pace #trackSpeed{font-size:clamp(48px,min(6.4vw,9vh),104px)}
- .gearBox{height:100%;min-width:30%;background:#081621;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);display:grid;justify-items:center;align-content:center;gap:3px;font:700 clamp(10px,1vw,15px) Chakra,sans-serif}
- #pace #trackGear{font-size:clamp(38px,min(5vw,7vh),75px);color:var(--blue)}
- #pace #trackRpm{font-size:clamp(22px,min(3.1vw,4.5vh),44px)}
- #pace small,.auxDial small{font-size:clamp(11px,1.2vw,15px);color:#a4bacc}
- .tach{align-self:center}
- #rpmRail{height:clamp(8px,1.6vh,19px);margin:6px 0 1px;background:linear-gradient(90deg,#243c4f 81%,#552637 81%);transform:skew(-10deg);position:relative}
- #rpmRail div{height:100%;width:100%;clip-path:inset(0 100% 0 0);background:linear-gradient(90deg,#64c6fa,#c9f5ff 80%,#ff4762 81%);background-size:100% 100%;background-attachment:local}
- #rpmRail:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 2.4%,#0d1a29 2.4% 3.125%)}
- .rpmScale{font:700 11px Chakra,sans-serif;color:#8daac1}
- #aux{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:1fr 1fr;min-height:0;gap:10px}
- .auxDial{display:grid;place-items:center;text-align:center}
- .auxDial svg{position:absolute;width:95%;height:89%;top:8%}
- .auxDial div{position:absolute;top:54%;transform:translateY(-50%);display:grid;gap:4px;justify-items:center}
- .auxDial span{font-size:clamp(10px,min(1.15vw,1.7vh),16px);color:var(--tint);font-weight:600}
- .auxDial b{font-size:clamp(21px,min(2.95vw,4.4vh),53px)}
- body[data-tab=gauges] footer{margin-top:3px}
- body[data-tab=gauges] nav{max-width:960px}
- body[data-tab=gauges] nav button{height:clamp(45px,6.5vh,64px);flex-direction:row;gap:9px;font-size:14px}
+ #instrument #cluster{grid-area:1/1/2/2}
+ #instrument #tabletFaces{grid-area:1/2/2/3;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #customDock{display:block;grid-area:setup;min-width:0}
 }
-@media(min-width:600px) and (min-height:500px) and (max-aspect-ratio:6/5){
- #instrument[data-layout=track] #trackBoard{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) clamp(170px,29%,330px)}
- #trackReadings{grid-template-columns:minmax(0,37fr) minmax(0,63fr);grid-template-rows:1fr}
- .auxDial div{gap:1px}
- .auxDial svg{height:96%;top:2%}
- .auxDial span{font-size:min(1.55vw,1.35vh)}.auxDial b{font-size:min(3vw,2.6vh)}.auxDial small{font-size:min(1.6vw,1.2vh)}
-}
-@media(min-width:600px) and (min-height:500px) and (max-height:680px){
- #pace{gap:4px;padding:7px 12px;font-size:12px}
- #pace #trackSpeed{font-size:40px}#pace #trackGear{font-size:32px}#pace #trackRpm{font-size:20px}
- .gearBox{gap:0;font-size:10px}.auxDial div{gap:1px}
- body[data-tab=gauges] header{margin-bottom:6px}
- #trackReadings,#aux{gap:6px}
-}
-/* Keep the course and all instruments visible while comparing a setup. */
-#instrument[data-layout=track] #trackBoard{grid-template-rows:minmax(0,1fr) auto}
-#trackReadings{grid-column:2;grid-row:1/3}
-#customDock{grid-column:1;grid-row:2;min-width:0}
 #customPanel,#vault{background:linear-gradient(120deg,#14273a,#0b1725);border:1px solid #294259;border-radius:17px;padding:clamp(10px,1.3vw,19px);display:grid;gap:10px;width:100%;font-size:14px}
 .customHead,.customActions,.optHead,#pagesBackup,.vaultTop,#savedList>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .customHead strong{font:italic 700 21px Chakra,sans-serif;letter-spacing:.03em}
@@ -273,10 +239,17 @@ body.options #search,body.options #content{display:none}
 #savedList>div{border-top:1px solid #2c4155;padding-top:8px;font-variant-numeric:tabular-nums}
 #pagesBackup{justify-content:center;font-size:13px}#pagesBackup button{width:40px;font-size:21px}
 #vault button{white-space:nowrap}
-@media(min-aspect-ratio:6/5) and (min-width:550px){#storage{grid-template-columns:1fr}#storage button{height:36px}}
-@media(min-width:600px) and (min-height:500px) and (max-aspect-ratio:6/5){
- #instrument[data-layout=track] #trackBoard{grid-template-rows:minmax(0,1fr) auto clamp(132px,23%,300px)}
- #trackReadings{grid-column:1;grid-row:3}
+@media(min-aspect-ratio:6/5) and (min-width:550px){
+ #storage{grid-template-columns:1fr}#storage button{height:36px}
+}
+@media(min-aspect-ratio:6/5) and (min-width:600px) and (min-height:500px){
+ body[data-tab=connection] #search{align-self:center}
+ #storage{position:static;width:100%}
+ #storage button{height:44px}
+ #linkInfo{gap:12px}
+}
+@media(min-aspect-ratio:6/5) and (min-width:900px) and (min-height:500px){
+ #storage{grid-template-columns:1.35fr 1fr}
 }
 @media(max-width:549px){
  #parts>div{grid-template-columns:repeat(3,1fr);row-gap:3px}
@@ -311,3 +284,256 @@ body.options #search,body.options #content{display:none}
  #parts{min-height:95px}
 }
 @media(max-height:400px){#parts{min-height:77px}#customPanel #groupTabs button{height:22px}}
+#gaugeCount{position:absolute;top:0;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:6px}
+#gaugeCount:before{content:'칸을 눌러 변경';color:#8da9bc;font-size:12px;margin-right:4px}
+#fieldPicker{position:absolute;inset:0;background:#091622;display:flex;flex-direction:column;gap:6px}
+.pickerTitle{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+.gaugeStyles,.pickerGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.pickerGrid{flex:1;grid-template-rows:repeat(10,1fr);min-height:0}
+#fieldPicker button,#gaugeCount button{font-size:13px;color:#d8edff;background:#152638;border-radius:9px;line-height:1.05}
+#fieldPicker button[aria-pressed=true],#gaugeCount [aria-pressed=true]{background:#a4d9ef;color:#081928}
+#gaugeCount button,.pickerTitle button{height:36px;width:65px}
+.gaugeStyles button{height:32px}
+@media(max-height:680px),(max-width:369px){
+ #fieldPicker button{font-size:11px}
+ .pickerGrid,.gaugeStyles{gap:3px}
+}
+@media(max-height:490px){
+ .pickerGrid{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,1fr)}
+ .gaugeStyles button,.pickerTitle button{height:21px}
+ #fieldPicker button{font-size:10px}
+}
+#followTrack{color:#99daff;font-size:13px;border:1px solid #395a73;border-radius:9px;padding:8px;white-space:nowrap}
+#followTrack:not([hidden])+.trackLength{display:none}
+#lapTop{font-family:Chakra,sans-serif}
+#lapTop:not(:empty):before{content:'최고  '}
+@media(min-width:600px) and (min-height:500px) and (max-height:750px),
+ (min-width:910px) and (max-width:1230px) and (min-height:500px) and (min-aspect-ratio:6/5){
+ #customDock #customPanel{padding:6px 9px}
+ #customDock .customHead strong{font-size:16px}
+ #customDock #customStatus,#customDock #driveStatus{font-size:11px}
+ #customDock #parts span,#customDock #parts small,#customDock #parts button,#customDock #customPanel #groupTabs button{font-size:11px}
+ #customDock .customActions button{font-size:12px;padding:0 6px}
+ #customDock #parts>div{gap:3px}
+}
+@media(max-height:700px),(max-width:799px){
+ #trackHeading{padding:6px 12px 0}
+ #trackHeading .kicker,#lapTop{display:none}
+ #selectTrack{min-height:36px}
+ #selectTrack strong{font-size:clamp(15px,4.4vw,19px)}
+ .trackLength{font-size:12px}
+ .trackLength strong{font-size:18px}
+ #trackPlot{margin:3px 6px}
+ .trackNotes{padding:0 8px 5px;font-size:10px;gap:2px}
+ #trackChoices{inset:50px 5px 5px;gap:4px}
+ #trackChoices button{padding:3px;gap:2px;font-size:12px}
+ #trackChoices span{font-size:10px}
+}
+@media(min-width:600px) and (max-width:909px) and (min-height:500px) and (max-height:600px){
+ #trackChoices button{font-size:10px;padding:2px;gap:1px}
+ #trackChoices span{font-size:10px}
+}
+@media(max-height:580px){
+ #customDock #customPanel{gap:3px;padding-block:4px}
+}
+/* Phones keep N CUSTOM in Settings. */
+@media not all and (min-width:600px) and (min-height:500px){
+ #trackBox,#timing{border-radius:14px}
+ #followTrack{font-size:12px}
+ #trackChoices{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr))}
+}
+@media(min-aspect-ratio:6/5) and (max-height:499px){
+ #faceNumber{display:none}
+ #faceTitle{font-size:14px;white-space:nowrap}
+ #signal{padding:0 4px;word-break:keep-all}
+}
+@media(min-width:480px) and (max-height:499px){
+ #selectTrack strong{font-size:clamp(14px,2.6vw,19px)}
+ #trackChoices{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr}
+ #trackChoices button{font-size:10px;gap:1px;word-break:keep-all}
+}
+/* Timing tower. Each lap is a single row, with the same three gates as the map. */
+#timing{grid-area:laps;container-type:size;display:flex;min-width:0;min-height:0;flex-direction:column;overflow:hidden;
+ border:1px solid #294259;border-radius:16px;background:linear-gradient(135deg,#12263a,#0b1725 75%);color:#edf8ff;font:700 14px/1.1 Chakra,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lapHeading,.lapMeta{display:flex;align-items:center;justify-content:space-between;padding:0 4%}
+.lapHeading{height:19%;background:#09192966}
+#lapStatus{display:block;font:700 clamp(12px,min(5cqw,6.7cqh),25px)/1.14 Chakra,sans-serif;color:#adddfe}
+#lapStatus[data-active=true]{color:#72f1d1}
+#sectorSource{font:600 clamp(10px,min(3.1cqw,4cqh),13px)/1.3 system-ui;color:#acc1d5}
+#lapTime{font-size:clamp(20px,min(12cqw,13.6cqh),65px)}
+.lapMeta{height:10%;font:600 clamp(10px,3cqw,13px)/1 system-ui;color:#94aac2;border-block:1px solid #294259}
+.lapMeta b{font:700 clamp(11px,min(4.1cqw,5.2cqh),20px) Chakra,sans-serif;color:#eef7ff}
+#lapTable{flex:1;display:grid;grid-template-rows:repeat(9,minmax(0,1fr));min-height:0}
+.lapRow{font-size:clamp(10px,min(4.2cqw,5.6cqh),23px);display:grid;align-items:center;grid-template-columns:1.1fr repeat(3,1.15fr) 1.6fr;text-align:right;padding:0 3%;letter-spacing:-.02em}
+.lapRow span:first-child{text-align:left;color:#9db9cf;font-size:.9em}
+.lapRow span:last-child{font-weight:700}
+.lapRow.labels,.lapRow.labels span{color:#96b0c6;font-size:clamp(9px,min(3.1cqw,4.4cqh),14px);letter-spacing:.03em}
+.lapRow.recent:nth-child(even){background:#203b521f}
+.lapRow.running,.lapRow.running span:first-child{color:#a5deff;background:#17354c}
+.lapRow.running [data-active=true]{color:white}
+.lapRow.bestLap,.lapRow.bestLap span:first-child{color:#7ef1d0;background:#0e363b}
+.lapRow.sectorBest,.lapRow [data-pb=true]{color:#ffc777}
+.lapRow.sectorBest{border-top:1px solid #294259}
+.lapRow.sectorBest span:first-child,.lapRow.sectorBest span:last-child{font:600 clamp(9px,min(3cqw,4cqh),12px)/1 system-ui;color:#ffc777}
+@container (max-height:213px){
+ .lapHeading{height:17%}
+ .lapHeading>div{display:flex;gap:7px;align-items:center}
+ #lapTime{font-size:min(11cqw,14cqh)}
+ #lapStatus{font-size:12px}
+ .lapMeta{height:11%}
+ .lapRow{font-size:clamp(10px,min(4.4cqw,6.4cqh),14px)}
+}
+@container (max-height:168px) or (max-width:252px){
+ .lapMeta{display:none}
+ .lapHeading{height:19%}
+ #sectorSource{font-size:9px}
+ .lapHeading>div{display:block}
+ #lapStatus{font-size:11px}
+ .lapRow{padding-inline:2%;letter-spacing:-.045em}
+}
+@container (max-height:149px){
+ .lapRow.sectorBest{display:none}
+ #lapTable{grid-template-rows:repeat(8,minmax(0,1fr))}
+}
+@media(min-width:480px) and (max-height:499px){
+ #trackBoard{grid-template:"map laps" minmax(0,1fr) / minmax(0,1fr) 42%}
+}
+@media(min-width:600px) and (min-height:500px){
+ #trackBoard{grid-template:"map laps" minmax(0,1fr) "setup setup" auto / minmax(0,1fr) 42%}
+}
+@media(min-width:600px) and (min-height:880px) and (max-aspect-ratio:6/5){
+ #trackBoard{grid-template:"map" minmax(0,1fr) "laps" clamp(235px,25vh,350px) "setup" auto / minmax(0,1fr)}
+}
+@media(min-width:910px) and (min-height:580px) and (min-aspect-ratio:6/5){
+ #trackBoard{grid-template:"map laps" minmax(0,1fr) "map setup" auto / minmax(0,1fr) clamp(390px,39%,625px)}
+}
+@media(min-width:600px) and (min-height:500px) and (max-height:610px){
+ #customDock #customPanel{padding:3px 7px;gap:2px}
+ #customDock #customPanel button,#customDock #customPanel #groupTabs button,#customDock #customPanel #slots button{height:24px}
+ #customDock #parts{min-height:76px;gap:2px}
+}
+@media(max-height:600px){
+ #trackChoices{inset:44px 4px 4px;gap:3px}
+ #trackChoices button{padding:1px;font-size:10px}
+ #trackHeading{padding:2px 8px 0}
+ #selectTrack strong{font-size:15px}
+ .trackNotes{font-size:9px;padding-bottom:3px}
+}
+/* One telemetry feed, one slim strip. The amber hairline is the previous shift. */
+#raceStrip{display:grid;flex:none;grid-template-columns:1.05fr 2fr 1.67fr 1.25fr 1fr;align-items:center;gap:1%;height:clamp(44px,7.2vh,77px);padding:0 1.3%;margin:clamp(4px,.9vh,10px) 0 2px;background:#0f2031;border:1px solid #28445c;border-radius:12px;white-space:nowrap;color:#a1bdd3;font:700 clamp(10px,1.1vw,15px)/1.15 Chakra,sans-serif}
+#raceStrip>div{min-width:0}
+#raceStrip :where(b){color:#f4f9ff;font-size:1.28em;font-variant-numeric:tabular-nums}
+.raceSpeed,.raceRev>div:first-child,.raceG,.pedals>div,.raceTemp>div{display:flex;align-items:center;gap:4px}
+.raceSpeed{justify-content:flex-start}
+.raceSpeed small{margin-top:.6em}
+#raceSpeed{font-size:clamp(21px,2.8vw,45px)}
+.raceSpeed small{font-size:.91em}
+#raceGear{margin-left:auto;font-size:1.9em;color:#a5e0ff;min-width:1.25em;text-align:center;border-radius:6px;background:#081522}
+.raceRev{padding-inline:3%}
+.raceRev>div:first-child{justify-content:space-between}
+#raceRpm{font-size:1.65em}
+.shiftLabel{font-size:.92em}
+#shiftRpm{color:#ffcf75}
+.revLine{height:clamp(6px,.95vh,11px);position:relative;margin-top:4px;background:linear-gradient(90deg,#223b51 81.25%,#643349 81.25%)}
+.revLine:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(6.25% - 1px),#0f2031 calc(6.25% - 1px) 6.25%)}
+#rpmFill{display:block;clip-path:inset(0 100% 0 0);height:100%;background:linear-gradient(90deg,#5cbdff,#82f5e5 68%,#ffba50 81%,#f74966 88%)}
+#shiftMark{position:absolute;top:-3px;bottom:-3px;width:3px;transform:translateX(-50%);background:#ffd16c;box-shadow:0 0 4px #ffb350;z-index:1}
+.pedals>div,.raceTemp>div{gap:3px}
+.pedals i{height:5px;flex:1;background:#233b50}
+.pedals em{display:block;height:100%;width:0}
+#thrFill{background:#43e7b0}#brakeFill{background:#ff526d}
+.pedals>div:first-child{color:#67e4b8}.pedals>div+div{color:#ff8598}
+.raceG{justify-content:center;gap:7%}
+.gCross{position:relative;width:clamp(28px,4.7vh,50px);aspect-ratio:1;border-radius:50%;border:1px solid #53738a;background:linear-gradient(#53738a,#53738a) center/100% 1px no-repeat,linear-gradient(#53738a,#53738a) center/1px 100% no-repeat,radial-gradient(circle,transparent 32%,#324f67 33% 37%,transparent 38%)}
+#gPoint{position:absolute;width:6px;height:6px;border-radius:50%;background:#ffcd72;transform:translate(-50%,-50%);box-shadow:0 0 5px #f89040}
+.raceTemp{padding-left:10%;border-left:1px solid #31516c}
+.raceTemp b{margin-left:auto}
+@media(max-width:740px){
+ #raceStrip{padding-inline:1%;gap:.65%;font-size:9px}
+ .raceRev{padding-inline:1%}.raceTemp{padding-left:4%}
+ #raceSpeed{font-size:18px}
+ .raceSpeed{gap:2px}
+ #raceGear{font-size:1.65em}
+ .raceRev>div:first-child{gap:1px}
+}
+@media(max-width:479px),(min-height:500px) and (max-width:599px){
+ #raceStrip{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:1fr 1fr;height:clamp(69px,10vh,89px);font-size:clamp(9px,2.65vw,12px);gap:0 1.5%;padding:1px 3%}
+ .raceSpeed{grid-column:span 4}.raceRev{grid-column:span 8}
+ .pedals{grid-column:span 5}.raceG{grid-column:span 4}.raceTemp{grid-column:span 3}
+ #raceSpeed{font-size:2.2em}
+ .gCross{width:2.7em}
+ .revLine{height:5px;margin-top:1px}
+ #raceStrip b{line-height:1.08}
+}
+
+@media(max-width:549px) and (max-height:499px){
+ #raceGear{min-width:1em;font-size:1.45em}
+ #raceSpeed{font-size:15px}
+ #raceRpm{font-size:1.3em}
+ .raceG{gap:2px}.gCross{width:20px}
+}
+@media(max-height:340px){
+ #trackPlot{margin-block:0}
+ #selectTrack{min-height:30px}
+ #trackHeading{padding:1px 7px 0}
+ #lapPosition{font-size:10px}
+ .trackLength strong{font-size:13px}
+ #trackChoices{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));inset:42px 4px 3px}
+ #trackChoices svg,#trackChoices span{display:none}
+}
+@media(max-width:479px) and (max-height:630px){
+ #trackBoard{grid-template-rows:minmax(0,1fr) clamp(148px,29vh,181px);gap:5px}
+ #trackChoices{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+ #trackChoices svg{display:none}
+}
+
+/* Map and forward view share one line for the current or most recent corner. */
+#cornerStrip,.gTitle,.gPages,.gRow{font-variant-numeric:tabular-nums;white-space:nowrap}
+#cornerStrip{position:relative;display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;background:#14283c;color:#b7cadd;border:1px solid #29465f;border-radius:9px;height:clamp(30px,4.8vh,44px);padding:0 2%;margin:6px 3% 0;font-size:clamp(11px,1.25vw,17px)}
+#cornerNumber{color:#ffcc8b;font:700 1.22em Chakra,sans-serif}
+#cornerStrip strong,#cornerRef{font-size:1.16em;margin-left:2px;color:#eef9ff}
+#cornerRef{color:#c3d3e2}
+#cornerStrip #cornerDiff{min-width:4.2em;text-align:right}
+#cornerStrip span:last-child{font:700 1.4em/1.25 system-ui;color:var(--blue)}
+#trackBox [data-trend=up]{color:#66eaca}
+#trackBox [data-trend=down]{color:#ffb981}
+#trackBox [data-trend=inside]{color:#a4d8ff;font-size:1em}
+#cornerSheet{position:absolute;inset:0;z-index:1;background:#091827;display:flex;flex-direction:column;padding:8px 3%;font-size:clamp(12px,1.4vw,19px)}
+.gTitle,.gPages{display:flex;align-items:center;gap:.5em;flex:none}
+.gTitle strong{color:#edf8ff;font-size:1.08em;margin-right:auto}
+.gTitle button,.gPages button{border-radius:7px;background:#20384f;color:#d9efff;font-weight:700;min-width:3em;padding:.45em .75em}
+.gPages span{margin-right:auto;color:#a6bace;font-size:.9em}
+.gPages button{font-size:1.35em;min-width:2em;line-height:1.2;padding:.12em}
+.gPages b{color:#c7e5ff;font-size:.92em}
+.gRow{display:grid;grid-template-columns:19% 24% 24% 33%;align-items:center;text-align:right;padding:0 2%;font-weight:700}
+.gRow span:first-child{text-align:left;color:#a5bdd1}
+.gRow span:nth-child(3){color:#adc3d7}
+.gLabels{height:1.9em;flex:none;color:#b5cce2;font-size:.94em}
+#gList{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#gList .gRow{border-top:1px solid #203649;flex:1;max-height:2.6em}
+.gRow[data-current=true]{background:#183550}
+.gRow[data-current=true] span:first-child{color:#ffcc8b}
+@media(max-width:799px),(max-height:700px){
+ #cornerStrip{margin:2px 2% 0;font-size:11px;height:30px}
+ #cornerSheet{font-size:12px;padding:4px 3%}
+}
+@media(max-width:360px),(max-height:500px),(min-width:550px) and (max-width:750px){
+ #cornerStrip{font-size:10px;height:25px;gap:1px}
+ #cornerSheet{font-size:11px}
+ .gTitle button{padding:.35em .55em}
+}
+
+/* Local receipt reader stays on the photo step until the driver accepts. */
+.aiInfo[data-status=ready] b{color:#74edc1}
+.aiInfo[data-status=retry] b{color:#ffc083}
+.aiInfo[data-status=loading] b:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid #52768c;border-right-color:#95dcff;vertical-align:-1px;margin-right:8px;animation:readingReceipt .85s linear infinite}
+@keyframes readingReceipt{to{transform:rotate(360deg)}}
+.receiptValues{display:grid;grid-template-columns:1.1fr 1fr .9fr;gap:4px;font-size:12px;color:#a7bbd0}
+.receiptValues strong{display:block;font-size:clamp(13px,3.7vw,18px);font-variant-numeric:tabular-nums;color:#fff;margin-top:3px}
+@media(min-width:550px) and (min-aspect-ratio:6/5){
+ #book[data-view=photos] .aiInfo{padding:9px;gap:4px;font-size:13px}
+ #book[data-view=photos] .aiInfo p{font-size:12px}
+ .receiptValues strong{font-size:clamp(12px,1.65vw,16px)}
+ #book[data-view=photos] .bookActions button{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.aiInfo[data-status=loading] b:before{animation:none}}

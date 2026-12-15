@@ -8,17 +8,27 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 [![CI](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml) [![CodeQL](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml)
 
-N Dashboard uses the Internet permission for its local Bluetooth PAN server. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
+N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.19.0 · N Web
+## v1.19.1 · Phone connectivity, app updates and N Web lap timing
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.0) · [Full release notes (Korean)](docs/releases/v1.19.0.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.1) · [Full release notes (Korean)](docs/releases/v1.19.1.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
-Open the **phone icon** for a QR code. The embedded server starts at boot and waits for a Bluetooth PAN connection. On the device providing tethering, visit `http://veloster.local:8787` or scan the numeric address. A working PAN is required. Hands-free pairing alone is insufficient. This release does not modify the factory Bluetooth stack.
+**Use an installer for a first installation.** To upgrade both car apps from v1.18.1, use an installer or USB. For subsequent releases, open the **phone icon → 앱 업데이트** on the head unit. Mobile data charges may apply to automatic checks and downloads.
 
-![Tablet with a circuit and N CUSTOM examples](docs/images/nweb-tablet.png)
+Choose a paired device under **phone icon → 연결 설정** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The head unit must support Bluetooth PAN tethering. Hands-free pairing alone is insufficient. This release leaves the factory Bluetooth app unchanged. [Setup and updates](pan/README.md#english)
 
-The Korean-language web UI includes destination search, eight gauge layouts, a fuel and expense log, and settings snapshots. Tablets can display six circuits alongside instruments. The [N CUSTOM panel](docs/images/nweb-custom.png) compares reported values with editable presets across nine equipment-dependent options. Saving a preset never changes the vehicle. [Usage and limits](webapp/README.md#english) · [Download interactive preview](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.0/vn-web-preview.html)
+On the phone or tablet providing tethering, scan the **QR code** or visit `http://veloster.local:8787`. The five Korean-language tabs offer destination search, eight gauges, circuits, a logbook with on-device fuel receipt recognition and dashboard settings backups.
+
+![Tablet preview showing position, lap times and N CUSTOM at Inje Speedium](docs/images/nweb-laps.png)
+
+**서킷** shows position on six circuits, five recent laps, session best and sector splits. Tap the map to see up to 200 m ahead, or the lateral G row to compare each bend with the previous lap.
+
+| Forward view | Peak lateral G by bend | Overview |
+| --- | --- | --- |
+| ![Forward view](docs/images/nweb-approach.png) | ![Bend comparison](docs/images/nweb-corner.png) | ![Web instruments](docs/images/nweb-gauges.png) |
+
+The [N CUSTOM panel](docs/images/nweb-custom.png) compares reported values with editable presets across nine equipment-dependent options. Saving a preset never changes the vehicle. [Usage and limits](webapp/README.md#english) · [Download interactive preview](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.1/vn-web-preview.html)
 
 The Korean taxi meter has a revised face and controls. The retro VFD now centres its missing-gear indicator.
 
@@ -58,7 +68,7 @@ Owner-provided in-car photo. Missing readings display a dash. Location/camera me
 
 Floating window, settings backup, records room, themes, screen list, race/Λ/tacho screens, sounds, regional taxi fares and the owner installers are adapted from the i30 PD port [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard) (MIT). Owner install guide: [INSTALL.md](INSTALL.md).
 
-Vehicle telemetry uses existing receive paths without adding ECU diagnostic requests. Missing or expired readings stay unknown. Bluetooth album-art reception, exhaust temperature and e-LSD remain unresolved. Wireless CarPlay and automatic updates are not provided. [Full limitations](docs/LIMITATIONS.md)
+Vehicle telemetry uses existing receive paths without adding ECU diagnostic requests. Missing or expired readings stay unknown. Bluetooth album-art reception, exhaust temperature and e-LSD remain unresolved. Wireless CarPlay is unavailable. Installation always needs confirmation. [Full limitations](docs/LIMITATIONS.md)
 
 ## Screens
 
@@ -148,7 +158,7 @@ Drag the **navigation card** inside the dashboard to save its position for that 
 
 The guarded installer supports **Korean Veloster N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental build `eng.vmadmin.20250902.081552` (`250902`, `STD_H`). The dashboard requires the factory `automotive` library. Other models, regions, firmware and ordinary Android devices are not validated.
 
-**v1.19.0** has host and browser fixture coverage. In-car testing for this version is pending. [Verification by version](docs/STATUS.md)
+**v1.19.1** has host and browser fixture coverage. In-car testing for this version is pending. [Verification by version](docs/STATUS.md)
 
 ## Install
 

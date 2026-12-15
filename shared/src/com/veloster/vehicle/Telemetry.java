@@ -312,7 +312,8 @@ public final class Telemetry {
             put(i+1,raw*0.75f-(i==0?40:48),raw<255,now);
         }
     }
-    public synchronized void gforce(byte[] b,long now) {
+    /** Return this packet’s valid lateral G before the graph history coalesces samples. */
+    public synchronized float gforce(byte[] b,long now) {
         gfVersion++;gfTime=now;gfValid=b!=null&&b.length>=8;
         if(gfValid)friction=(b[3]&255)*0.390625f;else invalidateComputed(now);
         for(int axis=0;axis<2;axis++) {
@@ -325,6 +326,7 @@ public final class Telemetry {
             // Status 0 is observed in retained normal data; other states remain unknown.
             put(11+axis,value,status==0 && raw!=65535,now);
         }
+        return valid[11]?values[11]:Float.NaN;
     }
     private void invalidateComputed(long now){for(int i=POWER;i<=BOOST;i++)put(i,0,false,now);}
     private static boolean close(float a,float b){return !Float.isNaN(a)&&!Float.isInfinite(a)&&Math.abs(a-b)<=Math.max(0.0001f,Math.abs(b)*0.00001f);}

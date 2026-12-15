@@ -36,6 +36,9 @@ jobs:
       - name: Embedded Bluetooth PAN server and local preview
         run: |
           node webapp/tests/expenses.cjs
+          node webapp/tests/receipt.cjs
+          node webapp/tests/gauges.cjs
+          node webapp/tests/circuit.cjs
           python3 webapp/build.py
       - name: Reproducible car APKs (two signed builds, two time zones, identical bytes; SECURITY.md)
         run: |

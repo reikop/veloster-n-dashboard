@@ -1,7 +1,7 @@
 # Push a tag vMAJOR.MINOR.PATCH (it must equal the version in the sources, scripts/check_versions.py) to build and
 # publish a release with the one-click installers and the USB tool. "Run workflow" by hand refreshes the 'test' pre-release
 # from the chosen branch instead. Secrets: INSTALLER_KEYSTORE_B64 (the phone installer's PKCS#12, base64) and
-# INSTALLER_KEYSTORE_PASS; USB_UPDATE_KEY (optional: the USB update key's private half, PEM) adds vn-usb-update.zip.
+# INSTALLER_KEYSTORE_PASS; USB_UPDATE_KEY is required for signed USB/OTA bundles on version tags.
 name: Release
 on:
   push:

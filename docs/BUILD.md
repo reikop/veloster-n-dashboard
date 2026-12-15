@@ -4,7 +4,7 @@
 
 ## 설치 파일과 빌드 결과 구분
 
-바로 설치할 파일은 `apks/`의 기존 서명된 배포본입니다. 아래 공개 빌더는 **서명 전 APK**까지만 만듭니다. 개인키·OEM SDK 구현·순정 APK·차량 로그가 필요하거나 포함되지 않으며 차량에 연결하지 않습니다.
+설치할 파일은 [정식 릴리스](https://github.com/reikop/veloster-n-dashboard/releases/latest)에서 받으세요. 저장소의 `apks/`에는 과거 버전이 있습니다. 아래 공개 빌더는 **서명 전 APK**를 만들며 차량에 연결하지 않습니다.
 
 새 코드를 실제 차량에 설치하려면 해당 기기가 허용하는 서명과 Android 4.2 호환 V1 서명 형식이 필요합니다. 아무 로컬 키로 서명하면 되는 것으로 확인하지 않았습니다. 기존 설치본 업데이트에는 서명 일치도 필요합니다. 이 배포에는 키 발급·OTA 서명·차량 신뢰정책 변경 기능이 없습니다.
 
@@ -16,9 +16,12 @@
 
 소스는 Java 7 언어/클래스 수준으로 컴파일하고 D8 `--min-api 17`을 사용합니다. 제조사 API 선언은 별도 클래스 디렉터리에 컴파일해 javac의 classpath에만 넣고, 앱 DEX에 패키징하지 않습니다. 실제 실행에는 차량의 OEM `automotive` 라이브러리가 필요합니다.
 
+계기판 빌드는 `pan/src`와 내 앱의 USB 검증·설치 클래스, [API 17용 HTTPS 모듈과 인증서](../pan/README.md)를 포함합니다. 빌드 시 보관한 바이너리와 인증서의 SHA256 및 완성 APK의 구성 요소를 검사합니다. 네이티브 모듈 자체의 컴파일은 이 빌드에 포함되지 않습니다.
+
 ## 호스트 테스트
 
 ```sh
+python3 webapp/build.py
 python3 scripts/test.py --java /path/to/jdk17/bin/java
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 scripts/verify_release.py
@@ -56,7 +59,7 @@ python3 scripts/build.py hub \
 
 ## 실행 바로가기와 선택형 메뉴 도구
 
-현재 소스는 배포 APK와 같습니다: N 계기판 `1.11.0`(versionCode 26), 내 앱 `1.11.0`(versionCode 12). 릴리스 버전은 MAJOR.MINOR.PATCH 하나로 두 앱과 모든 설치기에 같이 씁니다. 무선 CarPlay·USB Wi-Fi·앱 자동 업데이트·HTTPS 모듈 미리보기 코드는 2026-11-24에 저장소에서 삭제했습니다(배포된 적 없음).
+두 앱과 모든 설치기는 같은 릴리스 버전을 사용합니다. v1.19.1의 버전 코드는 N 계기판 44, 내 앱 30입니다. 계기판은 [블루투스 인터넷과 앱 업데이트](../pan/README.md)에 필요한 HTTPS 모듈을 포함합니다.
 
 [단일 설치 명령](INSTALL.md)은 Python 표준 라이브러리와 ADB만 사용합니다. 빌드 도구나 키가 필요하지 않습니다. [선택형 OEM 메뉴 재구성](MENU_ENTRY_ko.md)에만 별도 JDK·Androguard·smali·개인 원본이 필요합니다. 관련 소스는 `menu-entry/`와 `scripts/build_menu_entry.py`이며, 외부 키를 받아 해당 로컬 메뉴 APK를 서명하는 경로입니다. OEM 코드가 포함된 생성물을 공개하지 않습니다.
 

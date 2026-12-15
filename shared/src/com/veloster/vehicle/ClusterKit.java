@@ -52,7 +52,7 @@ abstract class ClusterKit {
         music=track;s=samples;model=m;st=stats;if(profile!=null)prof=profile;now=frameTime;
         c.save();c.clipRect(0,52,800,480);draw(c);c.restore();   // never paint over the header
     }
-    /** Every dashboard frame on every page (ClusterRenderer.tick), so running totals keep counting off-screen. */
+    /** Every dashboard frame on every page (PitRenderer.draw), so running totals keep counting off-screen. */
     final void background(Telemetry.Sample[] samples,long frameTime){s=samples;now=frameTime;tick();}
     /** Accumulate trip totals here, not in draw (draw only runs while this layout shows). */
     protected void tick(){}

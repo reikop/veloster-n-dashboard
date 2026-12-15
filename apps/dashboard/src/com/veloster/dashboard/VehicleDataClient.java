@@ -19,7 +19,11 @@ final class VehicleDataClient implements Runnable {
     private final Context context;
     private final Handler handler=new Handler();
     private volatile boolean active,ignition;
-    private boolean webViewer;
+    private boolean webViewer,updateScreen;
+    synchronized void updateScreen(boolean visible,boolean local){
+        updateScreen=visible;
+        if(visible)start();else if(!local)stop();
+    }
     private volatile com.hkmc.micom.DriveMode feedback;
     com.hkmc.micom.DriveMode feedback(){return active&&ignition?feedback:null;}
     synchronized void webViewer(boolean visible,boolean local){
@@ -115,7 +119,7 @@ final class VehicleDataClient implements Runnable {
         }else retryMs=2000;
     }
     synchronized void stop(){
-        if(!active||webViewer)return;active=false;feedback=null;generation++;handler.removeCallbacks(this);
+        if(!active||webViewer||updateScreen)return;active=false;feedback=null;generation++;handler.removeCallbacks(this);
         if(hscan!=null){hscan.stop();hscan=null;}
         releaseNmode();releaseVehicle();releasePower();releaseRear();releaseVideo();retryMs=2000;
     }

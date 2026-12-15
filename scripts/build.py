@@ -76,6 +76,9 @@ def main():
         # Neon Drive is a dashboard page (NeonDrivePage); apps/neondrive holds its sources only, no app of its own.
         sources += sorted((ROOT / "apps/neondrive/src").rglob("*.java"))
         sources += sorted((ROOT / "webapp/src").rglob("*.java"))
+        sources += sorted((ROOT / "pan/src").glob("*.java"))
+        # Use the exact same verifier, key and installer as the USB update in My Apps.
+        sources += sorted((ROOT / "apps/hub/src/com/veloster/carplayhub/usb").glob("*.java"))
     else:
         sources.append(shared / "com/veloster/vehicle/UsbDebugControl.java")
         sources += sorted((shared / "com/veloster/i18n").rglob("*.java"))
@@ -85,6 +88,19 @@ def main():
     bridge_root = app / "navi-bridge"
     if args.app == "dashboard":
         tracked += sorted(bridge_root.rglob("*.java"))
+        # A release without the API 17 HTTPS transport must fail at build time.
+        for dest, name, digest in [
+            ("lib/armeabi-v7a/libvnnet.so", "libvnnet.so", "996934ecb39c512c40356766ad62eda53921556fd68ca31b51a72dba80ade46a"),
+            ("assets/updates/ca.pem", "ca.crt", "796f1389bfea13c0ed78f663b765baaff54a508e5483786bd6ece73c5e3e3cbe"),
+            ("assets/updates/THIRD_PARTY_NOTICES.txt", "THIRD_PARTY_NOTICES.txt", "0062bd81b8b6f444ff2b00b2a46f1fae8ed11b0da080e691807001dfc2c77e58"),
+        ]:
+            path = ROOT / "third_party/vnnet" / name
+            tracked.append(path)
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() != digest:
+                raise ValueError("Check OTA transport input " + name)
+            native_assets[dest] = data
+        tracked += sorted((ROOT / "third_party/receipt").glob("*"))
         tracked += sorted((ROOT / "webapp/assets").glob("*"))
         tracked += [ROOT / "webapp/webapp.py", app / "art/n-performance.png", ROOT / "third_party/chakra-petch/OFL.txt"]
     tracked += sorted((app / 'res').rglob('*')) if (app / 'res').is_dir() else []
@@ -123,7 +139,9 @@ def main():
         run("bridge-d8", [java, "-cp", r8, "com.android.tools.r8.D8", "--min-api", "17", "--lib", sdk,
                           "--classpath", bridge / "stubs", "--output", bridge / "dex", *sorted((bridge / "classes").rglob("*.class"))])
         sys.path.insert(0, str(ROOT / "webapp"))
-        from webapp import bundle
+        from webapp import bundle, compressed_worker
+        native_assets["assets/nweb/receipt.js.gz"] = compressed_worker(ROOT)
+        native_assets["assets/nweb/receipt-notices.txt"] = (ROOT / "third_party/receipt/NOTICES.txt").read_bytes()
         native_assets["assets/nweb/index.html"] = bundle(ROOT).encode("utf-8")
         native_assets["assets/navipatch/bridge.dex"] = (bridge / "dex" / "classes.dex").read_bytes()
         if args.platform_key and args.platform_cert:
@@ -157,7 +175,20 @@ def main():
             archive.writestr(entry(item.filename, item.compress_type, item.external_attr), source.read(item))
         archive.writestr(entry("classes.dex", zipfile.ZIP_DEFLATED), dex.read_bytes())
         for name,data in native_assets.items():
-            archive.writestr(entry(name, zipfile.ZIP_DEFLATED), data)
+            archive.writestr(entry(name, zipfile.ZIP_STORED if name.endswith(".gz") else zipfile.ZIP_DEFLATED), data)
+    if args.app == "dashboard":
+        # Check the shipped APK itself so packaging omissions fail the build.
+        with zipfile.ZipFile(target) as apk:
+            classes_dex = apk.read("classes.dex")
+            for component in ("WebSession", "AutoPan", "InternetRecovery", "PanPanel",
+                              "Ota", "OtaScreen", "ReleaseFile", "ReleaseHttp", "OtaHop"):
+                if ("Lcom/veloster/dashboard/" + component + ";").encode() not in classes_dex:
+                    raise SystemExit("Missing dashboard component: " + component)
+            for name in ("lib/armeabi-v7a/libvnnet.so", "assets/updates/ca.pem",
+                         "assets/updates/THIRD_PARTY_NOTICES.txt", "assets/nweb/index.html",
+                         "assets/nweb/receipt.js.gz", "assets/nweb/receipt-notices.txt"):
+                if apk.read(name) != native_assets[name]:
+                    raise SystemExit("Missing or different dashboard asset: " + name)
     for name, digest in source_hashes.items():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest:
             raise SystemExit('Source changed during build: ' + name)

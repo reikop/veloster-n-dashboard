@@ -55,18 +55,58 @@ final class PanAddress {
         try{return (String)Class.forName("android.os.SystemProperties").getMethod("get",String.class).invoke(null,key);}
         catch(Exception ignored){return "";}
     }
-    static String stage,iface;
-    static PanAddress current() throws SocketException,UnknownHostException {
-        stage="PAN 장치 대기";iface=null;
+    /** 2 = PAN plus OEM rmnet0, 1 = only this PAN default, 0 = none, -1 = conflicting, -2 = unreadable. */
+    int routing(BufferedReader in)throws IOException{
+        boolean own=false,modem=false;
+        for(String line;(line=in.readLine())!=null;){
+            String[] f=line.trim().split("\\s+");
+            if(f.length<8||!"00000000".equals(f[1])||!"00000000".equals(f[7]))continue;
+            if(!f[3].matches("[0-9A-Fa-f]{1,4}"))return -2;
+            if((Integer.parseInt(f[3],16)&1)==0)continue;
+            if("rmnet0".equals(f[0])){modem=true;continue;}
+            if(!name.equals(f[0])||!gateway.getHostAddress().equals(route(name,new BufferedReader(new StringReader(line)))))return -1;
+            own=true;
+        }
+        return modem?(own?2:-1):(own?1:0);
+    }
+    int routing(){
+        try{
+            BufferedReader r=new BufferedReader(new FileReader("/proc/net/route"));
+            try{return routing(r);}finally{r.close();}
+        }catch(Exception e){return -2;}
+    }
+    static volatile String stage,iface;
+    // Pre-DHCP, older Android builds may omit interfaces without assigned addresses.
+    static String singleDevice(BufferedReader input)throws IOException{
+        String device=null;
+        for(String line;(line=input.readLine())!=null;){
+            int colon=line.indexOf(':');
+            if(colon<0)continue;
+            String name=line.substring(0,colon).trim();
+            if(!pan(name))continue;
+            if(device!=null)return null;
+            device=name;
+        }
+        return device;
+    }
+    static String dhcpInterface(){
+        if(iface!=null)return iface;
+        try{
+            BufferedReader r=new BufferedReader(new FileReader("/proc/net/dev"));
+            try{return singleDevice(r);}finally{r.close();}
+        }catch(IOException|SecurityException e){return null;}
+    }
+    static synchronized PanAddress current() throws SocketException,UnknownHostException {
+        stage="휴대폰 연결 대기";iface=null;
         Enumeration<NetworkInterface> all=NetworkInterface.getNetworkInterfaces();
         PanAddress found=null;
         while(all!=null&&all.hasMoreElements()){
             NetworkInterface n=all.nextElement();
             String name=n.getName();
             if(!pan(name)||!n.isUp())continue;
-            if(iface!=null){stage="PAN 장치가 여러 개입니다";iface=null;return null;}
+            if(iface!=null){stage="여러 기기가 연결되어 있습니다";iface=null;return null;}
             iface=name;
-            stage="DHCP 주소 대기";
+            stage="인터넷 연결 준비 중";
             String gw=router(name);
             if(gw.length()==0)gw=property("dhcp."+name+".gateway");
             for(InterfaceAddress a:n.getInterfaceAddresses()){
@@ -74,7 +114,7 @@ final class PanAddress {
                 stage="휴대폰 주소 확인 중";
                 PanAddress p=resolve(name,a.getAddress(),a.getNetworkPrefixLength(),gw);
                 if(p==null)continue;
-                if(found!=null){stage="PAN 주소가 여러 개입니다";return null;}
+                if(found!=null){stage="연결할 기기를 확인하세요";return null;}
                 found=p;
             }
         }
