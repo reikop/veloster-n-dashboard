@@ -38,6 +38,10 @@ public final class DashMotionTest {
         m.enter(2);
         m.cancelEntry();
         assert !m.advance(2,8000)&&m.phase()==1;
+        m.enter(DashboardPage.TAXI);
+        assert m.advance(DashboardPage.TAXI,9000)&&m.phase()==0;
+        assert m.advance(DashboardPage.TAXI,9000+DashMotion.TAXI_ENTRY_MS/2)&&m.phase()==.5f;
+        assert !m.advance(DashboardPage.TAXI,9000+DashMotion.TAXI_ENTRY_MS)&&m.phase()==1;
         assert DashMotion.sweep(0)==0&&DashMotion.sweep(.54f)==1&&DashMotion.sweep(1)==0;
         assert DashMotion.sweep(.27f)<DashMotion.sweep(.4f)&&DashMotion.sweep(.77f)>DashMotion.sweep(.96f);
         assert DashMotion.remaining(.1f,.2f,.3f)==1&&DashMotion.remaining(.6f,.2f,.3f)==0;

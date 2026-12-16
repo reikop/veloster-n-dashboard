@@ -27,9 +27,9 @@ final class PageCeremony {
     void begin(Canvas c,int page,float t){
         c.save();
         c.clipRect(0,52,800,480);
-        if(page==CASSETTE||page==GAUGES||page==OVERVIEW||page==DRAG||page==F1)return;
+        if(page==CASSETTE||page==GAUGES||page==OVERVIEW||page==DRAG||page==F1||page==TAXI)return;
         float travel=remaining(t,0,.46f);
-        if(page==GRAPHS||page==RECORDS||page==TAXI){
+        if(page==GRAPHS||page==RECORDS){
             c.translate(-26*travel,0);
         }else if(page!=RETRO){
             float z=1-(page==WARP?.15f:.075f)*travel;
@@ -42,7 +42,7 @@ final class PageCeremony {
         accent=Theme.current().accent;
         fade=clamp((1-t)*5);
         // Low ambient light rises as the face seats. Do not blank out the live instruments.
-        if(t<.3f&&page!=DRAG)box(c,0,52,800,480,0xff03080c,.37f*(1-t/.3f));
+        if(t<.3f&&page!=DRAG&&page!=TAXI)box(c,0,52,800,480,0xff03080c,.37f*(1-t/.3f));
         switch(page){
             case OVERVIEW:
                 for(int j=0;j<40;j++){
@@ -76,7 +76,7 @@ final class PageCeremony {
                 rails(c,18,576,340,delay(t,.15f),accent);
                 break;
             case TAXI:
-                glint(c,53,124,611,332,t);
+                // The meter's own phosphor warms up; its case and glass never move.
                 break;
             case RECORDS:
                 for(int i=0;i<5;i++)rim(c,91.2f+i*154.4f,367,69,135,270,delay(t,i*.048f),i==1?GOLD:i==3?MINT:accent);

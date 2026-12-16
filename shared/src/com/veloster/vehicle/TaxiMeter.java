@@ -210,6 +210,11 @@ public final class TaxiMeter {
     public synchronized float nightNow(int hour) { return selected.tariff.night(hour); }
     public synchronized float rate(int hour) { return selected.rate(hour); }
 
+    /** Base fare if departing now, including current surcharges and the meter's rounding. Does not start a trip. */
+    public synchronized int startingFare(int hour) {
+        return selected.rounded(selected.tariff.baseFare * (1 + selected.rate(hour)));
+    }
+
     /** Both meters take the same departure time and apply their own starting surcharges. */
     public synchronized void start(int hour) { start(hour, System.currentTimeMillis()); }
     public synchronized void start(int hour, long wallMs) {

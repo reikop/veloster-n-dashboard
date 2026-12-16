@@ -675,6 +675,7 @@ public final class VehicleDash extends View implements Runnable {
         if(tap&&!blocked&&taxiPage){
             int region=TAXI.region(),button=TaxiRenderer.hit(x,y,region);
             if(button>=0&&button==TaxiRenderer.hit(downX,downY,region)&&TaxiRenderer.enabled(button,TAXI)){
+                renderer.cancelEntry();
                 playSoundEffect(android.view.SoundEffectConstants.CLICK);
                 int hour=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
                 if(button==TaxiRenderer.VACANT_BUTTON){TAXI.reset();taxiReceipt=false;}
@@ -685,6 +686,7 @@ public final class VehicleDash extends View implements Runnable {
                 else if(button==TaxiRenderer.RECEIPT_BUTTON){if(TAXI.state()==TaxiMeter.PAID)taxiReceipt=true;}
                 else if(button==TaxiRenderer.REGION_BUTTON&&TAXI.setRegion(TAXI.region()==TaxiMeter.JAPAN?TaxiMeter.KOREA:TaxiMeter.JAPAN)){
                     renderer.loadTaxi(activity,TAXI.region());
+                    renderer.enter(DashboardPage.TAXI);
                     taxiReceipt=false;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("taxi_region",TAXI.region()).apply();
                 }
                 invalidate();return true;

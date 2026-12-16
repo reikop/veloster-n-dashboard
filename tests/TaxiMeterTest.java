@@ -13,6 +13,18 @@ public final class TaxiMeterTest {
         check(m.state() == TaxiMeter.VACANT && m.fare() == 0, "vacant shows no fare");
         m.update(60, 100, 12);
         check(m.distanceKm() == 0, "vacant meter does not run");
+        int[] hours={12,22,23,0,2,4}, bases={4800,5800,6700,6700,5800,4800};
+        for(int i=0;i<hours.length;i++)check(m.startingFare(hours[i])==bases[i],"waiting fare follows night bands");
+        check(m.fare()==0&&m.baseCharged()==0&&m.elapsedMs()==0&&m.startWall()==0,"preview does not charge or start");
+        for(String area:new String[]{"서울","부산","대구","인천","광주","대전","울산","경기","강원","충북","충남","전북","전남","경북","경남","제주","세종"})
+         for(int region:new int[]{TaxiMeter.KOREA,TaxiMeter.JAPAN})for(int manual=0;manual<2;manual++)for(int hour=0;hour<24;hour++){
+          TaxiMeter preview=new TaxiMeter();preview.setArea(area);preview.setRegion(region);
+          if(manual==1)preview.toggleOutOfCity();
+          int starting=preview.startingFare(hour);
+          check(preview.state()==TaxiMeter.VACANT&&preview.fare()==0,"reading starting fare is side-effect free");
+          preview.start(hour,1000L);
+          check(preview.fare()==starting&&preview.baseCharged()==starting,"preview matches the actual departure fare");
+         }
 
         TaxiMeter pickup = new TaxiMeter();
         pickup.cycleAvailability();
