@@ -82,6 +82,7 @@ public final class Check {
                     if(cmd.startsWith("custom ")){saved=cmd.substring(7);return "DRAFT";}
                     if(cmd.equals("draft"))return "DRAFT "+saved;
                     if(cmd.equals("vehicle"))return "MODE 2111102-- N CUSTOM";
+                    if(cmd.equals("where"))return "WHERE 0123456789abcdef0123456789abcdef";
                     if(cmd.startsWith("mileage ")){
                         String[] parts=cmd.split(" ");
                         try{return VaultPair.mileage(VaultPairCheck.SEED,VaultPairCheck.TAG,"35300",parts[1],parts[2]);}

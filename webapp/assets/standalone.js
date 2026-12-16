@@ -7,7 +7,7 @@ const CarLink=(()=>{
  // Every navi shares these public values, so the page can build the answer
  // itself: no signaling server and no internet connection.
  const rtc={fp:'4A:12:E9:86:7B:9C:D8:06:5E:7F:B8:D6:6D:81:AB:C3:DD:41:42:EE:0F:91:FE:4D:67:41:DF:9E:A1:2B:6D:B8',
-  pwd:'n-drive-vehicle-link-v1-public',prefix:'nd',port:8787,label:'n-link-v1',key:'n-drive-navi-ip'};
+  pwd:'n-drive-vehicle-link-v1-public',prefix:'nd',port:8787,label:'n-link-v1',key:'n-drive-navi-ip',where:'n-drive-navi-key'};
  const calls=new Map();
  let enabled=false,connected=false,frame,port,nonce,stream,next=0,timer,deadline,attempt=0,tries=0,rtcOnly=false;
  let initial=true,phase='idle',cacheLabel='',active=false,reserved,permission,apple=false,installed=false;
@@ -75,24 +75,50 @@ const CarLink=(()=>{
   const first=[last];
   for(let i=2;i<=14;i++)first.push('172.20.10.'+i);
   const groups=[[...new Set(first.filter(Boolean))]];
-  // Android Bluetooth tethering: the phone is 192.168.44.1, the navi gets one of .2-.254.
-  if(!rtcOnly){
+  // Android Bluetooth tethering: AOSP leases 192.168.44.x; some phones use 10.255.55.x.
+  if(!rtcOnly)for(const net of ['192.168.44.','10.255.55.']){
    const android=[];
-   for(let i=2;i<=254;i++)if('192.168.44.'+i!==last)android.push('192.168.44.'+i);
+   for(let i=2;i<=254;i++)if(net+i!==last)android.push(net+i);
    for(let i=0;i<android.length;i+=32)groups.push(android.slice(i,i+32));
   }
   return groups;
  }
+ // The navi reports its address on the phone link to the site (where.php) under a
+ // random key that this app learns on its first connection, so a tethering range
+ // chosen at random later is found too. Without the key the site offers the navis
+ // recently seen near this phone's IPv6 network.
+ function rtcWhere(){
+  if(location.protocol!=='https:')return Promise.resolve([]);
+  let key='';
+  try{key=localStorage.getItem(rtc.where)||'';if(!/^[0-9a-f]{32}$/.test(key))key=''}catch{}
+  const stop=new AbortController();setTimeout(()=>stop.abort(),3000);
+  const ask=url=>fetch(url,{cache:'no-store',signal:stop.signal}).then(r=>r.ok?r.json():null)
+   .then(j=>(Array.isArray(j?.ips)?j.ips:[]).filter(ip=>/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip)).slice(0,4))
+   .catch(()=>[]);
+  return key?ask('where.php?t='+key).then(ips=>ips.length?ips:ask('where.php')):ask('where.php');
+ }
+ function learnWhere(){
+  request('where').then(r=>{
+   const m=/^WHERE ([0-9a-f]{32})$/.exec(r||'');
+   if(m)try{localStorage.setItem(rtc.where,m[1])}catch{}
+  });
+ }
  // The first data channel that opens wins; the other attempts are closed.
  function rtcConnect(){
-  const peers=new Set(),groups=rtcGroups();
+  const peers=new Set(),groups=rtcGroups(),known=new Set(groups.flat());
   return new Promise((resolve,reject)=>{
-   let left=groups.length,won=null;
-   for(const hosts of groups)rtcPort(hosts,peers).then(p=>{
+   let left=groups.length+1,won=null;
+   const fail=()=>{if(--left===0&&!won)reject(Error('rtc'))};
+   const attempt=hosts=>rtcPort(hosts,peers).then(p=>{
     if(won){p.close();return}
     won=p;resolve(p);
     for(const pc of peers)if(pc!==p.pc)pc.close();
-   },()=>{if(--left===0&&!won)reject(Error('rtc'))});
+   },fail);
+   for(const hosts of groups)attempt(hosts);
+   rtcWhere().then(ips=>{
+    const fresh=ips.filter(ip=>!known.has(ip));
+    if(fresh.length&&!won)attempt(fresh);else fail();
+   });
   });
  }
  function rtcAnswer(offer,hosts){
@@ -152,19 +178,14 @@ const CarLink=(()=>{
   close();
   if(!active)return;
   connected=false;status='OFFLINE';phase=permission?.state==='denied'?'denied':'offline';update();
-  if(phase==='denied')return;
+  // Chrome may also gate the data channel on this permission: show the hint but keep retrying.
   timer=setTimeout(()=>connect(false),[5000,12000,30000][Math.min(attempt++,2)]);
  }
  async function watchPermission(){
   if(!navigator.permissions?.query)return;
   for(const name of ['local-network','local-network-access']){
    try{permission=await navigator.permissions.query({name})}catch{continue}
-   permission.onchange=()=>{
-    if(!active)return;
-    if(permission.state==='denied')lost();
-    else if(!connected&&!port)connect();
-   };
-   if(active&&!connected&&permission.state==='denied')lost();
+   permission.onchange=()=>{if(active&&!connected&&!port&&permission.state!=='denied')connect()};
    break;
   }
  }
@@ -229,7 +250,6 @@ const CarLink=(()=>{
  }
  function connect(visible=true){
   if(!active||document.hidden||connected)return;
-  if(permission?.state==='denied'){lost();return}
   close();
   if(visible){phase='checking';render()}
   deadline=setTimeout(lost,rtcOnly?9000:attempt?14000:16000);
@@ -237,10 +257,10 @@ const CarLink=(()=>{
   rtcConnect().then(p=>{
    if(turn!==tries||!active){p.close();return}
    port=p;port.onmessage=receive;port.onclose=()=>{if(port===p)lost()};
-   ping();
+   ping();learnWhere();
   },()=>{
    if(turn!==tries||!active)return;
-   if(rtcOnly)lost();else embed();
+   if(rtcOnly||permission?.state==='denied')lost();else embed();
   });
  }
  function embed(){

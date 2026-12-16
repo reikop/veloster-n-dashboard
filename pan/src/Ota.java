@@ -48,8 +48,11 @@ final class Ota {
         probing=true;
         worker.execute(new Runnable(){public void run(){
             String outcome="";
+            Stop stop=new Stop(){public boolean stopped(){return id!=pathEpoch;}};
             try{
-                client(pan,meter).probe(new Stop(){public boolean stopped(){return id!=pathEpoch;}});
+                ReleaseHttp http=client(pan,meter);
+                http.probe(stop);
+                beacon(http,pan,stop);
             }catch(Failure e){outcome=e.code;}
             catch(Exception e){outcome="NETWORK";}
             final String error=outcome;
@@ -67,6 +70,31 @@ final class Ota {
                 verifiedUntil=error.isEmpty()?SystemClock.elapsedRealtime()+65000:0;
             }});
         }});
+    }
+    private static String beaconBody;
+    private static long beaconAt;
+    /** Lets the web app find this navi on the phone link; failures only skip a lookup. */
+    private static void beacon(ReleaseHttp http,PanAddress pan,Stop stop){
+        String body="v2 "+pan.local.getHostAddress()+" "+prefix64(pan.name)+" "+WhereToken.get(context);
+        long now=SystemClock.elapsedRealtime();
+        if(body.equals(beaconBody)&&now-beaconAt<600000)return;
+        try{http.beacon(body,stop);beaconBody=body;beaconAt=now;Log.i("N-PAN","where=OK");}
+        catch(Failure e){Log.i("N-PAN","where="+e.code);}
+        catch(Exception e){Log.i("N-PAN","where=NETWORK");}
+    }
+    /** First 64 bits of the global IPv6 address the phone advertised on this link, or "-". */
+    static String prefix64(String iface){
+        try{
+            BufferedReader in=new BufferedReader(new FileReader("/proc/net/if_inet6"));
+            try{
+                for(String line;(line=in.readLine())!=null;){
+                    String[] f=line.trim().split("\\s+");
+                    if(f.length==6&&f[5].equals(iface)&&"00".equals(f[3])&&f[0].matches("[23][0-9a-f]{31}"))
+                        return f[0].substring(0,16);
+                }
+            }finally{in.close();}
+        }catch(IOException ignored){}
+        return "-";
     }
     private static Task current;
     private static final String BINARY="996934ecb39c512c40356766ad62eda53921556fd68ca31b51a72dba80ade46a";

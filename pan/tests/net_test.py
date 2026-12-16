@@ -91,6 +91,7 @@ class NetTests(unittest.TestCase):
         self.assertIn('NWEB_ACTIVE',s)
         self.assertIn('-d 20.200.245.247 -p tcp --dport 443',s)
         self.assertIn('-d 185.199.108.133 -p tcp --dport 443',s)
+        self.assertIn('-d 172.67.219.183 -p tcp --dport 443',s)
         for x in ('--dport 80','--dport 53','SET ','ROUTE ','rmnet0'):self.assertNotIn(x,s)
     def test_local_only(self):
         for route in ('dhcp','-1','-2'):

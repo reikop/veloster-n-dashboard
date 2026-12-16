@@ -16,6 +16,7 @@ final class OtaHop implements ReleaseHttp.Scoped {
         // Pinned destinations for the Korean JSN field trial. Normal TLS and signed metadata remain mandatory.
         if("github.com".equals(host))return "20.200.245.247";
         if("release-assets.githubusercontent.com".equals(host))return "185.199.108.133";
+        if("reikop.io".equals(host))return NetPlan.SITE;
         throw new ReleaseFile.Failure("HOST");
     }
     private int path()throws IOException{

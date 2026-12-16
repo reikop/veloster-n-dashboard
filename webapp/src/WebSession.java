@@ -112,6 +112,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
     private String call(Stream source,PanPeer selected,String cmd){
         if(closed||source!=listening)return "OFFLINE";
         if(cmd.startsWith("pair "))return pair(source,selected,cmd.substring(5));
+        if(cmd.equals("where"))return "WHERE "+WhereToken.get(this);
         if(cmd.startsWith("mileage ")){
             if(!trusted(source,selected))return "PHONE";
             if(!getSharedPreferences("nweb_vault_verifier",MODE_PRIVATE).contains("verifier"))return "UNAVAILABLE";
