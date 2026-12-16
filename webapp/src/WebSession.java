@@ -30,7 +30,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
     private PanName name;
     private PanAddress lease;
     private PanPeer peer;
-    private byte[] qr,fixedQr;
+    private byte[] qr;
     private volatile boolean closed;
     private boolean viewer,following;
     public String circuit(){
@@ -48,7 +48,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
     public void onCreate(){
         super.onCreate();
         Notification notice=new Notification.Builder(this).setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("N Drive").setContentText("휴대폰 연결 · veloster.local:8787")
+            .setContentTitle("N Drive").setContentText("휴대폰 연결")
             .setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,DashboardActivity.class),0))
             .setOngoing(true).setPriority(Notification.PRIORITY_MIN).build();
         startForeground(8787,notice);
@@ -147,8 +147,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
         stream.assets=new Stream.WebAssets(){
             public InputStream open(String name)throws IOException{return getAssets().open("nweb/"+name);}
         };
-        lease=p;peer=selected;qr=LocalQr.encode(stream.url);
-        fixedQr=LocalQr.FIXED.equals(stream.alias)?LocalQr.encode(stream.alias):null;
+        lease=p;peer=selected;qr=LocalQr.encode(LocalQr.APP);
         final Stream source=stream;
         stream.settings=new Stream.Actions(){
             public String call(String cmd){return WebSession.this.call(source,selected,cmd);}
@@ -180,11 +179,8 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
                 next.putBoolean("online",true);
                 next.putInt("web",viewer?3:2);
                 next.putBoolean("signal",readings.fresh(SystemClock.elapsedRealtime()));
-                // Open the fixed name once it answers, so the ledger stays on one origin.
-                boolean named=name!=null&&name.ready()&&fixedQr!=null;
-                next.putString("url",named?stream.alias:stream.url);
-                next.putString("alias",named?stream.alias:"");
-                next.putByteArray("qr",named?fixedQr:qr);
+                // The QR opens the installed N Drive, which connects over WebRTC.
+                next.putByteArray("qr",qr);
             }else{
                 next.putString("stage",PanAddress.iface==null?"WAIT":"PAN_DHCP");
                 next.putString("detail",PanAddress.stage);

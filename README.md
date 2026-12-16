@@ -10,17 +10,17 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.19.1 · Phone connectivity, app updates and N Drive lap timing
+## v1.19.2 · Phone connectivity, app updates and N Drive
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.1) · [Full release notes (Korean)](docs/releases/v1.19.1.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.2) · [Full release notes (Korean)](docs/releases/v1.19.2.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
 **Use an installer for a first installation.** To upgrade both car apps from v1.18.1, use an installer or USB. For subsequent releases, open the **phone icon → 앱 업데이트** on the head unit. Mobile data charges may apply to automatic checks and downloads.
 
 Choose a paired device under **phone icon → 연결 설정** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The head unit must support Bluetooth PAN tethering. Hands-free pairing alone is insufficient. This release leaves the factory Bluetooth app unchanged. [Setup and updates](pan/README.md#english)
 
-On the phone or tablet providing tethering, scan the **QR code** or visit `http://veloster.local:8787`. The five Korean-language tabs offer destination search, eight gauges, circuits, a logbook with on-device fuel receipt recognition and dashboard settings backups.
+Scan the **N Drive QR** under the phone icon and add N Drive to the home screen. The five Korean-language tabs offer destination search, eight gauges, circuits, a logbook with on-device fuel receipt recognition and encrypted record backups.
 
-Open [N Drive](https://reikop.io/n-web/) and follow the [iPhone and Android home screen guide](webapp/README.md#english). Local storage and manual record transfers work without enrollment. The optional server backup is a private pilot for one provisioned vehicle.
+[iPhone and Android guide](webapp/README.md#english). When the phone tethers the head unit, N Drive finds it on its own over a WebRTC data channel; Android Chrome asks once for local network access. When an Android phone picks a random tethering range, the dashboard reports its private address so N Drive can find it ([what is sent](SECURITY.md)). The optional backup is encrypted per car with a key the head unit derives from the VIN and a private seed; no sign-up is needed.
 
 ![Tablet preview showing position, lap times and N CUSTOM at Inje Speedium](docs/images/nweb-laps.png)
 
@@ -30,9 +30,9 @@ Open [N Drive](https://reikop.io/n-web/) and follow the [iPhone and Android home
 | --- | --- | --- |
 | ![Forward view](docs/images/nweb-approach.png) | ![Bend comparison](docs/images/nweb-corner.png) | ![Web instruments](docs/images/nweb-gauges.png) |
 
-The [N CUSTOM panel](docs/images/nweb-custom.png) compares reported values with editable presets across nine equipment-dependent options. Saving a preset never changes the vehicle. [Usage and limits](webapp/README.md#english) · [Download interactive preview](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.1/vn-web-preview.html)
+The [N CUSTOM panel](docs/images/nweb-custom.png) compares reported values with editable presets across nine equipment-dependent options. Saving a preset never changes the vehicle. [Usage and limits](webapp/README.md#english) · [Download interactive preview](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.2/vn-web-preview.html)
 
-The Korean taxi meter has a revised face and controls. The retro VFD now centres its missing-gear indicator.
+The Korean taxi meter has a revised face, controls and a vacant, reserved and off-duty sign. The retro VFD now centres its missing-gear indicator.
 
 | Music only | My Car · Racetrack |
 | --- | --- |
@@ -162,7 +162,7 @@ Drag the **navigation card** inside the dashboard to save its position for that 
 
 The guarded installer supports **Korean Veloster N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental build `eng.vmadmin.20250902.081552` (`250902`, `STD_H`). The dashboard requires the factory `automotive` library. Other models, regions, firmware and ordinary Android devices are not validated.
 
-**v1.19.1** has host and browser fixture coverage. In-car testing for this version is pending. [Verification by version](docs/STATUS.md)
+**v1.19.2** was tested on the target car for installation, ignition reconnection, iPhone and Android N Drive connections, odometer and destination entry. OTA installation, GPS lap timing and N CUSTOM responses remain to be checked in the car. [Verification by version](docs/STATUS.md)
 
 ## Install
 

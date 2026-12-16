@@ -78,10 +78,18 @@ class SecurityPolicyTest(unittest.TestCase):
             text = path.read_text("utf-8")
             self.assertNotIn("setIndividualDriveMode", text, path)
             if "webapp" in path.parts:
+                # The only datagram socket is the WebRTC listener on the PAN address next to the HTTP port.
+                text = text.replace('new DatagramSocket(new InetSocketAddress(local,listener.getLocalPort()))', '')
                 self.assertNotRegex(text, r'new (?:Socket|URL|DatagramSocket)\(|URLConnection|WebView|DexClassLoader')
                 self.assertNotIn("ProcessBuilder", text)
                 self.assertNotIn("Runtime.getRuntime()", text)
-        self.assertIn('new ServerSocket(port,MAX_PENDING,local)', (ROOT / "webapp/src/Stream.java").read_text())
+        stream = (ROOT / "webapp/src/Stream.java").read_text()
+        self.assertIn('new ServerSocket(port,MAX_PENDING,local)', stream)
+        self.assertIn('new DatagramSocket(new InetSocketAddress(local,listener.getLocalPort()))', stream)
+        # WebRTC peers: only the tethering gateway. No drive-mode or settings writes over the data channel.
+        self.assertIn('return !closed&&peer.equals(a);', stream)
+        rtc = stream[stream.index('private String rtcCall('):stream.index('private static byte[] gzip(')]
+        self.assertNotRegex(rtc, r'"(?:backup|restore|custom|list|draft)')
 
     def test_native_pan_and_update_boundary(self):
         manifest = (ROOT / "apps/dashboard/AndroidManifest.xml").read_text()
@@ -96,7 +104,10 @@ class SecurityPolicyTest(unittest.TestCase):
             self.assertNotRegex(src, r"Runtime.getRuntime|DexClassLoader|WebView|setIndividualDriveMode")
             self.assertNotIn('"http://', src)
             self.assertLessEqual(set(re.findall(r'"https://([^/"]+)', src)),
-                                 {"github.com", "release-assets.githubusercontent.com"})
+                                 {"github.com", "release-assets.githubusercontent.com", "reikop.io"})
+            # reikop.io only for the tethering address notice (where.php).
+            for url in re.findall(r'"https://reikop\.io[^"]*"', src):
+                self.assertEqual(url, '"https://reikop.io/n-web/where.php"', p)
         for p in java_files("webapp/src"):
             self.assertNotRegex(p.read_text(), r"Ota[.]|OtaScreen|UsbInstaller|AutoPan[.](?:retry|refresh)")
         self.assertIn('getBondState()!=BluetoothDevice.BOND_BONDED', (ROOT / "pan/src/Wake.java").read_text())

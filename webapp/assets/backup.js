@@ -152,7 +152,34 @@ const Cloud=(()=>{
  window.addEventListener('online',changed);
  window.addEventListener('pageshow',changed);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)changed()});
+ const reasons={CAMERA:'후방 화면을 닫고 다시 연결해 주세요.',PARK:'차량 화면을 다시 열어 주세요.',NO_VIN:'내비에서 백업에 필요한 값을 받지 못했어요. 이 기기에만 저장합니다.',
+  CHANGED:'처음 등록한 차량과 달라 연결하지 않았어요.',
+  PHONE:'계기판에서 선택한 휴대폰으로 블루투스 테더링을 연결해 주세요.',CANCEL:'연결을 취소했어요.'};
+ const rsa=()=>crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['encrypt','decrypt']);
+ async function modulusOf(keys){
+  const jwk=await crypto.subtle.exportKey('jwk',keys.publicKey);
+  return hex(decode(jwk.n.replaceAll('-','+').replaceAll('_','/')));
+ }
+ // The dashboard seals the backup root for this car to the one-time RSA key.
+ async function unseal(keys,reply){
+  if(typeof reply!=='string'||!/^LINK [0-9a-f]{512}$/.test(reply))
+   throw Error(reasons[reply]||'차량과 연결하지 못했어요. 계기판 버전과 테더링을 확인해 주세요.');
+  const plain=await crypto.subtle.decrypt({name:'RSA-OAEP'},keys.privateKey,unhex(reply.slice(5)));
+  const parts=/^([0-9a-f]{64}) ([0-9a-f]{32}) (0|[1-9][0-9]{0,5})$/.exec(new TextDecoder().decode(plain));
+  if(!parts)throw Error('기기 확인에 실패했어요. 기기의 기록은 유지됩니다.');
+  const key=await crypto.subtle.importKey('raw',unhex(parts[1]),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  new Uint8Array(plain).fill(0);
+  return {key,car:'CAR '+parts[2],km:Number(parts[3])};
+ }
+ // The installed N Drive links over its data channel to the head unit; no extra window.
+ async function receiveLink(id){
+  const keys=await rsa();ensure(id);
+  const reply=await CarLink.request('pair','pair '+await modulusOf(keys));
+  ensure(id);if(!panel.open)throw Error(stopped);
+  return unseal(keys,reply??'OFFLINE');
+ }
  function receive(id){
+  if(typeof CarLink!=='undefined'&&CarLink.connected())return receiveLink(id);
   // Must run in the tap handler for iOS. Neither the URL nor the page receives a reusable key.
   const child=window.open(origin+'/#vehicle-link','_blank');
   if(!child)throw Error('차량 연결 창을 열 수 없어요. 브라우저에서 팝업을 허용하고 다시 시도하세요.');
@@ -182,26 +209,13 @@ const Cloud=(()=>{
      ensure(id);
      if(msg.ready&&!started){
       started=true;
-      const pair=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['encrypt','decrypt']);
-      const jwk=await crypto.subtle.exportKey('jwk',pair.publicKey);
-      const modulus=hex(decode(jwk.n.replaceAll('-','+').replaceAll('_','/')));
+      const pair=await rsa();
+      const modulus=await modulusOf(pair);
       ensure(id);if(!panel.open||child.closed)return;
       keys=pair;
       child.postMessage({channel:'nweb-pair-2',modulus},origin);
      }else if(keys&&typeof msg.reply==='string'){
-      const reply=msg.reply;
-      if(!/^LINK [0-9a-f]{512}$/.test(reply)){
-       const reason={CAMERA:'후방 화면을 닫고 다시 연결해 주세요.',PARK:'차량 화면을 다시 열어 주세요.',NO_VIN:'내비에서 백업에 필요한 값을 받지 못했어요. 이 기기에만 저장합니다.',
-        CHANGED:'처음 등록한 차량과 달라 연결하지 않았어요.',
-        PHONE:'계기판에서 선택한 휴대폰으로 블루투스 테더링을 연결해 주세요.',CANCEL:'연결을 취소했어요.'};
-       finish(reason[reply]||'차량과 연결하지 못했어요. 계기판 버전과 테더링을 확인해 주세요.');return;
-      }
-      const plain=await crypto.subtle.decrypt({name:'RSA-OAEP'},keys.privateKey,unhex(reply.slice(5)));
-      const parts=/^([0-9a-f]{64}) ([0-9a-f]{32}) (0|[1-9][0-9]{0,5})$/.exec(new TextDecoder().decode(plain));
-      if(!parts)throw Error();
-      const key=await crypto.subtle.importKey('raw',unhex(parts[1]),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-      new Uint8Array(plain).fill(0);
-      finish(null,{key,car:'CAR '+parts[2],km:Number(parts[3])});
+      try{finish(null,await unseal(keys,msg.reply))}catch(e){finish(e.message)}
      }
     }catch{finish('기기 확인에 실패했어요. 기기의 기록은 유지됩니다.')}
    }
@@ -292,7 +306,7 @@ const Cloud=(()=>{
   const check=()=>{ensure(id);if(!panel.open)throw Error(stopped)};
   check();start('내 기록 백업');
   info('이 기기',summary(local));
-  put('h3','','시놀로지 · 개인 보관함');
+  put('h3','','N Drive 백업');
   if(remote)info(new Date(remote.created).toLocaleString('ko-KR'),summary(remote));
   else note('아직 서버에 백업한 기록이 없어요.');
   note('새 기록은 자동으로 추가해요. 수정과 삭제를 서버에도 반영하려면 두 목록을 비교한 후 사본을 교체하세요.');
@@ -316,7 +330,7 @@ const Cloud=(()=>{
  }
  function policy(){
   start('자동 백업 설정');
-  info('선택 사항','내 기록을 다른 휴대폰에서도 복원할 수 있도록 reikop.io 운영자의 시놀로지에 암호화해 보관해요. 켜지 않아도 차계부와 CSV를 사용할 수 있어요.');
+  info('선택 사항','내 기록을 다른 휴대폰에서도 복원할 수 있도록 서버에 암호화해 보관해요. 차마다 따로 보관하며 서버는 내용을 읽을 수 없어요. 켜지 않아도 차계부와 CSV를 사용할 수 있어요.');
   put('h3','','백업할 내용');
   note('기존 내역과 새 차계부·메모, 즐겨찾기 이름·주소·좌표, 누적 거리와 측정 시각, 백업 시각을 저장해요. 사진과 실시간 위치는 제외해요.');
   note('내비는 차대번호로 백업용 식별값을 만들고 원문은 전송하지 않아요. 계기판에서 선택한 휴대폰이 블루투스 테더링으로 연결돼 있으면 이 브라우저에 백업 연결 정보를 저장해요.');
