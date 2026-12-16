@@ -1,6 +1,6 @@
 # 권리 및 외부 의존성
 
-주유 영수증 인식에는 [Tesseract.js Core 6.1.2](https://github.com/naptha/tesseract.js-core/tree/v6.1.2)와 [한국어 모델](https://github.com/tesseract-ocr/tessdata_fast)을 사용합니다. 원본 파일과 라이선스는 [고지문](third_party/receipt/NOTICES.txt)을 참고하세요. APK의 `assets/nweb/receipt-notices.txt`와 미리보기에도 고지문을 포함합니다.
+주유 영수증 인식은 PaddleOCR 한국어 모델과 ONNX Runtime Web 묶음을 사용합니다. APK에는 포함하지 않으며, 차량 화면이 처음 한 번 `https://reikop.io/n-web/`에서 받아 고정 해시로 검증한 뒤 휴대폰에 저장합니다. 묶음의 원본과 라이선스는 `webapp/ocr/package_reader.py`가 생성하는 `paddle-notices.txt`(공개 사이트의 `receipt-notices.txt`, 릴리스의 `vn-receipt-ko.html`)를 참고하세요.
 
 계기판의 ARMv7 HTTPS 실행 파일과 CA 묶음은 [별도 고지문](third_party/vnnet/THIRD_PARTY_NOTICES.txt)의 curl, OpenSSL, c-ares, Mozilla 인증서 조건을 따릅니다. 이 고지문을 APK에도 넣습니다.
 

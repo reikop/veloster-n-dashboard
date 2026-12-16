@@ -15,13 +15,13 @@ public final class AutoPan extends Service implements Runnable {
     private final NetGuard guard=new NetGuard();
     private BluetoothAdapter adapter;
     private BluetoothDevice target;
-    private BluetoothProfile profile;
+    private volatile BluetoothProfile profile;
     private BluetoothProfile.ServiceListener binding;
     private long bindAt,bindLimit,nextCheck;
     private volatile int ign=-2;
     private int prevRoute=-3;
     private Ignition power;
-    private boolean disposed;
+    private volatile boolean disposed;
     private PanAddress address;
     private InternetUsage usage;
     private final NetGuard dashboardName=new NetGuard();
@@ -29,7 +29,7 @@ public final class AutoPan extends Service implements Runnable {
     private static volatile AutoPan active;
     static boolean running(){return active!=null;}
     static boolean ignitionOn(){AutoPan instance=active;return instance!=null&&instance.ign==1;}
-    private static volatile PanAddress selectedLease;
+    private static volatile PanPeer selectedPeer;
     static String message="시동 신호 확인 중",health="",result="";
     static boolean online;
     private boolean manual,repairRequested;
@@ -57,8 +57,30 @@ public final class AutoPan extends Service implements Runnable {
         Intent action=new Intent("android.bluetooth.IBluetoothPan").setPackage("com.android.bluetooth");
         return c.getPackageManager().resolveService(action,0)!=null;
     }
-    static boolean accepts(Context c,PanAddress p){
-        return Wake.phone(c).isEmpty()||p.same(selectedLease);
+    static PanPeer peer(Context c,PanAddress p){
+        PanPeer current=selectedPeer;
+        return current!=null&&current.matches(Wake.phone(c),p)?current:null;
+    }
+    // The general viewer supports an unselected gateway. The backup key never does.
+    // Read live Bluetooth state on the requesting worker, independent of the UI tick.
+    static boolean trusted(Context c,PanPeer session){
+        if(session==null||session!=selectedPeer)return false;
+        AutoPan a=active;
+        if(a==null||a.disposed||a.ign!=1)return false;
+        try{
+            BluetoothDevice phone=a.target;
+            BluetoothProfile pan=a.profile;
+            if(phone==null||pan==null||!a.adapter.isEnabled())return false;
+            String saved=Wake.phone(c);
+            if(!phone.getAddress().equals(saved))return false;
+            List<BluetoothDevice> devices=pan.getConnectedDevices();
+            String only=devices.size()==1?devices.get(0).getAddress():null;
+            boolean bonded=phone.getBondState()==BluetoothDevice.BOND_BONDED;
+            boolean connected=pan.getConnectionState(phone)==BluetoothProfile.STATE_CONNECTED;
+            PanAddress current=PanAddress.current();
+            return active==a&&!a.disposed&&a.ign==1&&pan==a.profile&&saved.equals(Wake.phone(c))&&
+                session.allows(selectedPeer,saved,current,bonded,devices.size(),only,connected);
+        }catch(Exception|LinkageError unavailable){return false;}
     }
     static Bundle summary(Context c,boolean details){
         Bundle b=new Bundle();
@@ -149,8 +171,8 @@ public final class AutoPan extends Service implements Runnable {
         return Boolean.TRUE.equals(profile.getClass().getMethod(method,BluetoothDevice.class).invoke(profile,target));
     }
     private void lost(){
+        selectedPeer=null;
         Ota.offline();
-        selectedLease=null;
         online=false;address=null;usage=null;prevRoute=-3;lastInternet="";repairRequested=false;dashboardName.release();guard.release();
         result=health="";nextCheck=0;
     }
@@ -188,8 +210,9 @@ public final class AutoPan extends Service implements Runnable {
     private void connected(PanAddress p,long now){
         if(!p.same(address)){
             lost();address=p;usage=new InternetUsage();nextCheck=now+2000;
+            selectedPeer=new PanPeer(targetId,p);
         }
-        online=true;selectedLease=p;
+        online=true;
         int route=p.routing();
         if(route!=prevRoute){
             if(prevRoute!=-3){

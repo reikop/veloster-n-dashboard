@@ -19,7 +19,7 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 ## Current release
 
-[N Dashboard 1.19.1 (44) and My Apps 1.19.1 (30)](releases/v1.19.1.md) share a single installer version. The dashboard now includes phone reconnection, internet recovery, signed app updates and N Web lap timing. A separate prototype was tested in a vehicle. The integrated build has host and browser coverage only. In-car verification of startup, connectivity, updates, positioning, destination transfer, mileage, CUSTOM feedback and settings restore remains pending.
+[N Dashboard 1.19.1 (44) and My Apps 1.19.1 (30)](releases/v1.19.1.md) share a single installer version. The dashboard now includes phone reconnection, internet recovery, signed app updates and N Drive lap timing. A separate prototype was tested in a vehicle. The integrated build has host and browser coverage only. In-car verification of startup, connectivity, updates, positioning, destination transfer, mileage, CUSTOM feedback and settings restore remains pending.
 
 ## Earlier vehicle checks and release history
 

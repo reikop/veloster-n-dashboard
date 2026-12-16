@@ -1093,15 +1093,9 @@ public final class VehicleDash extends View implements Runnable {
         restartAfterRestore();
     }
     public static Telemetry webTelemetry(){return DATA;}
-    public static boolean webParked(){
-        synchronized(DATA){
-            Telemetry.Sample speed=DATA.sample(7,SystemClock.elapsedRealtime());
-            return !DATA.rearCamera()&&speed.valid&&speed.value==0&&speed.ageMs>=0&&speed.ageMs<2500;
-        }
-    }
     public static Activity webOwner(){
         VehicleDash dash=current.get();
-        return dash!=null&&dash.resumed&&!dash.activity.isFinishing()&&webParked()?dash.activity:null;
+        return dash!=null&&dash.resumed&&!dash.activity.isFinishing()&&!DATA.rearCamera()?dash.activity:null;
     }
     public static void restartWeb(Activity owner){
         VehicleDash dash=current.get();

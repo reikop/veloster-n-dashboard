@@ -96,7 +96,7 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
     private String title(){
         if("MANUAL".equals(status))return t("휴대폰 연결 대기","Ready to connect");
         if(!available&&!online())return t("휴대폰 미연결","Phone not connected");
-        if(online()&&!available)return web()==3?t("기기 연결됨","Device connected"):t("웹 계기판 준비됨","Web dashboard ready");
+        if(online()&&!available)return web()==3?t("기기 연결됨","Device connected"):t("N Drive 준비됨","N Drive ready");
         if(!online()&&"RETRY".equals(status))return t("다시 연결 중","Reconnecting");
         if(online())return ok()?t("인터넷 연결됨","Internet online"):checking()?t("인터넷 확인 중","Checking internet"):t("인터넷 연결 확인 필요","Check phone internet");
 
@@ -132,7 +132,7 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
         if("RETRY".equals(data.getString("stage")))return t("웹 서버 다시 연결 중","Retrying web server");
         switch(web()){
             case 1:return t("공유 준비 중","Starting");
-            case 2:return t("QR 스캔 대기","Scan to connect");
+            case 2:return t("앱 연결 대기","Waiting for app");
             case 3:return data.getBoolean("signal")?t("실시간 전송 중","Streaming live"):t("휴대폰 접속 · 차량 신호 대기","Waiting for car data");
 
             default:return t("휴대폰 연결 대기","Waiting for phone");
@@ -185,20 +185,21 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
             }
         }
         private void preview(Canvas c){
+            label(c,t("차량 화면 QR","Vehicle page QR"),597,133,18,236,WHITE,true,true);
             byte[] qr=data.getByteArray("qr");
             if(share()&&qr!=null&&qr.length==625){
-                box(c,498,114,696,312,6,Color.WHITE);
+                box(c,514,155,679,320,5,Color.WHITE);
                 pen.setColor(Color.BLACK);pen.setAntiAlias(false);
                 for(int i=0;i<625;i++)if(qr[i]!=0){
-                    int x=522+(i%25)*6,y=138+(i/25)*6;c.drawRect(x,y,x+6,y+6,pen);
+                    int x=534+(i%25)*5,y=175+(i/25)*5;c.drawRect(x,y,x+5,y+5,pen);
                 }
                 pen.setAntiAlias(true);
-                label(c,data.getString("url",""),597,338,16,260,ICE,true,true);
+                label(c,data.getString("url","").replace("http://",""),597,344,16,252,ICE,true,true);
                 return;
             }
-            box(c,476,111,718,343,15,0xff142838);
-            c.save();c.translate(597,184);c.scale(2.5f,2.5f);icon(c,0,0,SystemClock.elapsedRealtime());c.restore();
-            label(c,online()?t("웹 계기판","Web dashboard"):t("휴대폰 연결","Connect phone"),597,252,22,219,WHITE,true,true);
+            box(c,476,155,718,343,15,0xff142838);
+            c.save();c.translate(597,202);c.scale(2.1f,2.1f);icon(c,0,0,SystemClock.elapsedRealtime());c.restore();
+            label(c,online()?"N Drive":t("휴대폰 연결","Connect phone"),597,252,22,219,WHITE,true,true);
             label(c,online()?t("QR 코드 준비 중","Preparing QR code"):t("개인용 핫스팟 또는","Enable Personal Hotspot"),597,284,16,214,GREY,false,true);
             label(c,online()?t("잠시 기다려 주세요.","Please wait."):t("블루투스 테더링을 켜세요.","or Bluetooth tethering."),597,307,16,214,GREY,false,true);
         }
@@ -214,9 +215,9 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
             label(c,phone,67,146,17,375,WHITE,false,false);
             usage(c);
             row(c,t("인터넷","Internet"),internet(),267,online()?accent():GREY);
-            row(c,t("웹 계기판","Web"),webState(),307,web()==3?GREEN:WHITE);
-            String alias=data.getString("alias","");
-            label(c,alias.length()>0?alias:t("연결 후 QR 코드를 스캔하세요.","Scan the QR code once connected."),67,344,17,380,ICE,true,false);
+            row(c,"N Drive",webState(),307,web()==3?GREEN:WHITE);
+            label(c,share()?t("휴대폰 카메라로 QR을 스캔하세요.","Scan the QR code with your phone."):
+                t("연결 후 QR 코드를 스캔하세요.","Scan the QR code once connected."),67,344,17,380,ICE,true,false);
             preview(c);
             box(c,692,42,746,92,11,0xff1b3144);
             line(c,710,58,728,76,WHITE,2.5f);line(c,728,58,710,76,WHITE,2.5f);

@@ -19,6 +19,12 @@ jobs:
         run: python3 scripts/check_versions.py
       - name: Translations
         run: python3 scripts/generate_translations.py --check
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Prepare offline Korean receipt reader
+        run: |
+          npm ci --prefix webapp/ocr --ignore-scripts --no-audit --no-fund
+          python3 webapp/ocr/package_reader.py --download
       - name: Host tests
         run: |
           python3 scripts/test.py
@@ -36,7 +42,15 @@ jobs:
       - name: Embedded Bluetooth PAN server and local preview
         run: |
           node webapp/tests/expenses.cjs
+          node webapp/tests/csv.cjs
+          node webapp/tests/records.cjs
           node webapp/tests/receipt.cjs
+          node webapp/tests/offline.cjs
+          node webapp/tests/launch.cjs
+          node webapp/tests/standalone.cjs
+          node webapp/tests/trip.cjs
+          node webapp/tests/nav-quick.cjs
+          node webapp/tests/place-order.cjs
           node webapp/tests/gauges.cjs
           node webapp/tests/circuit.cjs
           python3 webapp/build.py

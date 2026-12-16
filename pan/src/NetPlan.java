@@ -5,6 +5,8 @@ import java.util.ArrayList;
 /** Bounded JSN network session. Only validated numeric inputs enter the fixed command template. */
 final class NetPlan {
     private NetPlan(){}
+    /** reikop.io behind Cloudflare, for the web app's address lookup (where.php). */
+    static final String SITE="172.67.219.183";
     static boolean ipv4(String value){return PanAddress.ipv4(value);}
     static String plan(String iface,PanAddress p,int route,String advertised,String systemDns,String tag){
         if(!PanAddress.pan(iface)||!tag.matches("nweb[0-9a-f]{8}")||iface.length()>15||
@@ -19,8 +21,11 @@ final class NetPlan {
             // The integrated listener is reachable only by the tethering peer.
             rules.add(in+" -s "+peer+" -d "+local+" -p tcp --dport 8787");
             rules.add(out+" -s "+local+" -d "+peer+" -p tcp --sport 8787");
+            // WebRTC data channel (ICE, DTLS, SCTP) on the same port number.
+            rules.add(in+" -s "+peer+" -d "+local+" -p udp --dport 8787");
+            rules.add(out+" -s "+local+" -d "+peer+" -p udp --sport 8787");
             if(route==2){
-                for(String peerIp:new String[]{"20.200.245.247","185.199.108.133"})
+                for(String peerIp:new String[]{"20.200.245.247","185.199.108.133",SITE})
                     rules.add(out+" -s "+local+" -d "+peerIp+" -p tcp --dport 443");
             }else if(route==0||route==1){
                 via="default via "+peer+" dev "+iface+" metric 600";

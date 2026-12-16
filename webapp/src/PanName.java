@@ -21,12 +21,30 @@ final class PanName implements Runnable {
     }
     boolean ready(){return "READY".equals(state);}
     String status(){return ready()&&queried?"QUERY":state;}
-    void stop(){stopped=true;server.allowName(false);}
+    synchronized void stop(){stopped=true;notifyAll();server.allowName(false);}
     private void send(MulticastSocket socket,byte[] data,InetAddress to)throws IOException{
         socket.send(new DatagramPacket(data,data.length,to,Mdns.PORT));
     }
     private long now(){return System.nanoTime()/1000000L;}
     public void run(){
+        // On the head unit the PAN lease can precede multicast availability.
+        // Retry just this listener. A real name conflict ends the attempt for this lease.
+        int delay=2000;
+        while(!stopped){
+            state="PROBE";queried=false;
+            try{serve();return;}
+            catch(IOException|RuntimeException transientFailure){state="UNAVAILABLE";}
+            catch(LinkageError unsupported){state="UNAVAILABLE";return;}
+            finally{server.allowName(false);}
+            synchronized(this){
+                if(stopped)return;
+                try{wait(delay);}
+                catch(InterruptedException end){Thread.currentThread().interrupt();return;}
+            }
+            delay=Math.min(30000,delay*2);
+        }
+    }
+    private void serve()throws IOException{
         MulticastSocket socket=null;
         try{
             NetworkInterface link=NetworkInterface.getByName(pan.name);
@@ -39,10 +57,7 @@ final class PanName implements Runnable {
             socket.setTimeToLive(255);
             socket.joinGroup(new InetSocketAddress(group,Mdns.PORT),link);
             listen(socket);
-        }catch(IOException|RuntimeException|LinkageError unavailable){
-            state="UNAVAILABLE";
         }finally{
-            server.allowName(false);
             if(socket!=null)socket.close();
         }
     }
@@ -56,8 +71,9 @@ final class PanName implements Runnable {
             if(t>=due){
                 if(sent<3){send(socket,probe,group);due=t+250;}
                 else{
-                    server.allowName(true);
-                    send(socket,answer,group);lastMulticast=t;state="READY";
+                    send(socket,answer,group);
+                    if(stopped)break;
+                    server.allowName(true);lastMulticast=t;state="READY";
                     due=sent==3?t+1000:Long.MAX_VALUE;
                 }
                 sent++;

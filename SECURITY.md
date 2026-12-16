@@ -36,18 +36,20 @@ N Dashboard uses `INTERNET` for its built-in server and app updates. It waits au
 
 The circuit page on phones and tablets receives the track number, progress along its centreline, lap and sector times for the current and five most recent laps, the session best lap, best sector times, peak speeds and peak lateral G per corner for the current lap and two preceding completed laps. This discloses approximate location on a known course to the tethering device. The service withholds raw GPS fixes and off-course positions.
 
-The browser displays car readings and CUSTOM feedback. Stationary requests include odometer queries, destination dispatch and settings snapshots. Restoring requires confirmation on the head unit. There is no settings upload or drive-mode write. Searches go from the browser to Photon. Speech handling depends on the browser provider. Ledger entries and photos stay in that browser. The phone requests a fixed, cacheable OCR worker from the head unit for fuel receipts. The worker uses a bundled Korean model with network connections disabled by its content security policy. The server has no receipt upload endpoint. [Service and storage details](webapp/README.md#english)
+The browser displays car readings and CUSTOM feedback. Odometer queries and settings snapshots require a stationary vehicle. The dashboard accepts passenger navigation requests in motion. Restoring requires confirmation on the head unit. There is no settings upload or drive-mode write. Online searches send the query to Kakao Maps. Distance ordering is optional and uses the phone location rounded to three decimal places. Suggestions omit location. A distance-based reservation also keeps the rounded search centre locally for a repeat lookup. The last 20 searches stay in this browser. Live suggestions are off by default. Enabling them sends partial queries after a pause starting at two characters. The browser keeps the results in memory for the current search. Only the typed search phrase can be saved from these results. A pending navigation request stays on this browser for up to 24 hours. It is shared only with the vehicle window opened from this app. The car checks signal freshness and rear camera status again before dispatch. [Search service](webapp/search/README.md) Speech handling depends on the browser provider. Ledger entries and photos stay in that browser. The phone requests a fixed, cacheable OCR worker from the head unit for fuel receipts. The worker uses a bundled Korean model with network connections disabled by its content security policy. The server has no receipt upload endpoint. [Service and storage details](webapp/README.md#english)
+
+**Optional private backup.** The parked head unit uses a private installation seed and the VIN to identify the car. The raw VIN stays in memory on the unit. The installed HTTPS app requires explicit consent per browser and a car enrolled by the server operator. For the initial link, the selected, paired phone must be the only active Bluetooth tether. Linked browsers retain access after tethering ends. The browser retains a non-exportable key. New ledger entries, notes, favorites and odometer readings are backed up in encrypted form. Photos remain local. JSON and CSV exports contain readable personal data. [Retention and deletion](webapp/README.md#english)
 
 N Dashboard (`com.veloster.dashboard`)
 
 | Permission | Used for |
 |---|---|
-| `INTERNET` | N Web and app updates |
+| `INTERNET` | N Drive and app updates |
 | `BLUETOOTH`, `BLUETOOTH_ADMIN` | List bonded devices and reconnect the selected PAN |
 | `INSTALL_PACKAGES` | Apply verified dashboard and My Apps updates after a local tap and stationary check |
 | `ACCESS_FINE_LOCATION` | Regional taxi fares, circuit lap timer, day/night |
 | `SYSTEM_ALERT_WINDOW` | Floating window |
-| `RECEIVE_BOOT_COMPLETED` | Start N Web and resume enabled PAN and floating window options |
+| `RECEIVE_BOOT_COMPLETED` | Start N Drive and resume enabled PAN and floating window options |
 | `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` | Settings backup, records, fonts |
 | `REBOOT` | Restart after a font change |
 

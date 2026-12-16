@@ -29,7 +29,7 @@ function open(){
  const $=id=>elements[id]??=node()
  Object.assign($('meters'),{clientWidth:344,clientHeight:540,getContext:()=>canvas,getBoundingClientRect:()=>({left:0,top:0,width:344,height:540})})
  for(const key of ['windowSize','gaugeCount'])$(key).append(node(),node())
- const context={$,node,liveSocket,performance:{now:()=>now},setTimeout:noop,clearTimeout:noop,
+ const context={portable:false,$,node,liveSocket,performance:{now:()=>now},setTimeout:noop,clearTimeout:noop,
   Circuit:{visible:()=>track,watch:noop},localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},
   window:{addEventListener:noop},document:{addEventListener:noop,fonts:{load:()=>({then:noop})}},
   ResizeObserver:class {observe(){}}

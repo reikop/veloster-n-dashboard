@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from webapp import bundle, compressed_worker
+from webapp import home_assets, vehicle_assets
 
 HERE = Path(__file__).resolve().parent
 PUBLIC = HERE.parent
@@ -22,8 +22,8 @@ def check(dest, work):
     transport += [verifier / 'UsbBundle.java', verifier / 'UsbUpdateKey.java']
     transport += sorted((pan / 'tests').glob('*.java'))
     page = work / 'index.html'
-    page.write_text(bundle(PUBLIC))
-    (work / 'receipt.js.gz').write_bytes(compressed_worker(PUBLIC))
+    for name, data in {**home_assets(), **vehicle_assets(PUBLIC)}.items():
+        (work / name).write_bytes(data)
     subprocess.run(['javac', '-encoding', 'UTF-8', '-d', work, *common, *server, *transport, *sorted((HERE/'tests').glob('*.java'))],check=True)
     subprocess.run(['java', '-ea', '-cp', work, 'com.veloster.dashboard.Check', page],check=True)
     subprocess.run(['java', '-ea', '-cp', work, 'com.veloster.dashboard.AutoCheck'], check=True)

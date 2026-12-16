@@ -26,7 +26,7 @@ function open(){
   fillText(label){drawn.push(label)}
  },{get:(obj,key)=>obj[key]??((...args)=>{assert(args.every(Number.isFinite));drawn.push(key)})})
  Object.assign($('ahead'),{hidden:true,clientWidth:360,clientHeight:240,getContext:()=>canvas})
- const context={$,node,preview:false,matchMedia:()=>({matches:true}),AbortController,performance,
+ const context={$,node,portable:false,preview:false,matchMedia:()=>({matches:true}),AbortController,performance,
   __TRACKS__:[{name:'Course',id:'test',bends:[[8000,19000],[31000,36000],[59000,61000],[85000,92000]],meters:1000,gates:[33333,66667],xy:[[0,0],[0,250],[250,250],[250,0]]}],
   localStorage:{getItem:noop,setItem:noop},window:{addEventListener:noop},
   document:{createElementNS:node,addEventListener:noop},ResizeObserver:class{observe(){}},

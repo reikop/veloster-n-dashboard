@@ -121,6 +121,30 @@ final class ReleaseHttp implements Source {
         need(in.read()==-1,"RANGE");
         return null;
     }
+    static final String WHERE="https://reikop.io/n-web/where.php";
+    /** Tells the site this navi's private address on the phone link, through the phone. */
+    void beacon(String body,Stop stop)throws Exception{
+        need(body.matches("v2 [0-9.]{7,15} ([0-9a-f]{16}|-) [0-9a-f]{32}"),"PROTOCOL");
+        Scoped scope=route instanceof Scoped?(Scoped)route:null;
+        try{
+            if(scope!=null)scope.begin("reikop.io");
+            active(stop);need(route.valid(),"ROUTE");
+            List<String> command=new ArrayList<String>(Arrays.asList(curl.getPath(),"-q","--silent","--globoff",
+                "--ipv4","--http1.1","--proto","=https","--tlsv1.2","--cacert",ca.getPath(),"--proxy","","--noproxy","*",
+                "--connect-timeout","5","--max-time","10","--max-filesize","4096","--fail","--user-agent",AGENT,
+                "--header","Content-Type: text/plain","--data-binary",body));
+            command.addAll(route.binding());
+            command.add("--url");command.add(WHERE);
+            Process child=new ProcessBuilder(command).start();
+            try{
+                child.getOutputStream().close();
+                InputStream in=usage.count(child.getInputStream(),body.length()+WHERE.length()+160);
+                byte[] buffer=new byte[512];
+                while(in.read(buffer)!=-1)active(stop);
+                need(child.waitFor()==0,"NETWORK");
+            }finally{child.destroy();}
+        }finally{if(scope!=null)scope.end();}
+    }
     private static class Watch {volatile boolean done,lost;}
     private String request(String url,long at,int size,OutputStream out,final Stop stop)throws Exception{
         active(stop);

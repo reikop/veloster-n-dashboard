@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1420">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; img-src blob:; form-action 'none'; base-uri 'none'">
+<title>N · 오프라인 영수증</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--blue:#9addff;--bottom-inset:max(18px,env(safe-area-inset-bottom));font:16px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;background:#0b1420;color:#f7fbff;color-scheme:dark}
+body{display:grid;place-items:center;min-height:100dvh;padding:22px}
+[hidden]{display:none!important}
+button,a{appearance:none;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.48}
+main{width:min(100%,420px)}
+small{font-weight:700;letter-spacing:.15em;color:#85e5ca}
+h1{margin:12px 0 18px;font-size:27px;letter-spacing:-.05em}
+main p{font-size:14px;line-height:1.55;color:#b3c7da;word-break:keep-all}
+.actions{display:flex;gap:8px;margin:23px 0}
+main button,main a{display:block;text-align:center;background:#213449;border-radius:14px;padding:16px;font-size:15px;font-weight:600;flex:1}
+main button:first-child,main a{color:#0b1420;background:var(--blue)}
+#result{border-radius:17px;background:#13253a;border:1px solid #2a4761;padding:18px;margin-bottom:16px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:11px;margin:17px 0}
+dt{color:#a9c1d9}
+dd{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+dialog{margin:auto}
+__SCAN_CSS__
+</style>
+<body>
+<main>
+ <small>N &nbsp; / &nbsp; OFFLINE</small>
+ <h1>주유 영수증 읽기</h1>
+ <p>영수증을 촬영하거나 사진을 고르면 인터넷과 내비 연결 없이 이 기기에서 읽어요.</p>
+ <div class="actions">
+  <button id="take">촬영</button><button id="pick">앨범</button>
+  <input type="file" accept="image/*" id="camera" capture="environment" hidden>
+  <input type="file" accept="image/*" id="album" hidden>
+ </div>
+ <section id="result">
+  <p id="status" role="status">인식 도구를 여는 중입니다. 이 화면이 그대로라면 HTML 파일을 실행할 수 있는 브라우저에서 열어 주세요.</p>
+  <dl id="values" hidden></dl>
+  <a download="vn-fuel.json" id="save" hidden>판독 결과 저장</a>
+  <button id="cancel" hidden>판독 중단</button>
+ </section>
+ <p>사진은 저장하지 않아요. 저장한 결과는 N Drive의 차계부 → 주유 기록 → 인식 설정에서 불러오세요.</p>
+</main>
+<script type="application/octet-stream" id="n-receipt-data">__PACK__</script>
+<script>
+const portable=false;
+const $=id=>document.getElementById(id);
+const node=(tag,style,label)=>{const e=document.createElement(tag);e.className=style;if(label)e.textContent=label;return e};
+</script>
+__SCRIPTS__
+<script>
+const readyHint='영수증 네 모서리가 화면에 들어오게 맞춰 주세요.';
+$('status').textContent=readyHint;
+let active,download;
+async function scan(file){
+ if(active)return;
+ if(download){URL.revokeObjectURL(download);download=null}
+ $('values').replaceChildren();$('save').removeAttribute('href');
+ $('values').hidden=$('save').hidden=true;
+ if(file&&(!file.type.startsWith('image/')||!file.size||file.size>20*1024*1024)){
+  $('status').textContent='20 MB 이하의 사진을 선택하세요.';return;
+ }
+ $('take').disabled=$('pick').disabled=true;
+ $('status').textContent=readyHint;
+ active=new AbortController();
+ try{
+  const frame=await ReceiptScanner.open(file,active.signal);
+  if(!frame)return;
+  if(frame.fallback){$('camera').click();return}
+  $('cancel').hidden=false;
+  const result=await ReceiptReader.read(frame,active.signal,phase=>{
+   $('status').textContent=phase==='detail'?'작은 숫자를 다시 확인하고 있어요.':'이 기기에서 한국어 영수증을 읽고 있어요.';
+  });
+  const data=Expenses.proposal(result,true);
+  if(!data.won)throw Error();
+  for(const [k,v] of [['날짜',data.date||'확인 필요'],['결제 금액',data.won.toLocaleString('ko-KR')+'원'],['주유량',data.liters+' L'],['리터당',data.price.toLocaleString('ko-KR')+'원']]){
+   $('values').append(node('dt','',k),node('dd','',v));
+  }
+  download=URL.createObjectURL(new Blob([JSON.stringify({format:'vn-fuel-1',...data})],{type:'application/json'}));
+  $('save').href=download;
+  $('status').textContent='저장 전에 영수증과 대조해 주세요.';
+  $('save').hidden=$('values').hidden=false;
+ }catch(e){
+  $('status').textContent=active.signal.aborted?'판독을 중단했어요.':(/인식 도구|지원하지/.test(e.message)?e.message:'금액, 단가, 주유량을 확인하지 못했어요. 영수증이 밝고 선명하게 나오도록 다시 찍어 주세요.');
+ }finally{
+  active=null;$('take').disabled=$('pick').disabled=false;$('cancel').hidden=true;
+ }
+}
+$('cancel').onclick=()=>active?.abort();
+for(const [button,input] of [['take','camera'],['pick','album']]){
+ $(button).onclick=()=>button==='take'&&ReceiptScanner.live()?scan(null):$(input).click();
+ $(input).onchange=()=>{if($(input).files[0])scan($(input).files[0]);$(input).value=''};
+}
+</script>
+<script type="text/plain" id="notices">__NOTICES__</script>
+</body>
+</html>
