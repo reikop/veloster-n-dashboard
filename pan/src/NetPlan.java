@@ -19,6 +19,9 @@ final class NetPlan {
             // The integrated listener is reachable only by the tethering peer.
             rules.add(in+" -s "+peer+" -d "+local+" -p tcp --dport 8787");
             rules.add(out+" -s "+local+" -d "+peer+" -p tcp --sport 8787");
+            // WebRTC data channel (ICE, DTLS, SCTP) on the same port number.
+            rules.add(in+" -s "+peer+" -d "+local+" -p udp --dport 8787");
+            rules.add(out+" -s "+local+" -d "+peer+" -p udp --sport 8787");
             if(route==2){
                 for(String peerIp:new String[]{"20.200.245.247","185.199.108.133"})
                     rules.add(out+" -s "+local+" -d "+peerIp+" -p tcp --dport 443");

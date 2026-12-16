@@ -1,10 +1,15 @@
 'use strict';
-// The HTTPS app keeps its own UI, ledger and bookmarks. An isolated vehicle
-// frame holds the short-lived credentials. No vehicle traffic goes to the site.
+// The HTTPS app keeps its own UI, ledger and bookmarks. It reaches the navi
+// over a WebRTC data channel, or else an isolated vehicle frame that holds the
+// short-lived credentials. No vehicle traffic goes to the site.
 const CarLink=(()=>{
  const origin='http://veloster.local:8787',channel='nweb-standalone-1';
+ // Every navi shares these public values, so the page can build the answer
+ // itself: no signaling server and no internet connection.
+ const rtc={fp:'4A:12:E9:86:7B:9C:D8:06:5E:7F:B8:D6:6D:81:AB:C3:DD:41:42:EE:0F:91:FE:4D:67:41:DF:9E:A1:2B:6D:B8',
+  pwd:'n-drive-vehicle-link-v1-public',prefix:'nd',port:8787,label:'n-link-v1',key:'n-drive-navi-ip'};
  const calls=new Map();
- let enabled=false,connected=false,frame,port,nonce,stream,next=0,timer,deadline,attempt=0;
+ let enabled=false,connected=false,frame,port,nonce,stream,next=0,timer,deadline,attempt=0,tries=0,rtcOnly=false;
  let initial=true,phase='idle',cacheLabel='',active=false,reserved,permission,apple=false,installed=false;
  // A real, user-tapped link can open the tethered site in Safari even when
  // iOS cannot embed it in the HTTPS app. Never navigate the PWA on startup.
@@ -60,7 +65,84 @@ const CarLink=(()=>{
   if(mode==='gauges'||mode==='circuit')Instruments.reconnect();
   if(mode==='recent'&&!selection)draw();
  }
+ // Candidate navi addresses, split so that each peer connection checks a
+ // short list: one long list takes Chrome over 15 s, groups of 32 in parallel
+ // under one second.
+ function rtcGroups(){
+  let last='';
+  try{last=localStorage.getItem(rtc.key)||'';if(!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(last))last=''}catch{}
+  // iPhone Personal Hotspot leases 172.20.10.2-14 to Bluetooth clients.
+  const first=[last];
+  for(let i=2;i<=14;i++)first.push('172.20.10.'+i);
+  const groups=[[...new Set(first.filter(Boolean))]];
+  // Android Bluetooth tethering: the phone is 192.168.44.1, the navi gets one of .2-.254.
+  if(!rtcOnly){
+   const android=[];
+   for(let i=2;i<=254;i++)if('192.168.44.'+i!==last)android.push('192.168.44.'+i);
+   for(let i=0;i<android.length;i+=32)groups.push(android.slice(i,i+32));
+  }
+  return groups;
+ }
+ // The first data channel that opens wins; the other attempts are closed.
+ function rtcConnect(){
+  const peers=new Set(),groups=rtcGroups();
+  return new Promise((resolve,reject)=>{
+   let left=groups.length,won=null;
+   for(const hosts of groups)rtcPort(hosts,peers).then(p=>{
+    if(won){p.close();return}
+    won=p;resolve(p);
+    for(const pc of peers)if(pc!==p.pc)pc.close();
+   },()=>{if(--left===0&&!won)reject(Error('rtc'))});
+  });
+ }
+ function rtcAnswer(offer,hosts){
+  const mid=(/^a=mid:(\S+)/m.exec(offer)||[,'0'])[1];
+  const ufrag=rtc.prefix+requestId().slice(0,8);
+  return ['v=0','o=- 1 1 IN IP4 0.0.0.0','s=-','t=0 0','a=group:BUNDLE '+mid,'a=ice-lite',
+   `m=application ${rtc.port} UDP/DTLS/SCTP webrtc-datachannel`,'c=IN IP4 0.0.0.0','a=mid:'+mid,
+   'a=ice-ufrag:'+ufrag,'a=ice-pwd:'+rtc.pwd,'a=fingerprint:sha-256 '+rtc.fp,'a=setup:passive',
+   'a=sctp-port:5000','a=max-message-size:262144',
+   ...hosts.map((h,i)=>`a=candidate:${i+1} 1 udp ${2130706431-i} ${h} ${rtc.port} typ host`),
+   'a=end-of-candidates',''].join('\r\n');
+ }
+ // Resolves to an object shaped like the frame's MessagePort.
+ function rtcPort(hosts,peers){
+  if(!window.RTCPeerConnection)return Promise.reject(Error('rtc'));
+  const pc=new RTCPeerConnection(),dc=pc.createDataChannel(rtc.label);
+  peers.add(pc);
+  const adapter={pc,onmessage:null,onclose:null,
+   postMessage({id,op,value}){if(dc.readyState==='open')dc.send(id+' '+op+(typeof value==='string'?'\n'+value:''))},
+   close(){adapter.onclose=null;pc.close()}};
+  const ended=()=>{const f=adapter.onclose;adapter.onclose=null;f?.()};
+  dc.onmessage=({data})=>{
+   const m=typeof data==='string'&&/^([1-9][0-9]{0,15}) (result|sample|ended)(?:\n([\s\S]*))?$/.exec(data);
+   if(!m)return;
+   const id=+m[1];
+   adapter.onmessage?.({data:m[2]==='result'?{id,result:m[3]??''}:m[2]==='sample'?{id,sample:m[3]??''}:{id,ended:true}});
+  };
+  dc.onclose=ended;
+  return new Promise((resolve,reject)=>{
+   const fail=()=>{clearTimeout(limit);pc.close();reject(Error('rtc'))};
+   const limit=setTimeout(fail,7000);
+   pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')dc.readyState==='open'?ended():fail()};
+   dc.onopen=async()=>{
+    clearTimeout(limit);
+    // Remember the navi address so the next connection checks it first.
+    try{
+     const stats=await pc.getStats();
+     stats.forEach(s=>{
+      const ip=s.type==='candidate-pair'&&s.state==='succeeded'&&stats.get(s.remoteCandidateId)?.address;
+      if(ip&&/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip))localStorage.setItem(rtc.key,ip);
+     });
+    }catch{}
+    resolve(adapter);
+   };
+   pc.createOffer().then(offer=>pc.setLocalDescription(offer).then(()=>
+    pc.setRemoteDescription({type:'answer',sdp:rtcAnswer(offer.sdp,hosts)}))).catch(fail);
+  });
+ }
  function close(){
+  tries++;
   clearTimeout(deadline);clearTimeout(timer);
   port?.close();port=null;frame?.remove();frame=null;
   stream=null;
@@ -150,12 +232,24 @@ const CarLink=(()=>{
   if(permission?.state==='denied'){lost();return}
   close();
   if(visible){phase='checking';render()}
+  deadline=setTimeout(lost,rtcOnly?9000:attempt?14000:16000);
+  const turn=tries;
+  rtcConnect().then(p=>{
+   if(turn!==tries||!active){p.close();return}
+   port=p;port.onmessage=receive;port.onclose=()=>{if(port===p)lost()};
+   ping();
+  },()=>{
+   if(turn!==tries||!active)return;
+   if(rtcOnly)lost();else embed();
+  });
+ }
+ function embed(){
   nonce=requestId();
   frame=document.createElement('iframe');
   frame.hidden=true;frame.title='차량 연결';frame.referrerPolicy='no-referrer';
   frame.setAttribute('sandbox','allow-scripts allow-same-origin');
   frame.src=origin+'/app-link#'+nonce;
-  deadline=setTimeout(lost,attempt?5000:8000);
+  clearTimeout(deadline);deadline=setTimeout(lost,attempt?5000:8000);
   document.body.append(frame);
  }
  function pause(){
@@ -170,10 +264,12 @@ const CarLink=(()=>{
   if(enabled||apple||window!==top||location.origin!=='https://reikop.io')return;
   // iOS uses a top-level HTTP link only. Do not start a bridge, schedule
   // retries, request permissions, or mark an offline reservation as automatic.
-  if(ios){
+  if(ios&&!window.RTCPeerConnection){
    apple=true;addShortcut();render();Trip.render();return;
   }
-  if(!window.MessageChannel)return;
+  // iOS cannot embed the HTTP frame, so it only uses the data channel.
+  rtcOnly=ios;
+  if(!window.MessageChannel&&!rtcOnly)return;
   installed=app;enabled=true;document.body.classList.add('standalone');
   $('state').onclick=()=>{if(!sending)show('connection',true)};
   $('recheck').onclick=()=>{attempt=0;connect()};

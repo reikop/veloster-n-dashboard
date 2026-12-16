@@ -31,6 +31,8 @@ final class Stream implements Runnable {
     private final byte[] html,withShortcut,compressedHtml,compressedShortcut;
     private final InetAddress peer;
     private final ServerSocket listener;
+    private RtcServer rtc;
+    private final java.util.concurrent.atomic.AtomicInteger rtcLive=new java.util.concurrent.atomic.AtomicInteger();
     private final Set<Socket> clients=new HashSet<Socket>();
     private volatile boolean closed;
     private volatile Socket viewer;
@@ -38,7 +40,7 @@ final class Stream implements Runnable {
     private volatile long lastPoll;
     private volatile boolean pageSeen;
     boolean pageSeen(){return pageSeen;}
-    String mode(){return viewer!=null?"WS":lastNav!=0&&System.nanoTime()-lastNav<12000000000L?"NAV":lastPoll!=0&&System.nanoTime()-lastPoll<1800000000L?"HTTP":"";}
+    String mode(){return viewer!=null||rtcLive.get()>0?"WS":lastNav!=0&&System.nanoTime()-lastNav<12000000000L?"NAV":lastPoll!=0&&System.nanoTime()-lastPoll<1800000000L?"HTTP":"";}
     private int failures;
     final String url,alias,code;
     private volatile boolean named,usedName;
@@ -68,6 +70,41 @@ final class Stream implements Runnable {
         withShortcut=template.replace("__LOCAL_URL__",alias).getBytes("UTF-8");
         compressedHtml=gzip(this.html);
         compressedShortcut=gzip(withShortcut);
+        // The installed HTTPS app reaches the navi over a WebRTC data channel on
+        // the same port number (UDP). Only the selected phone may connect.
+        if(nav!=null)try{
+            RtcServer.log=System.out;
+            rtc=new RtcServer(new DatagramSocket(new InetSocketAddress(local,listener.getLocalPort())),
+                RtcIdentity.IDENTITY,RtcIdentity.PREFIX,RtcIdentity.PASSWORD,new RtcServer.Filter(){
+                    public boolean allow(InetAddress a){return !closed&&peer.equals(a);}
+                },new RtcLink(new RtcLink.Calls(){
+                    public String call(String op,String value){return rtcCall(op,value);}
+                    public String sample(){return Stream.this.source.sample();}
+                    public void live(boolean on){rtcLive.addAndGet(on?1:-1);}
+                }));
+        }catch(IOException unavailable){rtc=null;}
+    }
+    private String rtcCall(String op,String value){
+        if(closed)return "OFFLINE";
+        Actions a=settings;
+        String result;
+        if(op.equals("status"))result=navigation.status();
+        else if(op.equals("sample")){lastPoll=System.nanoTime();return source.sample();}
+        else if(op.equals("circuit")){lastCircuit=System.nanoTime();result=source.circuit();}
+        else if(op.equals("odometer"))result=readKm();
+        else if(op.equals("mode"))result=a==null?"OFFLINE":a.call("vehicle");
+        else if(op.equals("mileage")){
+            if(value==null||!value.matches("mileage [0-9a-f]{32} [0-9a-f]{64}"))return null;
+            result=a==null?"OFFLINE":a.call(value);
+        }else if(op.equals("destination")){
+            if(value==null||value.length()>Destination.MAX||!value.matches("(?s)[0-9a-f]{24}\n(route|search)\n.*"))return null;
+            byte[] bytes;
+            try{bytes=value.getBytes("UTF-8");}catch(UnsupportedEncodingException e){return null;}
+            if(bytes.length>Destination.MAX)return null;
+            result=send(Destination.parse(bytes));
+        }else return null;
+        lastNav=System.nanoTime();
+        return result;
     }
     private static byte[] gzip(byte[] input)throws IOException{
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
@@ -83,6 +120,7 @@ final class Stream implements Runnable {
     boolean running(){return !closed;}
 
     public void run(){
+        if(rtc!=null)new Thread(rtc,"N-RTC").start();
         try{
             while(!closed) {
                 final Socket s=listener.accept();
@@ -350,6 +388,7 @@ final class Stream implements Runnable {
     synchronized void stop(){
         closed=true;
         try{listener.close();}catch(IOException ignored){}
+        if(rtc!=null)rtc.stop();
         for(Socket s:clients)close(s);
         viewer=null;
     }

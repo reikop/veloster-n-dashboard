@@ -111,6 +111,8 @@ public final class AutoCheck {
         }
         String net=NetPlan.plan("bt-pan",p,0,"172.20.10.1","",tag);
         assert net.contains("--dport 443")&&!net.contains("--dport 80")&&net.contains("--dport 53");
+        assert net.contains("-s 172.20.10.1 -d 172.20.10.2 -p udp --dport 8787")&&net.contains("-p udp --sport 8787");
+        assert !net.contains("-p udp --dport 8787 -s")&&!net.contains("0.0.0.0/0 -p udp --dport 8787");
         assert !net.contains("FORWARD")&&!net.contains("iptables -F")&&!net.contains("ip route replace");
         assert !NetPlan.plan("bt-pan",p,-1,"","",tag).contains("--dport 443");
         assert !NetPlan.plan("bt-pan",null,0,"","",tag).contains("8787");

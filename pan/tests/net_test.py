@@ -97,5 +97,6 @@ class NetTests(unittest.TestCase):
             s=self.check_plan(route)
             self.assertIn('NWEB_ACTIVE',s)
             for x in ('--dport 443','--dport 53','SET ','ROUTE '):self.assertNotIn(x,s)
-            self.assertEqual(s.count('RULE -I '),2 if route=='dhcp' else 4)
+            self.assertEqual(s.count('RULE -I '),2 if route=='dhcp' else 6)
+            if route!='dhcp':self.assertIn('-s 172.20.10.1 -d 172.20.10.2 -p udp --dport 8787',s)
 if __name__=='__main__':unittest.main()
