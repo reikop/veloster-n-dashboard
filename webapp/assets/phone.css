@@ -998,3 +998,8 @@ body:is(.detail,.suggesting,.keyboard) #tripCard,body:not(.detail) #tripCard:not
 #customPanel .seg button{flex:1;min-width:0;padding:0 2px;font:700 13px Chakra,sans-serif;height:clamp(28px,4.4vh,40px)}
 @media(max-height:560px){#customPanel #parts{gap:3px}#customPanel .seg button{height:26px;font-size:11px}#customPanel #parts>div>span{font-size:12px}}
 #customDock #customPanel #parts{gap:2px}#customDock #customPanel .seg button{height:24px;font-size:11px}#customDock #customPanel #parts>div>span{font-size:11px}
+/* iOS blurs the edge under a translucent status bar; keep the header and the top of full-screen views below it. */
+@media(orientation:portrait){
+ body.appleMobile main{padding-top:calc(env(safe-area-inset-top) + 16px)}
+ body.appleMobile.immersive main{padding-top:calc(env(safe-area-inset-top) + 10px)}
+}
