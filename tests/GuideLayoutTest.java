@@ -25,6 +25,14 @@ public final class GuideLayoutTest {
                 }
                 if (warn > 0) assert g.warningTop + WARNING + PAD == g.height;
             }
+        assert new GuideLayout(384, false, 220, 0, 0, 0).main >= TEXT + 220;
+        for (int w : new int[]{180, 260, 384}) {
+            GuideLayout summary = new GuideLayout(w, false, 0, 0, 0, 0, 245);
+            assert summary.width <= w && summary.height == TRIP + 2 * PAD;
+            GuideLayout all = new GuideLayout(w, true, 144, 8, 80, 220, 265);
+            assert all.tripTop >= all.warningTop + WARNING + GAP;
+            assert all.height == all.tripTop + TRIP + PAD && all.width <= w;
+        }
         Bounds b = new Bounds(800, 480, 198, 88);
         assert b.top == 52 && b.right == 602 && b.bottom == 392;
         int corner = b.anchor(900, 700);

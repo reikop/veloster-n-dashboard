@@ -983,5 +983,16 @@
   "엔딩": "Ending",
   "터보는 계산된 양압만 표시합니다": "Boost shows calculated positive pressure only",
   "조명": "Lighting",
-  "세레모니": "Ceremony"
+  "세레모니": "Ceremony",
+  "직진": "Straight",
+  "지하차도 진입": "Enter underpass",
+  "유턴": "U-turn",
+  "오른쪽 방향": "Bear right",
+  "왼쪽 방향": "Bear left",
+  "우회전": "Turn right",
+  "좌회전": "Turn left",
+  "급우회전": "Sharp right",
+  "급좌회전": "Sharp left",
+  "남은 거리": "Remaining",
+  "도착": "Arrival"
 }

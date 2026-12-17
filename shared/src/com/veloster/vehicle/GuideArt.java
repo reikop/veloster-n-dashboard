@@ -63,7 +63,7 @@ final class GuideArt {
         p.setStyle(Paint.Style.FILL);
     }
 
-    Bitmap draw(NaviTurn turn, String name, NaviLanes lanes, NaviSafety safety, String warning,
+    Bitmap draw(NaviTurn turn, String name, NaviTrip trip, NaviLanes lanes, NaviSafety safety, String warning,
                 RoadAhead road, long now, int maxWidth) {
         boolean next = turn != null && turn.active();
         int count = lanes == null ? 0 : lanes.count;
@@ -72,19 +72,21 @@ final class GuideArt {
         String camera = safety != null && safety.cameraAhead() ? safety.cameraText() : "";
         int badge = camera.isEmpty() ? (limit > 0 ? 56 : 0) : Math.max(72, 23 + measure(camera, CAMERA));
         int warn = warning == null || warning.isEmpty() ? 0 : 36 + measure(warning, WARNING_TEXT);
-        if (!next && count == 0 && badge == 0 && warn == 0) return null;
+        String summary = trip == null ? "" : trip.text();
+        int tripWidth = summary.isEmpty() ? 0 : measure(summary, 16) + 12;
+        if (!next && count == 0 && badge == 0 && warn == 0 && tripWidth == 0) return null;
 
         String dist = next ? turn.distanceText() : "";
         int split = dist.lastIndexOf(' ');
         String value = split < 0 ? dist : dist.substring(0, split);
         String unit = split < 0 ? "" : dist.substring(split + 1);
-        String street = name == null ? "" : name.trim();
+        String street = next ? turn.caption(name) : "";
         int distWidth = measure(value, NUMBER) + 6 + measure(unit, UNIT);
         int turnWidth = next ? Math.max(distWidth, measure(street, NAME)) + 3 : 0;
         // At very narrow widths lay out at the smallest legible size first, then scale the whole card.
         int minimum = next ? TEXT + 96 + (badge == 0 ? 0 : badge + 2 * GAP) : badge;
         int room = Math.max(maxWidth, 2 * PAD + Math.max(minimum, 29 * count));
-        GuideLayout g = new GuideLayout(room, map, turnWidth, count, badge, warn);
+        GuideLayout g = new GuideLayout(room, map, turnWidth, count, badge, warn, tripWidth);
         float fit = Math.min(1, Math.max(1, maxWidth) / (float) g.width);
         Bitmap result = Bitmap.createBitmap(Math.max(1, Math.round(g.width * fit)),
                 Math.max(1, Math.round(g.height * fit)), Bitmap.Config.ARGB_8888);
@@ -94,7 +96,7 @@ final class GuideArt {
         surface(c, p, g.width, g.height, base, !next && (warn > 0 || !camera.isEmpty()) ? skin.warn : accent);
         int left = PAD + g.map, right = g.width - PAD;
         if (g.map > 0) {
-            int w = g.map - GAP, h = g.height - 2 * PAD;
+            int w = g.map - GAP, h = g.tripTop - PAD - (tripWidth > 0 ? GAP : 0);
             box(PAD, PAD, w, h, 7, 0x99000000);
             p.setColor(tint(accent, 46));
             for (int x = PAD + 6; x < PAD + w - 3; x += 10)
@@ -125,8 +127,10 @@ final class GuideArt {
             c.drawText(unit, unitX, 0, p);
             c.restore();
             if (!street.isEmpty()) {
-                p.setTextSize(NAME);
-                label(OsdArt.fit(p, street, space), x, cy + 17, NAME, tint(skin.ink, 224));
+                // Keep the entire maneuver readable even beside a map and a camera badge.
+                int size = Math.max(14, Math.min(NAME, (int) (NAME * (float) space / measure(street, NAME))));
+                p.setTextSize(size);
+                label(OsdArt.fit(p, street, space), x, cy + 17, size, tint(skin.ink, 224));
             }
         }
         if (badge > 0) {
@@ -149,6 +153,16 @@ final class GuideArt {
             label("!", left + 12, y, 14, DARK);
             p.setTextSize(WARNING_TEXT);
             label(OsdArt.fit(p, warning, right - left - 33), left + 27, y, WARNING_TEXT, skin.warn);
+        }
+        if (tripWidth > 0) {
+            float width = g.width - 2 * PAD;
+            if (g.tripTop > PAD) box(PAD, g.tripTop - GAP / 2f, width, 1, .5f, tint(skin.ink, 48));
+            float scale = Math.min(1f, width / tripWidth);
+            c.save();
+            c.translate(g.width / 2f, g.tripTop + TRIP / 2f);
+            c.scale(scale, scale);
+            label(summary, -(tripWidth - 12) / 2f, 0, 16, accent);
+            c.restore();
         }
         return result;
     }

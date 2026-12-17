@@ -402,7 +402,7 @@ public final class OsdArt {
 
     /** Keep the settings preview on the same drawing path as live navigation. */
     public static Bitmap turn(OsdSkin s, NaviTurn t, String name, int maxWidth) {
-        return guide(s, t, name, null, null, null, null, 0, maxWidth);
+        return guide(s, t, name, null, null, null, null, null, 0, maxWidth);
     }
 
     // ---- the guidance card (guide): road ahead, turn, lanes, limit / camera, from the cluster and ADAS data ----
@@ -501,9 +501,9 @@ public final class OsdArt {
      * lane row (bottom). Parts without data are left out and the card shrinks; null when nothing is left.
      * turn / name / lanes / safety / ra may be null; warning is the translated warning line or null.
      */
-    public static Bitmap guide(OsdSkin s, NaviTurn turn, String name, NaviLanes lanes, NaviSafety safety, String warning,
+    public static Bitmap guide(OsdSkin s, NaviTurn turn, String name, NaviTrip trip, NaviLanes lanes, NaviSafety safety, String warning,
                                RoadAhead ra, long now, int maxWidth) {
-        return new GuideArt(s).draw(turn, name, lanes, safety, warning, ra, now, maxWidth);
+        return new GuideArt(s).draw(turn, name, trip, lanes, safety, warning, ra, now, maxWidth);
     }
 
     /**
@@ -604,7 +604,7 @@ public final class OsdArt {
             p.setStyle(Paint.Style.FILL);
             return;
         }
-        switch (t.kind) {
+        switch (t.kind == NaviTurn.TURN && Math.abs(t.angle) >= 170 ? NaviTurn.UTURN : t.kind) {
             case NaviTurn.UTURN: {
                 float r = size * 0.17f, cx = x + size * 0.47f, top = y + size * 0.34f;
                 stroke(c, p, color);
