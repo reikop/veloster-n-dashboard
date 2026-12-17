@@ -44,6 +44,8 @@ body.immersive header{position:absolute;height:0}body.immersive header>:not(#ful
 body.immersive #fullView{position:fixed;z-index:6;right:max(env(safe-area-inset-right),10px);bottom:max(env(safe-area-inset-bottom),10px)}
 body.immersive main{max-width:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body.immersive.calm #fullView{opacity:0;pointer-events:none}
+body.immersive.racerFace,body.immersive.racerFace main{background:#000}body.immersive.racerFace :is(#instrument .switcher,#signal){display:none}
+body.immersive.racerFace #instrument,body.immersive.racerFace #cluster{position:absolute;inset:0;margin:0;padding:0;max-width:none;width:auto;height:auto}
 .brand{display:block;width:clamp(128px,41vw,176px);height:auto;max-width:calc(100% - 130px);flex:none}
 .pill{min-height:34px;gap:8px;color:#c5d2e0;background:#0d1828eb;font-size:12px;font-weight:600;border:1px solid #344459;padding:0 12px;border-radius:20px}
 .pill:before{content:"";width:7px;height:7px;background:#ffbd75;border-radius:50%}
@@ -406,7 +408,6 @@ body.keyboard #hint{font-size:13px}
   <canvas id="meters" role="img"></canvas>
   <div id="windowSize" hidden><button>1분</button><button>5분</button></div>
   <div id="gaugeCount" hidden><button>6칸</button><button>12칸</button></div>
-  <div id="racerCount" hidden><button>1개</button><button>2개</button><button>3개</button></div>
   <div id="fieldPicker" hidden role="dialog" aria-label="표시할 항목 선택"></div>
   <div id="faces" hidden></div>
  </div>
@@ -753,7 +754,7 @@ const FullView=(()=>{
   if(!document.hidden&&document.body.classList.contains('immersive')&&!lock)
    navigator.wakeLock?.request('screen').then(l=>{lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null})}).catch(()=>{});
  });
- return {off(){if(document.body.classList.contains('immersive'))set(false)}};
+ return {on(){if(!document.body.classList.contains('immersive'))set(true)},off(){if(document.body.classList.contains('immersive'))set(false)}};
 })();
 function show(next,restore=false){
  FullView.off();
