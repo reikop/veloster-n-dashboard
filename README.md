@@ -10,15 +10,15 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.19.4 · Phone connectivity, app updates and N Drive
+## v1.19.5 · Full-screen DF Gauge and navigation guidance
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.4) · [v1.19.4 notes (Korean)](docs/releases/v1.19.4.md) · [v1.19.3 notes](docs/releases/v1.19.3.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.5) · [v1.19.5 notes (Korean)](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [v1.19.3 notes](docs/releases/v1.19.3.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 23 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
 **Use an installer for a first installation.** To upgrade both car apps from v1.18.1 or v1.19.2, use an installer or USB. Later releases download in the background; install them from the **phone icon → 앱 업데이트** on the head unit. Mobile data charges may apply to automatic checks and downloads.
 
 Choose a paired device under **phone icon → 연결 설정** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The head unit must support Bluetooth PAN tethering. Hands-free pairing alone is insufficient. This release leaves the factory Bluetooth app unchanged. [Setup and updates](pan/README.md#english)
 
-Scan the **N Drive QR** under the phone icon and add N Drive to the home screen. The five Korean-language tabs offer destination search, eight gauges, circuits, a logbook with on-device fuel receipt recognition and encrypted record backups.
+Scan the **N Drive QR** under the phone icon and add N Drive to the home screen. The five Korean-language tabs offer destination search, nine gauge layouts, circuits, a logbook with on-device fuel receipt recognition and encrypted record backups.
 
 [iPhone and Android guide](webapp/README.md#english). When the phone tethers the head unit, N Drive finds it on its own over a WebRTC data channel; Android Chrome asks once for local network access. When an Android phone picks a random tethering range, the dashboard reports its private address so N Drive can find it ([what is sent](SECURITY.md)). The optional backup is encrypted per car with a key the head unit derives from the VIN and a private seed; no sign-up is needed.
 
@@ -30,7 +30,7 @@ Scan the **N Drive QR** under the phone icon and add N Drive to the home screen.
 | --- | --- | --- |
 | ![Forward view](docs/images/nweb-approach.png) | ![Bend comparison](docs/images/nweb-corner.png) | ![Web instruments](docs/images/nweb-gauges.png) |
 
-The [N CUSTOM panel](docs/images/nweb-custom.png) compares reported values with editable presets across nine equipment-dependent options. N Drive can apply a preset to the car, one item at a time. [Usage and limits](webapp/README.md#english) · [Download interactive preview](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.4/vn-web-preview.html)
+The [N CUSTOM panel](docs/images/nweb-custom.png) compares reported values with editable presets across nine equipment-dependent options. N Drive can apply a preset to the car, one item at a time. [Usage and limits](webapp/README.md#english) · [Download interactive preview](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.5/vn-web-preview.html)
 
 The Korean taxi meter has a revised face, controls and a vacant, reserved and off-duty sign. The retro VFD now centres its missing-gear indicator.
 
@@ -62,7 +62,7 @@ Owner-provided in-car photo. Missing readings display a dash. Location/camera me
 
 | N Dashboard | My Apps |
 | --- | --- |
-| 22 screens with entry animations, N APEX, 12 F1 wheels and nine Retro interiors | Dashboard tile, four apps per page and an editable list |
+| 23 screens with entry animations, N APEX, 12 F1 wheels and nine Retro interiors | Dashboard tile, four apps per page and an editable list |
 | 3D My Car, five Korean plate styles, automatic camera and lap timer for six Korean tracks | Default apps, tools, Bluetooth pairing and connection checks |
 | Editable gauges and graphs, 20 themes, favourites, screen order and drive-mode switching | Classic, Wide and Mini edge buttons and notification shortcut |
 | RPM, temperatures, TPMS, TCS/ESC/ABS, floating instruments, navigation and media controls | Star button status and USB update |
@@ -74,9 +74,9 @@ Vehicle telemetry uses existing receive paths without adding ECU diagnostic requ
 
 ## Screens
 
-Version 1.19.4 includes 22 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+Version 1.19.5 includes 23 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
-The development build adds **Style → 23 DF Gauge**. It opens [full screen](docs/images/screens/ko/24-racer.png) on black. Tap once to add or remove dials (one to three) or leave full screen. Tap a dial to [preview its settings](docs/images/screens/en/24-racer-editor.png). The model, lighting and ceremony apply to all dials. Choose each scale separately. Lighting follows the head unit by default. The turbo dial shows calculated positive boost only.
+Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](docs/images/screens/ko/24-racer.png) on black. Tap once to add or remove dials (one to three) or leave full screen. Tap a dial to [preview its settings](docs/images/screens/en/24-racer-editor.png). The model, lighting and ceremony apply to all dials. Choose each scale separately. Lighting follows the head unit by default. The turbo dial shows calculated positive boost only.
 
 We updated the Taxi, My Car and floating settings screenshots in the v1.18.0 gallery. All captures use an **800×480 Android emulator**. The [capture build](scripts/emulator_screens.py) uses simulated driving, launch, music and guidance inputs. Fonts may differ on the head unit. Neon Drive is in demo mode, Circuit is waiting for GPS and Retro has no turn signals. My Car's test controls operate the lights, doors, bonnet and hatch in these pictures.
 
@@ -154,7 +154,7 @@ Tap the dot-matrix sign above the Korean meter to cycle through red **빈차** (
 
 Open **Settings → Floating → Presets → Music only** for a dedicated player. Choose from four sizes. The player remembers its size separately from the gauges. For gauges, choose the N look and a driving, temperature, tyre or custom set. Drag the window over another app and release it to show size and content controls for five seconds. Tap to return to the dashboard or hold to open My Apps.
 
-Drag the **navigation card** inside the dashboard to save its position for that screen. Tap it to dismiss the current turn while keeping lane and camera information. In the development build, the large arrow shows how far it is to the next turn. The pin marks the remaining distance to your destination and the clock shows the arrival time when available. [DF Gauge](docs/images/guidance-df-en.png) places this information in a strip below the dials by default. Live guidance needs the existing navigation patch. Neon Drive keeps the pixel-style turn cue at the top within 300 m of a turn.
+Drag the **navigation card** inside the dashboard to save its position for that screen. Tap it to dismiss the current turn while keeping lane and camera information. The large arrow shows how far it is to the next turn. The pin marks the remaining distance to your destination and the clock shows the arrival time when available. [DF Gauge](docs/images/guidance-df-en.png) places this information in a strip below the dials by default. Live guidance needs the existing navigation patch. Neon Drive keeps the pixel-style turn cue at the top within 300 m of a turn.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/floating-en.png" alt="Floating window size and readings" width="100%"><br>Floating window size and readings</td><td width="50%" valign="top"><img src="docs/images/guidance-en.png" alt="Turn and camera guidance" width="100%"><br>Turn and camera guidance</td></tr>
