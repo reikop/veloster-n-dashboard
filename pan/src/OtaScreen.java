@@ -100,6 +100,9 @@ public final class OtaScreen extends Activity implements Runnable {
             button("일시 정지",true,new Runnable(){public void run(){Ota.pause();}});return;
         }
         button(last==State.READY||last==State.OFFER?"나중에":"닫기",false,dismiss);
+        if(last!=State.READY&&last!=State.DONE)button(Ota.auto()?"자동 받기 켬":"자동 받기 끔",false,new Runnable(){
+            public void run(){Ota.auto(!Ota.auto());buttons();}
+        });
         if(last==State.OFFER)button(Ota.resume?(Ota.received==Ota.bytes?"파일 확인":"이어받기"):"다운로드",true,new Runnable(){
             public void run(){Ota.download();}
         });
