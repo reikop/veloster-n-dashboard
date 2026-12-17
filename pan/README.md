@@ -2,7 +2,7 @@
 
 [English](#english) · [N Drive](../webapp/README.md) · [권한과 통신 범위](../SECURITY_ko.md)
 
-v1.19.2부터 내비의 계기판 앱에 자동 연결과 앱 업데이트 화면을 넣었습니다. 웹페이지를 열지 않아도 동작합니다.
+v1.19.1부터 내비의 계기판 앱에 자동 연결과 앱 업데이트 화면을 넣었습니다. 웹페이지를 열지 않아도 동작합니다.
 
 ## 처음 연결할 때
 
@@ -46,7 +46,7 @@ GitHub와 릴리스 CDN 모두에 연결할 수 없는 상태가 별도 검사�
 
 **Mobile data charges may apply to automatic version checks, downloads and resumed downloads.** Check the total or remaining size above the download button.
 
-Starting with v1.19.2, the dashboard integrates ignition-based reconnection, recovery and app updates. The head unit needs Bluetooth PAN support. Enable tethering on the phone and use the phone icon → 연결 설정 to select a bonded device once. The web page can stay closed.
+Starting with v1.19.1, the dashboard integrates ignition-based reconnection, recovery and app updates. The head unit needs Bluetooth PAN support. Enable tethering on the phone and use the phone icon → 연결 설정 to select a bonded device once. The web page can stay closed.
 
 Tap the phone icon to see estimated data usage and toggle automatic connection at ignition. Switching it off keeps the current link and remembers the selected phone. Use 지금 연결 for one drive or 기기 선택 해제 to forget the selection. The meter counts HTTP requests that receive a response, headers and downloaded bytes during this connection. Local web traffic, cached files, other apps and lower-layer overhead are excluded. Carrier totals may differ.
 

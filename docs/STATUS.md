@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-17**. Both car apps and all installers use **1.19.2**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-17**. Both car apps and all installers use **1.19.1**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -19,7 +19,7 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 ## Current release
 
-[N Dashboard 1.19.2 (45) and My Apps 1.19.2 (31)](releases/v1.19.2.md) share a single installer version; v1.19.0 and v1.19.1 were withdrawn before publication. On the target car, a test build from the same source was installed with settings kept. After an ignition cycle the dashboard alone reconnected to the selected phone and checked for updates. N Drive on iPhone (Safari) and Android (Chrome) connected over WebRTC, including an Android phone on a random tethering range found through `where.php`. Odometer entry, destination input to the factory navigation, the N Drive QR and per-car backup registration, save and restore worked. Still unverified in the car: OTA download, installation and restart (this is the first release it can offer), GPS lap timing, CUSTOM feedback by trim, settings restore and tablet use.
+[N Dashboard 1.19.1 (45) and My Apps 1.19.1 (31)](releases/v1.19.1.md) share a single installer version; v1.19.0 was withdrawn before publication. On the target car, a test build from the same source was installed with settings kept. After an ignition cycle the dashboard alone reconnected to the selected phone and checked for updates. N Drive on iPhone (Safari) and Android (Chrome) connected over WebRTC, including an Android phone on a random tethering range found through `where.php`. Odometer entry, destination input to the factory navigation, the N Drive QR and per-car backup registration, save and restore worked. Still unverified in the car: OTA download, installation and restart (this is the first release it can offer), GPS lap timing, CUSTOM feedback by trim, settings restore and tablet use.
 
 ## Earlier vehicle checks and release history
 
@@ -57,9 +57,9 @@ The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module,
 
 ## 한국어
 
-**2026-12-17 · [1.19.2 변경 내역](releases/v1.19.2.md)**
+**2026-12-17 · [1.19.1 변경 내역](releases/v1.19.1.md)**
 
-계기판 1.19.2(45)과 내 앱 1.19.2(31)을 함께 배포합니다. v1.19.0과 v1.19.1은 공개 전에 회수했습니다. 같은 소스의 시험 빌드로 실차에서 다음을 확인했습니다.
+계기판 1.19.1(45)과 내 앱 1.19.1(31)을 함께 배포합니다. v1.19.0은 공개 전에 회수했습니다. 같은 소스의 시험 빌드로 실차에서 다음을 확인했습니다.
 
 - 계기판 교체와 설정 유지, 시동을 껐다 켠 뒤 계기판만으로 선택한 휴대폰에 자동 연결과 업데이트 정보 확인
 - iPhone(Safari)과 Android(Chrome) N Drive의 WebRTC 연결. 무작위 테더링 대역의 Android는 `where.php`로 찾음
