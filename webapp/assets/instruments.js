@@ -420,7 +420,7 @@ const Instruments=(()=>{
    const big=Math.abs((v-lo)/major-Math.round((v-lo)/major))<1e-6,mid=!big&&Math.abs((v-lo)/minor-Math.round((v-lo)/minor))<1e-6,a=START+SPAN*position(i,v);
    const [x1,y1]=polar(x,y,R*(big?.83:mid?.88:.91),a),[x2,y2]=polar(x,y,R*.95,a);
    stroke(x1,y1,x2,y2,ink,big?R*.024:mid?R*.011:R*.007);
-   if(big&&!(i===3&&v<=0)){const [tx,ty]=polar(x,y,R*.68,a);label(i===3?v.toFixed(1):String(+v.toFixed(2)),tx,ty,R*.15,ink)}
+   if(big&&!(i===3&&v<1e-9)){const [tx,ty]=polar(x,y,R*.68,a);label(i===3?v.toFixed(1):String(+v.toFixed(2)),tx,ty,R*.15,ink)}
   }
   // Turbo: the vacuum side carries small 0.8 … 0.2 and 0, as printed on the dials.
   if(i===3)for(const v of [-.8,-.6,-.4,-.2,0]){const a=START+SPAN*position(i,v),[tx,ty]=polar(x,y,R*.72,a);label(v?(-v).toFixed(1):'0',tx,ty,R*.085,ink)}
@@ -448,7 +448,9 @@ const Instruments=(()=>{
  function needleMoving(){if(moving)return;moving=true;nextFrame(()=>{moving=false;if(current===RACER)draw()})}
  function racerFace(w,h){
   if(alone())fill(0,0,w,h,'#000');else editing=false;
-  const n=racer.count+(editing&&racer.count<3?1:0),wide=w>h,cell=wide?w/n:h/n,r=Math.min(wide?cell:w,wide?h:cell)*.46;
+  // Keep a line for the hint below the dials so nothing is cut at the bottom.
+  if(alone())h-=26;
+  const n=racer.count+(editing&&racer.count<3?1:0),wide=w>h,cell=wide?w/n:h/n,r=Math.min(wide?cell:w,wide?h:cell)*.45;
   dials=[];plus=null;const now=performance.now();
   for(let k=0;k<n;k++){
    const x=wide?cell*(k+.5):w/2,y=wide?h/2:cell*(k+.5);
@@ -462,7 +464,7 @@ const Instruments=(()=>{
   }
   movedAt=now;
   if(!alone())label('누르면 게이지만 크게 표시',w/2,h-10,12,'#8da9bc');
-  else if(editing)label('게이지를 눌러 설정 · 빈 곳을 누르면 완료',w/2,h-14,12,'#8da9bc');
+  else if(editing)label('게이지를 눌러 설정 · 빈 곳을 누르면 완료',w/2,h+13,12,'#8da9bc');
  }
  const faces=[['전체 조망',overview],['F1',formula],['게이지',gauges],['그래프',graphs],
               ['퍼포먼스',performanceFace],['타코',tacho],['나이트',night],['레트로 VFD',vfd],['레이서 게이지',racerFace]];

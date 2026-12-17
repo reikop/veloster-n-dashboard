@@ -1005,5 +1005,6 @@ body:is(.detail,.suggesting,.keyboard) #tripCard,body:not(.detail) #tripCard:not
 }
 /* Racer gauges alone: one black canvas over the whole screen, no face list or grid columns. */
 body.immersive.racerFace #instrument{display:block}
-body.immersive.racerFace #instrument #cluster{position:absolute;inset:0;grid-area:auto}
+body.immersive.racerFace #instrument #cluster{position:absolute;grid-area:auto;top:calc(env(safe-area-inset-top) + 8px);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
+body.immersive.racerFace #fieldPicker{overflow-y:auto}
 body.immersive.racerFace #instrument :is(.switcher,#signal,#tabletFaces){display:none}
