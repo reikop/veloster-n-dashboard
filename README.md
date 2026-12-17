@@ -4,6 +4,8 @@
 
 A standalone dashboard for the Veloster N factory head unit, with **My Apps** for opening your dashboard and installed apps. Korean and English included. Installs alongside factory N Mode.
 
+**[Preview all 23 dashboards and follow the installation guide (Korean)](https://reikop.github.io/veloster-n-dashboard/)**
+
 [Install](#install) · [Compatibility & status](docs/STATUS.md) · [Documentation](docs/README.md) · [Security & verification](SECURITY.md)
 
 [![CI](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml) [![CodeQL](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml)

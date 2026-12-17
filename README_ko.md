@@ -4,6 +4,8 @@
 
 벨로스터 N 순정 내비게이션용 독립 계기판과 앱 실행 도우미 **‘내 앱’**입니다. 한국어·영어를 지원하며 순정 N 모드와 별도로 설치합니다.
 
+**[계기판 23종 가상 주행과 설치 안내 보기](https://reikop.github.io/veloster-n-dashboard/)**
+
 [설치](#설치) · [호환성·확인 범위](docs/STATUS.md#한국어) · [문서](docs/README.md) · [보안·검증](SECURITY_ko.md)
 
 [![CI](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml) [![CodeQL](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml)
