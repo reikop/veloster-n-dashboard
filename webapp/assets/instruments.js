@@ -404,10 +404,11 @@ const Instruments=(()=>{
   c.save();c.globalAlpha=.2+.8*light;
   // Night light on the dark dials, as in the catalogue's night shots.
   if(!white&&pr.name!=='Racer Gauge N2+'){c.shadowColor=pr.name==='ADVANCE RS II'?tint:ink;c.shadowBlur=R*.05}
-  for(let v=lo;v<=hi+1e-9;v+=minor){
-   const big=Math.abs((v-lo)/major-Math.round((v-lo)/major))<1e-6,a=START+SPAN*position(i,v);
-   const [x1,y1]=polar(x,y,R*(big?.84:.88),a),[x2,y2]=polar(x,y,R*.95,a);
-   stroke(x1,y1,x2,y2,ink,big?R*.03:R*.014);
+  const fine=R>90?minor/2:minor;
+  for(let v=lo;v<=hi+1e-9;v+=fine){
+   const big=Math.abs((v-lo)/major-Math.round((v-lo)/major))<1e-6,mid=!big&&Math.abs((v-lo)/minor-Math.round((v-lo)/minor))<1e-6,a=START+SPAN*position(i,v);
+   const [x1,y1]=polar(x,y,R*(big?.83:mid?.88:.91),a),[x2,y2]=polar(x,y,R*.95,a);
+   stroke(x1,y1,x2,y2,ink,big?R*.024:mid?R*.011:R*.007);
    if(big&&!(i===3&&v<=0)){const [tx,ty]=polar(x,y,R*.68,a);label(i===3?v.toFixed(1):String(+v.toFixed(2)),tx,ty,R*.15,ink)}
   }
   // Turbo: the vacuum side carries small 0.8 … 0.2 and 0, as printed on the dials.
@@ -415,6 +416,9 @@ const Instruments=(()=>{
   if(name){const [nx,ny]=polar(x,y,R*.5,35);label(name,nx,ny,R*.085,ink,'center',R*.6)}
   label(unit,x,y+R*.5,R*.07,ink);
   c.restore();
+  const glass=c.createLinearGradient(x-R,y-R,x+R*.2,y+R*.2);
+  glass.addColorStop(0,'rgba(255,255,255,.07)');glass.addColorStop(.5,'rgba(255,255,255,.02)');glass.addColorStop(1,'rgba(255,255,255,0)');
+  c.save();c.beginPath();c.arc(x,y,R,0,Math.PI*2);c.clip();c.fillStyle=glass;c.fillRect(x-R,y-R,R*2,R*2);c.restore();
   // Needle: long and thin, white on BF/A1/N2+, orange on RS II. It eases toward the value (about 0.15 s).
   const goal=swing??(raw==null?0:position(i,raw));
   if(swing!=null)shown[slot]=goal;
