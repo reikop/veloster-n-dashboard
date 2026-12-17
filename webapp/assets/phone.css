@@ -1003,7 +1003,7 @@ body:is(.detail,.suggesting,.keyboard) #tripCard,body:not(.detail) #tripCard:not
  body.appleMobile main{padding-top:calc(env(safe-area-inset-top) + 16px)}
  body.appleMobile.immersive main{padding-top:calc(env(safe-area-inset-top) + 10px)}
 }
-#racerCount{position:absolute;top:0;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:6px}
-#racerCount:before{content:'게이지를 눌러 설정';color:#8da9bc;font-size:12px;margin-right:4px}
-#racerCount button{height:36px;width:56px;font-size:13px;color:#d8edff;background:#152638;border-radius:9px}
-#racerCount [aria-pressed=true]{background:#a4d9ef;color:#081928}
+/* Racer gauges alone: one black canvas over the whole screen, no face list or grid columns. */
+body.immersive.racerFace #instrument{display:block}
+body.immersive.racerFace #instrument #cluster{position:absolute;inset:0;grid-area:auto}
+body.immersive.racerFace #instrument :is(.switcher,#signal,#tabletFaces){display:none}

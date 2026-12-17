@@ -422,13 +422,25 @@ const Instruments=(()=>{
   path([[nx,ny],[lx,ly],[bx,by],[rx,ry]],pr.needle,1,true);c.restore();
   dot(x,y,R*.085,white?'#d9dcdd':'#0d0f11');arc(x,y,R*.085,0,360,'#5b6166',R*.012);
  }
+ // Tap: gauges only on black (full screen). Tap again: + in the free place (up to 3) and × to remove.
+ let editing=false,plus=null;
+ const alone=()=>typeof document!=='undefined'&&document.body?.classList.contains('immersive');
  function racerFace(w,h){
-  const n=racer.count,wide=w>h,cell=wide?w/n:h/n,r=Math.min(wide?cell:w,wide?h:cell)*.46;
-  dials=[];
+  if(alone())fill(0,0,w,h,'#000');else editing=false;
+  const n=racer.count+(editing&&racer.count<3?1:0),wide=w>h,cell=wide?w/n:h/n,r=Math.min(wide?cell:w,wide?h:cell)*.46;
+  dials=[];plus=null;
   for(let k=0;k<n;k++){
    const x=wide?cell*(k+.5):w/2,y=wide?h/2:cell*(k+.5);
+   if(k>=racer.count){
+    plus={x,y,r};c.save();c.setLineDash([r*.08,r*.06]);arc(x,y,r*.92,0,360,'#5d7385',r*.02);c.restore();
+    stroke(x-r*.18,y,x+r*.18,y,'#9fc2da',r*.04);stroke(x,y-r*.18,x,y+r*.18,'#9fc2da',r*.04);
+    label('게이지 추가',x,y+r*.36,r*.09,'#9fc2da');continue;
+   }
    dials.push({x,y,r});dial(x,y,r,k);
+   if(editing&&racer.count>1){const [ex,ey]=[x+r*.78,y-r*.78];dot(ex,ey,r*.11,'#1c2b38');stroke(ex-r*.045,ey-r*.045,ex+r*.045,ey+r*.045,'#e8f2fa',r*.02);stroke(ex+r*.045,ey-r*.045,ex-r*.045,ey+r*.045,'#e8f2fa',r*.02)}
   }
+  if(!alone())label('누르면 게이지만 크게 표시',w/2,h-10,12,'#8da9bc');
+  else if(editing)label('게이지를 눌러 설정 · 빈 곳을 누르면 완료',w/2,h-14,12,'#8da9bc');
  }
  const faces=[['전체 조망',overview],['F1',formula],['게이지',gauges],['그래프',graphs],
               ['퍼포먼스',performanceFace],['타코',tacho],['나이트',night],['레트로 VFD',vfd],['레이서 게이지',racerFace]];
@@ -476,8 +488,14 @@ const Instruments=(()=>{
   if(!hit||!choices[current])return;
   if(current===RACER){
    const b=canvas.getBoundingClientRect(),px=(e.clientX-b.left)*canvas.width/b.width/hit.d,py=(e.clientY-b.top)*canvas.height/b.height/hit.d-hit.top;
+   if(!alone()){editing=false;if(typeof FullView!=='undefined')FullView.on();return}
+   if(!editing){editing=true;draw();return}
+   const remove=racer.count>1?dials.findIndex(q=>Math.hypot(px-(q.x+q.r*.78),py-(q.y-q.r*.78))<=q.r*.16):-1;
+   if(remove>=0){racer.choices.push(racer.choices.splice(remove,1)[0]);racer.count--;saveRacer();draw();return}
+   if(plus&&Math.hypot(px-plus.x,py-plus.y)<=plus.r){racer.count++;saveRacer();draw();return}
    const k=dials.findIndex(q=>Math.hypot(px-q.x,py-q.y)<=q.r);
-   if(k>=0)edit(k);return;
+   if(k>=0){edit(k);return}
+   editing=false;closePicker();draw();return;
   }
   const r=canvas.getBoundingClientRect(),x=((e.clientX-r.left)*canvas.width/r.width-hit.x)/hit.scale,
         y=((e.clientY-r.top)*canvas.height/r.height-hit.y)/hit.scale;
@@ -487,9 +505,6 @@ const Instruments=(()=>{
   }else if(current===3)edit(Math.floor(y/168));
   else edit(Math.floor(y/(dense?125:500/3))*(dense?3:2)+Math.floor(x/(344/(dense?3:2))));
  };
- const racerButtons=[...$('racerCount').children];
- racerButtons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(racer.count===i+1));b.onclick=()=>{
-  racer.count=i+1;saveRacer();racerButtons.forEach(e=>e.setAttribute('aria-pressed',String(e===b)));closePicker();draw()}});
  const countButtons=[...$('gaugeCount').children];
  countButtons.forEach((b,i)=>b.onclick=()=>{
   dense=i===1;countButtons.forEach(e=>e.setAttribute('aria-pressed',String(e===b)));save();draw();
@@ -514,7 +529,7 @@ const Instruments=(()=>{
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   c.resetTransform();c.clearRect(0,0,w,h);
   if(current===RACER){
-   const top=40;hit={d,top};c.setTransform(d,0,0,d,0,top*d);racerFace(w/d,h/d-top);
+   const top=0;hit={d,top};c.setTransform(d,0,0,d,0,0);racerFace(w/d,h/d);
    canvas.setAttribute('aria-label',faces[current][0]+' · '+visibleSignals().map(i=>labels[i]+' '+fmt(i)+units[i]).join(', '));return;
   }
   const top=current===3||current===2?40*d:0,scale=Math.min(w/344,(h-top)/500);
@@ -530,7 +545,8 @@ const Instruments=(()=>{
   $('faces').hidden=true;$('face').setAttribute('aria-expanded','false');
   for(const list of [$('faces'),$('tabletFaces')])[...list.children].forEach((btn,j)=>btn.setAttribute('aria-pressed',String(current===j)));
   closePicker();
-  $('gaugeCount').hidden=current!==2;$('racerCount').hidden=current!==RACER;
+  $('gaugeCount').hidden=current!==2;editing=false;
+  globalThis.document?.body?.classList.toggle('racerFace',current===RACER);
   if(current===RACER)ceremony();
   $('windowSize').hidden=current!==3;
   try{localStorage.setItem(pref,faces[current][0])}catch{}
