@@ -88,12 +88,9 @@ v1.19.2에서는 휴대폰과 태블릿의 하단 메뉴가 **네비 · 게이�
 
 화면 너비가 600px 이상이고 높이가 500px 이상이면 서킷 탭에 N CUSTOM도 함께 표시됩니다. 작은 화면에서는 **설정 → N CUSTOM**으로 엽니다.
 
-| 탭 | 표시·편집 항목 |
-|---|---|
-| 주요 설정 | 엔진, 배기음, 서스펜션 |
-| 조향 · e-LSD · ESC | 스티어링, e-LSD, ESC |
-| 6MT | 레브 매칭 |
-| DCT | 변속기, 크리프 |
+한 화면에서 엔진, 배기음, 서스펜션, 스티어링, e-LSD, ESC와 변속기별 항목을 고릅니다. 수동(6MT)은 레브 매칭, DCT는 변속기와 크리프가 나오며, 차가 보낸 값으로 판별합니다. 각 줄 아래 초록 글씨가 지금 차의 값입니다.
+
+N Drive에서 **차에 적용**을 누르면 고른 조합 중 차와 다른 항목만 순정 N 모드 앱과 같은 값으로 하나씩 보내고, 차가 바뀐 값을 돌려줄 때까지(최대 5초) 기다립니다. 응답이 없거나 장치 고장 상태면 그 항목에서 멈춥니다. **ESC를 끄는** 항목은 한 번 더 확인합니다. 계기판에서 선택한 휴대폰에서만 보낼 수 있고 시동이 켜져 있어야 합니다. 크리프는 순정 앱처럼 표시만 합니다.
 
 녹색 글씨가 순정 피드백이고 하늘색 버튼이 편집 중인 값입니다. 사양별 메뉴는 직접 선택합니다. 실제 미장착 항목에도 편집 버튼이 보일 수 있습니다. 신호가 없거나 해석할 수 없는 값은 —로 표시합니다. **차량값 복사**는 확인된 항목만 현재 슬롯에 복사합니다. A·B·C는 브라우저에 보관합니다. **조합 저장**은 마지막으로 보낸 조합 하나를 계기판 앱에 저장합니다. 실차에 값을 쓰거나 나중에 자동 적용하지 않습니다. 휴대폰에서는 설정에서 같은 패널을 엽니다.
 
@@ -132,7 +129,7 @@ The Korean UI has five tabs for navigation, gauges, circuit, expenses and settin
 
 The table shows the current lap, the session best and the last five completed laps with three sector times in seconds. KIC full-course splits are estimates based on the [2013 FIA map](https://www.fia.com/sites/default/files/external_archive/node4128/14-korea-circuit-print.pdf). The other five layouts use virtual thirds. The amber marker on the RPM bar indicates the last sample before a detected gear change.
 
-At 600 × 500 CSS pixels or larger, the circuit tab also shows N CUSTOM. Smaller screens offer it under 설정. Green values are experimental feedback. Blue selections are drafts. Drafts are kept on the phone; nothing is applied to the car. Only the relevant transmission options apply. The dashboard shares lap and sector timing and progress along a known course with the tethering device on the circuit page. This reveals approximate position on that course. Raw GPS coordinates stay on the head unit. A five-second gap in fixes or leaving the 30 m course corridor invalidates the current lap. Fuel receipt recognition runs on the phone. The camera captures a steady document automatically where the browser allows live video. Reading starts as soon as the photo is available. The Korean PaddleOCR reader is part of the installed app's offline files; without internet, select the released `vn-receipt-ko.html` under 차계부 → 주유 기록 → 인식 설정. The same file also works independently in browsers that run local HTML. Its exported JSON can be reviewed in the logbook. Confirm the values before saving. No receipt is uploaded. Other expense categories retain manual entry and photo storage. Keep using the same installed app to retain local records.
+At 600 × 500 CSS pixels or larger, the circuit tab also shows N CUSTOM. Smaller screens offer it under 설정. Green values are the car's feedback. One page shows every item; 6MT cars get rev matching, DCT cars transmission and creep. In N Drive, **차에 적용** sends only the items that differ, one at a time with the factory N mode app's values, and waits up to 5 s for the car to confirm each. Turning ESC off asks again. Only the phone selected on the dashboard can send, with the ignition on. Creep is shown only, as in the factory app. The dashboard shares lap and sector timing and progress along a known course with the tethering device on the circuit page. This reveals approximate position on that course. Raw GPS coordinates stay on the head unit. A five-second gap in fixes or leaving the 30 m course corridor invalidates the current lap. Fuel receipt recognition runs on the phone. The camera captures a steady document automatically where the browser allows live video. Reading starts as soon as the photo is available. The Korean PaddleOCR reader is part of the installed app's offline files; without internet, select the released `vn-receipt-ko.html` under 차계부 → 주유 기록 → 인식 설정. The same file also works independently in browsers that run local HTML. Its exported JSON can be reviewed in the logbook. Confirm the values before saving. No receipt is uploaded. Other expense categories retain manual entry and photo storage. Keep using the same installed app to retain local records.
 
 ## Local checks
 

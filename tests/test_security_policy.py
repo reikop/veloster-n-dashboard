@@ -76,7 +76,9 @@ class SecurityPolicyTest(unittest.TestCase):
         self.assertIn('name="com.veloster.dashboard.WebSession" android:exported="false"', manifest)
         for path in java_files("webapp/src", "apps/dashboard/src"):
             text = path.read_text("utf-8")
-            self.assertNotIn("setIndividualDriveMode", text, path)
+            # N CUSTOM: only the vehicle client sends, one validated item at a time.
+            if path.name != "VehicleDataClient.java":
+                self.assertNotIn("setIndividualDriveMode", text, path)
             if "webapp" in path.parts:
                 # The only datagram socket is the WebRTC listener on the PAN address next to the HTTP port.
                 text = text.replace('new DatagramSocket(new InetSocketAddress(local,listener.getLocalPort()))', '')
@@ -90,6 +92,10 @@ class SecurityPolicyTest(unittest.TestCase):
         self.assertIn('return !closed&&peer.equals(a);', stream)
         rtc = stream[stream.index('private String rtcCall('):stream.index('private static byte[] gzip(')]
         self.assertNotRegex(rtc, r'"(?:backup|restore|custom|list|draft)')
+        self.assertIn('value.matches("nset [0-8] [0-3] [01]")', rtc)
+        client = (ROOT / "apps/dashboard/src/com/veloster/dashboard/VehicleDataClient.java").read_text()
+        self.assertEqual(client.count("setIndividualDriveMode("), 1)
+        self.assertIn("NCustom.refuse(item,choice,confirmed", client)
 
     def test_native_pan_and_update_boundary(self):
         manifest = (ROOT / "apps/dashboard/AndroidManifest.xml").read_text()

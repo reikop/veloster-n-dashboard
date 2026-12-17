@@ -36,6 +36,9 @@
    case 'mileage':
     if(typeof value!=='string'||!/^mileage [a-f0-9]{32} [a-f0-9]{64}$/.test(value))return;
     path='/settings';body=value;break;
+   case 'nset':
+    if(typeof value!=='string'||!/^nset [0-8] [0-3] [01]$/.test(value))return;
+    path='/settings';body=value;break;
    case 'destination':
     if(typeof value!=='string'||value.length>1200||!/^[a-f0-9]{24}\n(route|search)\n/.test(value))return;
     // The local destination handler validates the fields and deduplicates requests.

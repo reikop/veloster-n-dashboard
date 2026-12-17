@@ -47,7 +47,9 @@ const Preferences=(()=>{
   }));
   return {row,choices,actual:row.querySelector('small')};
  });
+ let note='';
  function paint(msg){
+  if(msg!==undefined&&portable)note=msg;
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)));
   const box=gearbox();
   rows.forEach(({row,choices,actual},i)=>{
@@ -56,20 +58,44 @@ const Preferences=(()=>{
    choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(+slots[chosen][i]===j)));
   });
   $('readCustom').disabled=!/[0123]/.test(reported);
-  $('customStatus').textContent=portable?'이 기기에 저장 · 차량 미적용':msg||((preview?'예시 · ':'')+(saved===chosen+slots[chosen]?'계기판에 저장됨':'조합 편집')+' · 차량 미적용');
+  $('customStatus').textContent=portable?note||'차와 다른 항목만 차에 보냅니다.':msg||((preview?'예시 · ':'')+(saved===chosen+slots[chosen]?'계기판에 저장됨':'조합 편집')+' · 차량 미적용');
  }
  $('readCustom').onclick=()=>{if(/[0123]/.test(reported)){slots[chosen]=[...reported].map((v,i)=>v==='-'?slots[chosen][i]:v).join('');store();paint()}};
  $('saveCustom').onclick=async()=>{
+  if(portable)return applyToCar();
   const value=chosen+slots[chosen];
   $('saveCustom').disabled=true;
   const result=await action('custom '+value);
   $('saveCustom').disabled=false;
   if(result==='DRAFT'){saved=value;paint()}else paint(error(result));
  };
+ const refusal={OFF:'시동과 차량 연결을 확인하세요.',ABSENT:'이 차에 없는 항목입니다.',FAULT:'장치 고장 상태라 바꿀 수 없어요.',
+  CONFIRM:'ESC 끄기 확인이 필요해요.',TIMEOUT:'차량 응답이 없어요.',REFUSED:'차량이 요청을 받지 않았어요.',
+  PHONE:'계기판에서 선택한 휴대폰에서만 적용할 수 있어요.',OFFLINE:'내비 연결을 확인하세요.'};
+ // Like the factory N mode app: one item at a time, each confirmed by the car's feedback.
+ async function applyToCar(){
+  if(busy||!CarLink.connected())return;
+  const target=slots[chosen];
+  const items=[...target].map((c,i)=>[i,+c]).filter(([i,c])=>i<8&&!rows[i].row.hidden&&reported[i]!=='-'&&String(c)!==reported[i]);
+  if(!items.length){paint('차량과 같은 조합입니다.');return}
+  const escOff=items.some(([i,c])=>i===5&&c===2);
+  if(escOff&&!confirm('ESC를 끄면 차량 자세 제어가 꺼집니다. 서킷처럼 안전한 곳에서만 사용하세요.\nESC를 끌까요?'))return;
+  busy=true;$('saveCustom').disabled=true;
+  let done=0,fail='';
+  for(const [i,c] of items){
+   paint('차에 적용 중 · '+labels[i]+' ('+(done+1)+'/'+items.length+')');
+   const r=await CarLink.request('nset','nset '+i+' '+c+' '+(i===5&&c===2?1:0));
+   if(r==='SET'){done++;continue}
+   fail=labels[i]+' · '+(refusal[r]||'연결이 끊겼어요.');break;
+  }
+  busy=false;$('saveCustom').disabled=false;
+  paint(fail?done+'개 적용 후 중단 · '+fail:done+'개 항목을 차에 적용했어요.');
+  await refresh();
+ }
  async function refresh(){
   if(document.hidden||pending||!panel.offsetWidth)return;
   if(portable){
-   $('readCustom').hidden=!CarLink.connected();
+   $('readCustom').hidden=$('saveCustom').hidden=!CarLink.connected();
    if(!CarLink.connected()){
     $('driveStatus').textContent='오프라인';
     if(reported!=='---------'){reported='---------';paint()}
@@ -91,7 +117,7 @@ const Preferences=(()=>{
  let started=false;
  new ResizeObserver(()=>{if(panel.offsetWidth){refresh();if(!started){started=true;loadSaved()}}}).observe(panel);
  if(portable){
-  $('readCustom').hidden=$('saveCustom').hidden=true;
+  $('readCustom').hidden=$('saveCustom').hidden=true;$('saveCustom').textContent='차에 적용';
   $('driveStatus').textContent='오프라인';
  }
  setInterval(refresh,2000);
