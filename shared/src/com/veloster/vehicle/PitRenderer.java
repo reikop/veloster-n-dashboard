@@ -9,7 +9,6 @@ import android.graphics.LinearGradient;
 import android.graphics.Shader;
 import android.graphics.Bitmap;
 import android.graphics.RectF;
-import java.util.Locale;
 
 /** Original N/PIT drawing geometry, with only received vehicle samples as values. */
 public final class PitRenderer {
@@ -240,8 +239,7 @@ public final class PitRenderer {
         if(tabScroll>0.5f)edgeHint(c,DashboardPage.STRIP_LEFT,true);
         if(tabScroll<DashboardPage.maxScroll()-0.5f)edgeHint(c,DashboardPage.STRIP_RIGHT,false);
         box(c,DashboardPage.STRIP_RIGHT+4,13,DashboardPage.STRIP_RIGHT+5,40,LINE);
-        for(int j=0;j<5;j++)soft(c,DashboardPage.LANG_LEFT+2+j*48,7,DashboardPage.LANG_LEFT+42+j*48,46,8,0xff14222c);
-        centered(c,UiText.language().toUpperCase(Locale.US),DashboardPage.LANG_LEFT+22,32,15,MUTED,true);
+        for(int j=0;j<4;j++)soft(c,DashboardPage.LIST_LEFT+2+j*48,7,DashboardPage.LIST_LEFT+42+j*48,46,8,0xff14222c);
         if(settingsOpen||listOpen){
             float l=settingsOpen?DashboardPage.GEAR_LEFT:DashboardPage.LIST_LEFT;
             soft(c,l+1,6,l+43,47,10,0xff1c303b);

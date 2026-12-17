@@ -16,8 +16,9 @@ import java.util.Locale;
  * (the navigation's system font: FontManager) and 정보 (version, credits and the USB debugging switch from My Apps). The features follow the i30 PD build's settings (sung9155/i30-pd-dashboard, MIT); the layout is this build's.
  */
 public final class SettingsPanel {
-    public static final int SCREENS=0,THEME=1,FLOAT=2,DRIVE=3,SOUND=4,RECORDS=5,BACKUP=6,FONT=7,NAVI=8,INFO=9,CATS=10;
-    public static final String[] CAT_NAMES={"화면","테마","플로팅","주행 모드","사운드","기록","백업","글꼴","내비","정보"};
+    public static final int SCREENS=0,THEME=1,FLOAT=2,DRIVE=3,SOUND=4,RECORDS=5,BACKUP=6,FONT=7,NAVI=8,INFO=9,LANGUAGE=10,CATS=11;
+    public static final String[] CAT_NAMES={"화면","테마","플로팅","주행 모드","사운드","기록","백업","글꼴","내비","정보","Language"};
+    public static final String[] LANGUAGE_CODES={"auto","ko","en"},LANGUAGE_NAMES={"System","한국어","English"};
     public static final String[] THEME_NAMES={"N","레드","와인","코퍼","앰버","샴페인","네이비","람보","그린","세이지","에메랄드","틸","아이스","그라파이트","BMW","나이트","퍼플","마젠타","로즈","모노"};
     public static final String[] PRESET_NAMES={"기본","가로형","소형","레이스","음악만"};
     public static final String[] DN_NAMES={"자동","낮","밤"};
@@ -29,7 +30,7 @@ public final class SettingsPanel {
         S_ENGINE_ON=1100,S_ENGINE_OFF=1101,S_ENGINE=1102,S_EXHAUST=1103,S_VOL=1110,S_BEEP_ON=1120,S_BEEP_OFF=1121,S_BEEP_SOUND=1122,S_BEEP_VOL=1130,
         S_CHIME_KMH=1140,S_CHIME_SOUND=1141,S_FX_VOL=1150,S_FLOAT_ENGINE=1160,S_FLOAT_BEEP=1161,S_TEST_BEEP=1170,S_TEST_CHIME=1171,S_YIELD=1172,S_BOOST=1173,
         U_ON=1200,U_OFF=1201,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310,
-        N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_MINI_ON=1404,N_MINI_OFF=1405,N_SAFE_ON=1430,N_SAFE_OFF=1431,N_NEON_ON=1432,N_NEON_OFF=1433,N_ALPHA=1410,N_PATCH_INSTALL=1420,N_PATCH_REMOVE=1421;
+        N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_MINI_ON=1404,N_MINI_OFF=1405,N_SAFE_ON=1430,N_SAFE_OFF=1431,N_NEON_ON=1432,N_NEON_OFF=1433,N_ALPHA=1410,N_PATCH_INSTALL=1420,N_PATCH_REMOVE=1421,LANGUAGE_PICK=1500;
     /** 내비 → 내비 패치 states (NaviPatchStatus order): no navigation, not installed, installed, older patch (still
      *  working, update offered), another update, factory navigation changed (must patch again). */
     public static final String[] NAVI_PATCH_STATES={"순정 내비를 찾지 못했습니다","설치 안 됨","설치됨","패치됨 · 업데이트 필요","다른 업데이트가 설치되어 있습니다","순정 내비가 바뀌었습니다 · 다시 설치하세요"};
@@ -158,6 +159,9 @@ public final class SettingsPanel {
                 if(in(x,y,USB_ON_L,USB_T,USB_ON_L+USB_W,USB_T+USB_H))return U_ON;
                 if(in(x,y,USB_OFF_L,USB_T,USB_OFF_L+USB_W,USB_T+USB_H))return U_OFF;
                 return NONE;
+            case LANGUAGE:
+                for(int i=0;i<LANGUAGE_CODES.length;i++)if(in(x,y,PANE_L+16,TOP+64+i*76,PANE_R-16,TOP+124+i*76))return LANGUAGE_PICK+i;
+                return NONE;
             default:return NONE;
         }
     }
@@ -203,6 +207,7 @@ public final class SettingsPanel {
         /** How far the category column is scrolled (px; stays 0 while every category fits). */
         public float catScroll;
         public String backupPath="",backupTime="",version="",usbStatus="";
+        public String language="auto";
         /** 주행 모드: accent follows the mode, the mode opens its screen, the screen per mode (-1 원래 화면), the mode now (-1 none). */
         public boolean modeColor,modeScreen;
         /** 사운드: switches, voices and volumes (percent). */
@@ -231,6 +236,7 @@ public final class SettingsPanel {
             case BACKUP:backup(c,s);break;
             case FONT:fonts(c,s);break;
             case NAVI:navi(c,s);break;
+            case LANGUAGE:language(c,s);break;
             default:info(c,s);
         }
     }
@@ -509,6 +515,11 @@ public final class SettingsPanel {
         button(c,UiText.t("선택한 글꼴 적용"),FP_L,FA_T,FA_SPLIT-4-FP_L,FA_H,false,14);
         button(c,UiText.t("재부팅"),FA_SPLIT+4,FA_T,PANE_R-FA_SPLIT-4,FA_H,f!=null&&f.pending,14);
     }
+    private void language(Canvas c,State s){
+        text(c,"Language",PANE_L+16,TOP+34,24,WHITE,true,Paint.Align.LEFT);
+        for(int i=0;i<LANGUAGE_CODES.length;i++)button(c,LANGUAGE_NAMES[i],PANE_L+16,TOP+64+i*76,PANE_R-PANE_L-32,60,LANGUAGE_CODES[i].equals(UiText.selection(s.language)),20);
+    }
+
     private void info(Canvas c,State s){
         panel(c,PANE_L,TOP+2,PANE_R-PANE_L,328,PANEL,LINE);
         float y=TOP+34;

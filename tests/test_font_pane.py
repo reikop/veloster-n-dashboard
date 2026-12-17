@@ -52,6 +52,16 @@ public class FontPanePreview {
    for(String t:c.texts){check(!t.contains("NaN")&&!t.contains("null"),"bad text: "+t);if(language.equals("en")&&!SAMPLE.contains(t))check(!t.matches(".*[가-힣].*"),"English: "+t);}
    c.write(args[0]+"/fonts-"+language+"-"+state+".png");rendered++;
   }
+  for(String ui:new String[]{"ko","en"})for(String selection:SettingsPanel.LANGUAGE_CODES){
+   UiText.configure(ui,ui);
+   SettingsPanel.State language=new SettingsPanel.State();language.cat=SettingsPanel.LANGUAGE;
+   language.catScroll=SettingsPanel.revealCat(SettingsPanel.LANGUAGE,0);language.language=selection;
+   Canvas choice=new Canvas(800,480);new SettingsPanel().draw(choice,language,1000);
+   check(choice.texts.contains("Language")&&choice.texts.contains("System")&&choice.texts.contains("한국어")&&choice.texts.contains("English"),"language labels remain identifiable in both UI languages");
+   for(int i=0;i<3;i++)check(SettingsPanel.hit(SettingsPanel.LANGUAGE,400,130+i*76)==SettingsPanel.LANGUAGE_PICK+i,"language choices match their touch targets");
+   check(SettingsPanel.hit(SettingsPanel.LANGUAGE,400,195)==SettingsPanel.NONE,"gaps cannot change the language");
+   choice.write(args[0]+"/language-"+ui+"-"+selection+".png");
+  }
   // hit-testing matches the drawing
   check(SettingsPanel.hit(SettingsPanel.FONT,300,90)==SettingsPanel.FONT_PICK,"first row");
   check(SettingsPanel.hit(SettingsPanel.FONT,300,90+5*50)==SettingsPanel.FONT_PICK+5,"sixth row");
