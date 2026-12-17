@@ -10,9 +10,9 @@
 
 N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
-## v1.19.3 · 휴대폰 연결과 앱 업데이트, N Drive
+## v1.19.4 · 휴대폰 연결과 앱 업데이트, N Drive
 
-[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.3) · [v1.19.3 변경 내역](docs/releases/v1.19.3.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 22개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
+[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.4) · [v1.19.4 변경 내역](docs/releases/v1.19.4.md) · [v1.19.3](docs/releases/v1.19.3.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 22개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
 
 **처음 설치할 때는 설치기를 사용하세요.** v1.18.1이나 v1.19.2에서 업데이트할 때는 설치기나 USB 업데이트로 계기판과 내 앱을 함께 올리세요. 이후 버전은 계기판이 백그라운드에서 받아 두고 **휴대폰 아이콘 → 앱 업데이트**에서 설치합니다. 자동 버전 확인과 다운로드에는 휴대폰 데이터 요금이 발생할 수 있습니다.
 
@@ -30,7 +30,7 @@ N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한�
 | --- | --- | --- |
 | ![전방 코스](docs/images/nweb-approach.png) | ![코너별 횡G 비교](docs/images/nweb-corner.png) | ![웹 계기판](docs/images/nweb-gauges.png) |
 
-[N CUSTOM 화면](docs/images/nweb-custom.png)에서 사양별 9개 항목을 확인하고 조합을 한 화면에서 편집하고 N Drive에서 차에 적용할 수 있습니다. [웹앱 사용법](webapp/README.md) · [브라우저 미리보기 다운로드](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.3/vn-web-preview.html)
+[N CUSTOM 화면](docs/images/nweb-custom.png)에서 사양별 9개 항목을 확인하고 조합을 한 화면에서 편집하고 N Drive에서 차에 적용할 수 있습니다. [웹앱 사용법](webapp/README.md) · [브라우저 미리보기 다운로드](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.4/vn-web-preview.html)
 
 한국형 택시 미터의 외관과 조작부를 다듬고 빈차·예약·휴무 표시등을 넣었습니다. 레트로 VFD의 기어 표시도 고쳤습니다.
 
@@ -160,7 +160,7 @@ N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한�
 
 설치기 지원 대상은 **국내 벨로스터 N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental `eng.vmadmin.20250902.081552` (`250902`, `STD_H`)입니다. 계기판 실행에는 순정 `automotive` 라이브러리가 필요합니다. 다른 차종·지역·펌웨어·일반 Android 기기의 호환성은 확인하지 않았습니다.
 
-**v1.19.2**는 실차에서 설치, 시동 후 재연결, iPhone·Android의 N Drive 연결, 누적 거리와 목적지 입력, 차량별 백업과 복원, OTA 다운로드와 검증을 확인했습니다. **v1.19.3**의 백그라운드 다운로드와 OTA 설치, GPS 랩 계측과 N CUSTOM 응답은 실차 확인이 남아 있습니다. [버전별 확인 범위](docs/STATUS.md#한국어)
+**v1.19.2**는 실차에서 설치, 시동 후 재연결, iPhone·Android의 N Drive 연결, 누적 거리와 목적지 입력, 차량별 백업과 복원, OTA 다운로드와 검증을 확인했습니다. **v1.19.4**는 6MT 실차에서 N CUSTOM 적용(배기음)과 ESC OFF 거절을 확인했습니다. 백그라운드 다운로드와 OTA 설치, GPS 랩 계측, DCT 차량은 실차 확인이 남아 있습니다. [버전별 확인 범위](docs/STATUS.md#한국어)
 
 ## 설치
 
