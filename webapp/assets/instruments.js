@@ -379,7 +379,7 @@ const Instruments=(()=>{
   return clamp((v-lo)/(hi-lo));
  }
  // Opening ceremony: the needle sweeps to full scale and back while the lights come up.
- let ceremonyAt=-1,dials=[];
+ let ceremonyAt=-1,dials=[],shown=[0,0,0],movedAt=0,moving=false;
  const nextFrame=globalThis.requestAnimationFrame||(f=>setTimeout(f,16));
  function ceremony(){ceremonyAt=racer.ceremony?performance.now():-1;if(ceremonyAt>=0)tick()}
  function tick(){if(ceremonyAt<0||current!==RACER)return;draw();if(performance.now()-ceremonyAt<2300)nextFrame(tick);else{ceremonyAt=-1;draw()}}
@@ -415,8 +415,12 @@ const Instruments=(()=>{
   if(name){const [nx,ny]=polar(x,y,R*.5,35);label(name,nx,ny,R*.085,ink,'center',R*.6)}
   label(unit,x,y+R*.5,R*.07,ink);
   c.restore();
-  // Needle: long and thin, white on BF/A1/N2+, orange on RS II.
-  const a=START+SPAN*(swing??(raw==null?0:position(i,raw)));
+  // Needle: long and thin, white on BF/A1/N2+, orange on RS II. It eases toward the value (about 0.15 s).
+  const goal=swing??(raw==null?0:position(i,raw));
+  if(swing!=null)shown[slot]=goal;
+  else{const dt=(performance.now()-movedAt)/1000,k=1-Math.exp(-(dt>.1?1/60:dt)/.15);shown[slot]+=(goal-shown[slot])*k;
+   if(Math.abs(goal-shown[slot])<.002)shown[slot]=goal;else needleMoving()}
+  const a=START+SPAN*shown[slot];
   const [nx,ny]=polar(x,y,R*.92,a),[bx,by]=polar(x,y,R*.2,a+180),[lx,ly]=polar(x,y,R*.022,a+90),[rx,ry]=polar(x,y,R*.022,a-90);
   c.save();c.shadowColor=pr.needle;c.shadowBlur=white?0:R*.04;
   path([[nx,ny],[lx,ly],[bx,by],[rx,ry]],pr.needle,1,true);c.restore();
@@ -425,10 +429,11 @@ const Instruments=(()=>{
  // Tap: gauges only on black (full screen). Tap again: + in the free place (up to 3) and × to remove.
  let editing=false,plus=null;
  const alone=()=>typeof document!=='undefined'&&document.body?.classList.contains('immersive');
+ function needleMoving(){if(moving)return;moving=true;nextFrame(()=>{moving=false;if(current===RACER)draw()})}
  function racerFace(w,h){
   if(alone())fill(0,0,w,h,'#000');else editing=false;
   const n=racer.count+(editing&&racer.count<3?1:0),wide=w>h,cell=wide?w/n:h/n,r=Math.min(wide?cell:w,wide?h:cell)*.46;
-  dials=[];plus=null;
+  dials=[];plus=null;const now=performance.now();
   for(let k=0;k<n;k++){
    const x=wide?cell*(k+.5):w/2,y=wide?h/2:cell*(k+.5);
    if(k>=racer.count){
@@ -439,6 +444,7 @@ const Instruments=(()=>{
    dials.push({x,y,r});dial(x,y,r,k);
    if(editing&&racer.count>1){const [ex,ey]=[x+r*.78,y-r*.78];dot(ex,ey,r*.11,'#1c2b38');stroke(ex-r*.045,ey-r*.045,ex+r*.045,ey+r*.045,'#e8f2fa',r*.02);stroke(ex+r*.045,ey-r*.045,ex-r*.045,ey+r*.045,'#e8f2fa',r*.02)}
   }
+  movedAt=now;
   if(!alone())label('누르면 게이지만 크게 표시',w/2,h-10,12,'#8da9bc');
   else if(editing)label('게이지를 눌러 설정 · 빈 곳을 누르면 완료',w/2,h-14,12,'#8da9bc');
  }
