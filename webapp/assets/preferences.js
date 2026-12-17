@@ -3,7 +3,6 @@ const Preferences=(()=>{
  const levels=['NORMAL','SPORT','SPORT+'],labels=['엔진','배기음','서스펜션','스티어링','e-LSD','ESC','레브 매칭','변속기','크리프'];
  const choicesByPart=[levels,levels,levels,levels,levels.slice(0,2),['NORMAL','SPORT','OFF'],[...levels,'OFF'],levels,['OFF','ON']];
  const valid=s=>/^[012]{5}[01][012][0123][012][01]$/.test(s);
- let group=0;
  const key='n-custom-v2',demoDates=[1,2,3,5].map(n=>String(Date.now()-86400000*n));
  let slots=['000000000','111110110','222210220'],chosen=0,reported='---------',saved='',dates=[],page=0,pending=false,busy=false;
  try{
@@ -35,24 +34,25 @@ const Preferences=(()=>{
   return ({OFFLINE:'내비의 계기판 앱 연결을 확인하세요.',WAIT:'내비에서 계기판을 열고 다시 시도하세요.',CAMERA:'후방 화면을 닫고 다시 시도하세요.',MOVING:'내비에서 요청을 보류했어요.',EXPIRED:'접속 주소를 다시 열어 주세요.',SLOW:'잠시 후 다시 시도하세요.',BUSY:'내비에서 진행 중인 요청을 확인하세요.',FULL:'저장 공간이 부족합니다.'})[code]||'완료 여부를 확인하지 못했습니다.';
  }
  panel.id='customPanel';
- panel.innerHTML='<div class="customHead"><strong>N CUSTOM</strong><span id="driveStatus"></span><div id="slots"></div></div><div id="groupTabs"></div><div id="parts"></div><div class="customActions"><span id="customStatus" role="status"></span><button id="readCustom">차량값 복사</button><button id="saveCustom">조합 저장</button></div>';
+ panel.innerHTML='<div class="customHead"><strong>N CUSTOM</strong><span id="driveStatus"></span><div id="slots"></div></div><div id="parts"></div><div class="customActions"><span id="customStatus" role="status"></span><button id="readCustom">차량값 복사</button><button id="saveCustom">조합 저장</button></div>';
  dock.append(panel);
  const buttons=slots.map((v,i)=>button($('slots'),'ABC'[i],()=>{chosen=i;store();paint()}));
- const tabs=['주요 설정','조향 · e-LSD · ESC','6MT','DCT'].map((name,i)=>button($('groupTabs'),name,()=>{group=i;paint()}));
+ // One page: every item the car has. Rev matching is 6MT only; transmission and creep are DCT only.
+ const gearbox=()=>reported[6]!=='-'?'MT':reported[7]!=='-'||reported[8]!=='-'?'DCT':'';
  const rows=labels.map((name,i)=>{
-  const row=document.createElement('div');row.innerHTML='<span>'+name+'</span><small></small>';$('parts').append(row);
-  row.style.setProperty('--n',choicesByPart[i].length);
-  const choices=choicesByPart[i].map((name,j)=>button(row,name,()=>{
+  const row=document.createElement('div');row.innerHTML='<span>'+name+'<small></small></span><div class="seg"></div>';$('parts').append(row);
+  const seg=row.querySelector('.seg');
+  const choices=choicesByPart[i].map((name,j)=>button(seg,name,()=>{
    const chars=slots[chosen].split('');chars[i]=j;slots[chosen]=chars.join('');store();paint();
   }));
   return {row,choices,actual:row.querySelector('small')};
  });
  function paint(msg){
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)));
-  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group)));
+  const box=gearbox();
   rows.forEach(({row,choices,actual},i)=>{
-   row.hidden=group!==[0,0,0,1,1,1,2,3,3][i];
-   actual.textContent=choicesByPart[i][reported[i]]||'—';
+   row.hidden=box==='MT'&&i>6||box==='DCT'&&i===6;
+   actual.textContent=choicesByPart[i][reported[i]]||'';
    choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(+slots[chosen][i]===j)));
   });
   $('readCustom').disabled=!/[0123]/.test(reported);
