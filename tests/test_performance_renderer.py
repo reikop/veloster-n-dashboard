@@ -397,6 +397,28 @@ public class PerformancePreview {
     }
    }
   }
+  for(String lang:new String[]{"ko","en"}){
+   UiText.configure(lang,lang);
+   TaxiMeter idle=new TaxiMeter();
+   PitRenderer waiting=new PitRenderer();waiting.setPage(DashboardPage.TAXI);
+   for(int region:new int[]{TaxiMeter.KOREA,TaxiMeter.JAPAN}){
+    idle.setRegion(region);idle.reset();waiting.loadTaxi(new android.content.Context(),region);
+    for(int state=0;state<3;state++){
+     if(state>0)idle.cycleAvailability();
+     for(int hour:new int[]{12,22,23,2,4}){
+      waiting.setTaxi(idle,0,hour,false,-1);
+      Canvas preview=new Canvas(800,480);waiting.draw(preview,800,480,false,fixture(),1000);
+      String price=Fmt.f("%,d",idle.startingFare(hour));
+      if(region==TaxiMeter.KOREA){
+       checkWon(preview,price);
+       check(preview.texts.contains(price+(lang.equals("ko")?"원":"")),"base breakdown previews the night fare");
+      }else check(preview.texts.contains(price),"Japanese waiting fare includes the current surcharge");
+      check(idle.fare()==0&&idle.startWall()==0&&idle.elapsedMs()==0,"rendering a waiting fare never starts the meter");
+     }
+    }
+   }
+  }
+  UiText.configure("en","en");
   TaxiMeter ride=new TaxiMeter();ride.setRegion(TaxiMeter.JAPAN);
   // Go through the real frame dispatcher. The lap math alone cannot prove that
   // it receives fixes or that independent off-screen counters get any ticks.
@@ -771,6 +793,11 @@ public class EntryChecks {
   face.load(context,TaxiMeter.KOREA);face.load(context,TaxiMeter.KOREA);
   Canvas ready=cabFrame(face,ride,0,1000);
   check(ready.pixel(9,90)!=0xff151619&&android.graphics.BitmapFactory.reads==reads+1,"Korean face loaded once, no bitmap for the horse");
+  int sign=TaxiRenderer.SIGN_BUTTON;
+  check(TaxiRenderer.hit(400,85,TaxiMeter.KOREA)==sign && TaxiRenderer.slot(400,85,TaxiMeter.KOREA)==sign
+     && TaxiRenderer.hit(400,51,TaxiMeter.KOREA)==-1 && TaxiRenderer.hit(400,124,TaxiMeter.KOREA)==-1
+     && TaxiRenderer.hit(400,85,TaxiMeter.JAPAN)==-1,"sign is separate from tabs, fare and Japanese meter");
+  check(!TaxiRenderer.enabled(sign,ride),"hired sign is inactive");
   java.awt.image.BufferedImage original=javax.imageio.ImageIO.read(new java.io.File(System.getProperty("vn.assets"),"../art/pro1.png"));
   check(original.getWidth()==72&&original.getHeight()==54*5,"five full Pro-1 display crops");
   java.util.Set<Integer> frames=new java.util.HashSet<Integer>();
@@ -826,11 +853,35 @@ public class EntryChecks {
   check(TaxiRenderer.hit(130,429,TaxiMeter.JAPAN)==0&&TaxiRenderer.hit(315,429,TaxiMeter.JAPAN)==2
      &&TaxiRenderer.hit(488,423,TaxiMeter.JAPAN)==TaxiRenderer.REGION_BUTTON,"JP bottom key row");
   face.trim();ride.setRegion(TaxiMeter.KOREA);face.load(context,ride.region());ride.stop();
-  check(horseHash(cabFrame(face,ride,90,4000))==horseHash(ready),"paid horse rests after reload");
+  Canvas paid=cabFrame(face,ride,90,4000);
+  check(horseHash(paid)==horseHash(ready),"paid horse rests after reload");
+  check(!TaxiRenderer.enabled(sign,ride) && paid.pixel(348,65)==ready.pixel(348,65)
+      && (paid.pixel(348,65)>>16&255)<80,"sign dark during a trip and after payment");
   ride.reset();
   Canvas vacant=cabFrame(face,ride,90,4100);
   checkPro1(vacant,original,4);
   check(horseHash(vacant)==horseHash(cabFrame(face,ride,0,4300)),"vacant horse rests");
+  check(TaxiRenderer.enabled(sign,ride) && (vacant.pixel(348,65)>>16&255)>200
+     && (vacant.pixel(348,65)>>8&255)<125 && (vacant.pixel(444,65)>>16&255)>200,"red vacant dots in both cells");
+  ride.cycleAvailability();
+  Canvas reserved=cabFrame(face,ride,90,4400);
+  check(TaxiRenderer.enabled(sign,ride) && !TaxiRenderer.enabled(TaxiRenderer.PAY_BUTTON,ride)
+     && (reserved.pixel(348,65)>>16&255)<80 && (reserved.pixel(376,65)&255)>215
+     && (reserved.pixel(416,65)&255)>215 && (reserved.pixel(416,65)>>16&255)<125,"blue reserved dots in both cells");
+  check(horseHash(reserved)==horseHash(vacant) && reserved.texts.contains("Reserved")
+     && reserved.texts.contains("4,800"),"pickup rests at the advertised base fare");
+  ride.setRegion(TaxiMeter.JAPAN);face.load(context,ride.region());
+  check(!TaxiRenderer.enabled(sign,ride) && cabFrame(face,ride,0,4500).texts.contains("予約"),"shared pickup status");
+  ride.setRegion(TaxiMeter.KOREA);face.load(context,ride.region());
+  ride.cycleAvailability();
+  Canvas rest=cabFrame(face,ride,90,4600);
+  check(TaxiRenderer.enabled(sign,ride) && !TaxiRenderer.enabled(TaxiRenderer.PAY_BUTTON,ride)
+     && (rest.pixel(376,65)&255)<80 && (rest.pixel(368,65)>>8&255)>215
+     && (rest.pixel(432,105)>>8&255)>215 && (rest.pixel(432,105)&255)<160,"green off-duty dots in both cells");
+  check(horseHash(rest)==horseHash(vacant) && rest.texts.contains("Off duty")
+     && rest.texts.contains("4,800"),"off duty rests at the advertised base fare");
+  ride.setRegion(TaxiMeter.JAPAN);face.load(context,ride.region());
+  check(cabFrame(face,ride,0,4700).texts.contains("回送"),"shared off-duty status");
   face.trim();
  }
  static void tubeNoise(){
@@ -946,7 +997,7 @@ public class EntryChecks {
    check(y>=52,"painted over header on "+page);
    painted++;
   }
-  check(painted>10&&c.texts.isEmpty(),"lighting only on "+page+" variant "+variant);
+  check((page==TAXI?painted==0:painted>10)&&c.texts.isEmpty(),"lighting only on "+page+" variant "+variant);
   c.drawColor(0xff123456);
   check(c.pixel(0,0)==0xff123456&&c.pixel(799,479)==0xff123456,"restore canvas on "+page);
  }
@@ -1119,7 +1170,71 @@ public class EntryChecks {
   choose(picker,7,203);
   check(!picker.active()&&result[0]==-1,"outside tap dismisses without changing a reading");
  }
+ static void taxiPower(Telemetry data){
+  for(int state:new int[]{TaxiMeter.RESERVED,TaxiMeter.OFF_DUTY,TaxiMeter.HIRED,TaxiMeter.PAID}){
+   float before=0;
+   for(int ms=0;ms<=1800;ms+=15){
+    float light=TaxiRenderer.signAt(state,ms/1800f);
+    check(light>=before&&light<=1,"only the vacant sign may flicker");before=light;
+   }
+  }
+  TaxiMeter vacant=new TaxiMeter();TaxiRenderer direct=new TaxiRenderer();
+  direct.load(new android.content.Context(),TaxiMeter.KOREA);
+  for(int ms:new int[]{390,620}){
+   Canvas frame=new Canvas(800,480);direct.draw(frame,vacant,0,23,1000,false,ms/1800f);
+   check(TaxiRenderer.signAt(TaxiMeter.VACANT,ms/1800f)==0,"vacant sign starter dropout");
+   int litDots=0;
+   for(int x=348;x<453;x++)for(int y=65;y<107;y++)if((frame.pixel(x,y)>>>16&255)>120)litDots++;
+   check(litDots==0,"only the unpowered dot grid remains in the sign");
+   if(ms==620)check((frame.pixel(362,211)&255)>150,"fare stays lit while the vacant sign is dark");
+   check(vacant.fare()==0&&vacant.state()==TaxiMeter.VACANT,"entry cannot start or charge a trip");
+  }
+  for(int delay:new int[]{0,45,75,110,150}){
+   check(TaxiRenderer.powerAt(0,delay)==0,"cold meter starts dark");
+   check(TaxiRenderer.powerAt(1,delay)==1,"phosphor reaches full brightness");
+   for(int ms=0;ms<=1800;ms+=15){
+    float light=TaxiRenderer.powerAt(ms/1800f,delay);
+    check(light>=0&&light<=1,"bounded lamp brightness");
+   }
+  }
+  check(TaxiRenderer.powerAt(145/1800f,0)>.2f,"weak initial strike");
+  check(TaxiRenderer.powerAt(280/1800f,0)==0&&TaxiRenderer.powerAt(510/1800f,0)==0,"two starter dropouts");
+  check(TaxiRenderer.powerAt(610/1800f,0)==1&&TaxiRenderer.powerAt(680/1800f,0)<.7f,"phosphor dips before settling");
+  for(int region:new int[]{TaxiMeter.KOREA,TaxiMeter.JAPAN}){
+   TaxiMeter meter=new TaxiMeter();meter.setRegion(region);meter.start(12);
+   for(int i=0;i<75;i++)meter.update(62,1000,12);
+   meter.stop();
+   int fare=meter.fare(),state=meter.state();long elapsed=meter.elapsedMs();double distance=meter.distanceKm();
+   PitRenderer r=new PitRenderer();r.setPage(TAXI);r.loadTaxi(new android.content.Context(),region);
+   r.setTaxi(meter,0,12,false,-1);
+   Canvas normal=new Canvas(800,480);r.draw(normal,800,480,false,data,1000);
+   r.enter(TAXI);
+   Canvas dark=new Canvas(800,480),lit=new Canvas(800,480);
+   r.draw(dark,800,480,false,data,2000);
+   check(r.inMotion(2000),"taxi cold start runs");
+   if(region==TaxiMeter.KOREA)for(int y=171;y<250;y++)for(int x=234;x<535;x++){
+    int rgb=dark.pixel(x,y);
+    check((rgb&255)<100||((rgb>>>8)&255)<100,"unpowered fare has no luminous halo");
+   }
+   r.draw(lit,800,480,false,data,3800);
+   check(!r.inMotion(3800),"taxi cold start ends");
+   int changed=0;
+   for(int y=52;y<480;y++)for(int x=0;x<800;x++){
+    check(normal.pixel(x,y)==lit.pixel(x,y),"fully powered meter restores its normal face");
+    if(dark.pixel(x,y)!=lit.pixel(x,y))changed++;
+    if(x<30||x>785||y>445)check(dark.pixel(x,y)==lit.pixel(x,y),"fixed case during ignition");
+   }
+   check(changed>1000,"only the lamp content powers on");
+   r.enter(TAXI);r.draw(new Canvas(800,480),800,480,false,data,4000);r.cancelEntry();
+   Canvas cancelled=new Canvas(800,480);r.draw(cancelled,800,480,false,data,4010);
+   for(int y=52;y<480;y+=2)for(int x=0;x<800;x+=2)
+    check(cancelled.pixel(x,y)==normal.pixel(x,y),"cancelling ignition restores full brightness");
+   check(meter.fare()==fare&&meter.state()==state&&meter.elapsedMs()==elapsed&&meter.distanceKm()==distance,
+         "lamp animation preserves fare, distance and trip time");
+  }
+ }
  public static void run(Telemetry data){
+  taxiPower(data);
   instrumentEditor(data);
   formulaWheel(data);
   PageCeremony entry=new PageCeremony();

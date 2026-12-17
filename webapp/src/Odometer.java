@@ -4,20 +4,22 @@ package com.veloster.dashboard;
  * A plausible value may still be cached. The phone asks the owner to compare it. */
 final class Odometer {
     private static final byte KM=1;
-    private static final String ADAPTER="com.hkmc.telematics.hscan.tm_interface.TM_HSCANAdapter";
+    static final String ADAPTER="com.hkmc.telematics.hscan.tm_interface.TM_HSCANAdapter";
     static String read(Object context){
         try{
             return query(Class.forName(ADAPTER),Class.forName("android.content.Context"),context);
         }catch(ClassNotFoundException|RuntimeException|LinkageError absent){return "UNAVAILABLE";}
     }
+    static Object adapter(Class<?> type,Class<?> contextType,Object context)throws Exception{
+        try{
+            return type.getMethod("getDefaultAdapter",contextType).invoke(null,context);
+        }catch(NoSuchMethodException older){
+            return type.getMethod("getDefaultAdapter").invoke(null);
+        }
+    }
     static String query(Class<?> type,Class<?> contextType,Object context){
         try{
-            Object adapter;
-            try{
-                adapter=type.getMethod("getDefaultAdapter",contextType).invoke(null,context);
-            }catch(NoSuchMethodException older){
-                adapter=type.getMethod("getDefaultAdapter").invoke(null);
-            }
+            Object adapter=adapter(type,contextType,context);
             if(adapter==null)return "UNAVAILABLE";
             Object raw=type.getMethod("getOdometer",Byte.TYPE).invoke(adapter,KM);
             if(!(raw instanceof Float))return "UNAVAILABLE";

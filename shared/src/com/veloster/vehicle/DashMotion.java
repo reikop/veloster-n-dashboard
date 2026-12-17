@@ -10,7 +10,7 @@ final class DashMotion {
     private float oldX,oldWidth,x,width;
 
     // Start on the first drawable frame, including pages that need to load a GL scene first.
-    static final long ENTRY_MS=1080, DRAG_ENTRY_MS=1440;
+    static final long ENTRY_MS=1080, DRAG_ENTRY_MS=1440, TAXI_ENTRY_MS=1800;
     private int entering=-1;
     private long entryStart=-1;
     private float phase=1;
@@ -23,7 +23,7 @@ final class DashMotion {
         if(!entering(target))return false;
         if(entryStart<0)entryStart=now;
         long age=now-entryStart;
-        long duration=target==DashboardPage.DRAG?DRAG_ENTRY_MS:ENTRY_MS;
+        long duration=target==DashboardPage.DRAG?DRAG_ENTRY_MS:target==DashboardPage.TAXI?TAXI_ENTRY_MS:ENTRY_MS;
         if(age>=duration||age<0){cancelEntry();return false;}
         phase=age/(float)duration;
         return true;

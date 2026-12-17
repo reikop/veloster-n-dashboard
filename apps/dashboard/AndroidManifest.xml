@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.dashboard" android:versionCode="44" android:versionName="1.19.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.dashboard" android:versionCode="45" android:versionName="1.19.2">
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.BLUETOOTH" />
@@ -14,8 +14,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- 설정 → 글꼴: the reboot a system font change needs (the same request as My Apps → 강제 재시작) -->
     <uses-permission android:name="android.permission.REBOOT" />
-    <application android:name="com.veloster.diagnostics.DiagnosticApplication" android:label="@string/app_name" android:allowBackup="false" android:debuggable="true" android:theme="@android:style/Theme.Holo.NoActionBar" android:largeHeap="true">
+    <application android:name="com.veloster.diagnostics.DiagnosticApplication" android:label="@string/app_name" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:debuggable="true" android:theme="@android:style/Theme.Holo.NoActionBar" android:largeHeap="true">
         <uses-library android:name="automotive" android:required="true" />
+        <!-- Optional stock odometer adapter on JSN. Other head units retain manual entry. -->
+        <uses-library android:name="com.hkmc.ext.hcan" android:required="false" />
         <activity android:name="com.veloster.dashboard.DashboardActivity" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTop">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>

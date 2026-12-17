@@ -21,6 +21,14 @@ final class TaxiHorse {
     void reset() { frame = -1; }
 
     void draw(Canvas c, int state, float speed, long now) {
+        draw(c,state,speed,now,1);
+    }
+
+    void draw(Canvas c, int state, float speed, long now, float light) {
+        draw(c,state,speed,now,light,1);
+    }
+
+    void draw(Canvas c, int state, float speed, long now, float light, float entry) {
         int hold = state == TaxiMeter.HIRED ? TaxiMeter.horseStepMs(speed) : 0;
         if (hold == 0) {
             reset();
@@ -34,14 +42,22 @@ final class TaxiHorse {
 
         // Hold the last complete pose at rest. Inactive lamps stay visible under the glass.
         Path lit = Lamps.POSES[frame < 0 ? Lamps.POSES.length-1 : frame];
+        if(state!=TaxiMeter.HIRED&&entry<.65f) {
+            float run=Math.max(0,Math.min(1,(entry-.12f)/.42f));
+            lit=Lamps.POSES[Math.min(Lamps.POSES.length-1,(int)(run*Lamps.POSES.length))];
+        }
         c.save();
         c.translate(LEFT,TOP);
         c.scale(SCALE,SCALE);
         stroke(c,Lamps.GLASS,WIDTH,0xff25373b);
-        stroke(c,lit,8,0x1510dcff);
-        stroke(c,lit,5,0x3623eaff);
-        stroke(c,lit,WIDTH,0xff78f6ff);
+        stroke(c,lit,8,dim(0x1510dcff,light));
+        stroke(c,lit,5,dim(0x3623eaff,light));
+        stroke(c,lit,WIDTH,dim(0xff78f6ff,light));
         c.restore();
+    }
+
+    private static int dim(int color,float light) {
+        return (color&0xffffff)|(Math.round((color>>>24)*light)<<24);
     }
 
     private void stroke(Canvas c, Path path, float width, int color) {

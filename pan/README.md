@@ -1,15 +1,14 @@
 # 계기판의 휴대폰 연결과 앱 업데이트
 
-[English](#english) · [N Web](../webapp/README.md) · [권한과 통신 범위](../SECURITY_ko.md)
+[English](#english) · [N Drive](../webapp/README.md) · [권한과 통신 범위](../SECURITY_ko.md)
 
-v1.19.1부터 내비의 계기판 앱에 자동 연결과 앱 업데이트 화면을 넣었습니다. 웹페이지를 열지 않아도 동작합니다.
+v1.19.2부터 내비의 계기판 앱에 자동 연결과 앱 업데이트 화면을 넣었습니다. 웹페이지를 열지 않아도 동작합니다.
 
 ## 처음 연결할 때
 
 1. 순정 Bluetooth에 휴대폰을 페어링합니다. iPhone에서는 개인용 핫스팟의 다른 사람의 연결 허용을 켜고, Android에서는 블루투스 테더링을 켭니다.
-2. 기존에 별도 휴대폰 연결 시험 앱을 사용했다면 그 앱에서 자동 연결과 웹 공유를 해제합니다. 두 앱은 휴대폰 선택 정보를 서로 복사하지 않습니다.
-3. 계기판 상단 **휴대폰 아이콘 → 연결 설정**에서 페어링한 기기 하나를 선택합니다. 첫 선택 시 **시동 시 자동 연결**이 켜집니다.
-4. 휴대폰 아이콘을 누르면 휴대폰 연결, 인터넷, 웹 계기판 전송 상태와 QR 코드가 표시됩니다. 필요하면 **다시 확인**을 누릅니다.
+2. 계기판 상단 **휴대폰 아이콘 → 연결 설정**에서 페어링한 기기 하나를 선택합니다. 첫 선택 시 **시동 시 자동 연결**이 켜집니다.
+3. 휴대폰 아이콘을 누르면 휴대폰 연결, 인터넷, 웹 계기판 전송 상태와 QR 코드가 표시됩니다. 필요하면 **다시 확인**을 누릅니다.
 
 ## 자동 연결과 인터넷 사용량
 
@@ -17,7 +16,7 @@ v1.19.1부터 내비의 계기판 앱에 자동 연결과 앱 업데이트 화�
 - 자동 연결이 꺼져 있으면 **연결 설정**에서 연결을 끊거나 대기 중인 시도를 취소할 수 있습니다. **기기 선택 해제**는 계기판에 저장한 기기 주소를 지웁니다. 순정 블루투스 페어링은 유지됩니다.
 - **인터넷 사용량**은 이번 연결에서 계기판 앱이 보낸 양과 받은 양의 합계입니다. 인터넷 확인과 버전 조회, 다운로드, 이어받기 중 실제로 주고받은 HTTP 헤더와 본문을 기준으로 추정합니다. 응답이 없는 요청, 기기에 이미 저장된 파일, 웹 계기판 전송, DNS·암호화·통신망 부가 데이터, 다른 앱의 사용량은 제외합니다. 통신사 집계와 차이가 날 수 있습니다. 다시 연결하면 0부터 계산합니다.
 
-내비에 블루투스 인터넷 공유 기능이 있어야 합니다. 통화와 음악만 지원하는 순정 구성에는 별도 호환 작업이 필요합니다. 계기판 APK는 순정 Bluetooth 앱을 교체하지 않습니다. 기기 선택을 해제해도 N Web은 사용 가능한 블루투스 공유 연결에서 대기합니다.
+내비에 블루투스 인터넷 공유 기능이 있어야 합니다. 통화와 음악만 지원하는 순정 구성에는 별도 호환 작업이 필요합니다. 계기판 APK는 순정 Bluetooth 앱을 교체하지 않습니다. 기기 선택을 해제해도 N Drive는 사용 가능한 블루투스 공유 연결에서 대기합니다.
 
 ## 앱 업데이트
 
@@ -41,13 +40,13 @@ GitHub와 릴리스 CDN 모두에 연결할 수 없는 상태가 별도 검사�
 
 정식 태그에서는 USB와 OTA가 공유하는 서명된 묶음이 필요합니다. [배포 검사](tests/BundleCheck.java)는 계기판의 파서로 서명·버전을 검증하고 두 APK의 바이트 범위를 읽어 원본 파일과 SHA256을 대조합니다.
 
-별도 시험 앱의 실차 연결과 복구 이력이 있습니다. 통합판은 로컬 API 17 빌드, 모의 상태, 배포된 과거 버전의 읽기·검증과 에뮬레이터 화면까지 점검했습니다. 실차에서 통합판의 재연결, 다운로드와 실제 앱 교체는 추가 확인이 필요합니다.
+실차에서 시동 후 자동 연결, 인터넷 확인과 업데이트 정보 확인을 확인했습니다. 다운로드와 실제 앱 교체는 실차 확인이 남아 있습니다.
 
 ## English
 
 **Mobile data charges may apply to automatic version checks, downloads and resumed downloads.** Check the total or remaining size above the download button.
 
-Starting with v1.19.1, the dashboard integrates ignition-based reconnection, recovery and app updates. The head unit needs Bluetooth PAN support. If you used a separate test app, disable its automatic connection and sharing first. Enable tethering on the phone and use the phone icon → 연결 설정 to select a bonded device once. The web page can stay closed.
+Starting with v1.19.2, the dashboard integrates ignition-based reconnection, recovery and app updates. The head unit needs Bluetooth PAN support. Enable tethering on the phone and use the phone icon → 연결 설정 to select a bonded device once. The web page can stay closed.
 
 Tap the phone icon to see estimated data usage and toggle automatic connection at ignition. Switching it off keeps the current link and remembers the selected phone. Use 지금 연결 for one drive or 기기 선택 해제 to forget the selection. The meter counts HTTP requests that receive a response, headers and downloaded bytes during this connection. Local web traffic, cached files, other apps and lower-layer overhead are excluded. Carrier totals may differ.
 

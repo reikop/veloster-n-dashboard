@@ -1,0 +1,27 @@
+#carShortcut{color:var(--blue);font-weight:700;text-decoration:none;border-color:#355772;min-height:38px}
+#carShortcut:before{width:8px;height:8px;background:var(--blue);border-radius:2px;transform:skew(-22deg)}
+#carShortcut:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+#carShortcut:active{background:#20364d}
+#linkCard{position:relative}
+#linkHost{padding-right:84px;min-height:20px;font-family:inherit;word-break:keep-all}
+#offlineInstall{position:absolute;right:15px;bottom:13px;color:var(--blue);font-size:12px;font-weight:650;background:#223e59;border:1px solid #41617f;padding:0 10px;border-radius:11px;min-height:38px}
+#linkCard progress{display:block;width:calc(100% - 86px);height:4px;margin-top:4px;accent-color:var(--blue)}
+#homeNote{white-space:pre-line}
+.installInventory{display:grid;gap:2px;border-radius:14px;overflow:hidden}
+.installInventory>div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:15px 12px;background:#1e354b;font-size:14px}
+.installInventory span{font-size:12px;color:var(--blue)}
+@media(max-width:365px){.installInventory>div{display:grid;gap:5px;padding:10px 14px}}
+@media(max-height:500px) and (min-width:550px){.installInventory{grid-area:1/2/3/3}}
+@media(max-height:680px){#offlineInstall{right:10px;bottom:7px;min-height:33px}#linkHost{font-size:12px}}
+#backupCard{padding:16px 16px 14px;background:linear-gradient(125deg,#1a3047,#112032);border:1px solid #344b63;border-radius:18px}
+#backupCard .backupHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#backupCard .backupHead b{font-size:16px;color:#e4f2ff;letter-spacing:-.02em}
+#backupCard .backupHead span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:10px;background:#2a3b4d;color:#9caec3}
+#backupCard .backupHead span[data-on='1']{background:#1d4a3a;color:#7ee2b0}
+#backupLine{margin:8px 0 12px;font-size:13px;line-height:1.5;color:#c1d0e0;word-break:keep-all}
+.backupActions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.backupActions button{height:40px;padding:0 14px;background:#20364b;border-radius:9px;font-weight:700;font-size:13px;color:#e4f2ff}
+.backupActions button.yes{background:var(--blue);color:#061724}
+.backupActions button.link{background:none;color:var(--muted);font-weight:600;padding:0 6px;margin-left:auto}
+.backupActions button:disabled{opacity:.55}
+@media(max-height:680px){#backupCard{padding:12px 14px}#backupLine{margin:6px 0 9px}.backupActions button{height:34px}}

@@ -1,0 +1,17 @@
+{
+  "name": "N Drive",
+  "short_name": "N Drive",
+  "description": "내비 목적지 전송, 실시간 계기판, 서킷과 차계부",
+  "lang": "ko",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a1019",
+  "theme_color": "#0a1019",
+  "icons": [
+    {"src": "/n-web-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/n-web-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/n-web-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

@@ -8,7 +8,7 @@ import java.nio.file.*;
 public final class Check {
     private static final String EMPTY="["+String.join(",",java.util.Collections.nCopies(29,"null"))+",0,0,6000]\n";
     public static void main(String[] args)throws Exception{
-        if(args.length==1){NameCheck.run();PanNameCheck.run();DestinationCheck.run();OdometerCheck.run();}
+        if(args.length==1){RtcCryptoCheck.main(new String[0]);NameCheck.run();PanNameCheck.run();DestinationCheck.run();OdometerCheck.run();VaultPairCheck.run();}
         assert ModeFeedback.read(0,4,new byte[9]).equals(ModeFeedback.UNKNOWN);
         assert ModeFeedback.read(1,4,new byte[8]).equals(ModeFeedback.UNKNOWN);
         assert ModeFeedback.read(1,4,new byte[]{3,2,0,0,0,0,0,1,0}).equals("MODE 21-0000-- N CUSTOM");
@@ -61,16 +61,20 @@ public final class Check {
         r.shiftTarget=6000;
         r.data.clear();assert r.line(100).equals(EMPTY);
         System.out.println("OK: RFC 6455, PAN only, gateway, units, gear, throttle, expiry");
-        if(args.length==2&&args[1].equals("--loopback")){
+        if(args.length>=2&&args[1].equals("--loopback")){
             InetAddress host=InetAddress.getByName("127.0.0.1");
-            Stream server=new Stream(host,host,0,Files.readAllBytes(Paths.get(args[0])),new Stream.Source(){
+            DestinationCheck.Mock navigation=new DestinationCheck.Mock();
+            r.data.units(new byte[]{0,0,0},100);r.data.speed(87,100);
+            navigation.state=r.requestState();
+            assert navigation.state.equals("READY");
+            Stream server=new Stream(host,host,args.length>2?Integer.parseInt(args[2]):0,Files.readAllBytes(Paths.get(args[0])),new Stream.Source(){
                 public String circuit(){return "{\"state\":\"timing\",\"index\":1,\"position\":37500,\"age\":400,\"lap\":2,\"ms\":36300,\"last\":98400,\"best\":98400,\"delta\":-251,\"top\":151,\"lastTop\":176,\"crossings\":[-1,-1],\"sectorBest\":[51000,26500,20900],\"bestRow\":[1,98400,51000,26500,20900],\"recent\":[[1,98400,51000,26500,20900]]}";}
                 public String odometer(){return "35200";}
                 public String sample(){return "[87,4620,3,0.82,99,91,64,12.5,-34.7,0.23,-0.09,22,38,14.2,81,88,162,261,32,33,34,35,0,1,0,null,null,null,null,2,0,6000]\n";}
-            },new DestinationCheck.Mock());
-            final Path worker=Paths.get(args[0]).resolveSibling("receipt.js.gz");
-            server.receipt=new Stream.ReceiptAsset(){
-                public InputStream open()throws IOException{return Files.newInputStream(worker);}
+            },navigation);
+            final Path page=Paths.get(args[0]);
+            server.assets=new Stream.WebAssets(){
+                public InputStream open(String name)throws IOException{return Files.newInputStream(page.resolveSibling(name));}
             };
             server.settings=new Stream.Actions(){
                 String saved="";
@@ -78,6 +82,17 @@ public final class Check {
                     if(cmd.startsWith("custom ")){saved=cmd.substring(7);return "DRAFT";}
                     if(cmd.equals("draft"))return "DRAFT "+saved;
                     if(cmd.equals("vehicle"))return "MODE 2111102-- N CUSTOM";
+                    if(cmd.equals("where"))return "WHERE 0123456789abcdef0123456789abcdef";
+                    if(cmd.startsWith("mileage ")){
+                        String[] parts=cmd.split(" ");
+                        try{return VaultPair.mileage(VaultPairCheck.SEED,VaultPairCheck.TAG,"35300",parts[1],parts[2]);}
+                        catch(Exception e){return "UNAVAILABLE";}
+                    }
+                    if(cmd.startsWith("pair ")){
+                        // Test listener is bound to loopback. Simulate a selected, bonded and connected phone.
+                        try{return VaultPair.seal(VaultPairCheck.SEED,VaultPairCheck.TAG,"35200",cmd.substring(5)).reply;}
+                        catch(Exception e){return "UNAVAILABLE";}
+                    }
                     if(cmd.equals("list"))return "LIST 1797200300000,1797000000000";
                     return cmd.equals("backup")?"SAVED":"CONFIRM";
                 }

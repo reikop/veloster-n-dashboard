@@ -13,6 +13,58 @@ public final class TaxiMeterTest {
         check(m.state() == TaxiMeter.VACANT && m.fare() == 0, "vacant shows no fare");
         m.update(60, 100, 12);
         check(m.distanceKm() == 0, "vacant meter does not run");
+        int[] hours={12,22,23,0,2,4}, bases={4800,5800,6700,6700,5800,4800};
+        for(int i=0;i<hours.length;i++)check(m.startingFare(hours[i])==bases[i],"waiting fare follows night bands");
+        check(m.fare()==0&&m.baseCharged()==0&&m.elapsedMs()==0&&m.startWall()==0,"preview does not charge or start");
+        for(String area:new String[]{"서울","부산","대구","인천","광주","대전","울산","경기","강원","충북","충남","전북","전남","경북","경남","제주","세종"})
+         for(int region:new int[]{TaxiMeter.KOREA,TaxiMeter.JAPAN})for(int manual=0;manual<2;manual++)for(int hour=0;hour<24;hour++){
+          TaxiMeter preview=new TaxiMeter();preview.setArea(area);preview.setRegion(region);
+          if(manual==1)preview.toggleOutOfCity();
+          int starting=preview.startingFare(hour);
+          check(preview.state()==TaxiMeter.VACANT&&preview.fare()==0,"reading starting fare is side-effect free");
+          preview.start(hour,1000L);
+          check(preview.fare()==starting&&preview.baseCharged()==starting,"preview matches the actual departure fare");
+         }
+
+        TaxiMeter pickup = new TaxiMeter();
+        pickup.cycleAvailability();
+        check(!pickup.autoStart(50,12), "pickup movement does not start a trip");
+        drive(pickup,50,120,12);
+        pickup.stop();
+        check(pickup.state() == TaxiMeter.RESERVED && pickup.distanceKm() == 0 && pickup.elapsedMs() == 0
+            && pickup.fare() == 0 && pickup.receiptNo() == 0, "reservation is not a paid ride");
+        pickup.cycleAvailability();
+        check(pickup.state() == TaxiMeter.OFF_DUTY && !pickup.autoStart(0,12)
+            && !pickup.autoStart(50,12), "off duty stays idle after stopping and moving again");
+        drive(pickup,50,120,12);
+        pickup.stop();
+        pickup.setRegion(TaxiMeter.JAPAN);
+        check(pickup.state() == TaxiMeter.OFF_DUTY && pickup.distanceKm() == 0 && pickup.elapsedMs() == 0
+            && pickup.fare() == 0 && pickup.receiptNo() == 0, "off duty cannot accumulate a fare in either region");
+        pickup.setRegion(TaxiMeter.KOREA);
+        pickup.cycleAvailability();
+        check(pickup.state() == TaxiMeter.VACANT && !pickup.autoStart(40,12), "return to vacant in motion");
+        check(!pickup.autoStart(0,12) && pickup.autoStart(20,12), "normal auto-start resumes after a stop");
+        pickup.reset();
+        pickup.cycleAvailability();
+        pickup.setRegion(TaxiMeter.JAPAN);
+        check(!pickup.autoStart(0,12) && !pickup.autoStart(35,12) && pickup.fare() == 0, "pickup survives KR/JP");
+        pickup.start(12,1000L);
+        pickup.cycleAvailability();
+        check(pickup.state() == TaxiMeter.HIRED && pickup.fare() == 500, "manual start from reserved");
+        pickup.setRegion(TaxiMeter.KOREA);
+        pickup.stop(3000L);
+        pickup.cycleAvailability();
+        check(pickup.state() == TaxiMeter.PAID && pickup.fare() == 4800 && pickup.receiptNo() == 1,
+            "availability sign cannot change the receipt");
+        pickup.reset();
+        pickup.cycleAvailability();
+        pickup.reset();
+        check(pickup.state() == TaxiMeter.VACANT, "vacant key also clears a reservation");
+        pickup.cycleAvailability();
+        pickup.cycleAvailability();
+        pickup.reset();
+        check(pickup.state() == TaxiMeter.VACANT, "vacant key ends off duty");
 
         m.start(12);
         check(m.fare() == 4800, "day base fare 4,800");

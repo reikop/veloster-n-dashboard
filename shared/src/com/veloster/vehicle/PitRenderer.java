@@ -271,7 +271,7 @@ public final class PitRenderer {
             if(page==DashboardPage.CASSETTE)cassette.entryPhase=entering?motion.phase():1;
             kit(page).frame(c,samples,model,stats,model.profile(),now,page==DashboardPage.CASSETTE?music:null);
         }
-        else if(taxiPage)taxiRenderer.draw(c,taxi,taxiSpeed,taxiHour,now,taxiReceipt);
+        else if(taxiPage)taxiRenderer.draw(c,taxi,taxiSpeed,taxiHour,now,taxiReceipt,entering?motion.phase():1);
         else if(performancePage)performanceRenderer.draw(c,model,now);
         else if(graphLayout!=null)graphRenderer.draw(c,model,now,graphLayout);
         else if(gaugeLayout!=null)gaugeRenderer.draw(c,samples,now,gaugeLayout,motion);

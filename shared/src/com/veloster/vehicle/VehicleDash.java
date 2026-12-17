@@ -675,15 +675,18 @@ public final class VehicleDash extends View implements Runnable {
         if(tap&&!blocked&&taxiPage){
             int region=TAXI.region(),button=TaxiRenderer.hit(x,y,region);
             if(button>=0&&button==TaxiRenderer.hit(downX,downY,region)&&TaxiRenderer.enabled(button,TAXI)){
+                renderer.cancelEntry();
                 playSoundEffect(android.view.SoundEffectConstants.CLICK);
                 int hour=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
                 if(button==TaxiRenderer.VACANT_BUTTON){TAXI.reset();taxiReceipt=false;}
+                else if(button==TaxiRenderer.SIGN_BUTTON)TAXI.cycleAvailability();
                 else if(button==TaxiRenderer.HIRE_BUTTON){if(TAXI.state()!=TaxiMeter.HIRED){TAXI.start(hour);taxiReceipt=false;}}
                 else if(button==TaxiRenderer.SURCHARGE_BUTTON)TAXI.toggleOutOfCity();
                 else if(button==TaxiRenderer.PAY_BUTTON){if(TAXI.state()==TaxiMeter.HIRED)TAXI.stop();if(TAXI.state()==TaxiMeter.PAID&&TaxiRenderer.payShowsReceipt(region))taxiReceipt=true;}   // pressing again re-opens the receipt
                 else if(button==TaxiRenderer.RECEIPT_BUTTON){if(TAXI.state()==TaxiMeter.PAID)taxiReceipt=true;}
                 else if(button==TaxiRenderer.REGION_BUTTON&&TAXI.setRegion(TAXI.region()==TaxiMeter.JAPAN?TaxiMeter.KOREA:TaxiMeter.JAPAN)){
                     renderer.loadTaxi(activity,TAXI.region());
+                    renderer.enter(DashboardPage.TAXI);
                     taxiReceipt=false;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("taxi_region",TAXI.region()).apply();
                 }
                 invalidate();return true;
@@ -1090,15 +1093,9 @@ public final class VehicleDash extends View implements Runnable {
         restartAfterRestore();
     }
     public static Telemetry webTelemetry(){return DATA;}
-    public static boolean webParked(){
-        synchronized(DATA){
-            Telemetry.Sample speed=DATA.sample(7,SystemClock.elapsedRealtime());
-            return !DATA.rearCamera()&&speed.valid&&speed.value==0&&speed.ageMs>=0&&speed.ageMs<2500;
-        }
-    }
     public static Activity webOwner(){
         VehicleDash dash=current.get();
-        return dash!=null&&dash.resumed&&!dash.activity.isFinishing()&&webParked()?dash.activity:null;
+        return dash!=null&&dash.resumed&&!dash.activity.isFinishing()&&!DATA.rearCamera()?dash.activity:null;
     }
     public static void restartWeb(Activity owner){
         VehicleDash dash=current.get();

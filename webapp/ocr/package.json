@@ -1,0 +1,1 @@
+{"name":"vn-offline-receipt","version":"0.0.1","private":true,"dependencies":{"@noble/hashes":"1.8.0","@paddleocr/paddleocr-js":"0.4.2","@techstark/opencv-js":"4.10.0-release.1","esbuild":"0.28.2","fflate":"0.8.2","onnxruntime-web":"1.31.1"}}

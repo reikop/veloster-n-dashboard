@@ -20,6 +20,7 @@ const Preferences=(()=>{
   const b=document.createElement('button');b.textContent=text;b.onclick=click;parent.append(b);return b;
  }
  async function action(cmd){
+  if(portable)return cmd==='vehicle'&&CarLink.connected()?CarLink.request('mode'):'OFFLINE';
   if(preview){
    if(cmd==='vehicle')return 'MODE 2111102-- N CUSTOM';
    if(cmd==='list')return 'LIST '+demoDates.join(',');
@@ -31,7 +32,7 @@ const Preferences=(()=>{
   try{return await dashboardAction(cmd)}catch{return 'FAILED'}
  }
  function error(code){
-  return ({OFFLINE:'내비의 계기판 앱 연결을 확인하세요.',WAIT:'차량 속도 신호를 기다리고 있어요.',MOVING:'정차 후 계기판을 열어 주세요.',EXPIRED:'접속 주소를 다시 열어 주세요.',SLOW:'잠시 후 다시 시도하세요.',BUSY:'내비에서 진행 중인 요청을 확인하세요.',FULL:'저장 공간이 부족합니다.'})[code]||'완료 여부를 확인하지 못했습니다.';
+  return ({OFFLINE:'내비의 계기판 앱 연결을 확인하세요.',WAIT:'내비에서 계기판을 열고 다시 시도하세요.',CAMERA:'후방 화면을 닫고 다시 시도하세요.',MOVING:'내비에서 요청을 보류했어요.',EXPIRED:'접속 주소를 다시 열어 주세요.',SLOW:'잠시 후 다시 시도하세요.',BUSY:'내비에서 진행 중인 요청을 확인하세요.',FULL:'저장 공간이 부족합니다.'})[code]||'완료 여부를 확인하지 못했습니다.';
  }
  panel.id='customPanel';
  panel.innerHTML='<div class="customHead"><strong>N CUSTOM</strong><span id="driveStatus"></span><div id="slots"></div></div><div id="groupTabs"></div><div id="parts"></div><div class="customActions"><span id="customStatus" role="status"></span><button id="readCustom">차량값 복사</button><button id="saveCustom">조합 저장</button></div>';
@@ -55,7 +56,7 @@ const Preferences=(()=>{
    choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(+slots[chosen][i]===j)));
   });
   $('readCustom').disabled=!/[0123]/.test(reported);
-  $('customStatus').textContent=msg||((preview?'예시 · ':'')+(saved===chosen+slots[chosen]?'계기판에 저장됨':'조합 편집')+' · 차량 미적용');
+  $('customStatus').textContent=portable?'이 기기에 저장 · 차량 미적용':msg||((preview?'예시 · ':'')+(saved===chosen+slots[chosen]?'계기판에 저장됨':'조합 편집')+' · 차량 미적용');
  }
  $('readCustom').onclick=()=>{if(/[0123]/.test(reported)){slots[chosen]=[...reported].map((v,i)=>v==='-'?slots[chosen][i]:v).join('');store();paint()}};
  $('saveCustom').onclick=async()=>{
@@ -67,6 +68,14 @@ const Preferences=(()=>{
  };
  async function refresh(){
   if(document.hidden||pending||!panel.offsetWidth)return;
+  if(portable){
+   $('readCustom').hidden=!CarLink.connected();
+   if(!CarLink.connected()){
+    $('driveStatus').textContent='오프라인';
+    if(reported!=='---------'){reported='---------';paint()}
+    return;
+   }
+  }
   pending=true;
   const result=await action('vehicle'),m=/^MODE ([0123-]{9}) (N CUSTOM|ECO|NORMAL|SPORT|N|-)$/.exec(result);
   $('driveStatus').textContent='차량 · '+(m&&m[2]!=='-'?m[2]:'신호 대기');
@@ -81,7 +90,12 @@ const Preferences=(()=>{
  function localStorageAvailable(){try{return !!localStorage.getItem(key)}catch{return false}}
  let started=false;
  new ResizeObserver(()=>{if(panel.offsetWidth){refresh();if(!started){started=true;loadSaved()}}}).observe(panel);
- setInterval(refresh,2000);paint();
+ if(portable){
+  $('readCustom').hidden=$('saveCustom').hidden=true;
+  $('driveStatus').textContent='오프라인';
+ }
+ setInterval(refresh,2000);
+ paint();
  function close(){
   dock.append(panel);options.hidden=true;document.body.classList.remove('options');
  }
@@ -111,7 +125,7 @@ const Preferences=(()=>{
    dates=[];drawDates();$('backupNote').textContent=error(result);return;
   }
   dates=result.slice(5).split(',').filter(Boolean);drawDates();
-  $('backupNote').textContent=note||(preview?'미리보기 · 예시 백업':'내비 앱에 보관 · 정차 후 계기판에서 복구를 확인하세요.');
+  $('backupNote').textContent=note||(preview?'미리보기 · 예시 백업':'내비 앱에 보관 · 계기판에서 복구를 확인하세요.');
  }
  async function change(cmd){
   if(busy)return;

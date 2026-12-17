@@ -14,7 +14,7 @@ package com.veloster.vehicle;
  * while hired and only from reported speed; unknown speed or gaps over 2 s pause it.
  */
 public final class TaxiMeter {
-    public static final int VACANT = 0, HIRED = 1, PAID = 2;
+    public static final int VACANT = 0, HIRED = 1, PAID = 2, RESERVED = 3, OFF_DUTY = 4;
     public static final int KOREA = 0, JAPAN = 1;
 
     /** Fare rules of one region. */
@@ -181,6 +181,18 @@ public final class TaxiMeter {
     public synchronized boolean autoOutside() { return selected.autoOut; }
     /** The car has a fresh GPS area. */
     public synchronized boolean located() { return zoneFresh; }
+
+    /** Only the three pre-trip states can be changed by tapping the Korean sign. */
+    public synchronized void cycleAvailability() {
+        if (state == VACANT) state = RESERVED;
+        else if (state == RESERVED) state = OFF_DUTY;
+        else if (state == OFF_DUTY) state = VACANT;
+    }
+
+    static boolean manualStartOnly(int state) {
+        return state == RESERVED || state == OFF_DUTY;
+    }
+
     /**
      * Starts a trip when the car moves off (over 3 km/h). After a trip ends or the meter is cleared while moving, the
      * car must stop (3 km/h or less) first, so a receipt stays up until the next departure. Returns true when it started.
@@ -188,6 +200,8 @@ public final class TaxiMeter {
     public synchronized boolean autoStart(float kmh, int hour) {
         if (Float.isNaN(kmh)) return false;
         if (kmh <= 3) { waitStop = false; return false; }
+        // Returning to vacant while moving must wait for a stop before the next automatic fare.
+        if (manualStartOnly(state)) { waitStop = true; return false; }
         if (state == HIRED || waitStop) return false;
         start(hour);
         return true;
@@ -195,6 +209,11 @@ public final class TaxiMeter {
 
     public synchronized float nightNow(int hour) { return selected.tariff.night(hour); }
     public synchronized float rate(int hour) { return selected.rate(hour); }
+
+    /** Base fare if departing now, including current surcharges and the meter's rounding. Does not start a trip. */
+    public synchronized int startingFare(int hour) {
+        return selected.rounded(selected.tariff.baseFare * (1 + selected.rate(hour)));
+    }
 
     /** Both meters take the same departure time and apply their own starting surcharges. */
     public synchronized void start(int hour) { start(hour, System.currentTimeMillis()); }
@@ -243,7 +262,7 @@ public final class TaxiMeter {
     }
 
     public synchronized int state() { return state; }
-    /** Fare rounded to the selected tariff's unit (zero while vacant). */
+    /** Fare rounded to the selected tariff's unit (zero before a trip). */
     public synchronized int fare() { return selected.rounded(selected.fareRaw); }
     public synchronized double distanceKm() { return distanceM / 1000.0; }
     public synchronized long elapsedMs() { return elapsedMs; }

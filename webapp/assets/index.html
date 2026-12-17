@@ -6,9 +6,18 @@
 <meta name="theme-color" content="#0a1019">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="N Performance">
+<meta name="apple-mobile-web-app-title" content="N Drive">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>VELOSTER N · 모바일</title>
+<title>N Drive</title>
+<link rel="manifest" href="./n-web.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="./n-web-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./n-web-192.png">
+<script>
+if(navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches){
+ document.documentElement.classList.add('homeApp');
+}
+</script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none}
 :root{color-scheme:dark;background:#0a1019;color:#f5f9ff;font:16px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;--blue:#9addff;--muted:#9dacbf;--line:#253243;--pad:clamp(16px,5.1vw,34px)}
@@ -100,7 +109,19 @@ h1{position:relative;font-size:clamp(27px,8vw,39px);letter-spacing:-.06em;line-h
 #meta{flex:none;min-height:31px;color:var(--muted);font-size:11px}
 #credit{color:#98adc3;font-size:10px;line-height:26px}
 /* One viewport-wide tab bar, independent of the active panel's width. */
-footer{flex:none;margin-top:3px;padding:0 env(safe-area-inset-right) var(--bottom-inset) env(safe-area-inset-left);background:#101b2a;border-top:1px solid #2a3a50}
+:root{--tab-surface:#101b2a}
+footer{flex:none;margin-top:3px;padding:0 env(safe-area-inset-right) var(--bottom-inset) env(safe-area-inset-left);background:var(--tab-surface);border-top:1px solid #2a3a50}
+/* iOS can start with a shorter visible area than 100vh (WebKit 313800).
+   Let the root fill the screen. Only the tab background may extend below
+   the visible area, even before WebKit finishes resizing on launch. */
+html.homeApp{height:100vh;background:var(--tab-surface)}
+.homeApp body{height:100vh;position:relative}
+.homeApp body:is(.keyboard,.bookKeyboard){height:var(--vh,100vh)}
+.homeApp footer{padding-bottom:max(var(--bottom-inset),100vh - var(--vh,100vh))}
+/* iOS 26 blurs the top of black-translucent home-screen apps unless a full-width
+   opaque element is fixed to the top edge. It matches the body gradient start. */
+#topEdge{display:none}
+.homeApp #topEdge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),11px);background:#0d1929;z-index:3;pointer-events:none}
 nav{display:flex;max-width:610px;margin:auto}
 nav button{position:relative;flex:1;height:69px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;font-size:12px;font-weight:600;letter-spacing:-.02em;color:#9caec3}
 nav button:active:not(:disabled){transform:none}
@@ -191,11 +212,14 @@ body.keyboard #hint{font-size:13px}
 </style>
 <link rel="stylesheet" href="phone.css">
 </head>
-<body data-tab="destination">
+<body data-tab="destination" data-mode="recent">
+<div id="topEdge" aria-hidden="true"></div>
+<div id="ignition" hidden aria-hidden="true"><!-- N_DRIVE_WORDMARK --></div>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
 <symbol id="s-search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.6"/><path d="m16 16 5 5"/></symbol>
 <symbol id="s-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/></symbol>
+<symbol id="s-share" viewBox="0 0 24 24"><path d="M7 9H4v12h16V9h-3m-5 5V2m-4 4 4-4 4 4"/></symbol>
 <symbol id="s-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
 <symbol id="s-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 <symbol id="s-link" viewBox="0 0 24 24"><rect x="3" y="3" width="12" height="18" rx="3"/><path d="M8 18h2m8-10a6 6 0 0 1 0 8m2.8-11a10 10 0 0 1 0 14"/></symbol>
@@ -204,6 +228,10 @@ body.keyboard #hint{font-size:13px}
 <symbol id="s-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 <symbol id="s-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.8 6.5.9-4.7 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.7-4.5 6.5-.9Z"/></symbol>
 <symbol id="s-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="s-home" viewBox="0 0 24 24"><path d="M2.5 10.3 12 2.8l9.5 7.5M5 9v11.5h5v-7h4v7h5V9"/></symbol>
+<symbol id="s-office" viewBox="0 0 24 24"><path d="M2 21h20M5 21V3h10v18m0-12h4v12M8.5 7h3m-3 4h3m-3 4h3"/></symbol>
+<symbol id="s-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="s-pen" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7l-4-4zM14 6l4 4"/></symbol>
 <symbol id="s-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
 <symbol id="s-car" viewBox="0 0 24 24"><path d="m3 12 2-6h14l2 6v7h-3v-2H6v2H3Zm0 0h18M6 14.5h2m8 0h2"/></symbol>
 <symbol id="s-circuit" viewBox="0 0 24 24"><path d="M4 21V4m0 1c5-5 11 4 16-1v11c-5 5-11-4-16 1"/><path fill="currentColor" stroke="none" d="M4 5q2-2 5.3-.7V10Q6 8.7 4 10.5zM9.3 10l5.4 1.8v5.5l-5.4-1.8zm5.4-3.7Q18 7 20 4v5.5q-2 3-5.3 2.3z"/></symbol>
@@ -219,7 +247,14 @@ body.keyboard #hint{font-size:13px}
       src="data:image/png;base64,__BRAND__">
  <button id="state" class="pill" aria-label="내비 연결 상태 확인">연결 확인 중</button>
 </header>
+<script src="ignition.js"></script>
 <div id="search">
+<div id="tripCard" hidden>
+ <div class="tripLine"><span class="kicker" id="tripBadge">전송 예약</span><button id="tripCancel">예약 취소</button></div>
+ <strong id="tripTitle"></strong>
+ <p id="tripNote" role="status"></p>
+ <button id="tripLaunch" class="action"><svg class="i"><use href="#s-car"/></svg>차량 화면 열기<svg class="i"><use href="#s-next"/></svg></button>
+</div>
 <div id="hero">
 <svg id="map" viewBox="0 0 410 260" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
 <defs>
@@ -246,10 +281,11 @@ body.keyboard #hint{font-size:13px}
 </g></svg>
 <div class="kicker" id="eyebrow">DESTINATION</div>
 <h1 id="heading">어디로 갈까요?</h1>
+<button id="openGuide" aria-haspopup="dialog" aria-controls="homeGuide"><img src="./n-web-48.png" alt="" width="35" height="35"><span id="guideLabel">홈 화면에 추가</span><svg class="i" aria-hidden="true"><use href="#s-next"/></svg></button>
 </div>
 <form id="form" autocomplete="off" novalidate>
 <div id="queryBar">
-<input id="query" type="text" maxlength="160" placeholder="장소명, 도로명 또는 지번" enterkeyhint="search" aria-label="목적지 검색어" autocorrect="off" spellcheck="false">
+<input id="query" type="text" maxlength="160" placeholder="장소명, 도로명 또는 지번" enterkeyhint="search" aria-label="목적지 검색어" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="matches" aria-expanded="false">
 <button type="button" class="icon" id="clear" aria-label="입력 지우기" hidden><svg class="i"><use href="#s-close"/></svg></button>
 <button id="go" aria-label="장소 검색"><svg class="i"><use href="#s-search"/></svg></button>
 </div></form>
@@ -257,9 +293,22 @@ body.keyboard #hint{font-size:13px}
 <button class="action" id="voice"><svg class="i"><use href="#s-mic"/></svg><span>음성 검색</span></button>
 <button class="action" id="direct"><svg class="i"><use href="#s-car"/></svg>내비에서 검색</button>
 </div>
-<p id="hint" aria-live="polite">검색 버튼을 누르면 검색어가 Photon으로 전송됩니다.</p>
+<div id="searchHelp">
+ <div id="placeOrder" role="group" aria-label="장소 검색 순서">
+  <button id="byMatch" type="button" aria-pressed="true">정확도순</button>
+  <button id="byDistance" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>거리순</button>
+ </div>
+ <button id="liveSuggest" type="button" role="switch" aria-checked="false" aria-label="카카오맵 실시간 추천">실시간 추천<span></span></button>
+ <p id="hint" aria-live="polite">카카오맵으로 장소를 검색해요.</p>
 </div>
+</div>
+<section id="suggestions" hidden>
+ <div class="listHead"><h2 id="suggestTitle">자동완성</h2><button id="closeSuggest">닫기</button></div>
+ <div id="matches" role="listbox" aria-label="추천 장소"></div>
+ <p id="suggestNote" role="status"></p>
+</section>
 <section id="content">
+<div id="quickPlaces" hidden></div>
 <div id="list" class="listHead">
  <h2><span id="listTitle">최근 검색</span><span id="count"></span></h2>
  <button id="toggleList" hidden></button>
@@ -272,7 +321,8 @@ body.keyboard #hint{font-size:13px}
  <div class="cardHead"><button id="back"><svg class="i"><use href="#s-prev"/></svg>목록</button><button id="save" class="icon" aria-label="즐겨찾기"></button></div>
  <div id="placeCard"><div class="kicker" id="kind"></div><h2 id="name"></h2><p id="address"></p><span id="coordinates"></span></div>
  <p id="explain" role="status"></p>
- <button id="send" class="action"><svg class="i"><use href="#s-send"/></svg><span>내비로 전송</span></button>
+ <div id="sendRow"><button id="send" class="action"><svg class="i"><use href="#s-send"/></svg><span>내비로 전송</span></button>
+ <button class="action" id="reserve" hidden><svg class="i"><use href="#s-car"/></svg><span>전송 예약</span></button></div>
 </div>
 <div id="linkInfo" hidden>
  <div id="linkCard">
@@ -281,10 +331,11 @@ body.keyboard #hint{font-size:13px}
   <span id="linkHostLabel">접속 주소</span><span id="linkHost"></span>
   <a id="fixed" hidden>고정 주소로 열기<svg class="i"><use href="#s-next"/></svg></a>
  </div>
- <div id="storage"><button id="snapshots">계기판 백업 · 복구 <span>›</span></button><button id="editCustom">N CUSTOM <span>›</span></button></div>
+ <div id="storage"><button id="snapshots" aria-label="계기판 설정 백업 및 복구">계기판 백업 <span>›</span></button><button id="editCustom">N CUSTOM <span>›</span></button><button id="myData" aria-haspopup="dialog">내 데이터 <span>›</span></button></div>
+ <a class="action" id="openVehicle" hidden href="http://veloster.local:8787/#drive" target="_blank" rel="noopener noreferrer">차량 화면 열기 <svg class="i"><use href="#s-next"/></svg></a>
  <button id="recheck" class="action"><svg class="i"><use href="#s-refresh"/></svg><span>연결 다시 확인</span></button>
 </div>
-<div id="meta"><a id="credit" href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener" target="_blank">© OpenStreetMap · Photon</a><span>정차 후 전송</span></div>
+<div id="meta"><a id="credit" href="https://map.kakao.com/" rel="noreferrer noopener" target="_blank">장소 검색 · 카카오맵 오픈 API</a><span>주행 중엔 동승자만 조작</span></div>
 </section>
 <section id="race" hidden aria-label="서킷">
  <div id="trackBoard">
@@ -373,19 +424,65 @@ body.keyboard #hint{font-size:13px}
   <button id="connection"><svg class="i" aria-hidden="true"><use href="#s-gear"/></svg>설정</button>
  </nav>
 </footer>
+<dialog id="tripStatus" aria-labelledby="tripStatusTitle">
+ <div class="kicker">N DRIVE</div>
+ <h2 id="tripStatusTitle">차량 연결 확인 중</h2>
+ <p id="tripMessage" role="status"></p>
+ <button class="action" id="tripClose">취소</button>
+</dialog>
+<dialog id="placeEditor" aria-labelledby="editorTitle">
+ <div class="editorHead"><h2 id="editorTitle"></h2><button class="icon" id="closeEditor" aria-label="닫기"><svg class="i"><use href="#s-close"/></svg></button></div>
+ <div id="editorBody"></div>
+</dialog>
+<dialog id="homeGuide" aria-labelledby="homeTitle">
+ <div class="homeHead">
+  <img width="54" height="54" alt="" src="./n-web-192.png">
+  <div><b>N DRIVE</b><h2 id="homeTitle">홈 화면에 추가</h2></div>
+  <button id="closeGuide" aria-label="안내 닫기"><svg class="i"><use href="#s-close"/></svg></button>
+ </div>
+ <div class="homeAddress">
+  <p id="homeNote"></p>
+  <a id="homeFixed" hidden>고정 주소로 열기 <svg class="i"><use href="#s-next"/></svg></a>
+  <button id="installNow" hidden>앱 설치</button>
+ </div>
+ <div class="homeBrowsers">
+  <div class="homeSwitch" role="group" aria-label="휴대폰 선택">
+   <button id="showIos" aria-controls="iosSteps">iPhone · Safari</button>
+   <button id="showAndroid" aria-controls="androidSteps">Android · Chrome</button>
+  </div>
+  <div id="iosSteps">
+   <ol>
+    <li>Safari에서 <strong>주소 막대를 길게 눌러</strong> <strong><svg class="i" aria-hidden="true"><use href="#s-share"/></svg> 공유</strong>를 찾으세요. 안 보이면 <strong>⋯</strong> 또는 <strong>페이지 메뉴</strong>에서 공유를 누르세요.</li>
+    <li>아래로 내려 <strong>홈 화면에 추가</strong>를 누르세요. 없으면 맨 아래 <strong>동작 편집</strong>에서 추가하세요.</li>
+    <li><strong>웹 앱으로 열기</strong>가 보이면 켜고 <strong>추가</strong>를 누르세요.</li>
+   </ol>
+   <p id="iosNote">공유 버튼이 이미 보이면 바로 누르세요.</p>
+  </div>
+  <div id="androidSteps">
+   <ol>
+    <li>Chrome에서 이 페이지를 열고 <strong>⋮ 더보기</strong>를 누르세요.</li>
+    <li><strong>설치 및 바로가기 만들기</strong> 또는 <strong>홈 화면에 추가</strong>를 선택하세요.</li>
+    <li id="chromeAction"><strong>바로가기 만들기</strong>를 선택한 뒤 이름을 확인하고 <strong>추가</strong>를 누르세요.</li>
+   </ol>
+   <p id="chromeNote">Chrome 표시가 붙은 아이콘은 브라우저에서 열려요.</p>
+  </div>
+  <button id="continueBrowser" type="button" hidden>설치 없이 계속</button>
+ </div>
+</dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), field=$('query');
+const portable=document.documentElement.hasAttribute('data-installable');
 const token='__PAN_SESSION__',fixed='__LOCAL_URL__',preview=false;
 const normalHint=$('hint').textContent;
-const labels={READY:'내비 연결됨',WAIT:'차량 신호 대기',MOVING:'전송 대기',UNAVAILABLE:'내비 확인 필요',OFFLINE:'연결 다시 확인',EXPIRED:'공유 다시 열기',DEMO:'미리보기'};
-const messages={WAIT:'속도 신호를 기다리고 있습니다. 시동과 차량 연결을 확인하세요.',MOVING:'정차하고 후방 카메라가 꺼지면 전송할 수 있습니다.',UNAVAILABLE:'순정 내비를 찾지 못했습니다.',EXPIRED:'웹 공유를 켜고 상단의 공유 다시 열기를 누르세요.',OFFLINE:'연결이 끊겼습니다. 웹 공유와 내비 화면을 확인하세요.',SLOW:'잠시 후에 다시 전송하세요.',FAILED:'전송하지 못했습니다. 순정 내비를 확인하세요.',INVALID:'주소와 좌표를 확인하세요.',UNKNOWN:'전송 결과를 확인할 수 없습니다. 내비 화면을 먼저 확인하세요.'};
+const labels={READY:'내비 연결됨',WAIT:'차량 신호 대기',CAMERA:'후방 카메라 사용 중',MOVING:'전송 대기',UNAVAILABLE:'내비 확인 필요',OFFLINE:'연결 다시 확인',EXPIRED:'공유 다시 열기',DEMO:'미리보기'};
+const messages={WAIT:'내비 연결을 확인하고 다시 시도하세요.',CAMERA:'후방 카메라 화면이 닫히면 다시 보내세요.',MOVING:'차량에서 전송을 보류했어요.',UNAVAILABLE:'순정 내비를 찾지 못했습니다.',EXPIRED:'웹 공유를 켜고 상단의 공유 다시 열기를 누르세요.',OFFLINE:'연결이 끊겼습니다. 웹 공유와 내비 화면을 확인하세요.',SLOW:'잠시 후에 다시 전송하세요.',FAILED:'전송하지 못했습니다. 순정 내비를 확인하세요.',INVALID:'주소와 좌표를 확인하세요.',UNKNOWN:'전송 결과를 확인할 수 없습니다. 내비 화면을 먼저 확인하세요.'};
 let status='',mode='recent',page=0,size=1,selection=null,sending=false,sent=false,editing=false;
 const navigation=document.querySelectorAll('nav button');
 const lastPage={recent:0,results:0,saved:0,connection:0,gauges:0,circuit:0,ledger:0};
 let homeMode='recent';
 let results=[],recents=[],stars=[],pending=false,reason='',lookup,attempt=0,recognizer,ime=false,dictating=false,deliveryId='';
-const cache=new Map();
+
 const key='vn.places.v1';
 const text=(s,n)=>String(s||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/gu,' ').replace(/\s+/g,' ').trim().slice(0,n).trim();
 const inKorea=(lat,lon)=>Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=33&&lat<=39&&lon>=124&&lon<=132;
@@ -399,19 +496,37 @@ const match=(a,b)=>identity(a)===identity(b),starred=p=>stars.some(x=>match(p,x)
 const icon=name=>'<svg class="i" aria-hidden="true"><use href="#s-'+name+'"/></svg>';
 const node=(tag,style,label)=>{const e=document.createElement(tag);e.className=style;if(label)e.textContent=label;return e};
 function hint(msg){$('hint').textContent=msg||normalHint;$('hint').classList.toggle('attention',!!msg)}
-function star(btn,p){
+// Only the driver's original words can enter recents, favorites, CSV or cloud backup.
+function bookmark(place){
+ return place.kakaoQuery?{type:'search',name:place.kakaoQuery,addr:''}:place;
+}
+function star(btn,place){
+ const p=bookmark(place);
  btn.innerHTML=icon('star');btn.classList.toggle('saved',starred(p));
- btn.setAttribute('aria-pressed',String(starred(p)));btn.setAttribute('aria-label',starred(p)?'즐겨찾기 해제':'즐겨찾기에 저장');
+ btn.setAttribute('aria-pressed',String(starred(p)));btn.setAttribute('aria-label',starred(p)?'즐겨찾기 해제':place.kakaoQuery?'검색어를 즐겨찾기에 저장':'즐겨찾기에 저장');
+ const update=()=>{
+   if(!starred(p)&&stars.length>=30){hint('즐겨찾기는 30개까지 저장할 수 있습니다.');return}
+   const next=starred(p)?stars.filter(x=>!match(x,p)):[Quick.plain(p),...stars];
+   if(!Quick.storePlaces(next)){hint('저장 공간을 확인해 주세요.');return}
+   if(selection)star(btn,place);else draw();
+   if(place.kakaoQuery&&!selection)hint(starred(p)?'입력한 검색어를 즐겨찾기에 저장했어요.':'검색어를 즐겨찾기에서 지웠어요.');
+ };
  btn.onclick=()=>{
-   if(starred(p))stars=stars.filter(x=>!match(x,p));
-   else if(stars.length<30)stars.unshift(p);
-   else{hint('즐겨찾기는 30개까지 저장할 수 있습니다.');return}
-   try{localStorage.setItem(key,JSON.stringify(stars))}catch(e){hint('지금은 이 화면에서만 즐겨찾기를 유지합니다.')}
-   if(selection)star(btn,p);else draw();
+  const stored=stars.find(x=>match(p,x));
+  if(stored?.pins?.length)Quick.removePinned(stored,update);else update();
  };
 }
 function statusInfo(){
  if(!selection||sending||sent)return;
+ if(portable&&!CarLink.connected()){
+  $('send').disabled=false;
+  Trip.detail(selection);
+  return;
+ }
+ if(portable){
+  $('reserve').hidden=true;
+  $('send').lastElementChild.textContent=selection.type==='route'?'내비로 전송':'검색어 전송';
+ }
  const active=status==='READY'||status==='DEMO';
  $('send').disabled=!active;
  $('explain').className=active?'':'warn';
@@ -421,34 +536,63 @@ function statusInfo(){
 }
 function updateStatus(value){
  if(status===value)return;
+ if(portable&&CarLink.enabled()){status=value;statusInfo();return}
  status=value;$('state').dataset.state=status;$('state').textContent=labels[status]||'연결 확인 중';
  $('linkTitle').textContent=$('state').textContent;
  $('linkNote').textContent=preview?'미리보기에서는 검색과 화면 이동을 체험할 수 있어요. 차량에는 전송되지 않습니다.':
-   status==='READY'?'정차 신호를 확인했습니다. 순정 내비 로딩이 끝나면 목적지를 보낼 수 있습니다.':messages[status];
+   status==='READY'?'순정 내비 로딩이 끝나면 목적지를 보낼 수 있습니다.':messages[status];
  $('recheck').lastElementChild.textContent=status==='EXPIRED'?'공유 다시 열기':'연결 다시 확인';
  statusInfo();
 }
-async function local(path,body,controller=new AbortController()){
- const timer=setTimeout(()=>controller.abort(),path==='/sample'||path==='/circuit'?1500:5000);
- const headers={'X-N-Code':token};
- if(body)headers['Content-Type']='text/plain;charset=UTF-8';
- try{
-  const res=await fetch(path,{method:body?'POST':'GET',headers,body,signal:controller.signal,credentials:'omit',referrerPolicy:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store'});
-  if(res.status===403)return 'EXPIRED';
-  if(res.status===429)return 'SLOW';
-  if(!res.ok)return 'FAILED';
-  return await res.text();
- }finally{clearTimeout(timer)}
-}
-function liveSocket(){
- return new WebSocket('ws://'+location.host+'/live',['n-live-v1','session-'+token]);
-}
+/* LOCAL_TRANSPORT */
 function dashboardAction(cmd){return local('/settings',cmd)}
 function readCircuit(controller){return local('/circuit',null,controller)}
 function vehicleKm(){return local('/odometer')}
 function gaugeSample(controller){return local('/sample',null,controller)}
+</script>
+<script src="trip-receive.js"></script>
+<script>
+if(!preview&&(location.hash==='#meter-link'||tripVisit)&&window.opener){
+ const site='https://reikop.io',sender=window.opener;
+ let asked=false;
+ window.addEventListener('message',async e=>{
+  const m=e.data;
+  if(asked||e.origin!==site||e.source!==sender||m?.channel!=='nweb-km-1'||
+     !/^[a-f0-9]{32}$/.test(m.nonce)||!/^[a-f0-9]{64}$/.test(m.proof))return;
+  asked=true;
+  try{
+   const reply=await dashboardAction('mileage '+m.nonce+' '+m.proof);
+   sender.postMessage({channel:'nweb-km-1',reply},site);
+  }catch{}finally{if(!tripVisit)window.opener=null}
+ });
+ window.addEventListener('load',()=>sender.postMessage({channel:'nweb-km-1',ready:true},site),{once:true});
+}
+// The paired phone opens this local window from the installed site. Only the
+// public RSA modulus and an encrypted one-device reply cross the HTTP link.
+if(!preview&&location.hash==='#vehicle-link'&&window.opener){
+ const site='https://reikop.io',parentWindow=window.opener;
+ let started=false;
+ const send=data=>parentWindow.postMessage({channel:'nweb-pair-2',...data},site);
+ window.addEventListener('message',async event=>{
+  const m=event.data;
+  if(started||event.source!==parentWindow||event.origin!==site||m?.channel!=='nweb-pair-2'||
+     typeof m.modulus!=='string'||!/^[89a-f][0-9a-f]{510}[13579bdf]$/.test(m.modulus))return;
+  started=true;
+  const {panel,start,note}=Records;
+  if(!panel.open)panel.showModal();
+  start('자동 백업 연결');
+  note('블루투스로 연결된 휴대폰에서 백업을 준비하고 있어요.');
+  try{
+   const reply=await dashboardAction('pair '+m.modulus);
+   send({reply:panel.open?reply:'CANCEL'});
+  }catch{send({reply:'OFFLINE'})}
+  finally{window.opener=null}
+ });
+ window.addEventListener('load',()=>send({ready:true}),{once:true});
+}
 let checking=false;
 async function check(){
+ if(portable)return;
  if(preview){updateStatus('DEMO');return}
  if(checking||sending||(document.hidden&&status))return;
  checking=true;
@@ -472,8 +616,11 @@ $('state').onclick=()=>{
  show('connection',true);
 };
 function resetList(){
+ $('quickPlaces').hidden=true;
  if(!$("options").hidden)Preferences.close();
  selection=null;sent=false;
+ $('name').textContent=$('address').textContent=$('coordinates').textContent='';
+ $('save').onclick=null;
  const link=mode==='connection',saved=mode==='saved';
  const driving=mode==='gauges'||mode==='circuit';
  const tab=link||driving||mode==='ledger'?mode:'destination';
@@ -494,6 +641,7 @@ function resetList(){
  $('heading').textContent=link?'설정':saved?'즐겨찾기':'어디로 갈까요?';
  $('eyebrow').textContent=link?'SETTINGS':saved?'FAVORITES':'DESTINATION';
  document.body.classList.remove('detail');$('selected').hidden=true;
+ if(portable)Trip.render();
  $('rows').hidden=$('list').hidden=$('meta').hidden=link;
  $('linkInfo').hidden=!link;
  $('pages').hidden=true;
@@ -501,24 +649,30 @@ function resetList(){
 }
 function select(p){
  if(sending||!valid(p))return;
+ Quick.close();$('quickPlaces').hidden=true;
  stopVoice();field.blur();selection=p;sent=false;deliveryId='';
  $('selected').hidden=false;$('list').hidden=$('rows').hidden=$('pages').hidden=true;
  document.body.classList.add('detail');hint('');
  $('name').textContent=p.name;$('address').textContent=p.addr;$('address').hidden=!p.addr;
  $('heading').textContent=p.type==='route'?'목적지 확인':'검색어 확인';
- $('kind').textContent=p.type==='route'?'경로 탐색':'순정 내비 검색';
+ $('kind').textContent=p.kakaoQuery?'카카오맵 오픈 API · 목적지':p.type==='route'?'경로 탐색':'순정 내비 검색';
+ if(Number.isFinite(p.distanceM))$('kind').textContent+=' · 직선 '+PlaceOrder.label(p.distanceM);
  $('coordinates').hidden=p.type!=='route';
  if(p.type==='route')$('coordinates').textContent=p.lat.toFixed(6)+'  /  '+p.lon.toFixed(6);
  $('send').lastElementChild.textContent=p.type==='route'?'내비로 전송':'검색어 전송';
  star($('save'),p);statusInfo();check();
 }
-function remember(p){
- recents=[p,...recents.filter(x=>!match(x,p))].slice(0,20);
+function remember(place){
+ const p=Quick.plain(bookmark(place));
+ recents=[p,...recents.filter(x=>!match(x,p))].slice(0,20);Quick.saveHistory();
 }
 function lock(on){
  sending=on;
  for(const name of ['back','query','clear','go','save','send','state'])$(name).disabled=on;
  for(const btn of navigation)btn.disabled=on;
+}
+function destinationBody(id,p){
+ return [id,p.type,p.name,p.addr,p.type==='route'?p.lat.toFixed(7):'',p.type==='route'?p.lon.toFixed(7):''].join('\n');
 }
 function requestId(){
  return Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -526,6 +680,14 @@ function requestId(){
 $('send').onclick=async()=>{
  if(sending||!selection)return;
  if(sent){field.value='';$('clear').hidden=true;cancelSearch();results=[];show('recent');return}
+ if(portable&&!CarLink.connected()){
+  const target=selection,content=target.type==='route'?target.lat+', '+target.lon:target.name;
+  try{
+   await navigator.clipboard.writeText(content);
+   if(target===selection)$('explain').textContent='복사했어요. 검색창에 붙여 넣을 수 있어요.';
+  }catch{if(target===selection)$('explain').textContent='브라우저가 복사를 허용하지 않았어요.'}
+  return;
+ }
  const p=selection;
  if(!preview&&status!=='READY'){statusInfo();return}
  lock(true);$('send').lastElementChild.textContent='전송 중…';
@@ -533,7 +695,7 @@ $('send').onclick=async()=>{
  try{
   // A manual retry after a lost response must refer to this same delivery.
   if(!deliveryId)deliveryId=requestId();
-  const body=[deliveryId,p.type,p.name,p.addr,p.type==='route'?p.lat.toFixed(7):'',p.type==='route'?p.lon.toFixed(7):''].join('\n');
+  const body=destinationBody(deliveryId,p);
   result=preview?'DEMO':await local('/destination',body);
  }catch(e){result='UNKNOWN'}
  lock(false);
@@ -547,13 +709,16 @@ $('send').onclick=async()=>{
  }else{
   if(labels[result])updateStatus(result);
   statusInfo();$('explain').textContent=messages[result]||messages.FAILED;$('explain').className='warn';
-  $('send').lastElementChild.textContent='다시 전송';
+  if(!portable||CarLink.connected())$('send').lastElementChild.textContent='다시 전송';
  }
 };
 function list(){return mode==='results'?results:mode==='saved'?stars:recents}
 function show(next,restore=false){
  if(sending)return;
- stopVoice();field.blur();dictating=false;
+ Quick.close();stopVoice();field.blur();dictating=false;
+ if(!['recent','results'].includes(next)){
+  cancelSearch();results=[];homeMode='recent';$('rows').replaceChildren();
+ }
  lastPage[mode]=page;mode=next;
  if(mode==='recent'||mode==='results')homeMode=mode;
  page=restore?lastPage[mode]:0;editing=false;
@@ -562,19 +727,25 @@ function show(next,restore=false){
 }
 function draw(){
  if(selection||document.body.dataset.tab!=='destination')return;
+ Quick.shortcuts();
  const rows=$('rows'),items=list();
  $('listTitle').textContent=mode==='results'?'검색 결과':mode==='saved'?'저장한 장소':'최근 검색';
  $('count').textContent=items.length||'';
  $('toggleList').hidden=mode==='saved'||(mode==='recent'&&!results.length&&!pending);
  $('toggleList').textContent=mode==='results'?'최근 검색':'검색 결과';
- $('edit').hidden=mode!=='recent'||!recents.length;$('edit').textContent=editing?'완료':'지우기';
+ $('edit').hidden=mode==='results';$('edit').textContent=mode==='saved'?'+ 추가':editing?'완료':'편집';
  rows.replaceChildren();$('pages').hidden=true;
  const available=rows.clientHeight;
+ if(mode==='results'&&pending){
+  const progress=node('div','state finding');
+  progress.innerHTML='<svg viewBox="0 0 160 50" stroke="#27445b" fill="none" aria-hidden="true"><path id="findingRoute" d="M9 40H44Q51 40 56 33L65 20Q70 13 78 13H150" stroke-width="3" pathLength="100"/><use href="#findingRoute" stroke="#9addff"/><circle cx="9" cy="40" r="5" fill="#88d0ff"/><circle cx="150" cy="13" r="6" fill="#ff4f65"/></svg>';
+  progress.append(node('strong','','장소를 찾고 있어요'));rows.append(progress);return;
+ }
  if(!items.length){
   const empty=node('div','state'),badge=node('span','mark');
   let title,desc;
   if(mode==='results'){
-   title=pending?'장소를 찾고 있어요':'일치하는 장소를 찾지 못했어요';desc=pending?'':reason||'지역을 함께 입력하거나 내비에서 검색하세요.';
+   title=reason?'검색을 완료하지 못했어요':'일치하는 장소를 찾지 못했어요';desc=reason||(portable?'지역이나 도로명과 건물 번호를 함께 입력해 주세요.':'지역을 함께 입력하거나 내비에서 검색하세요.');
   }else if(mode==='recent'){title='최근 검색이 없습니다';desc='상호명이나 주소를 검색해 보세요.\n지도에서 복사한 좌표도 입력할 수 있어요.'}
   else{title='저장한 장소가 없습니다';desc='검색 결과의 별을 누르면\n이 브라우저에 즐겨찾기로 저장됩니다.'}
   badge.innerHTML=icon(mode==='recent'?'clock':mode==='saved'?'star':'search');
@@ -586,7 +757,7 @@ function draw(){
   }
   rows.append(empty);return;
  }
- const minimum=available<210?55:63;
+ const minimum=mode==='recent'?44:available<210?55:63;
  const paged=items.length>Math.max(1,Math.floor(available/minimum));
  $('pages').hidden=!paged;
  size=Math.max(1,Math.floor(rows.clientHeight/minimum));
@@ -594,12 +765,18 @@ function draw(){
  $('page').textContent=(page+1)+' / '+total;$('prev').disabled=page===0;$('next').disabled=page+1>=total;
  for(const p of items.slice(page*size,page*size+size)){
   const row=node('div','choice'),pick=node('button','pick'),mark=node('span','mark'),copy=node('span','copy'),fav=node('button','icon');
-  mark.innerHTML=icon(p.type==='route'?'pin':'search');
-  copy.append(node('strong','',p.name),node('span','',p.addr||(p.type==='route'?'좌표로 경로 탐색':'검색어 · 내비에서 검색')));
-  pick.append(mark,copy);pick.onclick=()=>select(p);
+  mark.innerHTML=icon(mode==='recent'?'clock':p.type==='route'?'pin':'search');
+  const subtitle=[Quick.tagged(p),p.alias?p.name:'',p.addr].filter(Boolean).join(' · ');
+  const saved=mode==='recent'&&stars.find(item=>match(p,item));
+  copy.append(node('strong','',saved?.alias||Quick.title(p)));
+  if(mode!=='recent'||p.type==='route')copy.append(node('span','',subtitle||
+    (p.type==='route'?p.lat.toFixed(5)+', '+p.lon.toFixed(5):'검색어 · 다시 검색')));
+  pick.append(mark,copy);
+  if(mode==='results'&&Number.isFinite(p.distanceM))pick.append(node('span','nearDistance',PlaceOrder.label(p.distanceM)));
+  pick.onclick=()=>mode==='results'?select(p):Quick.open(p);
   if(editing){
    fav.innerHTML=icon('close');fav.setAttribute('aria-label','최근 검색에서 삭제');
-   fav.onclick=()=>{recents=recents.filter(x=>!match(p,x));if(!recents.length)editing=false;draw()};
+   fav.onclick=()=>Quick.clearHistory(p);
   }else star(fav,p);
   row.append(pick,fav);rows.append(row);
  }
@@ -609,7 +786,7 @@ $('next').onclick=()=>{if(page+1<Math.ceil(list().length/size)){page++;draw()}};
 for(const btn of navigation)btn.onclick=()=>show(btn.id==='destination'?homeMode:btn.id,true);
 $('saved').onclick=()=>show(mode==='saved'?homeMode:'saved',true);
 $('toggleList').onclick=()=>show(mode==='results'?'recent':'results',true);
-$('edit').onclick=()=>{editing=!editing;draw()};
+$('edit').onclick=()=>{if(mode==='saved'){Quick.manage();return}editing=!editing;draw()};
 $('back').onclick=()=>{if(!sending){resetList();draw()}};
 function parsed(s){
  const coords=s.match(/^(?:geo:)?\s*(\d{2,3}\.\d+)\s*[, ]\s*(\d{2,3}\.\d+)\s*$/i);
@@ -657,59 +834,75 @@ function query(){
 function edited(){
  $('clear').hidden=!field.value;cancelSearch();results=[];
  if(mode!=='recent'||selection){homeMode=mode='recent';resetList()}
- page=0;editing=false;hint('');draw();
+ page=0;editing=false;hint('');draw();Quick.suggest();
 }
 field.oninput=edited;
-field.oncompositionstart=()=>ime=true;field.oncompositionend=()=>ime=false;
+field.addEventListener('compositionstart',()=>{ime=true;Quick.close()});
+field.addEventListener('compositionend',()=>{ime=false;Quick.suggest()});
 $('clear').onclick=()=>{stopVoice();dictating=false;field.value='';edited();field.focus()};
 $('direct').onclick=()=>{const place=query();if(place)select(place)};
 function cancelSearch(){attempt++;if(lookup)lookup.abort();lookup=null;pending=false}
 function locations(data,q){
+ if(!Array.isArray(data?.items))throw Error('response');
  const found=[],seen=new Set();
- const exact=q.match(/([가-힣\d·.]+(?:로|길))\s*(\d+(?:-\d+)?)(?:\s|$)/);
- for(const f of data.features||[]){
-  const p=f.properties||{},xy=f.geometry?.coordinates;
-  if(f.geometry?.type!=='Point'||p.countrycode!=='KR'||!xy||!inKorea(xy[1],xy[0]))continue;
-  if(exact&&(p.street!==exact[1]||String(p.housenumber)!==exact[2]))continue;
-  const components=[p.state,p.city,p.county,p.district,p.street||p.locality,p.housenumber].filter(Boolean);
-  const addr=text([...new Set(components)].join(' '),160);
-  const place={type:'route',name:text(p.name||addr,100),addr:p.name?addr:'',lat:xy[1],lon:xy[0]};
+ for(const item of data.items.slice(0,15)){
+  if(typeof item?.name!=='string'||typeof item.addr!=='string'||!inKorea(item.lat,item.lon))continue;
+  const place={type:'route',name:text(item.name,100),addr:text(item.addr,160),lat:item.lat,lon:item.lon,kakaoQuery:q};
   if(!valid(place)||seen.has(identity(place)))continue;
   seen.add(identity(place));found.push(place);
  }
  return found;
 }
-let nextSearch=0;
+async function requestPlaces(q,ctl,position=null){
+ const timeout=setTimeout(()=>ctl.abort(),8500);
+ try{
+  const endpoint=portable?'./search.php':'https://reikop.io/n-web/search.php';
+  const body=position?{q,near:PlaceOrder.centre(position)}:{q};
+  const response=await fetch(endpoint,{method:'POST',body:JSON.stringify(body),signal:ctl.signal,
+   headers:{'Content-Type':'application/json'},credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store'});
+  if(!response.ok)throw Error(String(response.status));
+  return PlaceOrder.rank(locations(await response.json(),q),q,position);
+ }finally{clearTimeout(timeout)}
+}
 async function search(){
  if(ime||sending)return;
  const place=query();if(!place)return;
- if(place.type==='route'){select(place);return}
+ if(place.type==='route'){remember(place);select(place);return}
  const q=place.name;
- if(!cache.has(q)&&Date.now()<nextSearch){hint('잠시 후 다시 검색하세요.');return}
+ if(pending&&recents[0]?.name===q){show('results');return}
  cancelSearch();const ticket=attempt;pending=true;results=[];reason='';show('results');
- hint('검색어만 보내려면 ‘내비에서 검색’을 누르세요.');
+ hint(Nearby.active()?'현재 위치 확인 중…':'카카오맵에서 검색 중…');
  remember(place);
  const ctl=new AbortController();lookup=ctl;
- const timeout=setTimeout(()=>ctl.abort(),8500);
+ let note='';
  try{
-  if(!cache.has(q)){
-   nextSearch=Date.now()+1200;
-   const endpoint=new URL('https://photon.komoot.io/api/');
-   endpoint.search=new URLSearchParams({q,limit:'15',bbox:'124,33,132,39'});
-   const response=await fetch(endpoint,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',headers:{'Accept-Language':'ko'}});
-   if(!response.ok)throw Error();
-   const data=await response.json();if(attempt!==ticket)return;
-   if(cache.size>=30)cache.delete(cache.keys().next().value);
-   cache.set(q,locations(data,q));
+  let found;
+  if(Nearby.active()){
+   try{found=await Nearby.lookup(q,ctl)}
+   catch(e){
+    if(attempt!==ticket)return;
+    if(!['location','popup','cancel'].includes(e.message))throw e;
+    Nearby.set(false);
+    note=e.message==='popup'?'팝업을 허용하면 거리순으로 볼 수 있어요.':
+     e.message==='cancel'?'거리순을 취소해 정확도순으로 표시해요.':'현재 위치를 확인할 수 없어 정확도순으로 표시해요.';
+   }
   }
-  results=cache.get(q);
-  if(!results.length)reason='도로명과 건물 번호를 확인하거나\n‘내비에서 검색’으로 입력한 주소를 보내세요.';
+  if(attempt!==ticket)return;
+  if(!found)found=await requestPlaces(q,ctl);
+  if(attempt!==ticket)return;
+  results=found;
  }catch(e){
   if(attempt!==ticket)return;
-  reason='휴대폰 인터넷을 확인하거나\n‘내비에서 검색’으로 직접 보내세요.';
+  reason=e.message==='429'?'검색 요청이 많아요. 잠시 후 다시 시도해 주세요.':
+   e.message==='503'?'카카오맵 검색을 준비 중이에요.':
+   e.message==='400'?'장소명이나 주소를 다시 입력해 주세요.':'인터넷 연결을 확인한 뒤 다시 검색해 주세요.';
+  if(!portable)reason+='\n‘내비에서 검색’으로 직접 보낼 수 있어요.';
  }finally{
-  clearTimeout(timeout);
-  if(attempt===ticket){lookup=null;pending=false;draw()}
+  if(attempt===ticket){
+   lookup=null;pending=false;
+   if(mode==='results'&&!selection)hint(note||(results.length&&Nearby.active()?'현재 위치에서 직선거리':''));
+   draw();
+  }
  }
 }
 $('form').onsubmit=e=>{e.preventDefault();search()};
@@ -741,7 +934,7 @@ $('voice').onclick=()=>{
 };
 let lastLayout='';
 function fit(){
- const h=Math.round(window.visualViewport?.height||window.innerHeight);
+ const h=Math.floor(Math.min(window.visualViewport?.height||window.innerHeight,window.innerHeight));
  const keyboard=document.activeElement===field&&h<window.innerHeight*.83;
  const layout=window.innerWidth+'-'+h+'-'+keyboard;
  if(layout===lastLayout)return;
@@ -750,29 +943,48 @@ function fit(){
  document.body.classList.toggle('keyboard',keyboard);
  draw();
 }
-window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);
-field.onfocus=field.onblur=()=>requestAnimationFrame(fit);
 for(const event of ['gesturestart','gesturechange','gestureend','dblclick','contextmenu','dragstart']){
  document.addEventListener(event,e=>{if(event!=='contextmenu'||!e.target.matches?.('input'))e.preventDefault()},{passive:false});
 }
 document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
-document.addEventListener('touchmove',e=>{if(e.target!==field||e.touches.length>1)e.preventDefault()},{passive:false});
-document.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.target!==field&&!e.target.closest('.ocrSettings,#homeGuide,#placeEditor,#matches,#book[data-view=welcome]')))e.preventDefault()},{passive:false});
+document.addEventListener('wheel',e=>{if(!e.target.closest('#homeGuide,.ocrSettings,#placeEditor,#matches,#book[data-view=welcome]'))e.preventDefault()},{passive:false});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});
 if(fixed.startsWith('http://veloster.local:')){$('fixed').href=fixed;$('fixed').hidden=false}
 $('linkHostLabel').textContent=preview?'차량에서 접속할 주소':'접속 주소';
 $('linkHost').textContent=preview?'http://veloster.local:8787':location.origin;
 $('recheck').hidden=preview;
 window.addEventListener('pagehide',()=>{stopVoice();cancelSearch()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
-fit();check();setInterval(check,5000);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden){requestAnimationFrame(fit);check()}
+});
+</script>
+<script src="place-order.js"></script>
+<script src="nav-quick.js"></script>
+<script>
+// A viewport resize can occur while the inline scripts are still loading.
+window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);
+window.addEventListener('pageshow',fit);
+function refitInput(e){
+ if(e.target.matches('input,textarea,[contenteditable=true]'))requestAnimationFrame(fit);
+}
+document.addEventListener('focusin',refitInput);
+document.addEventListener('focusout',refitInput);
+fit();if(!portable){check();setInterval(check,5000)}
 </script>
 <script src="approach.js"></script>
 <script src="circuit.js"></script>
 <script src="instruments.js"></script>
 <script src="expenses.js"></script>
-<script src="receipt.js"></script>
+<!-- RECEIPT_READER -->
 <script src="ledger.js"></script>
 <script src="preferences.js"></script>
+<script src="record-csv.js"></script>
+<script src="records.js"></script>
+<!-- LOCAL_TRIP -->
+<!-- PRIVATE_BACKUP -->
+<!-- STANDALONE -->
+<script src="home-screen.js"></script>
+<script src="nearby.js"></script>
 </body>
 </html>

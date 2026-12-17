@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+ <title>N Dashboard</title>
+ <defs>
+  <linearGradient id="shell" x1=".2" y1="0" x2=".85" y2="1">
+   <stop stop-color="#21466b"/><stop offset=".38" stop-color="#0d223f"/><stop offset=".8" stop-color="#060f21"/><stop offset="1" stop-color="#142948"/>
+  </linearGradient>
+  <radialGradient id="face" cx=".38" cy=".16" r=".8">
+   <stop stop-color="#1c3a5b"/><stop offset=".65" stop-color="#08162b"/><stop offset="1" stop-color="#050c1b"/>
+  </radialGradient>
+  <linearGradient id="alloy" x1=".4" y1="0" x2=".58" y2="1">
+   <stop stop-color="#f7fdff"/><stop offset=".45" stop-color="#fff"/><stop offset=".88" stop-color="#e5f4ff"/><stop offset="1" stop-color="#b8d2eb"/>
+  </linearGradient>
+  <linearGradient id="rim" x1=".25" y1="0" x2=".65" y2="1">
+   <stop stop-color="#6c9cc6"/><stop offset=".36" stop-color="#0a1d35"/><stop offset=".62" stop-color="#050b19"/><stop offset="1" stop-color="#435c78"/>
+  </linearGradient>
+  <linearGradient id="rev" x1="0" y1="1" x2=".58" y2="0">
+   <stop stop-color="#1a75f7"/><stop offset=".53" stop-color="#61c7ff"/><stop offset="1" stop-color="#c8eeff"/>
+  </linearGradient>
+  <linearGradient id="red" x1="0" y1="0" x2=".75" y2="1">
+   <stop stop-color="#ff7767"/><stop offset=".43" stop-color="#ff383b"/><stop offset="1" stop-color="#ff123b"/>
+  </linearGradient>
+  <path id="n" d="M105 324 167 192C224 186 237 211 273 248Q286 261 294 243L326 175H398L328 326C268 330 249 301 223 275Q213 264 207 264L178 324Z"/>
+ </defs>
+ <rect width="512" height="512" fill="url(#shell)"/>
+ <circle cx="256" cy="256" r="222" fill="#050c1a" stroke="url(#rim)" stroke-width="6"/>
+ <circle cx="256" cy="256" r="210" fill="url(#face)" stroke="#364b68" stroke-width="2"/>
+ <g fill="none" stroke-width="29" stroke-dasharray="46.386 6.45">
+  <path d="M114.096 374.694A185 185 0 0 1 393.681 132.432" stroke="url(#rev)"/>
+  <path d="M397.904 137.306A185 185 0 0 1 439.548 279.132" stroke="url(#red)"/>
+  <path d="M438.630 285.516A185 185 0 0 1 397.904 374.694" stroke="#2f4562"/>
+ </g>
+ <g fill="none" stroke="#29415e" stroke-width="5">
+  <path d="M352.775 406.584L363.588 423.409"/>
+  <path d="M306.430 427.749L312.065 446.939"/>
+  <path d="M256.000 425.000L256.000 455.000"/>
+  <path d="M205.570 427.749L199.935 446.939"/>
+  <path d="M159.225 406.584L148.412 423.409"/>
+ </g>
+ <g transform="translate(15.36 14.36) scale(.94)">
+ <use href="#n" y="9" fill="#000613"/>
+ <use href="#n" y="4" fill="#6688a8"/>
+ <use href="#n" fill="url(#alloy)"/>
+ <path d="M291 191H323L299 242Q289 264 270 245L266 241Z" fill="#0b1a30"/>
+ <path d="M295 194H315L294 239Q287 253 275 240Z" fill="#ff3c38"/>
+ </g>
+</svg>

@@ -61,6 +61,21 @@ public final class BakeTaxiFace {
         }
     }
 
+    // Separate smoked availability sign on the case lip. TaxiRenderer lights the same 4 px grid.
+    private void sign() {
+        box(295,56,210,61,8,0x070708,0x030303);
+        box(297,56,206,58,7,0x797977,0x242427,0x141414,0x555453);
+        box(299,58,202,54,6,0x353537,0x161718,0x232325);
+        for (int x:new int[]{309,491}) screw(x,85);
+        box(318,59,164,52,4,0x100f0e,0x554f41,0x948b76);
+        box(319,60,162,50,3,0x040405);
+        box(321,62,158,46,2,0x211918,0x0d0909,0x130e0e);
+        for (int y=65;y<=105;y+=4) for (int x=324;x<=476;x+=4) {
+            g.setColor(new Color(0x332323));
+            g.fillOval(x-1,y-1,2,2);
+        }
+    }
+
     private void nameplate() {
         box(503,319,250,85,2,0x9e9682,0x686151,0x988f7a);
         box(504,320,248,83,1,0x242527,0x131417);
@@ -81,6 +96,7 @@ public final class BakeTaxiFace {
         box(22,107,756,323,8,0x090a0b,0x292929,0x444344);
         box(23,109,754,320,7,0x232322,0x191a1b,0x1c1b1b);
         for(int x:new int[]{34,766})for(int y:new int[]{120,417})screw(x,y);
+        sign();
 
         // Smoked glass and a fine warm metal rule around the instrument opening.
         box(44,119,712,192,5,0x080808,0x272829,0x646465);
