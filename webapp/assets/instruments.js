@@ -44,7 +44,7 @@ const Instruments=(()=>{
   {name:'ADVANCE A1',variants:[['화이트','#f3f6fb']],face:'#060708',needle:'#f6f7f8',bezel:'a1'},
   {name:'ADVANCE RS II',variants:[['블랙 · 그린','#58f08a'],['블랙 · 앰버','#ffb44a'],['화이트 · 그린','#58f08a'],['화이트 · 레드','#ff4038']],face:null,needle:'#e9e3d8',bezel:'rs2'},
   {name:'Racer Gauge N2+',variants:[['블루 링','#2f7dff'],['레드 링','#e3262a']],face:'#060708',needle:'#f6f7f8',bezel:'n2'}];
- const racer={count:3,product:0,variant:0,night:false,ceremony:true,choices:[3,4,5],ranges:[2,150,120]};
+ const racer={count:3,product:0,variant:0,night:false,ceremony:true,sequence:'A',choices:[3,4,5],ranges:[2,150,120]};
  try{
   const r=JSON.parse(localStorage.getItem(racerKey)||'{}');
   if([1,2,3].includes(r.count))racer.count=r.count;
@@ -52,6 +52,7 @@ const Instruments=(()=>{
    if(Number.isInteger(r.variant)&&products[r.product].variants[r.variant])racer.variant=r.variant}
   if(Array.isArray(r.ranges)&&r.ranges.length===3)racer.ranges=r.ranges;
   racer.night=r.night===true;
+  if(r.sequence==='B')racer.sequence='B';
   if(typeof r.ceremony==='boolean')racer.ceremony=r.ceremony;
   if(Array.isArray(r.choices)&&r.choices.length===3&&r.choices.every(k=>Number.isInteger(k)&&k>=0&&k<labels.length))racer.choices=r.choices;
  }catch{}
@@ -104,20 +105,84 @@ const Instruments=(()=>{
   if(product===3)return v>30&&v%20===10?String(v):'';
   return v%20?'':String(v);
  }
- // Opening ceremony: the needle sweeps to full scale and back while the lights come up.
- let ceremonyAt=-1,dials=[],shown=[0,0,0],movedAt=0,moving=false;
+ // Timings in seconds estimated from Defi's BF, A1 and RS II demonstrations
+ // and N2+ footage. One clock drives the entire set, including the two lamps.
+ const ramp=(t,a,b)=>ratio(t-a,b-a);
+ function travel(t,a,b){
+  const f=ramp(t,a,b);
+  return f*f*(3-2*f);
+ }
+ const pulse=(t,a,b,edge=.045)=>Math.min(ramp(t,a,a+edge),1-ramp(t,b-edge,b));
+ const dark={needle:0,light:0,beam:0,warn:0,peak:0};
+ const endingDuration=config=>config.product===3?1.95:config.sequence==='B'?3.15:1.92;
+ function sequence(config,ending,t){
+  const flash=config.product===3,special=config.sequence==='B';
+  let needle=0,light=0,beam=1,warn=0,peak=0;
+  if(ending){
+   // The closing needle position is relative to the last displayed reading.
+   needle=1-travel(t,.04,.36);
+   if(t>=endingDuration(config))return null;
+   if(flash){
+    light=Math.max(1-ramp(t,.25,.34),pulse(t,1.48,1.87,.06));
+    beam=light;
+   }else if(special){
+    light=Math.max(1-ramp(t,0,.07),pulse(t,2,3.14,.06)*(1-ramp(t,2.18,3.14)));
+    beam=Math.max(1-ramp(t,.56,.7),light);
+    warn=Math.max(pulse(t,1,1.49),light*ramp(t,2,2.04));
+    peak=Math.max(pulse(t,1.49,1.98),light*ramp(t,2,2.04));
+   }else{
+    light=1-ramp(t,.52,1);
+    warn=peak=pulse(t,0,1.51);
+    beam=1-ramp(t,1.67,1.92);
+   }
+  }else if(flash){
+   if(t>=2.56)return null;
+   // The unlit white pointer dwells near 9 o'clock between flashes.
+   needle=travel(t,.06,.33)-.66*travel(t,.63,1.05)-.34*travel(t,1.44,1.78);
+   light=Math.max(pulse(t,0,.43),pulse(t,1.45,1.82,.08),ramp(t,2.49,2.56));
+   beam=light;
+  }else if(special){
+   if(t>=3.88)return null;
+   needle=travel(t,1.65,1.97)-travel(t,2.55,2.9);
+   const burst=(a,b)=>ramp(t,a,a+.035)*(1-ramp(t,a+.08,b));
+   light=Math.max(burst(1.61,2.27),burst(2.48,3.14),ramp(t,3.8,3.88));
+   beam=Math.max(pulse(t,0,3.16,.17),ramp(t,3.8,3.88));
+   warn=Math.max(pulse(t,.6,1.09),pulse(t,1.61,2.27),pulse(t,2.53,2.63),pulse(t,2.98,3.08));
+   peak=Math.max(pulse(t,1.09,1.58),pulse(t,1.61,2.27),pulse(t,2.64,2.74),pulse(t,2.85,2.95));
+  }else{
+   if(t>=2.88)return null;
+   // SIMPLE pauses at twelve o'clock, then illuminates on the way to full scale.
+   needle=2/3*travel(t,0,.35)+1/3*travel(t,.86,1.25)-travel(t,1.64,2.01);
+   light=Math.max(ramp(t,.91,1.68)*(1-ramp(t,2.34,2.42)),ramp(t,2.8,2.88));
+   beam=Math.max(pulse(t,0,2.42),ramp(t,2.8,2.88));
+   warn=peak=Math.max(pulse(t,.81,1.61,.09),pulse(t,1.72,1.83),pulse(t,1.94,2.06),pulse(t,2.14,2.26));
+  }
+  return {needle:ratio(needle,1),light,beam,warn,peak};
+ }
+ let ceremonyAt=-1,poweredDown=false,dials=[],shown=[0,0,0],movedAt=0,moving=false;
+ let closingFrom=[],tickPending=false;
  const nextFrame=globalThis.requestAnimationFrame||(f=>setTimeout(f,16));
- function ceremony(){
-  const running=ceremonyAt>=0;
+ const power=$('dialPower');
+ function setPower(off){
+  poweredDown=off;
+  power.setAttribute('aria-label',off?'게이지 켜기':'게이지 끄기');
+  power.setAttribute('aria-pressed',String(!off));
+ }
+ function ceremony(ending=false){
+  setPower(ending);
+  if(ending)closingFrom=shown.slice();
   ceremonyAt=racer.ceremony?performance.now():-1;
-  if(!running&&ceremonyAt>=0)tick();
+  if(!tickPending&&ceremonyAt>=0)tick();
  }
- function tick(){if(ceremonyAt<0||current!==RACER||!active){ceremonyAt=-1;return}draw();if(performance.now()-ceremonyAt<2300)nextFrame(tick);else{ceremonyAt=-1;draw()}}
- function sweep(start){
-  if(start<0)return null;
-  const t=(performance.now()-start)/1000,ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
-  return t<1?ease(t):t<1.3?1:t<2.2?1-ease((t-1.3)/.9):null;
+ function tick(){
+  tickPending=false;
+  if(ceremonyAt<0||current!==RACER||!active){ceremonyAt=-1;return}
+  if(!sequence(racer,poweredDown,(performance.now()-ceremonyAt)/1000))ceremonyAt=-1;
+  draw();
+  if(ceremonyAt>=0){tickPending=true;nextFrame(tick)}
  }
+ power.onclick=()=>{editing=false;ceremony(!poweredDown)};
+
  // Night illumination has a sharp luminous core and a more saturated halo.
  // N2+ has a coloured light pipe around a white scale.
  const nightInk=[
@@ -549,7 +614,7 @@ const Instruments=(()=>{
   bounce.addColorStop(1,spill+'00');
   c.save();c.globalCompositeOperation='screen';dot(x,y,r,bounce);c.restore();
  }
- function plate(x,y,r,m,config,light=1){
+ function plate(x,y,r,m,config){
   const {i,lo,hi,step,print:name,unit}=m,{product,variant}=config;
   const pr=products[product],tint=pr.variants[variant][1],white=product===2&&variant>=2;
   const lighting=config.night?nightInk[product][variant]:null;
@@ -579,7 +644,7 @@ const Instruments=(()=>{
    reflection.addColorStop(1,spill+(product===3?'60':'36'));
    dot(x,y,R,reflection);
   }else if(product===2&&white)arc(x,y,R*.976,0,360,tint,.017*R);
-  c.save();c.globalAlpha=.2+.8*light;
+  c.save();
   // Canvas shadows use backing pixels, independent of the current scale.
   if(lighting){
    c.shadowColor=halo;c.shadowBlur=Math.max(1.3,R*.054)*Math.min(3,window.devicePixelRatio||1);
@@ -638,9 +703,60 @@ const Instruments=(()=>{
   stroke(0,-width*.69,R*.92,-width*.27,'#ffffff69',width*.27);
   c.restore();
  }
- function dial(x,y,r,m,config,needle,light){
-  plate(x,y,r,m,config,light);pointer(x,y,r,config,needle);
+ function dial(x,y,r,m,config,needle){
+  plate(x,y,r,m,config);pointer(x,y,r,config,needle);
  }
+ // Draw the expensive plate once. During a ceremony the glass, needle and
+ // indicator lamps change independently, also in the editor's separate canvas.
+ function animate(cache,slot,x,y,r,m,config,needle,frame){
+  const {product,variant,night}=config;
+  if(document.createElement){
+   const size=Math.ceil(r*2*Math.min(3,window.devicePixelRatio||1));
+   let entry=cache[slot];
+   if(!entry||entry.m!==m||entry.night!==night||entry.variant!==variant||entry.image.width!==size||entry.r!==r||entry.product!==product){
+    const image=entry?.image||document.createElement('canvas');
+    image.width=image.height=size;
+    const ctx=image.getContext('2d');ctx.scale(size/(r*2),size/(r*2));
+    renderer(ctx,values,samples).plate(r,r,r,m,config);
+    entry=cache[slot]={image,m,variant,r,product,night};
+   }
+   c.drawImage(entry.image,x-r,y-r,r*2,r*2);
+  }else plate(x,y,r,m,config);
+  if(!frame){pointer(x,y,r,config,needle);return}
+  const R=r*innerRadius[product],flash=product===3,printedFace=product===2&&!night;
+  // The RS II scale is printed. A1 and N2+ retain a visible unlit needle.
+  c.save();
+  c.globalAlpha=(1-frame.light)*(printedFace ? .12 : night ? .992 : product===1 ? .89 : .973);
+  dot(x,y,flash?r*.93:R+.5,'#020306');
+  if(night&&!flash){
+   c.globalAlpha=(1-frame.light)*.45;
+   arc(x,y,(r+R)/2,0,360,'#010205',r-R);
+  }
+  c.restore();
+  c.save();
+  const ambient=printedFace ? 1 : product===0 ? 0 : night ? .13 : .4;
+  c.globalAlpha=ambient+(1-ambient)*frame.beam;
+  pointer(x,y,r,config,needle);
+  c.restore();
+  if(!frame.warn&&!frame.peak)return;
+  // The two lamps are ceremony artwork only, never vehicle warning signals.
+  const lamp=(power,dx,dy,color,bar)=>{
+   if(!power)return;
+   const px=x+R*dx,py=y+R*dy;
+   c.save();c.globalAlpha=power;c.shadowColor=color;
+   c.shadowBlur=R*.09*Math.min(3,window.devicePixelRatio||1);
+   if(bar){
+    c.lineCap='round';stroke(px-R*.067,py,px+R*.067,py,color,R*.08);
+    stroke(px-R*.053,py,px+R*.053,py,'#e4f3ff',R*.032);
+   }else{
+    dot(px,py,R*.07,color);dot(px,py,R*.035,'#ffe8bb');
+   }
+   c.restore();
+  };
+  lamp(frame.warn,.275,.685,'#ff2a0c',false);
+  lamp(frame.peak,.48,.515,'#205bff',product!==2);
+ }
+
  const renderers=[overview,formula,gauges,graphs,performanceFace,tacho,night,vfd];
  function face(index,w,h){
   const box=layout(index,w,h);
@@ -658,40 +774,26 @@ const Instruments=(()=>{
   if(index===1)formulaField(i,0,0,width,height);
   c.restore();
  }
- return {face,field,dial,plate,pointer,fill,label,stroke,dot,arc};
+ return {face,field,dial,plate,animate,fill,label,stroke,dot,arc};
  }
  const live=renderer(canvas.getContext('2d'),values,samples);
  let hit=null,editing=false,plus=null;
  const alone=()=>document.body?.classList.contains('immersive');
  function needleMoving(){if(moving)return;moving=true;nextFrame(()=>{moving=false;if(current===RACER)draw()})}
- // Retain one static dial per visible slot. Only the needle needs to move
- // after the opening illumination. Drop the backing stores when leaving.
- const plates=[];
- function liveDial(slot,x,y,r,m,light){
-  if((light<1&&!racer.night)||!document.createElement){
-   live.dial(x,y,r,m,racer,shown[slot],light);return;
-  }
-  const size=Math.ceil(r*2*Math.min(3,window.devicePixelRatio||1));
-  let entry=plates[slot];
-  if(!entry||entry.m!==m||entry.night!==racer.night||entry.variant!==racer.variant||entry.image.width!==size||entry.r!==r||entry.product!==racer.product){
-   const image=entry?.image||document.createElement('canvas');
-   image.width=image.height=size;
-   const ctx=image.getContext('2d');ctx.scale(size/(r*2),size/(r*2));
-   renderer(ctx,values,samples).plate(r,r,r,m,racer);
-   entry=plates[slot]={image,m,variant:racer.variant,r,product:racer.product,night:racer.night};
-  }
-  const ctx=canvas.getContext('2d');
-  ctx.save();ctx.globalAlpha=.2+.8*light;
-  ctx.drawImage(entry.image,x-r,y-r,r*2,r*2);ctx.restore();
-  live.pointer(x,y,r,racer,shown[slot]);
- }
+ const plates=[],previewPlate=[];
  function racerFace(w,h){
   const {fill,label,stroke,dot,arc}=live,c=canvas.getContext('2d');
-  if(alone())fill(0,0,w,h,'#000');else editing=false;
+  if(alone())fill(0,0,w,h,'#000');
+  else{
+   editing=false;
+   if(poweredDown){ceremonyAt=-1;setPower(false)}
+  }
+  power.hidden=!racer.ceremony;
   const wide=w>h;
   h-=26;
   const n=racer.count+(editing&&racer.count<3?1:0),cell=wide?w/n:h/n,r=Math.min(wide?cell:w,wide?h:cell)*.45;
   plates.length=racer.count;dials=[];plus=null;const now=performance.now();
+  const frame=(ceremonyAt<0?null:sequence(racer,poweredDown,(now-ceremonyAt)/1000))||(poweredDown?dark:null);
   for(let k=0;k<n;k++){
    const x=wide?cell*(k+.5):w/2,y=wide?h/2:cell*(k+.5);
    if(k>=racer.count){
@@ -699,15 +801,15 @@ const Instruments=(()=>{
     stroke(x-r*.18,y,x+r*.18,y,'#9fc2da',r*.04);stroke(x,y-r*.18,x,y+r*.18,'#9fc2da',r*.04);
     label('게이지 추가',x,y+r*.36,r*.09,'#9fc2da');continue;
    }
-   const m=model(racer,k),swing=sweep(ceremonyAt),goal=swing??targetNeedle(m,values[m.i]);
-   const dt=(now-movedAt)/1000;
-   if(swing!=null)shown[k]=goal;
+   const m=model(racer,k);
+   if(frame)shown[k]=frame.needle*(poweredDown?closingFrom[k]:1);
    else{
+    const goal=targetNeedle(m,values[m.i]),dt=(now-movedAt)/1000;
     shown[k]+=(goal-shown[k])*(1-Math.exp(-(dt>.1?1/60:dt)/.15));
     if(Math.abs(goal-shown[k])<.002)shown[k]=goal;else needleMoving();
    }
    dials.push({x,y,r});
-   liveDial(k,x,y,r,m,ceremonyAt<0?1:Math.min(1,(now-ceremonyAt)/500));
+   live.animate(plates,k,x,y,r,m,racer,shown[k],frame);
    if(editing&&racer.count>1){
     const ex=x+r*.78,ey=y-r*.78,a=Math.max(5,r*.045);
     dot(ex,ey,2.5*a,'#1c2b38');stroke(ex-a,ey-a,ex+a,ey+a,white,2);stroke(ex+a,ey-a,ex-a,ey+a,white,2);
@@ -715,6 +817,7 @@ const Instruments=(()=>{
   }
   movedAt=now;
   if(!alone())label('누르면 게이지만 크게 표시',w/2,h+13,12,'#8da9bc');
+  else if(poweredDown&&ceremonyAt<0)label('누르면 게이지 켜기',w/2,h+13,12,'#8da9bc');
   else if(editing)label('게이지를 눌러 설정 · 빈 곳을 누르면 완료',w/2,h+13,12,'#8da9bc','center',w-86);
  }
  // The editor owns its draft and example data. It never advances a live needle,
@@ -726,7 +829,7 @@ const Instruments=(()=>{
  const pressed=(el,on)=>el.setAttribute('aria-pressed',String(on));
  const highlight=(el,index)=>[...el.children].forEach((b,k)=>pressed(b,k===index));
  const pad=n=>String(n).padStart(2,'0');
- let draft=null,previewAt=-1;
+ let draft=null,previewAt=-1,previewEnding=false;
  function card(parent,name,action,brand){
   const b=node('button','meterCard'),art=node('canvas','');
   art.setAttribute('aria-hidden','true');b.append(art);
@@ -738,14 +841,16 @@ const Instruments=(()=>{
   return Array.from({length:121},(_,j)=>({t:now-(120-j)*minutes*500,
    v:example.map((v,i)=>v+(Math.sin(j/10+i)*.78+Math.cos(j/4+i)*.25+Math.sin(j*2+i)*.045)*Math.max(.1,Math.abs(v)*.09))}));
  }
- function illustrate(el,index,config,slot=null,style=null,needle=null){
+ function illustrate(el,index,config,slot=null,style=null,frame=null){
   const box=surface(el);if(!box)return;
   const {c,w,h}=box,art=renderer(c,example,index===3?demoSamples():[]);
   if(index===RACER){
    const n=slot==null?config.count:1,r=.48*Math.min(w/n,h);
    for(let k=0;k<n;k++){
     const m=model(config,slot??k);
-    art.dial((k+.5)*w/n,h/2,r,m,config,needle??targetNeedle(m,example[m.i]));
+    const needle=targetNeedle(m,example[m.i]);
+    if(slot==null)art.dial((k+.5)*w/n,h/2,r,m,config,needle);
+    else art.animate(previewPlate,0,w/2,h/2,r,m,config,frame?frame.needle*(previewEnding?needle:1):needle,frame);
    }
   }else if(slot!=null)art.field(index,config.choices[slot],style,w,h);
   else art.face(index,w,h);
@@ -755,18 +860,24 @@ const Instruments=(()=>{
   const {index,slot,styles}=draft;
   const config=slot==null?racer:draft;
   picker.classList.toggle('nightPreview',index===RACER&&config.night);
-  illustrate(preview,index,config,slot,styles[slot],sweep(previewAt));
- }
- function replay(){
-  const running=previewAt>=0;
-  previewAt=performance.now();
-  if(running)return;
-  function frame(){
-   if(previewAt<0||!draft)return;
-   if(performance.now()-previewAt>=2200)previewAt=-1;
-   previewMain();if(previewAt>=0)nextFrame(frame);
+  const t=(performance.now()-previewAt)/1000;
+  let frame=previewAt<0?null:sequence(config,previewEnding,t);
+  if(!frame&&previewAt>=0){
+   if(previewEnding&&t<endingDuration(config)+.65)frame=dark;
+   else previewAt=-1;
   }
-  frame();
+  illustrate(preview,index,config,slot,styles[slot],frame);
+ }
+ let previewPending=false;
+ function previewTick(){
+  previewPending=false;
+  if(previewAt<0||!draft)return;
+  previewMain();
+  if(previewAt>=0){previewPending=true;nextFrame(previewTick)}
+ }
+ function replay(ending=false){
+  previewAt=performance.now();previewEnding=ending;
+  if(!previewPending)previewTick();
  }
  function previewAll(){
   if(!draft||!picker.open)return;
@@ -784,7 +895,7 @@ const Instruments=(()=>{
   }
  }
  function closePicker(){
-  draft=null;previewAt=-1;
+  draft=null;previewAt=-1;previewPlate.length=0;
   if(picker.open)picker.close();
   $('face').setAttribute('aria-expanded','false');
  }
@@ -829,6 +940,11 @@ const Instruments=(()=>{
   const {product,variant,ceremony}=draft;
   highlight($('products'),product);highlight($('dialLighting'),draft.night?1:0);
   $('autoSweep').setAttribute('aria-checked',String(ceremony));
+  const modes=$('sweepModes');
+  modes.hidden=product===3;
+  $('sweepHint').textContent=product===3?'FLASH · 링과 눈금이 함께 빛나요':'게이지를 열 때 자동 재생';
+  modes.children[1].textContent=product===0?'B · HANABI':'B · SPECIAL';
+  highlight(modes,draft.sequence==='B'?1:0);
   const colors=$('variants');colors.replaceChildren();
   products[product].variants.forEach(([name,tint],j)=>{
    const b=node('button',''),swatch=node('i','');
@@ -864,7 +980,7 @@ const Instruments=(()=>{
   draft.variants[draft.product]=draft.variant;
   $('pickerHeading').textContent=gallery?'계기판 선택':racing?'레이서 게이지':faces[current]+' 편집';
   $('faces').hidden=!gallery;
-  $('meterTabs').hidden=$('playSweep').hidden=!racing;
+  $('meterTabs').hidden=$('playSweep').hidden=$('endSweep').hidden=!racing;
   $('stylePane').hidden=!racing;$('fieldPane').hidden=gallery||racing;
   $('signalGroups').hidden=racing;
   $('gaugeStyles').hidden=gallery||current!==2;
@@ -890,10 +1006,10 @@ const Instruments=(()=>{
   if(change.slot==null){choose(change.index);return}
   if(change.index===RACER){
    normalize(change);
-   for(const key of ['product','variant','night','ceremony','ranges'])racer[key]=change[key];
+   for(const key of ['product','variant','night','ceremony','sequence','ranges'])racer[key]=change[key];
    document.body?.classList.toggle('racerNight',racer.night);
    racer.choices.splice(0,3,...change.choices);saveRacer();
-   if(!racer.ceremony)ceremonyAt=-1;
+   ceremonyAt=-1;
   }else{
    choices[change.index]=change.choices;
    if(change.index===2)styles.splice(0,12,...change.styles);
@@ -904,7 +1020,12 @@ const Instruments=(()=>{
  [...$('dialLighting').children].forEach((b,i)=>b.onclick=()=>{
   draft.night=i===1;highlight($('dialLighting'),i);previewAll();
  });
- $('playSweep').onclick=replay;
+ $('playSweep').onclick=()=>replay();
+ $('endSweep').onclick=()=>replay(true);
+ [...$('sweepModes').children].forEach((b,i)=>b.onclick=()=>{
+  draft.sequence=i?'B':'A';
+  highlight($('sweepModes'),i);replay();
+ });
  $('autoSweep').onclick=()=>{
   draft.ceremony=!draft.ceremony;
   $('autoSweep').setAttribute('aria-checked',String(draft.ceremony));
@@ -913,7 +1034,7 @@ const Instruments=(()=>{
  [...$('meterTabs').children].forEach((b,k)=>b.onclick=()=>panelTab(k===0));
  faces.forEach((name,i)=>card($('faces'),name,()=>choosePreview(i)));
  productTitles.forEach((name,i)=>card($('products'),name,()=>{
-  draft.product=i;draft.variant=draft.variants[i];
+  previewAt=-1;draft.product=i;draft.variant=draft.variants[i];
   stylePanel();caption();previewAll();
  },i===3?'Racer Gauge':'ADVANCE'));
  ['바늘','막대','숫자'].forEach((name,i)=>card($('gaugeStyles'),name,()=>{
@@ -931,6 +1052,7 @@ const Instruments=(()=>{
   const rect=canvas.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top;
   if(current===RACER){
    if(!alone()){editing=false;FullView.on();return}
+   if(poweredDown){ceremony();return}
    if(!editing){editing=true;draw();return}
    const remove=racer.count>1?dials.findIndex(q=>Math.hypot(px-(q.x+q.r*.78),py-(q.y-q.r*.78))<=Math.max(21,q.r*.16)):-1;
    if(remove>=0){
@@ -992,7 +1114,7 @@ const Instruments=(()=>{
   $('gaugeCount').hidden=current!==2;$('windowSize').hidden=current!==3;editing=false;
   document.body?.classList.toggle('racerFace',current===RACER);
   document.body?.classList.toggle('racerNight',current===RACER&&racer.night);
-  if(current===RACER&&active)ceremony();else{ceremonyAt=-1;plates.length=0}
+  if(current===RACER&&active)ceremony();else{ceremonyAt=-1;plates.length=0;setPower(false)}
   try{localStorage.setItem(pref,faces[current])}catch{}
   draw();
  }
@@ -1001,8 +1123,9 @@ const Instruments=(()=>{
   minutes=j?5:1;save();periods.forEach(el=>el.setAttribute('aria-pressed',String(el===b)));draw();
  });
  periods[minutes===5?1:0].click();countButtons[dense?1:0].click();choose(current);
- const repaint=()=>{plates.length=0;if(picker.open)previewAll();else draw()};
- const resize=new ResizeObserver(repaint);resize.observe(canvas);resize.observe($('meterPreview'));
+ const refresh=()=>{if(picker.open)previewAll();else draw()};
+ const repaint=()=>{plates.length=previewPlate.length=0;refresh()};
+ const resize=new ResizeObserver(refresh);resize.observe(canvas);resize.observe($('meterPreview'));
  document.fonts.load('700 16px Chakra').then(repaint);
  for(const id of ['wheel','vfd',...Object.keys(rims).map(key=>'rim-'+key)])$(id).onload=repaint;
  // One active transport only. A lost/stalled socket drops stale data and
@@ -1096,7 +1219,7 @@ const Instruments=(()=>{
   stop();Circuit.watch({type:'pagehide'});Circuit.watch();start();
  },activate(on){
   active=on;Circuit.watch();
-  if(!on){plates.length=0;closePicker();stop();return}
+  if(!on){ceremonyAt=-1;plates.length=0;setPower(false);closePicker();stop();return}
   if(!connection){start();if(current===RACER&&!Circuit.visible())ceremony()}
   else if(Circuit.visible()){closePicker();strip()}
   else draw();

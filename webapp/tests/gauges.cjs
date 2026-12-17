@@ -8,7 +8,7 @@ const readings=[87,4620,3,.82,99,91,64,12.5,-34.7,.23,-.09,22,38,14.2,81,88,162,
 const noop=()=>{}
 const storage=new Map()
 function open(){
- const text=[],elements={},sockets=[]
+ const text=[],elements={},sockets=[],turns=[],lamps=[],frames=[]
  let track=false,now=1000
  const showTrack=on=>{track=on;instruments.activate(true)}
  const liveSocket=()=>{
@@ -17,7 +17,10 @@ function open(){
   return socket
  }
  const canvas=new Proxy({
-  clearRect(){text.length=0},
+  clearRect(){text.length=turns.length=lamps.length=0},
+  rotate(angle){turns.push(angle)},
+  fill(){if(this.fillStyle==='#ff2a0c')lamps.push('warning')},
+  stroke(){if(this.strokeStyle==='#205bff')lamps.push('peak')},
   fillText(value){text.push(String(value).trim())},
   createRadialGradient(){return {addColorStop:noop}},
   createLinearGradient(){return {addColorStop:noop}}
@@ -31,8 +34,12 @@ function open(){
  })
  const $=id=>elements[id]??=node()
  Object.assign($('meters'),{clientWidth:344,clientHeight:540,getContext:()=>canvas,getBoundingClientRect:()=>({left:0,top:0,width:344,height:540})})
- for(const key of ['windowSize','gaugeCount','meterTabs','dialLighting'])$(key).append(node(),node())
- const context={portable:false,$,node,icon:noop,liveSocket,performance:{now:()=>now},setTimeout:noop,clearTimeout:noop,
+ for(const key of ['windowSize','gaugeCount','meterTabs','dialLighting','sweepModes'])$(key).append(node(),node())
+ const advance=ms=>{
+  now+=ms
+  for(const fn of frames.splice(0))fn(now)
+ }
+ const context={requestAnimationFrame:fn=>frames.push(fn),portable:false,$,node,icon:noop,liveSocket,performance:{now:()=>now},setTimeout:noop,clearTimeout:noop,
   Circuit:{visible:()=>track,watch:noop},localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},
   window:{addEventListener:noop},document:{addEventListener:noop,fonts:{load:()=>({then:noop})}},
   ResizeObserver:class {observe(){}}
@@ -41,7 +48,7 @@ function open(){
  instruments.activate(true)
  const send=(v,ms=100)=>{now+=ms;sockets.at(-1).onmessage({data:JSON.stringify(v)})}
  send(readings)
- return {$,text,send,sockets,showTrack,face:i=>{$('face').click();$('faces').children[i].click();$('meterApply').click()},tap:(x,y)=>$('meters').onclick({clientX:x,clientY:y})}
+ return {$,text,send,sockets,showTrack,turns,lamps,advance,face:i=>{$('face').click();$('faces').children[i].click();$('meterApply').click()},tap:(x,y)=>$('meters').onclick({clientX:x,clientY:y})}
 }
 const {$,text,send,face,tap}=open()
 const expected=[
@@ -137,6 +144,12 @@ assert.match(el('meters')['aria-label'],/부스트 .*오일 온도 .*냉각수 �
 assert.equal(car.text.filter(t=>t==='0').length,1)
 const before=storage.get(key)
 el('tuneFace').click()
+const modes=el('sweepModes').children
+assert.equal(modes[0]['aria-pressed'],'true')
+assert.equal(el('autoSweep')['aria-checked'],'false')
+modes[1].click()
+el('endSweep').click()
+assert.equal(modes[1]['aria-pressed'],'true')
 const lighting=el('dialLighting').children
 assert.equal(lighting[0]['aria-pressed'],'true')
 lighting[1].click()
@@ -152,6 +165,9 @@ for(const [i,scales] of catalog.entries()){
  el('meterTabs').children[0].click()
  el('products').children[i].click()
  assert.equal(el('variants').children.length,[3,1,4,2][i])
+ assert.equal(el('sweepModes').hidden,i===3)
+ if(i<3)assert.equal(modes[1].textContent,i===0?'B · HANABI':'B · SPECIAL')
+ el('playSweep').click()
  el('meterTabs').children[1].click()
  assert(el('signalGroups').hidden)
  assert.deepEqual(el('signalChoices').children.map(b=>b.firstElementChild.textContent),scales)
@@ -163,6 +179,8 @@ assert(!el('fieldPicker').open)
 el('tuneFace').click()
 assert.equal(lighting[0]['aria-pressed'],'true')
 lighting[1].click()
+assert.equal(modes[0]['aria-pressed'],'true')
+modes[1].click()
 el('products').children[3].click()
 el('variants').children[1].click()
 el('meterTabs').children[1].click()
@@ -175,6 +193,8 @@ assert.deepEqual(n2.choices,[13,1,5])
 assert.deepEqual(n2.ranges,[15,9,150])
 assert.equal(n2.variant,1)
 assert.equal(n2.night,true)
+assert.equal(n2.ceremony,false)
+assert.equal(n2.sequence,'B')
 const reload=open()
 for(const name of ['VOLT','V','×1000RPM','TEMP.','°C','150'])assert(reload.text.includes(name),name)
 assert(!reload.text.includes('TURBO'))
@@ -183,17 +203,59 @@ assert.equal(reload.$('dialLighting').children[1]['aria-pressed'],'true')
 reload.$('dialLighting').children[0].click()
 reload.$('products').children[0].click()
 assert(!reload.$('scaleChange').hidden)
+assert.equal(reload.$('sweepModes').children[1]['aria-pressed'],'true')
+reload.$('autoSweep').click()
+reload.$('sweepModes').children[0].click()
 reload.$('meterTabs').children[1].click()
 reload.$('signalChoices').children[1].click()
 reload.$('meterApply').click()
 assert(reload.text.includes('1.2')&&!reload.text.includes('2.0'))
 assert.deepEqual(JSON.parse(storage.get(key)).ranges,[1.2,9,120])
 assert.equal(JSON.parse(storage.get(key)).night,false)
+assert.equal(JSON.parse(storage.get(key)).sequence,'A')
+assert.equal(JSON.parse(storage.get(key)).ceremony,true)
 reload.$('face').click()
 reload.$('faces').children[4].click()
 reload.$('meterCancel').click()
 assert.equal(reload.$('faceTitle').textContent,'레이서 게이지')
-console.log('OK: gallery cancel, 4 racer catalogues, legacy slots, N2+ scales, day/night settings, shared style and units')
+console.log('OK: gallery cancel, 4 racer catalogues, legacy slots, N2+ scales, day/night settings, ceremony modes, shared style and units')
+
+// A single animation frame may span several phases in a backgrounded browser.
+// Check the actual rotations and indicator drawings against elapsed time.
+function startup(product,sequence){
+ storage.set(key,JSON.stringify({count:3,product,sequence,night:true,ceremony:true}))
+ const sim=open()
+ sim.face(8)
+ return sim
+}
+const simple=startup(0,'A')
+simple.advance(550)
+assert.deepEqual(simple.turns,[1.5*Math.PI,1.5*Math.PI,1.5*Math.PI])
+assert.equal(simple.lamps.length,0)
+simple.advance(790)
+assert.equal(simple.lamps.length,6)
+assert(simple.turns.every(r=>Math.abs(r-2*Math.PI)<1e-6))
+const hanabi=startup(0,'B')
+hanabi.advance(750)
+assert.deepEqual(hanabi.lamps,Array(3).fill('warning'))
+hanabi.advance(520)
+assert.deepEqual(hanabi.lamps,Array(3).fill('peak'))
+hanabi.advance(560)
+assert.equal(hanabi.lamps.length,6)
+hanabi.advance(1130)
+assert.deepEqual(hanabi.turns,Array(3).fill(.5*Math.PI))
+hanabi.advance(1100)
+assert.equal(hanabi.lamps.length,0)
+assert(hanabi.turns.every(r=>r>.5*Math.PI))
+const flash=startup(3,'B')
+flash.advance(400)
+assert.equal(flash.turns.length,3)
+assert.equal(flash.lamps.length,0)
+assert(flash.turns.every(r=>Math.abs(r-2*Math.PI)<1e-6))
+flash.advance(800)
+assert(flash.turns.every(r=>Math.abs(r-Math.PI)<.04))
+assert.equal(flash.lamps.length,0)
+console.log('OK: synchronized SIMPLE, HANABI lamps, independent N2+ sweep, return to live readings')
 
 // Hit tests use the same fitted bounds as the landscape renderers.
 storage.clear()

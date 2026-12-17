@@ -20,7 +20,7 @@ body[data-tab=gauges] main{display:flex;max-width:1480px}
 #instrument{min-width:0}
 .meterBar,.meterBar button,.meterMode,.meterCaption,.meterCaption button,.meterHead,.meterHead button{display:flex;align-items:center;justify-content:center}
 .meterBar{gap:3px;padding:7px 0 10px}
-.meterBar button,.meterCaption button,#playSweep{width:44px;height:44px;color:#c3daee;flex:none;border-radius:12px}
+.meterBar button,.meterCaption button,#playSweep,#endSweep{width:44px;height:44px;color:#c3daee;flex:none;border-radius:12px}
 #face{flex:1;gap:10px;min-width:0;max-width:390px;background:linear-gradient(120deg,#192c40,#112031);border:1px solid #30475f;letter-spacing:-.035em}
 #face .i,#tuneFace .i{color:var(--blue);width:19px}
 #faceNumber{font:700 12px Chakra,sans-serif;color:#92abc2;white-space:nowrap;letter-spacing:.03em}
@@ -994,7 +994,7 @@ body:is(.detail,.suggesting,.keyboard) #tripCard,body:not(.detail) #tripCard:not
 }
 /* Racer gauges alone: one black canvas over the whole screen, no face list or grid columns. */
 .homeApp body[data-tab=gauges].immersive{height:min(100vh,var(--vh,100vh))}
-.homeApp body[data-tab=gauges].immersive #fullView{bottom:max(10px,env(safe-area-inset-bottom),100vh - var(--vh,100vh) + 10px)}
+.homeApp body[data-tab=gauges].immersive :is(#fullView,#dialPower){bottom:max(10px,env(safe-area-inset-bottom),100vh - var(--vh,100vh) + 10px)}
 body.immersive.racerFace #instrument{display:block}
 body.immersive.racerFace #instrument #cluster{position:absolute;grid-area:auto;top:calc(env(safe-area-inset-top) + 8px);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
 
@@ -1020,7 +1020,15 @@ body.immersive.racerFace #instrument #cluster{position:absolute;grid-area:auto;t
 .meterArt{position:relative;flex:1;min-height:0;margin:10px 10px 0}
 #meterPreview{position:absolute;inset:0;display:block;width:100%;height:100%}
 #playSweep{position:absolute;right:0;top:0;display:grid;place-items:center;background:#16273cd9;color:var(--blue);border-radius:50%}
-#playSweep .i{width:19px}
+#playSweep .i,#endSweep .i{width:19px}
+#endSweep{position:absolute;top:0;left:0;display:grid;place-items:center;background:#16273cd9;color:#b1c6db;border-radius:50%}
+#dialPower{display:none;position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));color:#bfe3ff;background:#0c1a29cc;border:1px solid #2f4862;width:40px;height:40px;border-radius:12px;place-items:center;transition:opacity .4s}
+body.immersive.racerFace #dialPower:not([hidden]){display:grid}
+body.immersive.calm #dialPower[aria-pressed=true]{opacity:0;pointer-events:none}
+#dialPower[aria-pressed=false]{color:#9de1ff;box-shadow:inset 0 0 10px #2d9feb36}
+#sweepModes{display:flex;gap:7px;padding-bottom:8px}
+#sweepModes button{height:43px;flex:1;border:1px solid #2a3b50;background:#121f2e;border-radius:12px;font:700 14px Chakra,sans-serif;color:#b1c6db}
+#sweepModes [aria-pressed=true]{color:#d2edff;background:#1c3247;border-color:#9fdcff}
 .meterCaption{justify-content:space-between;margin:2px 4px 4px;gap:4px}
 .meterCaption>div{display:flex;align-items:center;gap:10px}
 #previewIndex{font:700 13px Chakra,sans-serif;color:#9ddaff;letter-spacing:.05em}
@@ -1101,7 +1109,7 @@ body[data-tab=gauges].racerFace.racerNight{background:linear-gradient(#09131f,#0
  #signalGroups button,#variants button{font-size:12px}
  #previewName{font-size:15px}
  .meterCaption{margin:0 3px}
- #playSweep{width:36px;height:36px}
+ #playSweep,#endSweep{width:36px;height:36px}
 }
 .sampleNote{margin-right:auto;font-size:12px;color:#93adc3;white-space:nowrap}
 #signalChoices.catalog small{display:block;font:700 clamp(11px,2.7vw,13px) Chakra,sans-serif;letter-spacing:0}
@@ -1127,4 +1135,21 @@ body[data-tab=gauges].racerFace.racerNight{background:linear-gradient(#09131f,#0
  #products .meterCard{height:83px}
  #autoSweep{margin-top:6px;min-height:50px}
  #autoSweep small{font-size:11px}
+}
+
+/* Keep the startup controls beside the switch on a short, wide screen. */
+@media(orientation:landscape) and (min-width:745px) and (max-height:515px){
+ .meterLegend.lightingRow{margin:4px 0 6px}
+ #dialLighting button{min-height:34px}
+ #products .meterCard{height:clamp(82px,22vh,105px);font-size:16px;gap:1px;padding:4px}
+ #products small{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .meterLegend{margin:6px 0}
+ #variants button{height:41px}
+ .sweepSettings{display:flex;align-items:center;gap:10px;border-top:1px solid #243547;margin-top:8px;padding:6px 0}
+ #autoSweep{width:auto;flex:0 0 auto;gap:8px;min-height:41px;margin:0;border:0;font-size:13px}
+ #autoSweep small{display:none}
+ #autoSweep:has(+ [hidden]){width:100%}
+ #autoSweep:has(+ [hidden]) small{display:block}
+ #sweepModes{flex:1;gap:5px;padding:0}
+ #sweepModes button{height:41px;font-size:clamp(11px,1.48vw,14px);padding:0 3px;white-space:nowrap}
 }

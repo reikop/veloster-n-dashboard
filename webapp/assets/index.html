@@ -411,6 +411,7 @@ body.keyboard #hint{font-size:13px}
  </div>
  <div id="cluster">
   <canvas id="meters" role="img"></canvas>
+  <button id="dialPower" aria-label="게이지 끄기" aria-pressed="true" hidden><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v10M6.5 5a9 9 0 1 0 11 0"/></svg></button>
   <div id="windowSize" class="meterMode" hidden><button>1분</button><button>5분</button></div>
   <div id="gaugeCount" class="meterMode" hidden><button>6칸</button><button>12칸</button></div>
  </div>
@@ -450,7 +451,8 @@ body.keyboard #hint{font-size:13px}
   <div class="meterStage">
    <div class="meterArt">
     <canvas id="meterPreview" aria-hidden="true"></canvas>
-    <button id="playSweep" aria-label="세레모니 미리보기" hidden><svg class="i"><use href="#s-refresh"/></svg></button>
+    <button id="endSweep" aria-label="엔딩 미리보기" title="엔딩 미리보기" hidden><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v10M6.5 5a9 9 0 1 0 11 0"/></svg></button>
+    <button id="playSweep" aria-label="오프닝 미리보기" title="오프닝 미리보기" hidden><svg class="i"><use href="#s-refresh"/></svg></button>
    </div>
    <div class="meterCaption">
     <button id="previewPrev" aria-label="이전 미리보기"><svg class="i"><use href="#s-prev"/></svg></button>
@@ -472,7 +474,12 @@ body.keyboard #hint{font-size:13px}
     <div id="products"></div><div id="scaleChange" hidden></div>
     <div class="meterLegend">조명 색상<span id="variantName"></span></div>
     <div id="variants"></div>
-    <button id="autoSweep" role="switch"><span>세레모니<small>시작할 때 바늘이 끝까지 갔다 돌아와요</small></span><i></i></button>
+    <div class="sweepSettings">
+     <button id="autoSweep" role="switch"><span>세레모니<small id="sweepHint"></small></span><i></i></button>
+     <div id="sweepModes" role="group" aria-label="세레모니 종류">
+      <button>A · SIMPLE</button><button>B · HANABI</button>
+     </div>
+    </div>
    </div>
    <div id="fieldPane" class="meterScroll" hidden>
     <div id="gaugeStyles" hidden></div>
