@@ -154,10 +154,8 @@ final class Ota {
             }catch(RuntimeException ignored){}
         }});
     }
-    static boolean parked(){
-        return AutoPan.ignitionOn()&&"READY".equals(new Readings(com.veloster.vehicle.VehicleDash.webTelemetry())
-            .parkedState(SystemClock.elapsedRealtime()));
-    }
+    /** Installing needs power to the head unit only; driving does not matter. */
+    static boolean powered(){return AutoPan.ignitionOn();}
     private static UsbInstaller.Offer ordered(UsbInstaller installer,File folder)throws Exception{
         UsbInstaller.Offer result=installer.check(folder);
         InstallOrder.selfLast(result.apps,result.installed);
@@ -199,7 +197,7 @@ final class Ota {
         resume=true;report(State.OFFER,"다운로드를 멈췄습니다. 이어받을 수 있습니다.");
     }
     static void install(){
-        if(state!=State.READY||address==null||offer==null||!AutoPan.online||!parked())return;
+        if(state!=State.READY||address==null||offer==null||!AutoPan.online||!powered())return;
         percent=0;
         report(State.INSTALL,"설치 파일 재확인 중");
         execute(new Task(State.INSTALL));
@@ -251,7 +249,7 @@ final class Ota {
         if("HELPER".equals(code))return "보안 통신 모듈을 확인하지 못했습니다.";
         if("DEVICE".equals(code))return "이 내비에는 설치할 수 없습니다.";
         if("CHANGE".equals(code))return "설치된 버전이 바뀌었습니다. 다시 확인하세요.";
-        if("PARK".equals(code))return "정차 및 시동 상태를 확인하고 다시 시도하세요.";
+        if("POWER".equals(code))return "시동을 켠 상태에서 다시 시도하세요.";
         if("INSTALL".equals(code))return "설치 결과를 확인하지 못했습니다. 버전을 다시 확인하세요.";
         return "업데이트 파일을 확인할 수 없습니다. 다시 확인하세요.";
     }
@@ -337,18 +335,18 @@ final class Ota {
             need(fresh.apps.size()==plan.apps.size()&&fresh.installed.equals(plan.installed),"CHANGE");
             for(int i=0;i<fresh.apps.size();i++)
                 need(fresh.apps.get(i).sha256.equals(plan.apps.get(i).sha256),"CHANGE");
-            need(parked(),"PARK");
+            need(powered(),"POWER");
             remember(fresh);
             try{
                 installer.install(fresh,new UsbInstaller.Progress(){
                     public void step(int index,int phase){
-                        if(phase==UsbInstaller.INSTALL&&!parked())throw new IllegalStateException("PARK");
+                        if(phase==UsbInstaller.INSTALL&&!powered())throw new IllegalStateException("POWER");
                         if(phase==UsbInstaller.INSTALL)progress(Math.max(0,last),label(plan.apps.get(index))+" 설치 중");
                     }
                     public void percent(int n){progress(n,null);}
                 });
             }catch(Exception e){
-                if("PARK".equals(e.getMessage()))throw new Failure("PARK");
+                if("POWER".equals(e.getMessage()))throw new Failure("POWER");
                 if(!UsbInstaller.refused(e))throw new Failure("INSTALL");
                 // Hand only a fully verified, still-newer APK to the OEM installer.
                 UsbInstaller.Offer left=ordered(installer,plan.folder);
@@ -415,7 +413,7 @@ final class Ota {
                 else if(plan.apps.isEmpty())report(State.CURRENT,"설치할 새 버전이 없습니다");
                 else report(State.OFFER,"새 버전  v"+file.bundle.release+"   ·   "+mb(bytes));
             }else if(action==State.FETCH){
-                received=bytes;report(State.READY,"다운로드 완료 · 정차 후 설치하세요.");
+                received=bytes;report(State.READY,"다운로드 완료 · 설치할 수 있습니다.");
             }else if(fallback!=null){
                 handoff=fallback;report(State.SYSTEM,"내비 설치 화면에서 설치를 확인하세요.");
             }else{

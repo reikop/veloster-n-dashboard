@@ -111,7 +111,7 @@ class SecurityPolicyTest(unittest.TestCase):
         for p in java_files("webapp/src"):
             self.assertNotRegex(p.read_text(), r"Ota[.]|OtaScreen|UsbInstaller|AutoPan[.](?:retry|refresh)")
         self.assertIn('getBondState()!=BluetoothDevice.BOND_BONDED', (ROOT / "pan/src/Wake.java").read_text())
-        self.assertIn('need(parked(),"PARK")', (ROOT / "pan/src/Ota.java").read_text())
+        self.assertIn('need(powered(),"POWER")', (ROOT / "pan/src/Ota.java").read_text())
 
     def test_phone_installer_talks_only_to_github(self):
         src = (ROOT / "installer/android/src/com/veloster/installer/Flow.java").read_text("utf-8")
