@@ -186,17 +186,16 @@ const Records=(()=>{
  }
  async function home(message){
   const data=await snapshot(false);if(!panel.open)return;
-  start('내 기록');info('이 기기',summary(data));
+  start('내 데이터');info('이 기기',summary(data));
   if(message)note(message,'recStatus');
   actions(['localCsv','내 데이터 목록 · CSV 받기',()=>csvView(data,home),'yes']);
-  if(portable)await Cloud.menu();
   put('h3','','기기 간 기록 이동');
   note('사진을 제외한 기록을 JSON 파일로 옮길 수 있어요. 파일에 포함된 주소와 메모 등은 암호화되지 않아요.');
   actions(['downloadRecords','JSON 저장',exportFile],['readRecords','JSON 가져오기',()=>selectFile('.json,application/json',loadFile)]);
  }
  $('myData').onclick=()=>{
   if(panel.open)return;
-  panel.showModal();start('내 기록');home().catch(alertUser);
+  panel.showModal();start('내 데이터');home().catch(alertUser);
  };
  function recentKm(){
   try{

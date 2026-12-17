@@ -121,7 +121,7 @@
  $('linkHost').textContent=VehicleUI.address;
  $('openVehicle').href=VehicleUI.address+'/#drive';
  $('snapshots').hidden=true;
- $('myData').firstChild.textContent='내 기록 · 백업 ';
+ $('myData').firstChild.textContent='내 데이터 ';
  $('recheck').hidden=true;
  $('openVehicle').hidden=false;
  $('direct').lastChild.textContent='검색어 확인';

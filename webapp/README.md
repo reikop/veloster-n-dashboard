@@ -55,10 +55,10 @@ N Drive를 홈 화면에 추가하세요. 처음에는 인터넷에 연결한 �
 <a id="records"></a>
 ## 기록 이동과 차량별 백업
 
-- **설정 → 내 기록**에서 파일로 저장하고, 다른 화면에서 파일 가져오기를 선택합니다. 파일에는 차계부, 메모, 즐겨찾기 이름·별명·바로가기·주소·좌표, 누적 거리와 확인 시각, 선택한 차량 ID가 평문으로 담깁니다. 영수증 사진은 원래 기기에 남습니다. 이동한 파일은 안전하게 보관하거나 삭제하세요.
-- 차계부와 내 기록에서 차량 인증을 요청하지 않습니다. 누적 주행거리는 차계부에서 자동 조회하거나 직접 입력할 수 있습니다. 백업을 켠 경우에만 내비가 차대번호로 내부 식별값을 만듭니다. 원문은 저장하거나 전송하지 않습니다.
+- **설정 → 내 데이터**에서 파일로 저장하고, 다른 화면에서 파일 가져오기를 선택합니다. 파일에는 차계부, 메모, 즐겨찾기 이름·별명·바로가기·주소·좌표, 누적 거리와 확인 시각, 선택한 차량 ID가 평문으로 담깁니다. 영수증 사진은 원래 기기에 남습니다. 이동한 파일은 안전하게 보관하거나 삭제하세요.
+- 차계부와 내 데이터에서 차량 인증을 요청하지 않습니다. 누적 주행거리는 차계부에서 자동 조회하거나 직접 입력할 수 있습니다. 백업을 켠 경우에만 내비가 차대번호로 내부 식별값을 만듭니다. 원문은 저장하거나 전송하지 않습니다.
 - **내 데이터 목록 · CSV 받기**에서 전체, 차계부, 즐겨찾기, 주행거리를 선택할 수 있습니다. 선택 항목의 모든 페이지가 한글 UTF-8 CSV에 들어갑니다. 주행거리는 거리와 측정 시각만 포함합니다. 주소와 메모는 평문입니다. 기기 사이의 파일 복원에는 JSON을 사용합니다.
-- N Drive의 **설정 → 내 기록 · 백업**에서 저장 항목과 보관 기간을 읽고 선택 동의합니다. 계기판에 선택해 둔 휴대폰으로 블루투스 테더링을 켜고 N Drive가 내비에 연결된 상태에서 **자동 백업 켜기**를 누르면 연결이 끝납니다. 계기판이 차대번호와 내비의 비밀값으로 이 차의 열쇠를 만들어 넘기며, 서버는 차마다 따로 암호화해 보관합니다. 가입이나 키 파일은 없습니다. 미동의 시 기기 저장을 유지합니다.
+- N Drive **설정**의 **데이터 백업**에서 저장 항목과 보관 기간을 읽고 선택 동의합니다. 계기판에 선택해 둔 휴대폰으로 블루투스 테더링을 켜고 N Drive가 내비에 연결된 상태에서 **자동 백업 켜기**를 누르면 연결이 끝납니다. 계기판이 차대번호와 내비의 비밀값으로 이 차의 열쇠를 만들어 넘기며, 서버는 차마다 따로 암호화해 보관합니다. 가입이나 키 파일은 없습니다. 미동의 시 기기 저장을 유지합니다.
 - 등록 후에는 앱을 열거나 기기에 새 차계부·장소를 저장할 때 자동으로 서버 사본에 추가합니다. 오프라인에서 추가한 기록은 인터넷 재연결 또는 다음 실행 때 다시 시도합니다. 등록한 차량과 자동 연결되면 서명을 확인해 같은 차의 누적 거리를 갱신합니다. 다른 기기나 브라우저에 저장한 차계부·장소는 JSON으로 옮깁니다.
 - 새 휴대폰이나 브라우저에서는 같은 방법으로 백업에 동의한 뒤 **보관함 열기 · 복원 → 이 기기에 복원 → 확인하고 합치기**를 누릅니다. 차량이 다르거나 같은 내역이 다르게 수정되면 자동으로 합치지 않습니다. 수정·삭제한 기록은 자동으로 서버에서 지워지지 않습니다. **백업 데이터 목록 · CSV 받기**로 내용을 확인하고, 필요할 때만 **사본 교체**를 사용하세요.
 - **동의 관리 → 동의 철회**는 해당 브라우저의 접근을 중단합니다. 기존 사본까지 지우려면 **보관함 열기 → 서버 사본 삭제 → 삭제하고 동의 철회**를 선택하세요. 휴대폰의 기록과 사진은 남습니다. [서버 구성 및 검증](backup/README.md)
@@ -119,7 +119,7 @@ On the **네비** tab, tap a shortcut to assign Home, Office or a frequent desti
 
 To send a single destination later, select **전송 예약** on your phone. Reopen the same installed app while tethered. The reservation is sent once when the head unit is ready, or tap **예약 전송**. Passengers can send destinations and search terms in motion with the updated dashboard. Requests pause when the rear camera is active. The ledger, navigation and backups work independently of speed updates. The reservation expires after 24 hours and stays out of backups and CSV exports. Kakao results are matched against a fresh search. Check the route on the head unit, especially if the delivery result is unknown.
 
-In **설정 → 내 기록** choose **CSV 받기** for a readable copy, or JSON to move data to another device. The mileage view and CSV omit vehicle identifiers. Both formats include unencrypted personal information. Photos stay local. Optional automatic backup is encrypted per car. With the paired phone selected on the dashboard as the only active tether and N Drive connected, opt in on each browser; the head unit derives the key from the VIN and a private seed. No sign-up is needed. The installation remembers this browser without a key file. New records are added on save, reopening or reconnection. Reconnect to refresh the signed mileage. Review edits and deletions before replacing a backup. Restore explicitly on a new phone. Withdraw consent to remove this browser's credentials or use **서버 사본 삭제** first to delete the encrypted copy.
+In **설정 → 내 데이터** choose **CSV 받기** for a readable copy, or JSON to move data to another device. The mileage view and CSV omit vehicle identifiers. Both formats include unencrypted personal information. Photos stay local. Optional automatic backup is encrypted per car. With the paired phone selected on the dashboard as the only active tether and N Drive connected, opt in on each browser; the head unit derives the key from the VIN and a private seed. No sign-up is needed. The installation remembers this browser without a key file. New records are added on save, reopening or reconnection. Reconnect to refresh the signed mileage. Review edits and deletions before replacing a backup. Restore explicitly on a new phone. Withdraw consent to remove this browser's credentials or use **서버 사본 삭제** first to delete the encrypted copy.
 
 Scan the **N Drive QR** under the dashboard's phone icon and add N Drive to your home screen. Open the installed icon online once and wait for **오프라인 준비 완료** under Settings. The ledger and saved favorites then work even with no car or internet. New Kakao searches and server backups need internet access.
 

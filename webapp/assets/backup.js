@@ -1,7 +1,7 @@
 'use strict';
 // Installed HTTPS app only. Consent for manual v1 backups never opts a phone into v2.
 const Cloud=(()=>{
- const {panel,put,actions,info,note,home,start,snapshot,summary,compatible,normalize,review,lastKm,mergeReading}=Records;
+ const {panel,put,actions,info,note,start,snapshot,summary,compatible,normalize,review,lastKm,mergeReading}=Records;
  const consent='vn.vehicleBackup.auto.v2',utf=new TextEncoder(),origin='http://veloster.local:8787';
  const hex=data=>Array.from(new Uint8Array(data),v=>v.toString(16).padStart(2,'0')).join('');
  const unhex=s=>Uint8Array.from(s.match(/../g),v=>parseInt(v,16));
@@ -17,7 +17,46 @@ const Cloud=(()=>{
  function ensure(id){if(!id||id!==session())throw Error(stopped)}
  function report(text){
   status=text;
-  if($('syncStatus'))$('syncStatus').textContent=text;
+  card();
+ }
+ // Settings shows the backup state and its actions directly; detail pages open as a sheet.
+ const box=node('section','');box.id='backupCard';box.setAttribute('aria-labelledby','backupTitle');
+ $('storage').after(box);
+ async function home(message){
+  if(message)report(message);
+  if(panel.open)panel.close();
+  card();
+ }
+ function sheet(fn){
+  if(!panel.open)panel.showModal();
+  try{return Promise.resolve(fn()).catch(e=>home(e.name==='Error'?e.message:'백업에 연결할 수 없어요. 기기 저장을 유지합니다.'))}
+  catch(e){return home(e.message)}
+ }
+ let drawing=0;
+ async function card(){
+  const turn=++drawing,id=session(),bound=id&&await device(id).catch(()=>null);
+  if(turn!==drawing)return;
+  const head=node('div','backupHead'),title=node('b','','데이터 백업'),state=node('span','',id?(bound?'켜짐':'연결 대기'):'꺼짐');
+  title.id='backupTitle';state.dataset.on=bound?'1':'';head.append(title,state);
+  const line=node('p','',!id?'지금은 이 기기에만 저장해요. 켜면 차계부와 즐겨찾기를 다른 휴대폰에서도 복원할 수 있어요.':
+   bound?(status||'새 기록을 자동으로 백업해요.'):'계기판에서 선택한 휴대폰으로 블루투스 테더링을 연결한 뒤 다시 연결해 주세요.');
+  line.id='backupLine';line.setAttribute('role','status');
+  const row=node('div','backupActions');
+  const button=(label,fn,style)=>{const b=node('button',style||'',label);b.onclick=fn;row.append(b);return b};
+  if(!id)button('자동 백업 켜기',()=>sheet(policy),'yes');
+  else if(!bound){
+   button('백업 다시 연결',()=>sheet(()=>guardedPair(id)),'yes');
+   button('동의 관리',()=>sheet(policy));
+  }else{
+   const now=button('지금 백업',()=>{
+    now.disabled=true;
+    serial(()=>backup(id)).catch(e=>{if(session()===id)report(e.name==='Error'?e.message:'기기에 저장했어요. 보관함 연결을 확인하세요.')})
+     .finally(()=>{now.disabled=false});
+   },'yes');
+   button('보관함 · 복원',()=>sheet(()=>{start('데이터 백업');note('서버 사본을 확인하고 있어요.');return serial(()=>overview(id))}));
+   button('동의 관리',()=>sheet(policy),'link');
+  }
+  box.replaceChildren(head,line,row);
  }
  function stop(){
   clearTimeout(timer);cancelPair?.();
@@ -27,7 +66,7 @@ const Cloud=(()=>{
  Records.onClose(()=>cancelPair?.());
  window.addEventListener('pagehide',stop);
  window.addEventListener('storage',e=>{
-  if(e.key===consent||e.key===null){stop();if(panel.open)panel.close()}
+  if(e.key===consent||e.key===null){stop();if(panel.open)panel.close();card()}
  });
  // Structured cloning keeps the HMAC key non-exportable. Never put it in JSON or a URL.
  function device(id,value){
@@ -146,7 +185,7 @@ const Cloud=(()=>{
   clearTimeout(timer);
   timer=setTimeout(()=>serial(()=>backup(id)).catch(e=>{
    if(session()===id)report(e.name==='Error'?e.message:'기기에 저장했어요. 보관함 연결을 확인하세요.');
-   else if(!session()&&panel.open&&$('syncStatus'))home('보관함 연결이 해제되어 자동 백업을 중단했어요.').catch(()=>{});
+   else card();
   }),450);
  }
  window.addEventListener('online',changed);
@@ -304,7 +343,7 @@ const Cloud=(()=>{
  function display(auth,version,local){
   const {id}=auth,{remote,revision,generation}=version;
   const check=()=>{ensure(id);if(!panel.open)throw Error(stopped)};
-  check();start('내 기록 백업');
+  check();start('데이터 백업');
   info('이 기기',summary(local));
   put('h3','','N Drive 백업');
   if(remote)info(new Date(remote.created).toLocaleString('ko-KR'),summary(remote));
@@ -330,7 +369,7 @@ const Cloud=(()=>{
  }
  function policy(){
   start('자동 백업 설정');
-  info('선택 사항','내 기록을 다른 휴대폰에서도 복원할 수 있도록 서버에 암호화해 보관해요. 차마다 따로 보관하며 서버는 내용을 읽을 수 없어요. 켜지 않아도 차계부와 CSV를 사용할 수 있어요.');
+  info('선택 사항','차계부와 즐겨찾기를 다른 휴대폰에서도 복원할 수 있도록 서버에 암호화해 보관해요. 차마다 따로 보관하며 서버는 내용을 읽을 수 없어요. 켜지 않아도 차계부와 CSV를 사용할 수 있어요.');
   put('h3','','백업할 내용');
   note('기존 내역과 새 차계부·메모, 즐겨찾기 이름·주소·좌표, 누적 거리와 측정 시각, 백업 시각을 저장해요. 사진과 실시간 위치는 제외해요.');
   note('내비는 차대번호로 백업용 식별값을 만들고 원문은 전송하지 않아요. 계기판에서 선택한 휴대폰이 블루투스 테더링으로 연결돼 있으면 이 브라우저에 백업 연결 정보를 저장해요.');
@@ -344,7 +383,7 @@ const Cloud=(()=>{
   },'remove']);
   else{
    const label=put('label','recChoice'),agree=node('input','');agree.type='checkbox';agree.id='cloudOptIn';
-   label.append(agree,'[선택] 내 기록의 수집과 자동 백업에 동의합니다.');
+   label.append(agree,'[선택] 내 데이터의 수집과 자동 백업에 동의합니다.');
    actions(['decline','동의하지 않음',home],['agree','자동 백업 켜기',()=>{
     if(!agree.checked)return;
     const id=hex(crypto.getRandomValues(new Uint8Array(16)));
@@ -353,18 +392,6 @@ const Cloud=(()=>{
    $('agree').disabled=true;agree.onchange=()=>{$('agree').disabled=!agree.checked};
   }
  }
- async function menu(){
-  const id=session(),bound=id&&await device(id).catch(()=>null);
-  if(!panel.open||session()!==id)return;
-  put('h3','',id?(bound?'자동 백업':'자동 백업 · 연결 대기'):'자동 백업 · 꺼짐');
-  if(!id){
-   note('지금은 이 기기에만 저장해요.');
-   actions(['notice','자동 백업 설정',policy]);return;
-  }
-  note(bound?(status||'이 기기에서 새 기록을 자동으로 백업합니다.'):'계기판에 연결한 휴대폰으로 블루투스 테더링을 켜 주세요.','recStatus').id='syncStatus';
-  actions(['notice','동의 관리',policy],bound?
-   ['cloudOpen','보관함 열기 · 복원',()=>serial(()=>overview(id)),'yes']:
-   ['connectVehicle','백업 다시 연결',()=>guardedPair(id)]);
- }
- return {menu,changed,refreshMileage:()=>visitMileage(null)};
+ card();
+ return {changed,refreshMileage:()=>visitMileage(null)};
 })();
