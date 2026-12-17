@@ -42,6 +42,8 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 `내 차` 화면의 일부 방식도 같은 i30 PD 포크(MIT)를 참고했습니다: 3D 반사 계산의 다항식 근사와 꺼진 램프 빛 생략(포크 v1.20 이후 커밋 9fe1a37·3a16154와 같은 방식), 번호판(포크 v1.20의 `CarPlate`; 한국 번호판 색 5종·태극 띠는 이 저장소에서 추가). 내 차 3D 속도 개선(반사 cube map `CarScene.cubeFace`, 렌더 크기 0.65, HUD 다시 그리기 줄이기; 포크 커밋 195169d·85ff7c7·dc3a405)은 sung9155 님의 실차 측정과 작업에서 가져왔습니다. 상단 바 시계의 자리 고정(12시간 오른쪽 정렬·숫자 같은 폭; 포크 PR #8·#9, 커밋 abc41c0·fef0213)은 Eddie Hyun 님의 작업입니다.
 
+계기판의 회전각 구분, 일시적인 0 m 보정과 도착 시각 표시는 [sung9155/i30-pd-dashboard v1.34.4의 길안내 수정](https://github.com/sung9155/i30-pd-dashboard/commit/516e7b956ee85989ffb3703a369665664a693425)(MIT)을 벨로스터의 내비 메시지 형식에 맞춰 적용했습니다.
+
 좋은 코드를 MIT로 공개해 주신 i30 PD 포팅의 sung9155 님과 Eddie Hyun 님께 감사드립니다.
 
 ## 내 차 화면의 3D 모델 (CC BY-NC-SA 4.0)

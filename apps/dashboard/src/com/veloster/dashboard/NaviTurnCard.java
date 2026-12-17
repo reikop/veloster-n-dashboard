@@ -20,6 +20,7 @@ import android.widget.FrameLayout;
 import com.veloster.vehicle.NaviLanes;
 import com.veloster.vehicle.NaviSafety;
 import com.veloster.vehicle.NaviTurn;
+import com.veloster.vehicle.NaviTrip;
 import com.veloster.vehicle.OsdArt;
 import com.veloster.vehicle.OsdSkin;
 import com.veloster.vehicle.VehicleDash;
@@ -29,7 +30,7 @@ import com.veloster.vehicle.VehicleDash;
  * at the top centre instead. 설정 → 내비 → 회전 안내 turns it off.
  *
  * Needs the patched OEM navigation (VnOsdBridge), which copies the guidance it sends to the instrument cluster to
- * this app (com.veloster.navi.CLUSTER: the 0x4E message, or sendClusterData type 0 / 100). Without it nothing comes
+ * this app (com.veloster.navi.CLUSTER: 0x4D / 0x4E, or sendClusterData types 0 / 2 / 100). Without it nothing comes
  * and the card never shows. A tap hides the turn while keeping lane and safety information.
  */
 final class NaviTurnCard extends View {
@@ -53,7 +54,11 @@ final class NaviTurnCard extends View {
     /** No guidance message for this long (stopped at a light is fine): the card goes. */
     private static final long STALE_MS = 10 * 60 * 1000L;
 
+    private final NaviTurn.Filter distances = new NaviTurn.Filter();
     private NaviTurn turn;
+    private NaviTrip trip;
+    private long tripAt;
+    private boolean drewTrip;
     private String name;
     private int dismissedCode = -1;
     private long lastUpdate;
@@ -135,16 +140,25 @@ final class NaviTurnCard extends View {
             else if (VehicleDash.naviMini && !neon() && getVisibility() == VISIBLE && t0 - miniAt > 500) { miniAt = t0; refresh(); }   // the mini card follows the road
             return;
         }
-        if (!in.hasExtra("fn") && in.hasExtra("type"))
-            com.veloster.vehicle.RoadAhead.shared().cluster(in.getIntExtra("type", -1), in.getIntArrayExtra("ints"), in.getByteArrayExtra("bytes"), t0);
         NaviTurn t = null;
         if (in.hasExtra("fn")) {
-            if (in.getIntExtra("fn", 0) == 0x4e) t = NaviTurn.fromIl(in.getByteArrayExtra("data"));
+            int fn = in.getIntExtra("fn", 0);
+            if (fn == 0x4d) {
+                updateTrip(NaviTrip.fromIl(in.getByteArrayExtra("data")), t0);
+                return;
+            }
+            if (fn == 0x4e) t = NaviTurn.fromIl(in.getByteArrayExtra("data"));
             else return;
         } else if (in.hasExtra("type")) {
             int type = in.getIntExtra("type", -1);
+            // Turn distance is updated once below, after filtering, for both cluster formats.
+            if (type == 6127 || type == 1 || type == 4 || type == 40)
+                RoadAhead.shared().cluster(type, in.getIntArrayExtra("ints"), in.getByteArrayExtra("bytes"), t0);
             if (type == 0) t = NaviTurn.fromInts(in.getIntArrayExtra("ints"));
-            else if (type == 6127) {
+            else if (type == 2) {
+                updateTrip(NaviTrip.fromInts(in.getIntArrayExtra("ints")), t0);
+                return;
+            } else if (type == 6127) {
                 lanes = NaviLanes.from(in.getByteArrayExtra("bytes"));
                 lanesAt = SystemClock.elapsedRealtime();
                 refresh();
@@ -163,14 +177,26 @@ final class NaviTurnCard extends View {
                 return;
             } else return;
         }
-        if (t == null) return;
-        if (turn == null || t.code != turn.code) {
-            dismissedCode = -1;   // a new turn shows again after a tap
-            if (turn != null && t.code != turn.code) name = null;   // the name comes with its turn
+        if (t != null) updateTurn(distances.update(t, t0), t0);
+    }
+
+    private void updateTrip(NaviTrip next, long now) {
+        trip = next;
+        tripAt = now;
+        refresh();
+    }
+
+    private void updateTurn(NaviTurn t, long now) {
+        RoadAhead.shared().turn(t, now);
+        if (t.code == NaviTurn.CODE_OFF || t.code == 0) trip = null;
+        if (!t.sameManeuver(turn)) {
+            dismissedCode = -1;   // direction-drawn turns share code 13
+            zeroSince = 0;
+            if (turn != null) name = null;
         }
         turn = t;
-        lastUpdate = SystemClock.elapsedRealtime();
-        boolean zero = t.distanceInt == 0 && (t.distanceDecimal == 0 || t.distanceDecimal == 15);
+        lastUpdate = now;
+        boolean zero = t.metres() == 0;
         if (!zero) zeroSince = 0;
         else if (zeroSince == 0) zeroSince = lastUpdate;
         refresh();
@@ -217,7 +243,13 @@ final class NaviTurnCard extends View {
         if (VehicleDash.settingsOpen()) return false;
         if (neon()) return !com.veloster.neondrive.NeonRenderer.panelShown && VehicleDash.naviTurn
                 && turnWanted() && turnMetres() <= RALLY_NEAR_M;
-        return VehicleDash.naviTurn && (turnWanted() || lanesWanted()) || VehicleDash.naviSafety && safetyWanted();
+        return VehicleDash.naviTurn && (turnWanted() || lanesWanted() || tripWanted()) || VehicleDash.naviSafety && safetyWanted();
+    }
+
+    private boolean tripWanted() {
+        if (trip == null || SystemClock.elapsedRealtime() - tripAt >= STALE_MS) return false;
+        // Keep the destination row between maneuvers. A dismissed turn stays dismissed.
+        return turn == null || turn.code == NaviTurn.CODE_HEADING || turn.code == NaviTurn.CODE_HEADING_2 || turnWanted();
     }
 
     private boolean turnWanted() {
@@ -311,6 +343,7 @@ final class NaviTurnCard extends View {
             if (rally) art = OsdArt.turnRally(s, turn, room);
             else {
                 drewTurn = VehicleDash.naviTurn && turnWanted();
+                drewTrip = VehicleDash.naviTurn && tripWanted();
                 drewAlert = VehicleDash.naviSafety && safetyWanted();
                 drewMap = hasMap();
                 NaviLanes row = VehicleDash.naviTurn ? lanesNow() : null;
@@ -320,7 +353,7 @@ final class NaviTurnCard extends View {
                 roadLimit.roadLimit = safety.roadLimit;
                 NaviSafety badge = !VehicleDash.naviSafety ? null : drewAlert ? safety : roadLimit;
                 String warn = drewAlert && safety.warning() != null ? com.veloster.i18n.UiText.t(safety.warning()) : null;
-                art = OsdArt.guide(s, drewTurn ? turn : null, drewTurn ? name : null, row, badge, warn,
+                art = OsdArt.guide(s, drewTurn ? turn : null, drewTurn ? name : null, drewTrip ? trip : null, row, badge, warn,
                         drewMap ? RoadAhead.shared() : null, SystemClock.elapsedRealtime(), Math.min(384, room));
             }
         } catch (RuntimeException | OutOfMemoryError e) {
@@ -383,13 +416,15 @@ final class NaviTurnCard extends View {
         if (rallyNow) return false;
         NaviLanes row = VehicleDash.naviTurn ? lanesNow() : null;
         return drawnLanes != (row == null ? 0 : row.count) || drewTurn != (VehicleDash.naviTurn && turnWanted())
-                || drewAlert != (VehicleDash.naviSafety && safetyWanted()) || drewMap != hasMap();
+                || drewTrip != (VehicleDash.naviTurn && tripWanted()) || drewAlert != (VehicleDash.naviSafety && safetyWanted()) || drewMap != hasMap();
     }
 
     /** A page change redraws the card in the new look; it stays above full-screen pages; a stale turn goes. */
     private final Runnable watch = new Runnable() {
         public void run() {
-            if (turn != null || lanes != null || safety.trapAt > 0 || safety.camAt > 0 || drawnLanes > 0 || lanesNow() != null) {
+            NaviTurn expired = distances.expire(SystemClock.elapsedRealtime());
+            if (expired != null) updateTurn(expired, SystemClock.elapsedRealtime());
+            if (turn != null || trip != null || lanes != null || safety.trapAt > 0 || safety.camAt > 0 || drawnLanes > 0 || lanesNow() != null) {
                 ViewGroup parent = (ViewGroup) getParent();
                 if (rallyNow && getVisibility() == VISIBLE) place(true);   // the banner went (no layout call for GONE)
                 if (!wanted()) { if (getVisibility() == VISIBLE) refresh(); }

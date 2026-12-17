@@ -26,6 +26,7 @@ public final class NaviTurn {
     public final int code, kind, sideStreets, unit, bar;
     /** Turn angle in degrees, 0 ahead, positive to the right, +-180 back. */
     public final float angle;
+    private final boolean hasDirection;
     public final int distanceInt, distanceDecimal;
 
     private NaviTurn(int code, int sideStreets, int direction, int distanceInt, int unit, int bar, int decimal) {
@@ -37,6 +38,7 @@ public final class NaviTurn {
         this.distanceDecimal = decimal;
         this.kind = kindOf(this.code);
         float a = angleOf(this.code);
+        hasDirection = !Float.isNaN(a) || direction >= 0 && direction < 48;
         if (Float.isNaN(a)) {   // not in the table: the engine's direction value, read as a turn angle
             float d = direction >= 0 && direction < 48 ? direction * 7.5f : 0;   // 255: no direction
             a = d > 180 ? d - 360 : d;
@@ -59,15 +61,81 @@ public final class NaviTurn {
 
     /** A turn to show: a known or unknown icon code with a valid distance. */
     public boolean active() {
-        return code != 0 && code != CODE_HEADING && code != CODE_HEADING_2 && code != CODE_OFF && distanceInt != 0xffff && unit <= FT;
+        return code != 0 && code != CODE_HEADING && code != CODE_HEADING_2 && code != CODE_OFF && validDistance(unit, distanceInt);
     }
 
-    /** "300 m", "1.2 km"; empty when invalid. */
-    public String distanceText() {
-        if (!active()) return "";
+    private static boolean validDistance(int unit, int whole) {
+        return whole >= 0 && whole < 0xffff && unit >= M && unit <= FT;
+    }
+
+    /** Read the unit bits directly: 1.0 km stays 1.0 km, 900 m stays 900 m. */
+    static String distance(int unit, int whole, int digit) {
+        if (!validDistance(unit, whole)) return "";
         String u = unit == KM ? "km" : unit == MI ? "mi" : unit == FT ? "ft" : "m";
-        boolean dec = distanceDecimal >= 0 && distanceDecimal <= 9 && unit != M && unit != FT;
-        return (dec ? distanceInt + "." + distanceDecimal : String.valueOf(distanceInt)) + " " + u;
+        boolean dec = digit >= 0 && digit <= 9 && (unit == KM || unit == MI);
+        return (dec ? whole + "." + digit : String.valueOf(whole)) + " " + u;
+    }
+
+    public String distanceText() {
+        return active() ? distance(unit, distanceInt, distanceDecimal) : "";
+    }
+
+    /** Turn thresholds from sung9155/i30-pd-dashboard v1.34.4, Tbt.label (MIT). */
+    public String instruction() {
+        if (!active()) return "";
+        if (code == 0x5b) return "지하차도 진입";
+        if (kind == UTURN) return "유턴";
+        if (kind == STRAIGHT) return "직진";
+        if (kind != TURN || !hasDirection) return "";
+        float a = Math.abs(angle);
+        if (a < 10) return "직진";
+        if (a >= 170) return "유턴";
+        if (a < 67.5f) return angle > 0 ? "오른쪽 방향" : "왼쪽 방향";
+        if (a < 112.5f) return angle > 0 ? "우회전" : "좌회전";
+        return angle > 0 ? "급우회전" : "급좌회전";
+    }
+
+    public boolean sameManeuver(NaviTurn other) {
+        return other != null && code == other.code && angle == other.angle && hasDirection == other.hasDirection;
+    }
+
+    /** A generic factory turn name may disagree with the measured angle. Keep real junction names. */
+    public String caption(String name) {
+        String street = name == null ? "" : name.trim();
+        String key = instruction();
+        if (key.isEmpty()) return street;
+        String label = com.veloster.i18n.UiText.t(key);
+        if (street.isEmpty() || street.equals(key) || street.equals(label) || street.equals("좌회전")
+                || street.equals("우회전") || street.equals("직진") || street.equals("유턴")
+                || code == 0x5b && street.equals("왼쪽 진출")) return label;
+        return label + " · " + street;
+    }
+
+    /**
+     * Ignore a brief zero after a distant reading of the same maneuver (sung9155 v1.34.4).
+     * The bridge only sends changes. Limit the hold from the last real reading even if zeros
+     * repeat, and let the UI expire it when no further message arrives.
+     */
+    public static final class Filter {
+        private static final long HOLD_MS = 6000;
+        private NaviTurn last, pending;
+        private long lastAt;
+
+        public NaviTurn update(NaviTurn t, long now) {
+            if (t.active() && t.metres() == 0 && t.sameManeuver(last)
+                    && last.metres() >= 100 && now >= lastAt && now - lastAt < HOLD_MS) {
+                pending = t;
+                return last;
+            }
+            pending = null;
+            last = t;
+            lastAt = now;
+            return t;
+        }
+
+        public NaviTurn expire(long now) {
+            return pending != null && now - lastAt >= HOLD_MS ? update(pending, now) : null;
+        }
     }
 
     /** A missing decimal (15) contributes nothing, including at the 300 m pace note threshold. */
