@@ -1,0 +1,15 @@
+#carShortcut{color:var(--blue);font-weight:700;text-decoration:none;border-color:#355772;min-height:38px}
+#carShortcut:before{width:8px;height:8px;background:var(--blue);border-radius:2px;transform:skew(-22deg)}
+#carShortcut:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+#carShortcut:active{background:#20364d}
+#linkCard{position:relative}
+#linkHost{padding-right:84px;min-height:20px;font-family:inherit;word-break:keep-all}
+#offlineInstall{position:absolute;right:15px;bottom:13px;color:var(--blue);font-size:12px;font-weight:650;background:#223e59;border:1px solid #41617f;padding:0 10px;border-radius:11px;min-height:38px}
+#linkCard progress{display:block;width:calc(100% - 86px);height:4px;margin-top:4px;accent-color:var(--blue)}
+#homeNote{white-space:pre-line}
+.installInventory{display:grid;gap:2px;border-radius:14px;overflow:hidden}
+.installInventory>div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:15px 12px;background:#1e354b;font-size:14px}
+.installInventory span{font-size:12px;color:var(--blue)}
+@media(max-width:365px){.installInventory>div{display:grid;gap:5px;padding:10px 14px}}
+@media(max-height:500px) and (min-width:550px){.installInventory{grid-area:1/2/3/3}}
+@media(max-height:680px){#offlineInstall{right:10px;bottom:7px;min-height:33px}#linkHost{font-size:12px}}

@@ -3,7 +3,6 @@ package com.veloster.dashboard;
 import android.app.*;
 import android.bluetooth.*;
 import android.content.*;
-import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.os.*;
 import android.text.TextUtils;
@@ -13,7 +12,6 @@ import java.util.*;
 
 /** Local opt-in only. Neither a broadcast nor a web request can nominate a phone. */
 public final class PanPanel extends Activity implements Runnable {
-    private static final String LEGACY="com.veloster.pan";
     private final Handler ui=new Handler();
     private LinearLayout body;
     private TextView stage,info,detail,retry,forget,toggle,usage;
@@ -61,17 +59,6 @@ public final class PanPanel extends Activity implements Runnable {
         return b;
     }
     private void line(String value,int size,int color,int h){label(body,value,size,color,-1,h);}
-    private boolean legacyRunning(){
-        try{
-            PackageManager pm=getPackageManager();
-            if(pm.checkSignatures(getPackageName(),LEGACY)!=PackageManager.SIGNATURE_MATCH)return false;
-            ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);
-            for(ActivityManager.RunningServiceInfo service:am.getRunningServices(256)){
-                if(LEGACY.equals(service.service.getPackageName())&&service.started)return true;
-            }
-        }catch(RuntimeException ignored){}
-        return false;
-    }
     public void onCreate(Bundle state){
         super.onCreate(state);
         ScrollView view=new ScrollView(this);view.setBackgroundColor(OtaFace.BG);
@@ -117,13 +104,7 @@ public final class PanPanel extends Activity implements Runnable {
         line(OtaFace.DATA_NOTICE+" 다운로드와 설치는 내비에서 직접 선택하세요.",17,OtaFace.AMBER,35);
         BluetoothAdapter adapter=BluetoothAdapter.getDefaultAdapter();
         try{
-            if(legacyRunning()){
-                line("기존 휴대폰 연결 시험 앱에서 자동 연결과 웹 공유를 먼저 해제하세요.",18,OtaFace.AMBER,64);
-                button(row(70),"기존 연결 설정 열기",0,DARK,new Runnable(){public void run(){
-                    Intent intent=getPackageManager().getLaunchIntentForPackage(LEGACY);
-                    if(intent!=null)startActivity(intent);
-                }});
-            }else if(adapter==null||!adapter.isEnabled())line("내비의 블루투스를 켠 뒤 다시 확인하세요.",19,OtaFace.AMBER,78);
+            if(adapter==null||!adapter.isEnabled())line("내비의 블루투스를 켠 뒤 다시 확인하세요.",19,OtaFace.AMBER,78);
             else if(!AutoPan.supported(this))line("이 내비에서는 블루투스로 인터넷을 공유할 수 없습니다.",18,OtaFace.AMBER,78);
             else{
                 Set<BluetoothDevice> paired=adapter.getBondedDevices();
@@ -132,7 +113,7 @@ public final class PanPanel extends Activity implements Runnable {
                     String name=d.getName(),id=d.getAddress();
                     button(row(74),(name==null?"Bluetooth":name)+"    ·    "+id.substring(id.length()-5),0,OtaFace.ICE,new Runnable(){
                         public void run(){
-                            if(!last.isEmpty()||legacyRunning()){draw();return;}
+                            if(!last.isEmpty()){draw();return;}
                             try{if(Wake.enable(PanPanel.this,d)){draw();return;}}catch(RuntimeException ignored){}
                             Toast.makeText(PanPanel.this,"휴대폰 페어링 상태를 확인하세요.",Toast.LENGTH_SHORT).show();
                         }

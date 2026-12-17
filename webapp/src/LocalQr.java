@@ -1,15 +1,17 @@
 package com.veloster.dashboard;
 
-/** QR Model 2, version 2-L, byte mode, mask 0. Only the short local URL is encoded.
+/** QR Model 2, version 2-L, byte mode, mask 0. The capacity is 32 ASCII bytes.
  *  The caller supplies the four-module quiet zone around this 25 x 25 matrix. */
 final class LocalQr {
     static final int SIZE=25;
+    static final String FIXED="http://veloster.local:8787";
     private final byte[] modules=new byte[SIZE*SIZE];
     private final boolean[] fixed=new boolean[SIZE*SIZE];
     private int cursor;
     private final int[] words=new int[44]; // one RS block: 34 data, 10 parity
     static byte[] encode(String url){
-        if(!url.matches("http://[0-9.]{7,15}:[0-9]{1,5}"))throw new IllegalArgumentException();
+        if(url.length()>32||(!FIXED.equals(url)&&!url.matches("http://[0-9.]{7,15}:[0-9]{1,5}")))
+            throw new IllegalArgumentException();
         return new LocalQr().make(url);
     }
     private void append(int value,int bits){

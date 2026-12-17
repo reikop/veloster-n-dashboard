@@ -1,0 +1,83 @@
+<?php
+// One private slot. Only a digest of the derived access token belongs here.
+declare(strict_types=1);
+ini_set('display_errors', '0');
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store');
+header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+header('Referrer-Policy: no-referrer');
+
+function finish(int $status, array $data=[]): void {
+    http_response_code($status);
+    echo json_encode($data);
+    exit;
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') finish(405);
+if (($_SERVER['HTTP_ORIGIN'] ?? '') !== '__ORIGIN__' ||
+    ($_SERVER['CONTENT_TYPE'] ?? '') !== 'application/json' ||
+    ($_SERVER['HTTP_X_N_CONSENT'] ?? '') !== '1') finish(403);
+$token = $_SERVER['HTTP_X_N_VAULT'] ?? '';
+$verifier = __VERIFIER__;
+if (!preg_match('/^[0-9a-f]{64}$/D', $token) ||
+    !preg_match('/^[0-9a-f]{64}$/D', $verifier) ||
+    !hash_equals($verifier, hash('sha256', $token))) finish(403);
+if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 1450000) finish(413);
+$raw = file_get_contents('php://input', false, null, 0, 1450001);
+if ($raw === false || strlen($raw) > 1450000) finish(413);
+$req = json_decode($raw, true, 4);
+$op = $req['op'] ?? '';
+if (!is_array($req) || !in_array($op, ['read','save','delete'], true)) finish(400);
+$payload = '';
+if ($op !== 'read' && (!is_int($req['revision'] ?? null) || $req['revision'] < 0)) finish(400);
+if ($op === 'save') {
+    $payload = $req['data'] ?? null;
+    if (!is_string($payload) || strlen($payload) > 1400000) finish(400);
+    $bytes = base64_decode($payload, true);
+    if ($bytes === false || strlen($bytes) < 30 || strlen($bytes) > 1048604 ||
+        base64_encode($bytes) !== $payload) finish(400);
+}
+try {
+    umask(0077);
+    $root = realpath($_SERVER['DOCUMENT_ROOT']);
+    $dir = realpath('__DIRECTORY__');
+    if (!$root || !$dir || strpos($dir.'/',rtrim($root,'/').'/')===0 ||
+        !is_dir($dir) || !is_writable($dir)) finish(503);
+    $db = new PDO('sqlite:'.$dir.'/__DB__', null, null, [
+        PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT=>3
+    ]);
+    $db->exec('PRAGMA secure_delete=ON');
+    $db->exec('CREATE TABLE IF NOT EXISTS vault (slot INTEGER PRIMARY KEY CHECK(slot=1), revision INTEGER NOT NULL, data TEXT NOT NULL)');
+    $db->exec("INSERT OR IGNORE INTO vault VALUES(1,0,'')");
+    if (__VEHICLE__) {
+        // A deleted backup must not be silently recreated by another phone.
+        $db->exec('CREATE TABLE IF NOT EXISTS binding (slot INTEGER PRIMARY KEY CHECK(slot=1), owner TEXT NOT NULL, generation INTEGER NOT NULL)');
+        $db->prepare('INSERT OR IGNORE INTO binding VALUES(1,?,0)')->execute([$verifier]);
+        $binding = $db->query('SELECT owner,generation FROM binding WHERE slot=1')->fetch(PDO::FETCH_ASSOC);
+        if (!hash_equals($binding['owner'], $verifier)) finish(403);
+    }
+    if ($op === 'read') {
+        $row = $db->query(__VEHICLE__ ?
+            'SELECT revision,data,generation FROM vault JOIN binding USING(slot) WHERE slot=1' :
+            'SELECT revision,data FROM vault WHERE slot=1')->fetch(PDO::FETCH_ASSOC);
+        $result=['revision'=>(int)$row['revision'],'data'=>$row['data']];
+        if (__VEHICLE__) $result['generation']=(int)$row['generation'];
+        finish(200,$result);
+    }
+    // Compare and swap. A stale tab may never replace another phone's newer copy.
+    if (__VEHICLE__) {
+        $db->beginTransaction();
+        if (!is_int($req['generation'] ?? null) ||
+            (int)$db->query('SELECT generation FROM binding WHERE slot=1')->fetchColumn() !== $req['generation']) finish(409);
+    }
+    $stmt = $db->prepare('UPDATE vault SET revision=revision+1, data=? WHERE slot=1 AND revision=?');
+    $stmt->execute([$payload,$req['revision']]);
+    if ($stmt->rowCount() !== 1) finish(409);
+    if (__VEHICLE__) {
+        if ($op==='delete') $db->exec('UPDATE binding SET generation=generation+1 WHERE slot=1');
+        $db->commit();
+    }
+    finish(200,['revision'=>$req['revision']+1]);
+} catch (Throwable $e) {
+    finish(503);
+}

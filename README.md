@@ -10,7 +10,7 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.19.1 · Phone connectivity, app updates and N Web lap timing
+## v1.19.1 · Phone connectivity, app updates and N Drive lap timing
 
 [Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.1) · [Full release notes (Korean)](docs/releases/v1.19.1.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
@@ -19,6 +19,8 @@ N Dashboard uses the Internet permission for its local Bluetooth PAN server and 
 Choose a paired device under **phone icon → 연결 설정** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The head unit must support Bluetooth PAN tethering. Hands-free pairing alone is insufficient. This release leaves the factory Bluetooth app unchanged. [Setup and updates](pan/README.md#english)
 
 On the phone or tablet providing tethering, scan the **QR code** or visit `http://veloster.local:8787`. The five Korean-language tabs offer destination search, eight gauges, circuits, a logbook with on-device fuel receipt recognition and dashboard settings backups.
+
+Open [N Drive](https://reikop.io/n-web/) and follow the [iPhone and Android home screen guide](webapp/README.md#english). Local storage and manual record transfers work without enrollment. The optional server backup is a private pilot for one provisioned vehicle.
 
 ![Tablet preview showing position, lap times and N CUSTOM at Inje Speedium](docs/images/nweb-laps.png)
 

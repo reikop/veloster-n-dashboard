@@ -20,6 +20,12 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: android-actions/setup-android@v3
         with: { packages: 'build-tools;34.0.0 platforms;android-34' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Package Korean receipt reader for N Drive and standalone use
+        run: |
+          npm ci --prefix webapp/ocr --ignore-scripts --no-audit --no-fund
+          python3 webapp/ocr/package_reader.py --download
       - name: Tests
         run: |
           python3 scripts/check_versions.py ${{ github.ref_type == 'tag' && format('--tag {0}', github.ref_name) || '' }}
@@ -40,11 +46,22 @@ jobs:
           export KS="$RUNNER_TEMP/installer.p12"; printf '%s' "$KS_B64" | base64 -d > "$KS"
           if [ -n "$USB_KEY" ]; then export UPDATE_KEY="$RUNNER_TEMP/usb-update.pem"; (umask 077; printf '%s\n' "$USB_KEY" > "$UPDATE_KEY"); fi
           bash scripts/build_release.sh
+          cp build/receipt/vn-receipt-ko.html build/release/assets/
+          (cd build/release/assets && shasum -a 256 vn-receipt-ko.html >> SHA256SUMS.txt)
           rm -f "$KS" "${UPDATE_KEY:-}"
           # USB 도구 (installer/usb-tool): Windows .exe and macOS .app ZIPs, listed in SHA256SUMS.txt (its self-update checks them)
           OUT=build/usb-tool bash scripts/build_usb_tool.sh
           cp build/usb-tool/vn-usb-tool-windows.zip build/usb-tool/vn-usb-tool-mac.zip build/release/assets/
           (cd build/release/assets && shasum -a 256 vn-usb-tool-windows.zip vn-usb-tool-mac.zip >> SHA256SUMS.txt)
+      - name: Save the N Drive build for the release deployment
+        if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'reikop/veloster-n-dashboard'
+        uses: actions/upload-artifact@v4
+        with:
+          name: n-web-static
+          path: build/release/pwa/n-web/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
       - name: Attest build provenance
         # gh attestation verify <file> -R reikop/veloster-n-dashboard: which commit and workflow built each file
         uses: actions/attest-build-provenance@v2
@@ -57,7 +74,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="$(python3 scripts/check_versions.py)"; A=build/release/assets
-          FILES=("$A"/vn-installer-windows.zip "$A"/vn-installer-mac.zip "$A"/vn-installer-linux.zip "$A"/vn-installer-android.apk "$A"/vn-usb-tool-windows.zip "$A"/vn-usb-tool-mac.zip "$A"/vn-web-preview.html "$A"/SHA256SUMS.txt)
+          FILES=("$A"/vn-installer-windows.zip "$A"/vn-installer-mac.zip "$A"/vn-installer-linux.zip "$A"/vn-installer-android.apk "$A"/vn-usb-tool-windows.zip "$A"/vn-usb-tool-mac.zip "$A"/vn-web-preview.html "$A"/vn-receipt-ko.html "$A"/SHA256SUMS.txt)
           [ -f "$A/vn-usb-update.zip" ] && FILES+=("$A/vn-usb-update.zip")
           NOTES="docs/releases/v$V.md"; [ -f "$NOTES" ] || { printf 'N 계기판 %s\n\n설치: [설치 방법](https://github.com/%s/blob/main/docs/INSTALL.md)\n' "$V" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/notes.md"; NOTES="$RUNNER_TEMP/notes.md"; }
           if [ "$GITHUB_REF_TYPE" = tag ]; then
@@ -68,6 +85,44 @@ jobs:
             gh release upload test "${FILES[@]}" --clobber
             gh release edit test --prerelease --title "테스트 빌드 v$V ($(git rev-parse --short HEAD))" --notes-file "$NOTES"
           fi
+  deploy-n-web:
+    needs: release
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'reikop/veloster-n-dashboard'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    concurrency:
+      group: n-web-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: n-web-static
+          path: build/n-web
+      - name: Check that this is still the latest release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          if [ "$current" = "$GITHUB_REF_NAME" ]; then
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Newer release already published. Skipping N Drive."
+          fi
+      - name: Publish and verify N Drive over HTTPS WebDAV
+        if: steps.latest.outputs.publish == 'yes'
+        env:
+          N_WEB_DAV: ${{ secrets.N_WEB_DAV }}
+        run: |
+          if [ -z "$N_WEB_DAV" ]; then
+            echo "::warning::N_WEB_DAV is not configured. N Drive has not been deployed."
+            exit 0
+          fi
+          python3 scripts/deploy_n_web.py --site build/n-web --publish
   reproduce:
     # Rebuild the car APKs from the tag on another OS and compare them with the ones inside the published installers;
     # the result goes into the release notes (SECURITY.md section 2).

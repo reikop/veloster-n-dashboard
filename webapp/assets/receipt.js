@@ -56,62 +56,124 @@ const ReceiptReader=(()=>{
   if(Object.keys(result).length&&dates.size===1)result.date=only(dates);
   return result;
  }
- async function prepare(file,retry=false){
-  const url=URL.createObjectURL(file),image=new Image();
-  try{
-   image.src=url;await image.decode();
-   const w=image.naturalWidth,h=image.naturalHeight;
-   if(!w||!h)throw Error();
-   const scale=retry?Math.min(1.4,860/w,1680/h):Math.min(2,1180/w,2150/h);
-   const canvas=document.createElement('canvas');
-   canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
-   const ctx=canvas.getContext('2d');
-   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-   ctx.drawImage(image,0,0,canvas.width,canvas.height);
-   const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-   canvas.width=canvas.height=1;
-   return await png.arrayBuffer();
-  }finally{URL.revokeObjectURL(url)}
+ // Paddle returns separate cells. Recover column order before deciding
+ // whether e.g. 1,578 and 3.635 mean won/L or liters. Ambiguity stays blank.
+ function columns(items){
+  const lines=items.slice().sort((a,b)=>a.x-b.x).map(i=>i.text.normalize('NFKC'));
+  const flat=lines.join('').replace(/\s/g,'');
+  const header=flat.match(/(단가|수량|주유량).*?(수량|주유량|단가)/);
+  if(!/주유기|휘발유|경유|무연|주유량|연료|단가/.test(flat)||/승인취소|환불/.test(flat))return {};
+  const totals=[],prices=[],quantities=[],dates=new Set();
+  let i=0;
+  for(const line of lines){
+   const date=line.match(/(?:^|\D)(20\d\d)\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})(?:\D|$)/);
+   if(date&&!/유효|만료|발급기한/.test(line))dates.add(date[1]+'-'+date[2].padStart(2,'0')+'-'+date[3].padStart(2,'0'));
+   if(date||/번호|일련|유효|연락|등록|날짜|사업자|승인일시|과세|부가세|공급가|세액|포인트|카드|적립|\d:\d|\*\*|\/|[0-9]{7}/.test(line))continue;
+   for(const token of line.replace(/([0-9])[.,]\s+([0-9])/g,'$1.$2').match(/\d+(?:[.,]\d+)?/g)||[]){
+    if(++i>160)return {};
+    const n=volume(token),cash=/[.,]\d{3}$/.test(token)?amount(token):n;
+    if(paid(cash))totals.push({i,cash});
+    if(price(cash))prices.push({i,cash});
+    if(fuel(n)&&/\d[.,]\d{2,3}$/.test(token))quantities.push({i,n,precision:token.split(/[,.]/)[1].length});
+   }
+  }
+  const matches=new Map();
+  for(const q of quantities)for(const p of prices)for(const w of totals){
+   if(p.i===q.i||p.i===w.i||q.i===w.i)continue;
+   if(Math.abs(p.cash*q.n-w.cash)>1+p.cash*.5/10**q.precision)continue;
+   if(header&&header[1]!==header[2]&&((header[1]==='단가')!==(p.i<q.i)))continue;
+   matches.set([w.cash,q.n,p.cash].join('/'),{won:w.cash,liters:q.n,price:p.cash});
+  }
+  if(matches.size!==1)return {};
+  const result=matches.values().next().value;
+  if(dates.size===1)result.date=only(dates);
+  return result;
  }
- async function read(file,signal,progress){
-  const input=await prepare(file);
-  if(signal.aborted)throw Error();
-  const inline=preview?URL.createObjectURL(new Blob([$('receiptWorker').textContent],{type:'application/javascript'})):null;
-  let worker,timer,abort;
+ function importResult(data){
+  if(data?.format!=='vn-fuel-1')return null;
+  const {won,liters,price:p,date}=data;
+  if(!paid(won)||typeof liters!=='number'||!fuel(liters)||!price(p)||!consistent(won,liters,p))return null;
+  const result=Expenses.proposal({won,liters,price:p,date},true);
+  return result.liters?result:null;
+ }
+ async function process({source,quad},signal,mode){
+  if(!ReceiptImage.valid(quad)||signal.aborted)throw Error();
+  const w=source.width,h=source.height;
+  const {width,height,matrix}=ReceiptImage.dimensions(quad,w,h,mode==='binary');
+  const input=source.getContext('2d').getImageData(0,0,w,h);
+  const canvas=document.createElement('canvas');
+  canvas.width=width;canvas.height=height;
   try{
-   worker=new Worker(inline||'/receipt-v1.js');
-   return await new Promise((resolve,reject)=>{
-    abort=()=>reject(Error());
-    signal.addEventListener('abort',abort,{once:true});
-    timer=setTimeout(abort,120000);
-    worker.onerror=worker.onmessageerror=abort;
-    let first=null;
-    worker.onmessage=async({data})=>{
-     if(data.phase){progress();return}
-     if(typeof data.text!=='string'){if(first)resolve(first);else abort();return}
-     const fields=parse(data.text);
-     if(first){
-      // Do not mix digits from different OCR passes. Prefer more identified
-      // fields, keeping the original reading on a tie or conflicting totals.
-      const score=r=>Number(!!r.won)+Number(!!r.price)+Number(!!r.liters);
-      const conflict=first.won&&fields.won&&first.won!==fields.won;
-      resolve(!conflict&&score(fields)>score(first)?fields:first);return;
-     }
-     if(fields.won&&fields.liters&&fields.price){resolve(fields);return}
-     first=fields;
-     try{
-      const next=await prepare(file,true);
-      if(!signal.aborted)worker.postMessage(next,[next]);
-     }catch{resolve(first)}
+   const ctx=canvas.getContext('2d'),output=ctx.createImageData(width,height);
+   let start=performance.now();
+   for(let y=0;y<height;y+=64){
+    ReceiptImage.warp(input,w,h,output,matrix,y,Math.min(height,y+64));
+    if(performance.now()-start>14){
+     await new Promise(resolve=>setTimeout(resolve,0));
+     if(signal.aborted)throw Error();
+     start=performance.now();
+    }
+   }
+   ReceiptImage.enhance(output,mode==='binary');
+   ctx.putImageData(output,0,0);
+   return canvas;
+  }catch(e){canvas.width=1;throw e}
+ }
+ // One frame in flight. Terminate the worker and release its WASM heaps
+ // when leaving the photo step, even if inference has not returned yet.
+ async function read(scan,signal,progress){
+  if(signal.aborted)throw Error();
+  let worker,url,timer,canvas;
+  const controller=new AbortController(),cancel=()=>controller.abort();
+  signal.addEventListener('abort',cancel,{once:true});
+  const stop=controller.signal;
+  function send(data,transfer){
+   return new Promise((resolve,reject)=>{
+    if(stop.aborted){reject(Error());return}
+    const fail=()=>reject(Error());
+    stop.addEventListener('abort',fail,{once:true});
+    worker.onerror=worker.onmessageerror=fail;
+    worker.onmessage=({data})=>{
+     if(data.phase){progress('reading');return}
+     stop.removeEventListener('abort',fail);
+     if(data.error)fail();else resolve(data);
     };
-    worker.postMessage(input,[input]);
+    worker.postMessage(data,transfer);
    });
+  }
+  try{
+   timer=setTimeout(cancel,120000);
+   progress('loading');
+   const {script,parts}=await ReceiptTools.engine(stop);
+   if(stop.aborted)throw Error();
+   url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}));
+   worker=new Worker(url);
+   if(!parts)throw Error();
+   const init=await send(parts,Object.values(parts));
+   if(!init.ready)throw Error();
+   progress('paddle');
+   // Paddle's detector already thresholds its text probability map. Preserve
+   // color and punctuation for the first pass on automatic captures. If it
+   // fails, retry at higher detail and then on the deskewed, binary paper.
+   const passes=scan.automatic?['photo','detail','binary']:['auto','binary'];
+   for(const mode of passes){
+    if(mode!==passes[0])progress('detail');
+    const limit=mode===passes[0]?960:1280;
+    if(canvas&&canvas!==scan.source)canvas.width=1;
+    canvas=mode==='photo'||mode==='detail'?scan.source:await process(scan,stop,mode);
+    const image=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
+    const {items}=await send({image,limit},[image.data.buffer]);
+    const fields=columns(items);
+    if(fields.won)return fields;
+   }
+   return {};
   }finally{
    clearTimeout(timer);worker?.terminate();
-   if(abort)signal.removeEventListener('abort',abort);
-   if(inline)URL.revokeObjectURL(inline);
+   if(url)URL.revokeObjectURL(url);
+   signal.removeEventListener('abort',cancel);
+   for(const c of [scan.source,canvas])if(c)c.width=c.height=1;
   }
  }
- return {read,parse};
+ return {read,parse,columns,importResult};
 })();
 if(typeof module==='object')module.exports=ReceiptReader;

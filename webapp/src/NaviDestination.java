@@ -2,7 +2,6 @@ package com.veloster.dashboard;
 
 import android.content.*;
 import android.content.pm.*;
-import android.os.SystemClock;
 
 /** JSN stock navigation receiver. SENT means the broadcast was issued, not that guidance started. */
 final class NaviDestination implements Destination.Sink {
@@ -16,7 +15,7 @@ final class NaviDestination implements Destination.Sink {
         try{
             ActivityInfo r=context.getPackageManager().getReceiverInfo(TARGET,0);
             if(!r.enabled||!r.exported||!r.applicationInfo.enabled)return "UNAVAILABLE";
-            return readings.navState(SystemClock.elapsedRealtime());
+            return readings.requestState();
         }catch(PackageManager.NameNotFoundException|RuntimeException missing){return "UNAVAILABLE";}
     }
     static Intent intent(Destination d){

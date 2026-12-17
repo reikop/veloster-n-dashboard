@@ -15,12 +15,17 @@ final class Readings {
     final Telemetry data;
     Readings(Telemetry data){this.data=data;}
 
-    String navState(long now){
+    // The speed callback can go silent while stopped. Speed is display
+    // data, never a prerequisite for N Drive requests.
+    String requestState(){return data.rearCamera()?"CAMERA":"READY";}
+
+    // Native APK installation still requires a fresh stationary reading.
+    String parkedState(long now){
         synchronized(data){
             Telemetry.Sample speed=data.sample(7,now);
             if(data.rearCamera())return "MOVING";
             if(!speed.valid||speed.ageMs<0||speed.ageMs>=2500)return "WAIT";
-            return speed.value==0?"READY":"MOVING";
+            return speed.value!=0?"MOVING":"READY";
         }
     }
     boolean fresh(long now){

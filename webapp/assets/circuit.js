@@ -215,7 +215,7 @@ const Circuit=(()=>{
   const different=live&&live.index!==selected,show=different?null:live,timing=show?.state==='timing';
   $('followTrack').hidden=!different;
   $('lapStatus').textContent=different?'다른 코스':timing?'LAP '+live.lap:show?'출발선 대기':
-   ({wait:'GPS 수신 대기',lost:'GPS 끊김',away:'서킷 밖',expired:'연결 만료'})[data?.state]||'연결 대기';
+   ({map:'코스 보기',wait:'GPS 수신 대기',lost:'GPS 끊김',away:'서킷 밖',expired:'연결 만료'})[data?.state]||'연결 대기';
   $('lapStatus').dataset.active=String(!!show);
   // Progress is relative to the start line in the direction of this lap.
   const position=$('lapPosition');
@@ -249,6 +249,7 @@ const Circuit=(()=>{
    task.abort?.abort();clearInterval(task.clock);clearTimeout(task.next);task=null;
    present({state:'wait'});return;
   }
+  if(portable&&!CarLink.connected()){task={};present({state:'map'});return}
   const run=task={clock:setInterval(tick,50)};
   async function read(){
    run.abort=new AbortController();
