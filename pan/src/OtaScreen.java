@@ -115,7 +115,7 @@ public final class OtaScreen extends Activity implements Runnable {
         if(last==State.WAIT)button("연결 설정",true,new Runnable(){public void run(){
             startActivity(new Intent(OtaScreen.this,PanPanel.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
         }});
-        if((last==State.ERROR||last==State.CURRENT)&&Ota.address!=null)button("다시 확인",true,new Runnable(){public void run(){Ota.check();}});
+        if((last==State.ERROR||last==State.CURRENT||last==State.DONE)&&Ota.address!=null)button("다시 확인",true,new Runnable(){public void run(){Ota.check();}});
         if(last==State.DONE)button("계기판 열기",true,new Runnable(){public void run(){
             Intent i=getPackageManager().getLaunchIntentForPackage("com.veloster.dashboard");
             if(i!=null)startActivity(i);finish();

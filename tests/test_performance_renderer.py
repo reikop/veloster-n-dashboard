@@ -1233,16 +1233,34 @@ public class EntryChecks {
          "lamp animation preserves fare, distance and trip time");
   }
  }
+ static void dfGauges(Telemetry data){
+  PitRenderer r=new PitRenderer();
+  r.racer.bind(new android.content.res.AssetManager(),new android.content.SharedPreferences(){
+   public String getString(String k,String d){return d;}
+   public Editor edit(){throw new AssertionError("preview must not write");}
+  });
+  r.setPage(RACER);r.enter(RACER);
+  Canvas c=new Canvas(800,480);r.draw(c,800,480,false,data,1000);
+  check(r.racer.full()&&c.texts.isEmpty()&&c.pixel(90,20)==0xff000000,"DF gauges start without header");
+  r.racer.tap(400,210,400,210);
+  r.draw(new Canvas(800,480),800,480,false,data,1100);
+  check(r.racer.picking(),"DF edit on first touch");
+  r.racer.tap(100,442,100,442);
+  check(!r.racer.full()&&!r.racer.picking(),"DF exit to header");
+  r.enter(RACER);
+  check(r.racer.full()&&r.racer.back()&&!r.racer.full(),"DF re-entry and back");
+ }
  public static void run(Telemetry data){
   taxiPower(data);
   instrumentEditor(data);
   formulaWheel(data);
+  dfGauges(data);
   PageCeremony entry=new PageCeremony();
   retroLights(entry);
   tubeStartup(entry);
   tubeNoise();
   for(int page=0;page<ID_LIMIT;page++){
-   if(page==LEGACY_VFD)continue;
+   if(page==LEGACY_VFD||page==RACER)continue; // Racer owns its full-screen animation, outside PageCeremony.
    int variants=page==RETRO?RetroCluster.COUNT:page==APEX?3:page==GAUGES||page==F1?2:1;
    for(int i=0;i<variants;i++)lights(entry,page,i);
   }
@@ -1324,7 +1342,21 @@ public class BitmapFactory {
   return b;
  }
 }'''),
-                          ('android/util/Log.java','package android.util; public class Log {public static int w(String a,String b){return 0;}public static int w(String a,String b,Throwable t){return 0;}public static int i(String a,String b){return 0;}}'),
+                          ('android/content/SharedPreferences.java','''package android.content;
+public interface SharedPreferences {
+ String getString(String key,String fallback);
+ Editor edit();
+ interface Editor {Editor putString(String key,String value);void apply();}
+}'''),
+                          ('android/util/LruCache.java','''package android.util;
+public class LruCache<K,V> extends java.util.LinkedHashMap<K,V> {
+ private final int max;
+ public LruCache(int max){super(max,.75f,true);this.max=max;}
+ protected boolean removeEldestEntry(java.util.Map.Entry<K,V> e){return size()>max;}
+ public void evictAll(){clear();}
+}'''),
+                          ('android/os/SystemClock.java','package android.os; public class SystemClock {public static long elapsedRealtime(){return 1000L;}}'),
+                          ('android/util/Log.java','package android.util; public class Log {public static int e(String a,String b,Throwable t){return 0;}public static int w(String a,String b){return 0;}public static int w(String a,String b,Throwable t){return 0;}public static int i(String a,String b){return 0;}}'),
                           ('com/veloster/vehicle/EntryChecks.java',ENTRY_CHECKS),
                           ('com/veloster/vehicle/PhoneLink.java','package com.veloster.vehicle; final class PhoneLink {void icon(android.graphics.Canvas c,float x,float y,long now){}}'),
                           ('com/veloster/vehicle/Fonts.java','package com.veloster.vehicle; public final class Fonts {public static volatile android.graphics.Typeface MEDIUM,BOLD;}'),
@@ -1333,7 +1365,7 @@ public class BitmapFactory {
         p = root / 'PerformancePreview.java'
         p.write_text(HARNESS)
         sources.append(p)
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','RacerCluster','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

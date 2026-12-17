@@ -48,7 +48,7 @@ final class VehicleDataClient implements Runnable {
     /** One client for the app: the dashboard and the floating window (FloatService) share it, so the car is not asked
      *  twice and values survive the hand-over. Main thread only. */
     static VehicleDataClient shared(Context c){if(shared==null)shared=new VehicleDataClient(c.getApplicationContext());return shared;}
-    synchronized void start(){if(active)return;active=true;generation++;retryMs=2000;ignition=false;VehicleDash.ignition(false);run();}
+    synchronized void start(){if(active)return;active=true;generation++;retryMs=2000;ignition=false;VehicleDash.resetSamples();run();}
     private boolean accepts(int token){return active&&token==generation&&ignition;}
     public synchronized void run(){
         if(!active)return;

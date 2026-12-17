@@ -18,6 +18,10 @@
 
 계기판 빌드는 `pan/src`와 내 앱의 USB 검증·설치 클래스, [API 17용 HTTPS 모듈과 인증서](../pan/README.md)를 포함합니다. 빌드 시 보관한 바이너리와 인증서의 SHA256 및 완성 APK의 구성 요소를 검사합니다. 네이티브 모듈 자체의 컴파일은 이 빌드에 포함되지 않습니다.
 
+### DF게이지 리소스 갱신
+
+계기판 빌드는 저장소의 `apps/dashboard/assets/racer/`를 그대로 사용합니다. [N Drive](../webapp/README.md)의 문자판이나 세레모니를 수정한 경우에만 Chrome과 Node.js의 `playwright-core`를 준비한 뒤 저장소 루트에서 `node scripts/bake_racer.cjs`를 실행합니다. 이 스크립트는 로컬 미리보기에서 바늘을 제외한 문자판 102장과 오프닝·엔딩 6종의 동작 데이터를 추출합니다. 생성된 WebP와 `motion.bin`도 함께 커밋합니다. 내비에서는 Android Canvas로 실시간 바늘과 표시등을 그립니다.
+
 ## 호스트 테스트
 
 ```sh

@@ -67,7 +67,24 @@ N Drive를 홈 화면에 추가하세요. 처음에는 인터넷에 연결한 �
 
 v1.19.2에서는 휴대폰과 태블릿의 하단 메뉴가 **네비 · 게이지 · 서킷 · 차계부 · 설정** 순입니다.
 
-**게이지**에서 계기판 9종을 고릅니다. **레이서 게이지**는 데피 현행 카탈로그의 ADVANCE BF·A1·RS II와 Racer Gauge N2+ 문자판·바늘·색상을 따른 원형 게이지입니다(제조사 로고 없음). 게이지를 누르면 검은 바탕에 게이지만 전체 화면으로 나오고, 한 번 더 누르면 빈 자리의 **+**로 3개까지 추가하거나 **×**로 뺄 수 있습니다. 세로 화면은 위아래로, 가로 화면은 옆으로 놓입니다. 이 상태에서 게이지를 누르면 표시 항목·제품·색상·세레모니(바늘이 끝까지 올라갔다 돌아오는 시작 연출)를 고릅니다. 게이지와 서킷은 상단의 전체 화면 버튼으로 로고와 메뉴를 숨기고 화면 꺼짐을 막을 수 있습니다. 게이지는 6칸과 12칸을 지원합니다. 게이지·그래프의 각 칸이나 F1 하단의 두 칸을 누르면 표시할 값을 바꿀 수 있습니다. 선택은 해당 브라우저에 저장합니다. 부스트·출력·토크는 계산값이며 수신하지 못한 값은 —로 표시합니다.
+**게이지**에서 현재 계기판 이름을 누르면 9종의 미리보기가 나옵니다. 세로 화면은 위에, 가로 화면은 왼쪽에 선택한 디자인을 크게 표시합니다. 미리보기에는 예시 데이터를 씁니다. **적용**을 누르면 이 브라우저에 저장하고, **×**로 닫으면 이전 설정을 유지합니다. 화살표로 계기판을 바로 바꿀 수도 있습니다.
+
+- 가로 화면은 숫자와 보조 정보를 좌우에 배치하고 F1과 레트로 VFD는 원래 가로 프레임을 사용합니다. 게이지는 6칸 또는 12칸입니다. 각 칸과 그래프, F1의 하단 두 칸을 누르거나 조절 아이콘을 눌러 표시 항목을 고릅니다.
+- **DF게이지**의 조절 아이콘을 누르면 **스타일**에서 제품, 조명 색상과 시작 세레모니를 고를 수 있습니다. **주간**이 기본이며 **야간**을 고르면 눈금과 숫자가 빛나고 테두리 안쪽에 조명색이 은은하게 반사됩니다. **적용**을 누르면 모든 원형 게이지에 같은 스타일을 쓰고 다음 실행에도 유지합니다. 화살표로 편집할 게이지를 옮기고 **표시 항목**에서 각각의 눈금을 고릅니다. 미리보기 왼쪽 위 전원 버튼은 엔딩, 오른쪽 위 회전 화살표는 오프닝을 재생합니다.
+- **세레모니**를 켜면 DF게이지를 열 때 선택한 오프닝을 재생합니다. [ADVANCE](https://www.defi-shop.com/wp-content/uploads/2025/04/manual_unitse_e.pdf#page=27)는 A형 SIMPLE과 B형 SPECIAL([BF에서는 HANABI](https://www.defi-shop.com/products/advance_bf/)) 중에서 고릅니다. [N2+](https://www.defi-shop.com/wp-content/uploads/2025/05/manual_rgn2plus_e.pdf)는 링과 눈금이 함께 빛나는 한 가지 연출을 씁니다. 제품 영상에 맞춰 시간을 근사했습니다. 연출 중 빨강·파랑 표시등은 차량 경고와 무관합니다.
+- 전체 화면 왼쪽 아래 전원 버튼을 누르면 엔딩이 끝난 뒤 게이지가 어두워집니다. 화면을 누르면 다시 시작합니다. 웹앱은 차량 시동 신호를 받지 않아 종료 연출을 수동으로 실행합니다. 이 버튼은 화면 표시만 제어합니다.
+- 게이지를 누르면 검은 전체 화면에 게이지만 표시합니다. 한 번 더 누르면 빈자리의 **+**로 최대 3개까지 추가하거나 **×**로 뺄 수 있습니다. 게이지를 눌러 편집하거나 빈 곳을 눌러 편집을 마칩니다. 세로에서는 위아래, 가로에서는 옆으로 배열합니다. 게이지와 서킷 모두 상단 전체 화면 버튼으로 화면 꺼짐 방지를 요청합니다.
+
+DF게이지 테두리는 Defi 공식 사진을 참고해 생성한 이미지입니다. 제품에 있는 눈금 중 차량 신호가 있는 항목만 제공합니다. 지원하지 않는 예전 설정은 해당 칸의 기본 항목으로 표시합니다.
+
+| 제품 | 터보 최대치 | 유온 / 수온 | 회전계 최대치 | 전압 |
+|---|---|---|---|---|
+| [ADVANCE BF](https://defi.nippon-seiki.co.jp/products/advance_bf/) | 120, 200, 300 kPa | 50–150 / 20–120 °C | 9,000, 11,000 RPM | — |
+| [ADVANCE A1](https://defi.nippon-seiki.co.jp/products/advance_a1/) | 200, 300 kPa | 50–150 / 20–120 °C | 9,000, 11,000 RPM | — |
+| [ADVANCE RS II](https://defi.nippon-seiki.co.jp/products/advance_rs2/) | 200 kPa | 50–150 / 20–120 °C | 9,000 RPM | — |
+| [Racer Gauge N2+](https://defi.nippon-seiki.co.jp/products/rgn2plus/) | 200 kPa | 공통 TEMP. 30–150 °C | 9,000 RPM | 10–15 V |
+
+터보는 차량 계산값을 ×100 kPa 눈금으로 표시합니다. 차량에서 음압을 제공하지 않아 진공 영역은 측정할 수 없습니다. 회전계는 ×1000 RPM입니다. 일반 계기판의 부스트·출력·토크는 계산값이며 수신하지 못한 숫자는 —로 표시합니다.
 
 **서킷**에서는 스크롤 없이 현재 위치와 랩 기록을 한 화면에서 봅니다. 차량이 알려진 코스에 진입하면 내비 계측기와 같은 코스를 표시합니다. 출발선을 지나면 랩이 시작됩니다. 붉은 점은 중심선에 투영한 현재 위치, 녹색 선과 퍼센트는 주행 방향을 기준으로 출발선부터 진행한 구간입니다. 코스 이름을 눌러 다른 지도를 살펴볼 때는 위치와 시간을 숨깁니다. **현재 코스로**를 누르면 차량을 다시 따라갑니다. 계측 코스 변경과 초기화는 내비에서 합니다.
 
@@ -125,7 +142,7 @@ In Safari, open Share from the address bar or page menu. Choose Add to Home Scre
 
 N Drive is embedded in N Dashboard and starts at boot, package replacement and launch. It requires an existing Bluetooth PAN. See [PAN setup and temporary routes](../pan/README.md#english) for automatic connection and app updates. Open the dashboard once after installation. The service remains available while N Drive is closed. It follows the PAN address and accepts the tethering phone only. See [security and data handling](../SECURITY.md).
 
-The Korean UI has five tabs for navigation, gauges, circuit, expenses and settings. **게이지** offers eight instrument layouts. On phones and tablets, **서킷** shows the course map, current position and lap times on one fixed screen. Tap the map for a forward view of up to 200 m. Tap again for the whole course. Tap 최대 횡G to compare absolute peak lateral G for each bend against the previous completed lap. 지난 랩 compares the last two completed laps in this session. The app numbers bends from the shape of the bundled centreline. Official turn numbers may differ. Without a fix, the forward view previews the start line and hides the vehicle arrow.
+The Korean UI has five tabs for navigation, gauges, circuit, expenses and settings. **게이지** offers nine layouts with previews and dedicated landscape views. **DF게이지** supports up to three dials with model-specific scales. The preview uses example values. Boost comes from positive vehicle boost only. On phones and tablets, **서킷** shows the course map, current position and lap times on one fixed screen. Tap the map for a forward view of up to 200 m. Tap again for the whole course. Tap 최대 횡G to compare absolute peak lateral G for each bend against the previous completed lap. 지난 랩 compares the last two completed laps in this session. The app numbers bends from the shape of the bundled centreline. Official turn numbers may differ. Without a fix, the forward view previews the start line and hides the vehicle arrow.
 
 The table shows the current lap, the session best and the last five completed laps with three sector times in seconds. KIC full-course splits are estimates based on the [2013 FIA map](https://www.fia.com/sites/default/files/external_archive/node4128/14-korea-circuit-print.pdf). The other five layouts use virtual thirds. The amber marker on the RPM bar indicates the last sample before a detected gear change.
 

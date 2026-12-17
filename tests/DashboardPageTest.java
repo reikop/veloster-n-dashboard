@@ -3,7 +3,7 @@ public class DashboardPageTest {
  static void check(boolean v,String message){if(!v)throw new AssertionError(message);}
  public static void main(String[] args){
   DashboardPage.configure(null,0,DashboardPage.COUNT);   // every screen a favourite: every one has a tab
-  check(DashboardPage.COUNT==22&&DashboardPage.tabs().length==22,"22 active screens");
+  check(DashboardPage.COUNT==23&&DashboardPage.tabs().length==23,"23 active screens");
   int number=0;
   for(int i:DashboardPage.naturalOrder()){
    check(i!=12&&DashboardPage.number(i)==++number,"stable IDs and consecutive display numbers");
@@ -37,7 +37,7 @@ public class DashboardPageTest {
   check(DashboardPage.move(DashboardPage.naturalOrder(),0,-1)[0]==DashboardPage.OVERVIEW,"move at the end does nothing");
   int[] previous=new int[22];for(int i=0;i<22;i++)previous[i]=i;
   int[] upgraded=DashboardPage.validOrder(previous);
-  check(upgraded.length==22&&upgraded[12]==13&&upgraded[20]==21&&upgraded[21]==22,"skip old VFD and append Apex");
+  check(upgraded.length==23&&upgraded[12]==13&&upgraded[20]==21&&upgraded[21]==22&&upgraded[22]==23,"skip old VFD and append Apex and Racer");
   check(DashboardPage.normalize(12)==DashboardPage.RETRO&&DashboardPage.resolve(12)==DashboardPage.RETRO,"restore standalone VFD as Retro");
   int retro=DashboardPage.RETRO;
   DashboardPage.configureSaved(previous,0,13);
