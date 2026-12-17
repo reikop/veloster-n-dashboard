@@ -387,10 +387,11 @@ public final class VehicleDash extends View implements Runnable {
         VehicleDash d=current.get();
         return d!=null&&d.page==DashboardPage.RACER&&d.renderer.racer.full();
     }
-    public static void dfGuideInset(int inset){
+    public static void dfGuideInsets(int above,int below){
         VehicleDash d=current.get();
-        if(d!=null&&d.renderer.racer.guideInset!=inset){
-            d.renderer.racer.guideInset=inset;
+        if(d!=null&&(d.renderer.racer.guideAbove!=above||d.renderer.racer.guideBelow!=below)){
+            d.renderer.racer.guideAbove=above;
+            d.renderer.racer.guideBelow=below;
             d.invalidate();
         }
     }

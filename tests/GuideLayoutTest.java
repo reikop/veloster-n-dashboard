@@ -53,14 +53,22 @@ public final class GuideLayoutTest {
         assert Ribbon.HEIGHT == 82 && dialInset(480, Ribbon.HEIGHT + 16) == 98;
         assert dialInset(720, 98) == 66;
         assert new GuideLayout(384, false, 96, 4, 76, 134, 144).height == 156;
+        Dials dials = new Dials();
         for (int count = 1; count <= 3; count++) for (boolean full : new boolean[]{true, false}) {
-            float radius = Math.min(800f / count * .472f, full ? 229 : 172);
-            float cy = dialCenter(full, radius, 98);
-            float constrained = Math.min(radius, cy - (full ? 8 : 60));
-            assert cy + constrained <= (full ? 480 : 419) - 98;
-            assert cy - constrained >= (full ? 8 : 60);
-            if (full && count == 3) assert cy == 240 && constrained == radius;
-            assert dialCenter(full, radius, 0) == (full ? 240 : 233);
+            float cellWidth = 800f / count;
+            dials.layout(full, cellWidth, 0, 0);
+            assert dials.center == (full ? 240 : 233);
+            assert dials.radius == Math.min(cellWidth * .472f, full ? 229 : 172);
+            Bounds strip = new Bounds(800, 480, 690, 98, true, full);
+            assert strip.top == (full ? 0 : 52) && strip.bottom == (full ? 382 : 321);
+            for (boolean atTop : new boolean[]{true, false}) {
+                int y = atTop ? strip.top : strip.bottom;
+                assert strip.upper(strip.anchor(30, y)) == y;
+                dials.layout(full, cellWidth, atTop ? 98 : 0, atTop ? 0 : 98);
+                assert dials.center + dials.radius <= (atTop ? strip.bottom + 98 : strip.bottom) - 8;
+                assert dials.center - dials.radius >= (atTop ? strip.top + 98 : strip.top) + 8;
+                if (full && count == 3) assert dials.center == 240 && dials.radius == cellWidth * .472f;
+            }
         }
         Bounds b = new Bounds(800, 480, 198, 88);
         assert b.top == 52 && b.right == 602 && b.bottom == 392;

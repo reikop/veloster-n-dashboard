@@ -67,17 +67,21 @@ public final class GuideLayout {
         }
     }
 
-    /** Convert a bottom-aligned overlay to the dials' 800 x 480 coordinate system. */
+    /** Reserve the docked edge for the strip, in the dials' 800 x 480 coordinate system. */
     public static int dialInset(int screenHeight, int overlayHeight) {
         return screenHeight <= 0 ? 0 : Math.min(180, (int) Math.ceil(480.0 * overlayHeight / screenHeight));
     }
 
-    /** Keep DF dials at their original height if there is room below. Otherwise centre them in the free area. */
-    static float dialCenter(boolean full, float radius, int inset) {
-        float normal = full ? 240 : 233;
-        if (inset == 0) return normal;
-        float top = full ? 0 : 52, bottom = (full ? 480 : 419) - inset;
-        return Math.min(normal, Math.max((top + bottom) / 2, bottom - radius - 6));
+    /** Reused every frame. Leave the original dial row alone if it already clears the guidance. */
+    static final class Dials {
+        float center, radius;
+
+        void layout(boolean full, float cellWidth, int above, int below) {
+            float top = (full ? 0 : 52) + above;
+            float bottom = (full ? 480 : 419) - below;
+            radius = Math.min(Math.min(cellWidth * .472f, full ? 229 : 172), (bottom - top) / 2 - 8);
+            center = Math.max(top + radius + 8, Math.min(full ? 240 : 233, bottom - radius - 8));
+        }
     }
 
     /** A fractional position inside the available area keeps an edge pinned as the card grows or shrinks. */
@@ -85,9 +89,14 @@ public final class GuideLayout {
         public final int right, top, bottom;
 
         public Bounds(int screenW, int screenH, int cardW, int cardH) {
+            this(screenW, screenH, cardW, cardH, false, false);
+        }
+
+        public Bounds(int screenW, int screenH, int cardW, int cardH, boolean df, boolean full) {
             right = Math.max(0, screenW - cardW);
-            bottom = Math.max(0, screenH - cardH);
-            top = Math.min(bottom, Math.round(52f * screenH / 480));
+            int controls = df && !full ? Math.round(61f * screenH / 480) : 0;
+            bottom = Math.max(0, screenH - controls - cardH);
+            top = df && full ? 0 : Math.min(bottom, Math.round(52f * screenH / 480));
         }
 
         public int x(int left) { return Math.max(0, Math.min(right, left)); }

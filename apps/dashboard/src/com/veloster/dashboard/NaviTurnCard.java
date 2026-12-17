@@ -127,7 +127,7 @@ final class NaviTurnCard extends View {
             receiver = null;
         }
         removeCallbacks(watch);
-        VehicleDash.dfGuideInset(0);
+        VehicleDash.dfGuideInsets(0, 0);
         touching = dragging = false;
         setVisibility(GONE);   // the last turn stays known for the next visit
     }
@@ -324,7 +324,7 @@ final class NaviTurnCard extends View {
 
     private void refresh() {
         if (!wanted()) {
-            VehicleDash.dfGuideInset(0);
+            VehicleDash.dfGuideInsets(0, 0);
             setVisibility(GONE);
             art = null;
             drawnLanes = 0;
@@ -367,9 +367,10 @@ final class NaviTurnCard extends View {
             art = null;
         }
         if (art != null) {
-            bounds = new GuideLayout.Bounds(screenW, screenH, art.getWidth() + 2 * MARGIN, art.getHeight() + 2 * MARGIN);
+            bounds = new GuideLayout.Bounds(screenW, screenH, art.getWidth() + 2 * MARGIN,
+                    art.getHeight() + 2 * MARGIN, page == DashboardPage.RACER, dfFull);
             place(rally);
-        } else VehicleDash.dfGuideInset(0);
+        } else VehicleDash.dfGuideInsets(0, 0);
         artKey = s.key();
         artLanguage = UiText.language();
         setVisibility(art == null ? GONE : VISIBLE);
@@ -390,8 +391,12 @@ final class NaviTurnCard extends View {
     /** Dock below the DF dials or clear of the cassette deck. A saved drag takes priority. */
     private void place(boolean rally) {
         rallyNow = rally;
-        boolean dock = page == DashboardPage.RACER && !dragging && (anchor < 0 || dfFull && bounds.upper(anchor) == bounds.bottom);
-        VehicleDash.dfGuideInset(dock ? GuideLayout.dialInset(screenH, art.getHeight() + 2 * MARGIN) : 0);
+        boolean df = page == DashboardPage.RACER;
+        if (df && !dragging) {
+            int y = anchor < 0 ? bounds.bottom : bounds.upper(anchor);
+            int inset = GuideLayout.dialInset(screenH, art.getHeight() + 2 * MARGIN);
+            VehicleDash.dfGuideInsets(y == bounds.top && y != bounds.bottom ? inset : 0, y == bounds.bottom ? inset : 0);
+        } else if (!df) VehicleDash.dfGuideInsets(0, 0);
         if (rally) {
             int below = osd != null && osd.getVisibility() == VISIBLE && osd.getHeight() > 0
                     ? osd.getBottom() - MARGIN + RALLY_GAP : RALLY_TOP;
@@ -400,8 +405,8 @@ final class NaviTurnCard extends View {
             position(getLeft(), getTop());
         } else if (anchor >= 0) {
             position(bounds.left(anchor), bounds.upper(anchor));
-        } else if (dock) {
-            position(bounds.right / 2, bounds.bottom - (dfFull ? 0 : Math.round(61f * screenH / 480)));
+        } else if (df) {
+            position(bounds.right / 2, bounds.bottom);
         } else if (page == DashboardPage.CASSETTE) {
             position(bounds.right - screenW * 280 / 800, bounds.bottom - screenH * 132 / 480);
         } else {
