@@ -74,7 +74,9 @@ Vehicle telemetry uses existing receive paths without adding ECU diagnostic requ
 
 ## Screens
 
-Use the tabs for favourites and the nine-dot button for all 22 screens. Choose their order, visibility and favourites in **Settings → Screens**.
+Version 1.19.4 includes 22 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+
+The development build adds **Style → 23 DF Gauge**. It opens [full screen](docs/images/screens/ko/24-racer.png) on black. Tap once to add or remove dials (one to three) or leave full screen. Tap a dial to [preview its settings](docs/images/screens/en/24-racer-editor.png). The model, lighting and ceremony apply to all dials. Choose each scale separately. Lighting follows the head unit by default. The turbo dial shows calculated positive boost only.
 
 We updated the Taxi, My Car and floating settings screenshots in the v1.18.0 gallery. All captures use an **800×480 Android emulator**. The [capture build](scripts/emulator_screens.py) uses simulated driving, launch, music and guidance inputs. Fonts may differ on the head unit. Neon Drive is in demo mode, Circuit is waiting for GPS and Retro has no turn signals. My Car's test controls operate the lights, doors, bonnet and hatch in these pictures.
 

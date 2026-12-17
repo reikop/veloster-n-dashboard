@@ -10,10 +10,10 @@ package com.veloster.vehicle;
  */
 public final class DashboardPage {
     public static final int OVERVIEW=0,F1=1,GAUGES=2,GRAPHS=3,PERFORMANCE=4,TAXI=5,RECORDS=6,RACE=7,LAMBDA=8,TACHO=9,NEON=10,
-        NIGHT=11,LEGACY_VFD=12,HUD=13,GCIRCLE=14,WARP=15,DRAG=16,CASSETTE=17,SHOW=18,CIRCUIT=19,CAR3D=20,RETRO=21,APEX=22;
+        NIGHT=11,LEGACY_VFD=12,HUD=13,GCIRCLE=14,WARP=15,DRAG=16,CASSETTE=17,SHOW=18,CIRCUIT=19,CAR3D=20,RETRO=21,APEX=22,RACER=23;
     // Screen IDs are persisted in preferences, drive-mode targets and bit masks.
     // Keep 12 reserved so an update never shifts HUD through Apex onto another page.
-    public static final int ID_LIMIT=APEX+1,COUNT=ID_LIMIT-1,RETRO_VFD=8;
+    public static final int ID_LIMIT=RACER+1,COUNT=ID_LIMIT-1,RETRO_VFD=8;
     /** Strip bounds and tab spacing. The strip's left edge is where the clock's cell ends: wider on the 12-hour clock
      *  (clockCell), so it is not a constant. */
     public static float STRIP_LEFT=92;
@@ -28,11 +28,11 @@ public final class DashboardPage {
     /** The favourites line's row in 설정 → 화면 (rows). */
     public static final int LINE=-1;
     /** Each page's tab width, by page id. */
-    private static final int[] WIDTH={100,72,84,110,120,84,72,84,84,72,120,84,0,72,72,72,84,84,60,72,72,84,114};
+    private static final int[] WIDTH={100,72,84,110,120,84,72,84,84,72,120,84,0,72,72,72,84,84,60,72,72,84,114,124};
     /** Korean names (UiText at the call) and the settings list's second line. */
-    public static final String[] NAMES={"전체 조망","F1","게이지","그래프","퍼포먼스","택시","기록","레이스","람다","타코","네온 드라이브","나이트","","HUD","G 원","워프","드래그","카세트","쇼","서킷","내 차","레트로","N 에이펙스"};
+    public static final String[] NAMES={"전체 조망","F1","게이지","그래프","퍼포먼스","택시","기록","레이스","람다","타코","네온 드라이브","나이트","","HUD","G 원","워프","드래그","카세트","쇼","서킷","내 차","레트로","N 에이펙스","DF게이지"};
     public static final String[] DESC={"모든 값 한눈에","F1 스타일 계기판","고른 값 게이지","시간 그래프","N 퍼포먼스 화면","택시 미터기","가속 측정·최고값","변속 표시·공기압·G볼","Λ RPM·속도계","원형 RPM·다운시프트","도트 드라이브 화면",
-        "밤용 최소 화면","","전투기 HUD","마찰원·G 꼬리","우주선 워프","드래그 출발 신호·0-100","카세트 덱·VU 미터","출력 곡선·부스트·G 원","서킷 지도·랩 타임","3D 모델·램프·핸들 연동","VFD 등 9종 · 좌우 터치","코너·엔진·타이어"};
+        "밤용 최소 화면","","전투기 HUD","마찰원·G 꼬리","우주선 워프","드래그 출발 신호·0-100","카세트 덱·VU 미터","출력 곡선·부스트·G 원","서킷 지도·랩 타임","3D 모델·램프·핸들 연동","VFD 등 9종 · 좌우 터치","코너·엔진·타이어","원형 계기 · 주야간 조명"};
     private static final int ALL=((1<<ID_LIMIT)-1)&~(1<<LEGACY_VFD);
     /** Display order and hidden mask in use (VehicleDash sets them from preferences). */
     private static int[] order=naturalOrder();
@@ -151,7 +151,7 @@ public final class DashboardPage {
     static{
         member(G_DRIVE,OVERVIEW,GAUGES,GRAPHS,PERFORMANCE,APEX);
         member(G_RACE,F1,RACE,LAMBDA,TACHO,DRAG,GCIRCLE,SHOW,CIRCUIT);
-        member(G_STYLE,RETRO,NIGHT,HUD,WARP,CASSETTE);
+        member(G_STYLE,RETRO,NIGHT,HUD,WARP,CASSETTE,RACER);
         member(G_LOG,RECORDS,TAXI);
         member(G_CAR,CAR3D,NEON);
     }

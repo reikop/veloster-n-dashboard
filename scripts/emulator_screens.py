@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # File prefixes use the persistent page IDs plus one. Retire slot 12 without shifting saved IDs.
 SLUGS = ["overview", "f1", "gauges", "graphs", "performance", "taxi", "records", "race", "lambda", "tacho", "neon",
-         "night", None, "hud", "gcircle", "warp", "drag", "cassette", "show", "circuit", "car3d", "retro", "apex"]
+         "night", None, "hud", "gcircle", "warp", "drag", "cassette", "show", "circuit", "car3d", "retro", "apex", "racer"]
 PATCHES = [
     ("apps/dashboard/AndroidManifest.xml",
      '<uses-library android:name="automotive" android:required="true" />',
@@ -32,10 +32,10 @@ PATCHES = [
      "client=VehicleDataClient.shared(this);",
      "client=VehicleDataClient.shared(this);\n        DemoFeed.start(this);   // SCREENSHOT BUILD ONLY"),
     ("shared/src/com/veloster/vehicle/VehicleDash.java",
-     "    public static void ignition(boolean on) { DATA.clear(); }",
+     "    public static void resetSamples(){DATA.clear();}",
      "    /** SCREENSHOT BUILD ONLY: show a page (and redraw after a language change). */\n"
      "    public static void demoPage(final int p){final VehicleDash d=current.get();if(d==null)return;d.post(new Runnable(){public void run(){if(d.settings)d.closeSettings();d.setPage(p,true);d.invalidate();}});}\n"
-     "    public static void ignition(boolean on) { DATA.clear(); }"),
+     "    public static void resetSamples(){DATA.clear();}"),
 ]
 
 

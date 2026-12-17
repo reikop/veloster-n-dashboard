@@ -64,6 +64,7 @@ GRAPHICS = {
  public ColorMatrixColorFilter filter;public void setColorFilter(ColorMatrixColorFilter f){filter=f;}
  public void setShader(Shader s){shader=s;}public void setStyle(Style s){style=s;}public void setStrokeWidth(float w){width=w;}
  java.awt.Font font(){return new java.awt.Font("Dialog",type.bold?java.awt.Font.BOLD:java.awt.Font.PLAIN,12).deriveFont(size);}
+ public float ascent(){return -.8f*size;}public float descent(){return .2f*size;}
  public float measureText(String s){return (float)font().getStringBounds(s,new java.awt.font.FontRenderContext(null,true,true)).getWidth();}
  void apply(java.awt.Graphics2D g){g.setPaint(filter!=null&&shader instanceof BitmapShader?filter.apply((java.awt.TexturePaint)shader.paint):shader!=null?shader.paint:new java.awt.Color(color,true));g.setFont(font());g.setStroke(new java.awt.BasicStroke(width));}
 }''',

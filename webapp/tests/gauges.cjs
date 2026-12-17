@@ -60,7 +60,7 @@ const expected=[
  ['타코','0.82 bar','흡기 온도','배터리 SOC','조향 속도','12.5 bar'],
  ['나이트','14.20 V','km/h','RPM','오일','냉각수'],
  ['레트로 VFD','14.20 V','TCS OFF','ESC OFF','BRAKE','SHIFT','ABS','TURBO'],
- ['레이서 게이지','TURBO','OIL','WATER','TEMP','×100kPa','°C','1.5','0.8','0','130','100']
+ ['DF게이지','TURBO','OIL','WATER','TEMP','×100kPa','°C','1.5','0.8','0','130','100']
 ]
 assert.equal($('faces').children.length,expected.length)
 assert.equal($('products').children.length,4)
@@ -138,7 +138,10 @@ console.log('OK: 9 rendered faces, empty signals, units, warnings, shift cue and
 // Persist only supported product scales. A cancelled preview must leave all slots intact.
 const key='vn.meters.racer'
 storage.set(key,JSON.stringify({product:0,choices:[8,6,13],count:3,ceremony:false}))
+storage.set('vn.portrait.face','레이서 게이지')
 const car=open(),el=car.$
+assert.equal(el('faceTitle').textContent,'DF게이지')
+assert.equal(storage.get('vn.portrait.face'),'DF게이지')
 car.face(8)
 assert.match(el('meters')['aria-label'],/부스트 .*오일 온도 .*냉각수 온도/)
 assert.equal(car.text.filter(t=>t==='0').length,1)
@@ -217,7 +220,7 @@ assert.equal(JSON.parse(storage.get(key)).ceremony,true)
 reload.$('face').click()
 reload.$('faces').children[4].click()
 reload.$('meterCancel').click()
-assert.equal(reload.$('faceTitle').textContent,'레이서 게이지')
+assert.equal(reload.$('faceTitle').textContent,'DF게이지')
 console.log('OK: gallery cancel, 4 racer catalogues, legacy slots, N2+ scales, day/night settings, ceremony modes, shared style and units')
 
 // A single animation frame may span several phases in a backgrounded browser.

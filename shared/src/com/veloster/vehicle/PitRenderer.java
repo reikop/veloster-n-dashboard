@@ -22,10 +22,13 @@ public final class PitRenderer {
     PhoneIcon phone;
     private final DashMotion motion=new DashMotion();
     private final PageCeremony entry=new PageCeremony();
-    void enter(int target){motion.enter(target);}
+    void enter(int target){
+        if(target==DashboardPage.RACER){cancelEntry();racer.enter();}
+        else motion.enter(target);
+    }
     void cancelEntry(){motion.cancelEntry();}
     boolean inMotion(long now){
-        return motion.active(now) || (motion.entering(page)&&page!=DashboardPage.CAR3D&&page!=DashboardPage.NEON);
+        return (page==DashboardPage.RACER&&racer.animating()) || motion.active(now) || (motion.entering(page)&&page!=DashboardPage.CAR3D&&page!=DashboardPage.NEON);
     }
     boolean fullEntry(Canvas c,int target,int w,int h,long now){
         if(!motion.advance(target,now))return false;
@@ -65,6 +68,7 @@ public final class PitRenderer {
     private final HudCluster hud=new HudCluster();
     private final GCircleCluster gcircle=new GCircleCluster();
     private final WarpCluster warp=new WarpCluster();
+    final RacerCluster racer=new RacerCluster();
     final FormulaCluster formula=new FormulaCluster();
     private final DragCluster drag=new DragCluster();
     private final CassetteCluster cassette=new CassetteCluster();
@@ -99,6 +103,7 @@ public final class PitRenderer {
         if(keep!=DashboardPage.LAMBDA)lambda.trim();
         if(keep!=DashboardPage.TAXI)taxiRenderer.trim();
         if(keep!=DashboardPage.APEX)apex.trim();
+        if(keep!=DashboardPage.RACER)racer.trim();
         if(keep<0){cancelEntry();setArtwork(null);KeyPath.clear();}
     }
     /** A tap on the body of a ported screen (드래그 준비 key, cassette, circuit list); true when it used the tap. */
@@ -210,6 +215,10 @@ public final class PitRenderer {
         retro.vfd.background(samples,now);
         warp.background(samples,now);
         circuit.background(samples,now);
+        if(page==DashboardPage.RACER&&racer.full()&&!listOpen&&!settingsOpen){
+            c.save();c.scale(width/800f,height/480f);
+            racer.draw(c,samples,now);c.restore();return;
+        }
         shaders();
         c.save();c.scale(width/800f,height/480f);   // no drawColor: the opaque gradient below covers all of it
         paint.setShader(background);c.drawRect(0,0,800,480,paint);paint.setShader(null);
@@ -250,12 +259,13 @@ public final class PitRenderer {
         if(phone!=null)phone.icon(c,DashboardPage.PHONE_LEFT+22,27,now);
         gearIcon(c,DashboardPage.GEAR_LEFT+22,27,settingsOpen?BLUE:MUTED);
         homeIcon(c,DashboardPage.HOME_LEFT+22,27,MUTED);
-        boolean own=page==DashboardPage.APEX||page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||page==DashboardPage.NEON||page==DashboardPage.CAR3D||kit(page)!=null||page==DashboardPage.SHOW;   // ported screens with their own media handling
+        boolean own=page==DashboardPage.RACER||page==DashboardPage.APEX||page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||page==DashboardPage.NEON||page==DashboardPage.CAR3D||kit(page)!=null||page==DashboardPage.SHOW;   // ported screens with their own media handling
         if(settingsOpen||listOpen){cancelEntry();dismissDragNotice();formula.dismiss();}
         boolean entering=page!=DashboardPage.NEON&&page!=DashboardPage.CAR3D&&motion.advance(page,now);
         if(entering)entry.begin(c,page,motion.phase());
         if(page==DashboardPage.NEON)centered(c,UiText.t("네온 드라이브"),400,270,22,MUTED,true);   // the Neon Drive view covers this while it runs
         else if(page==DashboardPage.CAR3D)centered(c,UiText.t("내 차"),400,270,22,MUTED,true);   // the 3D car view covers this while it runs
+        else if(page==DashboardPage.RACER)racer.draw(c,samples,now);
         else if(page==DashboardPage.APEX)apex.draw(c,samples,model,now,shiftTarget,cue,motion);
         else if(page==DashboardPage.RECORDS)recordsRenderer.draw(c,stats,now);
         else if(page==DashboardPage.RACE)raceRenderer.draw(c,samples,cue,now,stats,model.profile(),raceMusic,music,artwork);
@@ -346,7 +356,7 @@ public final class PitRenderer {
             case DashboardPage.TACHO:return UiText.t("타코");
             case DashboardPage.NEON:return UiText.t("네온 드라이브");
             case DashboardPage.NIGHT:case DashboardPage.HUD:case DashboardPage.GCIRCLE:case DashboardPage.WARP:
-            case DashboardPage.DRAG:case DashboardPage.CASSETTE:case DashboardPage.SHOW:case DashboardPage.CIRCUIT:case DashboardPage.CAR3D:case DashboardPage.RETRO:case DashboardPage.APEX:return UiText.t(DashboardPage.NAMES[page]);
+            case DashboardPage.DRAG:case DashboardPage.CASSETTE:case DashboardPage.SHOW:case DashboardPage.CIRCUIT:case DashboardPage.CAR3D:case DashboardPage.RETRO:case DashboardPage.APEX:case DashboardPage.RACER:return UiText.t(DashboardPage.NAMES[page]);
             default:return UiText.t("전체 조망");
         }
     }

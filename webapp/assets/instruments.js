@@ -195,9 +195,12 @@ const Instruments=(()=>{
  const innerRadius=[.90,.89,.875,.815];
  const rims={bf:[14,15,1212,1218],a1:[16,19,1211,1216],rs2:[8,12,1231,1222],
   'n2-blue':[13,13,1219,1226],'n2-red':[11,12,1221,1225]};
- const faces=['전체 조망','F1','게이지','그래프','퍼포먼스','타코','나이트','레트로 VFD','레이서 게이지'];
+ const faces=['전체 조망','F1','게이지','그래프','퍼포먼스','타코','나이트','레트로 VFD','DF게이지'];
  const pref='vn.portrait.face';
- try{current=Math.max(0,faces.indexOf(localStorage.getItem(pref)))}catch{}
+ try{
+  const saved=localStorage.getItem(pref);
+  current=saved==='레이서 게이지'?RACER:Math.max(0,faces.indexOf(saved));
+ }catch{}
  const grid=wide=>{
   const cols=(dense?3:2)+(wide?1:0),rows=(dense?4:3)-(wide?1:0);
   return {cols,rows,w:344/(dense?3:2),h:500/(dense?4:3)};
@@ -978,7 +981,7 @@ const Instruments=(()=>{
   draft={...racer,count,index:current,slot,choices:(gallery?racer.choices:choices[current]).slice(),
    ranges:racer.ranges.slice(),styles:styles.slice(),variants:[1,0,2,0]};
   draft.variants[draft.product]=draft.variant;
-  $('pickerHeading').textContent=gallery?'계기판 선택':racing?'레이서 게이지':faces[current]+' 편집';
+  $('pickerHeading').textContent=gallery?'계기판 선택':racing?faces[RACER]:faces[current]+' 편집';
   $('faces').hidden=!gallery;
   $('meterTabs').hidden=$('playSweep').hidden=$('endSweep').hidden=!racing;
   $('stylePane').hidden=!racing;$('fieldPane').hidden=gallery||racing;
