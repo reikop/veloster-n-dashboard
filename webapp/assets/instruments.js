@@ -373,6 +373,18 @@ const Instruments=(()=>{
    return [lo,hi,step,step/2,1,'',units[i]]})();
  }
  const START=135,SPAN=270;
+ // The chrome N and red slash of the web app's boot dial (ignition.js), where the maker logo sits.
+ const nShape='M105 324 167 192C224 186 237 211 273 248Q286 261 294 243L326 175H398L328 326C268 330 249 301 223 275Q213 264 207 264L178 324Z',
+  nSlash='M295 194H315L294 239Q287 253 275 240Z';
+ function nLogo(x,y,width){
+  if(typeof Path2D!=='function')return;
+  const k=width/293;c.save();c.shadowBlur=0;c.translate(x-k*(105+293/2)*1.113,y-k*252);c.scale(k*1.113,k);   // boot dial aspect .128:.115
+  const shape=new Path2D(nShape),chrome=c.createLinearGradient(105,175,105+293*.36,330);
+  chrome.addColorStop(0,'#848399');chrome.addColorStop(.58,'#e2e1f1');chrome.addColorStop(1,'#9998ad');
+  c.translate(13,8);c.fillStyle='#00010a';c.fill(shape);c.translate(-13,-8);
+  c.fillStyle=chrome;c.fill(shape);c.lineWidth=3;c.strokeStyle='#39364a';c.stroke(shape);
+  c.fillStyle='#982637';c.fill(new Path2D(nSlash));c.restore();
+ }
  function position(i,v){
   const [lo,hi]=racerScale(i),clamp=x=>Math.min(1,Math.max(0,x));
   if(i===3)return v<0?.25*clamp(v+1):.25+.75*clamp(v/2);
@@ -415,6 +427,7 @@ const Instruments=(()=>{
   if(i===3)for(const v of [-.8,-.6,-.4,-.2,0]){const a=START+SPAN*position(i,v),[tx,ty]=polar(x,y,R*.72,a);label(v?(-v).toFixed(1):'0',tx,ty,R*.085,ink)}
   if(name){const [nx,ny]=polar(x,y,R*.5,35);label(name,nx,ny,R*.085,ink,'center',R*.6)}
   label(unit,x,y+R*.5,R*.07,ink);
+  nLogo(x,y-R*.33,R*.3);
   c.restore();
   const glass=c.createLinearGradient(x-R,y-R,x+R*.2,y+R*.2);
   glass.addColorStop(0,'rgba(255,255,255,.07)');glass.addColorStop(.5,'rgba(255,255,255,.02)');glass.addColorStop(1,'rgba(255,255,255,0)');
