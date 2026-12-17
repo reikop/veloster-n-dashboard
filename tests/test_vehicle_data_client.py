@@ -20,7 +20,7 @@ public class Handler {
 }''',
     'com/veloster/vehicle/VehicleDash.java': '''package com.veloster.vehicle;
 public class VehicleDash {public static int writes,clears;
- public static void ignition(boolean b){clears++;}public static void calculateObserved(){}
+ public static int transitions;public static void resetSamples(){clears++;}public static void ignition(boolean b){transitions++;resetSamples();}public static void calculateObserved(){}
  public static void rpm(byte[] b){writes++;}public static void gforce(byte[] b){writes++;}
  public static void temperatures(byte[] b){writes++;}public static void units(byte[] b){writes++;}
  public static void additional(byte[] b){writes++;}public static void wheels(byte[] b){writes++;}
@@ -43,7 +43,8 @@ public class VehicleInfoManager {public static final String BCM_SERVICE="bcm";pu
 ''',
     'com/hkmc/micom/VehicleInfoListener.java': 'package com.hkmc.micom;public class VehicleInfoListener {public void onVehicleSpeedChanged(int n){}}',
     'com/hkmc/bcm/BCMPowerListener.java': 'package com.hkmc.bcm;public class BCMPowerListener {public void onIgnitionChanged(boolean b){}}',
-    'com/hkmc/micom/DriveMode.java': 'package com.hkmc.micom;public class DriveMode {public byte mIsValid,mCurrentDrviceMode;}',
+    'com/hkmc/micom/DriveMode.java': 'package com.hkmc.micom;public class DriveMode {public byte mIsValid,mCurrentDrviceMode;public byte[] mIndividualModeFeedback,mFaultStatus;}',
+    'android/os/SystemClock.java': 'package android.os; public class SystemClock {public static long elapsedRealtime(){return System.nanoTime()/1000000;}public static void sleep(long ms){try{Thread.sleep(ms);}catch(InterruptedException e){}}}',
     'com/veloster/vehicle/DayNight.java': 'package com.veloster.vehicle;public class DayNight {public static volatile int oemDim=-1,oemIllum=-1;}',
     'com/hkmc/setup/VideoSetupListener.java': 'package com.hkmc.setup;public class VideoSetupListener {public void onDimChanged(int d){}public void onIlluminateStatusChanged(boolean on){}}',
     'com/hkmc/setup/VideoSetupManager.java': 'package com.hkmc.setup;public class VideoSetupManager {public VideoSetupManager(android.content.Context c){}public void addListener(VideoSetupListener l){}public void removeListener(VideoSetupListener l){}public boolean getIlluminateStatus(){return false;}public int getDim(){return 0;}}',
@@ -64,6 +65,7 @@ public class {cls} {{
  public void {remove}({listener} l){{removes++;if(failRemove)throw new IllegalStateException("unregister failed");}}
  public boolean getIGNStatus(){{return ignition;}}
  public com.hkmc.micom.DriveMode getIndividualDriveMode(){{return null;}}
+ public void setIndividualDriveMode(int t,int v){{}}
  public static void reset(){{creates=adds=removes=failCreate=failAdd=0;failRemove=false;ignition=true;current=previous=null;}}
 }}'''
 
@@ -71,7 +73,7 @@ HARNESS = '''package com.veloster.dashboard;
 import android.content.Context;import android.os.Handler;import com.hkmc.micom.*;import com.hkmc.bcm.*;import com.hkmc.pgs.*;import com.veloster.vehicle.VehicleDash;
 public class VehicleDataClientHarness {
  static void check(boolean ok,String s){if(!ok)throw new AssertionError(s);}
- static VehicleDataClient fresh(){Handler.jobs.clear();NModeManager.reset();VehicleInfoManager.reset();BCMManager.reset();PgsManager.reset();HscanDataClient.fail=HscanDataClient.creates=HscanDataClient.starts=HscanDataClient.stops=0;VehicleDash.writes=VehicleDash.clears=0;return new VehicleDataClient(new Context());}
+ static VehicleDataClient fresh(){Handler.jobs.clear();NModeManager.reset();VehicleInfoManager.reset();BCMManager.reset();PgsManager.reset();HscanDataClient.fail=HscanDataClient.creates=HscanDataClient.starts=HscanDataClient.stops=0;VehicleDash.writes=VehicleDash.clears=VehicleDash.transitions=0;return new VehicleDataClient(new Context());}
  static void ready(){VehicleDataClient c=fresh();c.start();c.start();check(Handler.jobs.isEmpty(),"all ready stops retrying");check(NModeManager.adds==1&&PgsManager.adds==1&&HscanDataClient.starts==1,"start idempotent");c.stop();check(NModeManager.removes==1&&PgsManager.removes==1&&HscanDataClient.stops==1,"all subscriptions released");}
  static void delayedRear(){VehicleDataClient c=fresh();PgsManager.failCreate=2;c.start();check(Handler.jobs.size()==1&&Handler.delay==2000,"PGS-only startup failure retried");Handler.next();check(Handler.delay==4000,"retry backoff");Handler.next();check(Handler.jobs.isEmpty()&&PgsManager.adds==1,"late PGS connects");check(NModeManager.creates==1&&VehicleInfoManager.creates==1&&BCMManager.creates==1,"ready peers not duplicated");c.stop();}
  static void delayedHscan(){VehicleDataClient c=fresh();HscanDataClient.fail=1;c.start();check(Handler.jobs.size()==1,"HSCAN-only failure retried");Handler.next();check(HscanDataClient.starts==1&&Handler.jobs.isEmpty(),"HSCAN recovered");c.stop();}
@@ -80,7 +82,7 @@ public class VehicleDataClientHarness {
  static void powerFailure(){VehicleDataClient c=fresh();BCMManager.failAdd=1;c.start();BCMPowerListener stale=BCMManager.current;check(!HscanDataClient.gate.accepts()&&HscanDataClient.starts==0,"failed BCM must not enable telemetry");stale.onIgnitionChanged(true);check(!HscanDataClient.gate.accepts(),"failed power callback ignored");Handler.next();check(HscanDataClient.starts==1&&HscanDataClient.gate.accepts(),"power registration recovered");c.stop();}
  static void stopInvalidates(){VehicleDataClient c=fresh();c.start();NModeListener n=NModeManager.current;VehicleInfoListener v=VehicleInfoManager.current;PgsStatusListener r=PgsManager.current;BCMPowerListener p=BCMManager.current;c.stop();c.start();n.onOilCoolantTemperature(new byte[0]);v.onVehicleSpeedChanged(42);r.onRVMViewStatusChanged(1);p.onIgnitionChanged(false);check(VehicleDash.writes==0&&HscanDataClient.gate.accepts(),"old generation cannot mutate resumed session");c.stop();}
  static void boundedRetry(){VehicleDataClient c=fresh();PgsManager.failCreate=100;c.start();for(int i=0;i<12;i++){c.run();check(Handler.jobs.size()==1&&Handler.delay<=30000,"bounded single retry");}check(Handler.delay==30000,"delay caps at 30 sec");c.stop();check(Handler.jobs.isEmpty(),"stop cancels retries");c.start();check(Handler.delay==2000,"fresh session resets backoff");c.stop();}
- static void ignitionGate(){VehicleDataClient c=fresh();BCMManager.ignition=false;c.start();NModeManager.current.onOilCoolantTemperature(new byte[0]);check(VehicleDash.writes==0&&HscanDataClient.starts==0,"off gates receive");BCMManager.current.onIgnitionChanged(true);check(HscanDataClient.starts==1,"ignition starts receive");NModeManager.current.onOilCoolantTemperature(new byte[0]);check(VehicleDash.writes==1,"on delivers");BCMManager.current.onIgnitionChanged(false);check(HscanDataClient.stops==1&&!HscanDataClient.gate.accepts(),"off stops receive");c.stop();}
+ static void ignitionGate(){VehicleDataClient c=fresh();BCMManager.ignition=false;c.start();check(VehicleDash.transitions==0,"start is not ignition off");NModeManager.current.onOilCoolantTemperature(new byte[0]);check(VehicleDash.writes==0&&HscanDataClient.starts==0,"off gates receive");BCMManager.current.onIgnitionChanged(true);check(HscanDataClient.starts==1,"ignition starts receive");NModeManager.current.onOilCoolantTemperature(new byte[0]);check(VehicleDash.writes==1,"on delivers");BCMManager.current.onIgnitionChanged(false);check(HscanDataClient.stops==1&&!HscanDataClient.gate.accepts(),"off stops receive");check(VehicleDash.transitions==2,"only two real ignition edges");c.stop();}
  static void web(){
   VehicleDataClient c=fresh();c.start();c.webViewer(true,true);c.stop();
   check(NModeManager.adds==1&&NModeManager.removes==0,"viewer retains existing subscriptions");
@@ -110,7 +112,7 @@ class VehicleDataClientTests(unittest.TestCase):
             harness = root / 'com/veloster/dashboard/VehicleDataClientHarness.java'
             harness.write_text(HARNESS)
             source = Path(os.environ.get('VN_VEHICLE_CLIENT_SOURCE', ROOT / 'apps/dashboard/src/com/veloster/dashboard/VehicleDataClient.java'))
-            result = subprocess.run([javac, '-source', '7', '-target', '7', '-d', str(root), *map(str, sources), str(harness), str(source)], capture_output=True, text=True)
+            result = subprocess.run([javac, '-source', '7', '-target', '7', '-d', str(root), *map(str, sources), str(harness), str(source), str(ROOT / 'webapp/src/NCustom.java')], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.dashboard.VehicleDataClientHarness'], capture_output=True, text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

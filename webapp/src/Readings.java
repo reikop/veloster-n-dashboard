@@ -20,14 +20,6 @@ final class Readings {
     String requestState(){return data.rearCamera()?"CAMERA":"READY";}
 
     // Native APK installation still requires a fresh stationary reading.
-    String parkedState(long now){
-        synchronized(data){
-            Telemetry.Sample speed=data.sample(7,now);
-            if(data.rearCamera())return "MOVING";
-            if(!speed.valid||speed.ageMs<0||speed.ageMs>=2500)return "WAIT";
-            return speed.value!=0?"MOVING":"READY";
-        }
-    }
     boolean fresh(long now){
         for(int i=0;i<2;i++){
             Telemetry.Sample s=data.sample(SIGNALS[i],now);

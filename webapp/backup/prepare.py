@@ -1,4 +1,4 @@
-"""Provision a single private backup slot. Never put the recovery file in a web root."""
+"""Provision the backup endpoints. Never put the recovery file in a web root."""
 import argparse
 import hashlib
 import hmac
@@ -16,9 +16,9 @@ def prepare(secret_file, output, directory, origin='https://reikop.io'):
     source = Path(__file__).with_name('backup.php.in').read_text()
     source = source.replace('__ORIGIN__',origin).replace('__DIRECTORY__',directory)
     if secret_file is None:
-        # Fail closed until the operator has enrolled one physically confirmed head unit.
+        # One slot per car, created by the first save from that car's derived token.
         dest=output/'vehicle.php'
-        dest.write_text(source.replace('__VERIFIER__', "trim((string)@file_get_contents('"+directory+"/owner.sha256', false, null, 0, 128))")
+        dest.write_text(source.replace('__VERIFIER__',"''")
                         .replace('__DB__','vehicle.sqlite').replace('__VEHICLE__','true'))
         return dest
     if output.resolve() in secret_file.resolve().parents:
@@ -42,7 +42,7 @@ if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
     mode=p.add_mutually_exclusive_group(required=True)
     mode.add_argument('--key',type=Path,help='Legacy file-based vault')
-    mode.add_argument('--vehicle',action='store_true',help='Paired phone selected for Bluetooth tethering')
+    mode.add_argument('--vehicle',action='store_true',help='Per-car slots linked from the phone selected for Bluetooth tethering')
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--directory',required=True)
     args=p.parse_args()

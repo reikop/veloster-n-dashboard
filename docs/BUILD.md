@@ -18,6 +18,10 @@
 
 계기판 빌드는 `pan/src`와 내 앱의 USB 검증·설치 클래스, [API 17용 HTTPS 모듈과 인증서](../pan/README.md)를 포함합니다. 빌드 시 보관한 바이너리와 인증서의 SHA256 및 완성 APK의 구성 요소를 검사합니다. 네이티브 모듈 자체의 컴파일은 이 빌드에 포함되지 않습니다.
 
+### DF게이지 리소스 갱신
+
+계기판 빌드는 저장소의 `apps/dashboard/assets/racer/`를 그대로 사용합니다. [N Drive](../webapp/README.md)의 문자판이나 세레모니를 수정한 경우에만 Chrome과 Node.js의 `playwright-core`를 준비한 뒤 저장소 루트에서 `node scripts/bake_racer.cjs`를 실행합니다. 이 스크립트는 로컬 미리보기에서 바늘을 제외한 문자판 102장과 오프닝·엔딩 6종의 동작 데이터를 추출합니다. 생성된 WebP와 `motion.bin`도 함께 커밋합니다. 내비에서는 Android Canvas로 실시간 바늘과 표시등을 그립니다.
+
 ## 호스트 테스트
 
 ```sh
@@ -59,7 +63,7 @@ python3 scripts/build.py hub \
 
 ## 실행 바로가기와 선택형 메뉴 도구
 
-두 앱과 모든 설치기는 같은 릴리스 버전을 사용합니다. v1.19.1의 버전 코드는 N 계기판 44, 내 앱 30입니다. 계기판은 [블루투스 인터넷과 앱 업데이트](../pan/README.md)에 필요한 HTTPS 모듈을 포함합니다.
+두 앱과 모든 설치기는 같은 릴리스 버전을 사용합니다. v1.19.4의 버전 코드는 N 계기판 47, 내 앱 33입니다. 계기판은 [블루투스 인터넷과 앱 업데이트](../pan/README.md)에 필요한 HTTPS 모듈을 포함합니다.
 
 [단일 설치 명령](INSTALL.md)은 Python 표준 라이브러리와 ADB만 사용합니다. 빌드 도구나 키가 필요하지 않습니다. [선택형 OEM 메뉴 재구성](MENU_ENTRY_ko.md)에만 별도 JDK·Androguard·smali·개인 원본이 필요합니다. 관련 소스는 `menu-entry/`와 `scripts/build_menu_entry.py`이며, 외부 키를 받아 해당 로컬 메뉴 APK를 서명하는 경로입니다. OEM 코드가 포함된 생성물을 공개하지 않습니다.
 

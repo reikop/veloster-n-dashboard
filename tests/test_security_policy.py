@@ -76,18 +76,26 @@ class SecurityPolicyTest(unittest.TestCase):
         self.assertIn('name="com.veloster.dashboard.WebSession" android:exported="false"', manifest)
         for path in java_files("webapp/src", "apps/dashboard/src"):
             text = path.read_text("utf-8")
-            self.assertNotIn("setIndividualDriveMode", text, path)
+            # N CUSTOM: only the vehicle client sends, one validated item at a time.
+            if path.name != "VehicleDataClient.java":
+                self.assertNotIn("setIndividualDriveMode", text, path)
             if "webapp" in path.parts:
                 self.assertNotRegex(text, r'new (?:Socket|URL)\(|URLConnection|WebView|DexClassLoader')
                 if path.name != "Stream.java":
                     self.assertNotIn("new DatagramSocket(", text)
                 self.assertNotIn("ProcessBuilder", text)
                 self.assertNotIn("Runtime.getRuntime()", text)
-        self.assertIn('new ServerSocket(port,MAX_PENDING,local)', (ROOT / "webapp/src/Stream.java").read_text())
         stream = (ROOT / "webapp/src/Stream.java").read_text()
+        self.assertIn('new ServerSocket(port,MAX_PENDING,local)', stream)
         self.assertEqual(stream.count("new DatagramSocket("), 1)
         self.assertIn('new DatagramSocket(new InetSocketAddress(local,listener.getLocalPort()))', stream)
         self.assertIn('public boolean allow(InetAddress a){return !closed&&peer.equals(a);}', stream)
+        rtc = stream[stream.index('private String rtcCall('):stream.index('private static byte[] gzip(')]
+        self.assertNotRegex(rtc, r'"(?:backup|restore|custom|list|draft)')
+        self.assertIn('value.matches("nset [0-8] [0-3] [01]")', rtc)
+        client = (ROOT / "apps/dashboard/src/com/veloster/dashboard/VehicleDataClient.java").read_text()
+        self.assertEqual(client.count("setIndividualDriveMode("), 1)
+        self.assertIn("NCustom.refuse(item,choice,confirmed", client)
 
     def test_native_pan_and_update_boundary(self):
         manifest = (ROOT / "apps/dashboard/AndroidManifest.xml").read_text()
@@ -108,10 +116,13 @@ class SecurityPolicyTest(unittest.TestCase):
                 self.assertIn('scope.begin("reikop.io")', src)
                 self.assertIn('command.add("--url");command.add(WHERE)', src)
             self.assertLessEqual(set(re.findall(r'"https://([^/"]+)', src)), hosts)
+            # reikop.io only for the tethering address notice (where.php).
+            for url in re.findall(r'"https://reikop\.io[^"]*"', src):
+                self.assertEqual(url, '"https://reikop.io/n-web/where.php"', p)
         for p in java_files("webapp/src"):
             self.assertNotRegex(p.read_text(), r"Ota[.]|OtaScreen|UsbInstaller|AutoPan[.](?:retry|refresh)")
         self.assertIn('getBondState()!=BluetoothDevice.BOND_BONDED', (ROOT / "pan/src/Wake.java").read_text())
-        self.assertIn('need(parked(),"PARK")', (ROOT / "pan/src/Ota.java").read_text())
+        self.assertIn('need(powered(),"POWER")', (ROOT / "pan/src/Ota.java").read_text())
 
     def test_phone_installer_talks_only_to_github(self):
         src = (ROOT / "installer/android/src/com/veloster/installer/Flow.java").read_text("utf-8")

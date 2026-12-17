@@ -12,26 +12,45 @@
  body[data-tab=connection] #hero{height:clamp(52px,20vh,150px)}
 }
 #instrument,#race,#book{grid-row:2;grid-column:1/-1;display:flex;flex-direction:column;min-height:0;flex:1;position:relative;width:100%;margin:0 auto}
-.switcher,.switcher button,#face{display:flex;align-items:center;justify-content:center}
+.switcher,.switcher button{display:flex;align-items:center;justify-content:center}
 .switcher{height:54px;flex:none;justify-content:space-between}
 .switcher button{min-height:44px;min-width:44px;color:var(--blue)}
-.switcher svg{width:20px}
-#face{gap:10px;flex:1;align-self:stretch}
-#face b{font-size:17px;color:#eef7ff}
-#faceNumber{font:700 13px Chakra,sans-serif}
-#cluster{flex:1;min-height:0;position:relative}
+/* Keep the live canvas clear of the selectors. */
+body[data-tab=gauges] main{display:flex;max-width:1480px}
+#instrument{min-width:0}
+.meterBar,.meterBar button,.meterMode,.meterCaption,.meterCaption button,.meterHead,.meterHead button{display:flex;align-items:center;justify-content:center}
+.meterBar{gap:3px;padding:7px 0 10px}
+.meterBar button,.meterCaption button,#playSweep,#endSweep{width:44px;height:44px;color:#c3daee;flex:none;border-radius:12px}
+#face{flex:1;gap:10px;min-width:0;max-width:390px;background:linear-gradient(120deg,#192c40,#112031);border:1px solid #30475f;letter-spacing:-.035em}
+#face .i,#tuneFace .i{color:var(--blue);width:19px}
+#faceNumber{font:700 12px Chakra,sans-serif;color:#92abc2;white-space:nowrap;letter-spacing:.03em}
+#tuneFace{background:#142539;margin-left:4px}
+#cluster{flex:1;min-height:0;min-width:0;position:relative}
 #meters{display:block;width:100%;height:100%}
-#signal{font-size:12px;line-height:26px;text-align:center;color:var(--muted)}
-#faces{position:absolute;inset:0;background:#0b131f;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(4,1fr);gap:8px}
-#faces button{background:#152235;color:#ebf3ff;border:1px solid #293e54;border-radius:12px;font-weight:600}
-#faces span{display:block;font:700 13px Chakra,sans-serif;color:var(--muted);margin-bottom:5px}
-#faces [aria-pressed=true]{background:#16334a;border-color:#9addff;color:var(--blue)}
-#windowSize{position:absolute;top:0;left:0;right:0;display:flex;justify-content:center;gap:6px}
-#windowSize button{background:#152638;font-size:13px;width:76px;height:36px;border-radius:9px}
-#windowSize [aria-pressed=true]{background:#a4d9ef;color:#102434}
-@media(max-height:600px){.switcher{height:44px}#signal{line-height:19px;font-size:11px}}
-@media(min-aspect-ratio:6/5){#instrument{display:grid;grid-template-columns:32% 68%;grid-template-rows:1fr 1fr}.switcher{align-self:end}#cluster{grid-column:2;grid-row:1/3}#faces{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr}#faces button{font-size:13px}}
-
+#signal{font-size:12px;line-height:1.35;padding:5px 0;text-align:center;color:var(--muted);word-break:keep-all}
+.meterMode{position:absolute;top:0;left:0;right:0;gap:4px}
+.meterMode button{background:#152638;font-size:13px;width:68px;height:36px;border-radius:9px}
+.meterMode [aria-pressed=true]{background:#a4d9ef;color:#102434;font-weight:700}
+#gaugeCount:before{content:'칸을 눌러 변경';color:#8da9bc;font-size:12px;margin-right:6px}
+@media(max-width:370px){#faceNumber{display:none}#face{gap:6px;font-size:14px}}
+@media(max-height:600px){.meterBar{padding:2px 0 5px}#signal{font-size:11px;padding:2px 0}}
+@media(orientation:landscape) and (min-width:520px){
+ #instrument{display:grid;grid-template-columns:clamp(144px,21%,225px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:0 16px;padding:5px 0}
+ #cluster{grid-area:1/2/3/3}
+ .meterBar{align-self:center;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0}
+ .meterBar button{width:auto;background:#122235}
+ #face{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;height:auto;gap:8px;padding:13px;text-align:left;order:-1}
+ #faceTitle{grid-area:2/1/3/3;font-size:clamp(17px,2vw,23px);white-space:nowrap}
+ #tuneFace{margin:0}
+ .meterBar:has(#tuneFace[hidden]){grid-template-columns:1fr 1fr}
+ #signal{grid-column:1;font-size:11px;line-height:1.45}
+ body.immersive #instrument{display:flex;padding:0}
+ body.immersive #instrument :is(.meterBar,#signal){display:none}
+}
+@media(orientation:landscape) and (max-height:340px){
+ #face{padding:6px 11px;gap:3px}
+ #signal{font-size:10px}
+}
 /* Ledger. Page the list and split capture, input and review for fixed screens. */
 #book{max-width:600px;gap:14px;padding:5px 0 4px}
 #book h2{font-size:18px;letter-spacing:-.04em}
@@ -249,11 +268,10 @@ body:is([data-tab=gauges],[data-tab=circuit]) header{margin-bottom:6px}
 body[data-tab=circuit] :is(main,#race,#trackBox,#trackPlot,#timing,#gList){
  overflow:hidden;overflow:clip;overscroll-behavior:none
 }
-#tabletFaces,#customDock{display:none}
+#customDock{display:none}
 #trackBoard{display:grid;min-height:0;flex:1;gap:clamp(7px,1.2vw,18px);grid-template:"map" minmax(0,1fr) "laps" clamp(172px,30.5vh,330px) / minmax(0,1fr)}
-#tabletFaces button,#trackChoices button{color:#a3bbce;background:#112135;border:1px solid #253f59;border-radius:14px;font-weight:600;font-size:15px}
-#tabletFaces span{font:700 14px Chakra,sans-serif;color:#7799b5;display:block;margin-bottom:6px}
-#tabletFaces [aria-pressed=true],#trackChoices [aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:#193750}
+#trackChoices button{color:#a3bbce;background:#112135;border:1px solid #253f59;border-radius:14px;font-weight:600;font-size:15px}
+#trackChoices [aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:#193750}
 #trackBox{grid-area:map;position:relative;min-width:0;min-height:0;border-radius:18px;border:1px solid #294259;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(ellipse at 47% 48%,#0c3146,#081726 72%,#0a1624)}
 #trackBox:before{position:absolute;content:"";inset:0;pointer-events:none;background-image:linear-gradient(#8bdefb0c 1px,transparent 1px),linear-gradient(90deg,#8bdefb0c 1px,transparent 1px);background-size:32px 32px}
 #trackHeading,.trackNotes{display:flex;align-items:center;justify-content:space-between;position:relative;padding:0 clamp(14px,2vw,32px);gap:8px}
@@ -283,11 +301,6 @@ body[data-tab=circuit] :is(main,#race,#trackBox,#trackPlot,#timing,#gList){
 @media(min-width:600px) and (min-height:500px){
  body:is([data-tab=gauges],[data-tab=circuit]) main{display:flex;max-width:1640px;--pad:clamp(16px,2.3vw,34px)}
  body:is([data-tab=gauges],[data-tab=circuit]) .brand{width:clamp(124px,19vw,202px)}
- #instrument{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,32%);grid-template-rows:minmax(0,1fr) 24px;column-gap:18px}
- #instrument .switcher{display:none}
- #instrument #signal{grid-row:2;grid-column:1/-1;align-self:end;font-size:12px;line-height:19px}
- #instrument #cluster{grid-area:1/1/2/2}
- #instrument #tabletFaces{grid-area:1/2/2/3;display:grid;grid-template-columns:1fr 1fr;gap:8px}
  #customDock{display:block;grid-area:setup;min-width:0}
 }
 #customPanel,#vault{background:linear-gradient(120deg,#14273a,#0b1725);border:1px solid #294259;border-radius:17px;padding:clamp(10px,1.3vw,19px);display:grid;gap:10px;width:100%;font-size:14px}
@@ -402,25 +415,6 @@ body.options #search,body.options #content{display:none}
  #parts{min-height:95px}
 }
 @media(max-height:400px){#parts{min-height:77px}#customPanel #groupTabs button{height:22px}}
-#gaugeCount{position:absolute;top:0;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:6px}
-#gaugeCount:before{content:'칸을 눌러 변경';color:#8da9bc;font-size:12px;margin-right:4px}
-#fieldPicker{position:absolute;inset:0;background:#091622;display:flex;flex-direction:column;gap:6px}
-.pickerTitle{display:flex;align-items:center;justify-content:space-between;font-size:14px}
-.gaugeStyles,.pickerGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.pickerGrid{flex:1;grid-template-rows:repeat(10,1fr);min-height:0}
-#fieldPicker button,#gaugeCount button{font-size:13px;color:#d8edff;background:#152638;border-radius:9px;line-height:1.05}
-#fieldPicker button[aria-pressed=true],#gaugeCount [aria-pressed=true]{background:#a4d9ef;color:#081928}
-#gaugeCount button,.pickerTitle button{height:36px;width:65px}
-.gaugeStyles button{height:32px}
-@media(max-height:680px),(max-width:369px){
- #fieldPicker button{font-size:11px}
- .pickerGrid,.gaugeStyles{gap:3px}
-}
-@media(max-height:490px){
- .pickerGrid{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,1fr)}
- .gaugeStyles button,.pickerTitle button{height:21px}
- #fieldPicker button{font-size:10px}
-}
 #followTrack{color:#99daff;font-size:13px;border:1px solid #395a73;border-radius:9px;padding:8px;white-space:nowrap}
 #followTrack:not([hidden])+.trackLength{display:none}
 #lapTop{font-family:Chakra,sans-serif}
@@ -459,11 +453,6 @@ body.options #search,body.options #content{display:none}
  #trackBox,#timing{border-radius:14px}
  #followTrack{font-size:12px}
  #trackChoices{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr))}
-}
-@media(min-aspect-ratio:6/5) and (max-height:499px){
- #faceNumber{display:none}
- #faceTitle{font-size:14px;white-space:nowrap}
- #signal{padding:0 4px;word-break:keep-all}
 }
 @media(min-width:480px) and (max-height:499px){
  #selectTrack strong{font-size:clamp(14px,2.6vw,19px)}
@@ -989,3 +978,178 @@ body:is(.detail,.suggesting,.keyboard) #tripCard,body:not(.detail) #tripCard:not
 .ocrFetchMeta:empty{display:none}
 .ocrFetchRetry{margin-top:10px;border:0;border-radius:11px;padding:9px 16px;font:inherit;font-size:14px;color:#071729;background:#99dcff}
 @media(prefers-reduced-motion:reduce){.ocrFetchBar i{transition:none}}
+/* N CUSTOM on one page: label and car value on the left, choices on the right. */
+#customPanel #parts{display:grid;gap:6px;min-height:0}
+#customPanel #parts>div{display:grid;grid-template-columns:minmax(68px,26%) 1fr;align-items:center;gap:8px}
+#customPanel #parts>div>span{grid-column:auto;display:grid;font-weight:700;font-size:14px;color:#dbeaf6;line-height:1.15}
+#customPanel #parts small{font:700 11px Chakra,sans-serif;color:#76e6cc;text-align:left}
+#customPanel .seg{display:flex;gap:4px;min-width:0}
+#customPanel .seg button{flex:1;min-width:0;padding:0 2px;font:700 13px Chakra,sans-serif;height:clamp(28px,4.4vh,40px)}
+@media(max-height:560px){#customPanel #parts{gap:3px}#customPanel .seg button{height:26px;font-size:11px}#customPanel #parts>div>span{font-size:12px}}
+#customDock #customPanel #parts{gap:2px}#customDock #customPanel .seg button{height:24px;font-size:11px}#customDock #customPanel #parts>div>span{font-size:11px}
+/* iOS blurs the edge under a translucent status bar; keep the header and the top of full-screen views below it. */
+@media(orientation:portrait){
+ body.appleMobile main{padding-top:calc(env(safe-area-inset-top) + 16px)}
+ body.appleMobile.immersive main{padding-top:calc(env(safe-area-inset-top) + 10px)}
+}
+/* Racer gauges alone: one black canvas over the whole screen, no face list or grid columns. */
+.homeApp body[data-tab=gauges].immersive{height:min(100vh,var(--vh,100vh))}
+.homeApp body[data-tab=gauges].immersive :is(#fullView,#dialPower){bottom:max(10px,env(safe-area-inset-bottom),100vh - var(--vh,100vh) + 10px)}
+body.immersive.racerFace #instrument{display:block}
+body.immersive.racerFace #instrument #cluster{position:absolute;grid-area:auto;top:calc(env(safe-area-inset-top) + 8px);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
+
+/* A fixed preview above the choices on phones, beside them in landscape. */
+#fieldPicker{
+ --gap:clamp(7px,1.2vmin,14px);--edge:clamp(14px,4vw,28px);
+ position:fixed;inset:0 0 auto;margin:0;width:100%;height:min(100dvh,var(--vh,100dvh));max-width:none;max-height:none;
+ padding:calc(env(safe-area-inset-top) + 9px) max(env(safe-area-inset-right),var(--edge)) max(env(safe-area-inset-bottom),12px) max(env(safe-area-inset-left),var(--edge));
+ color:#eef6ff;background:linear-gradient(160deg,#101e2e,#080f19 54%);border:0;overflow:hidden;
+}
+#fieldPicker::backdrop{background:#080f19}
+#fieldPicker[open] .meterSheet{animation:meterEnter .22s ease-out}
+@keyframes meterEnter{from{opacity:.5;transform:translateY(8px)}}
+.meterSheet{display:grid;grid-template-rows:auto minmax(0,41fr) minmax(0,59fr);gap:var(--gap);margin:auto;height:100%;max-width:700px}
+.meterHead{justify-content:space-between;gap:10px}
+.meterHead h2{font-size:19px;letter-spacing:-.045em;margin:0}
+.meterHead button{height:44px}
+#meterCancel{width:44px;margin-left:-10px;color:#bbcee1}
+#meterApply{gap:5px;background:#a2dcff;color:#081a2a;min-width:82px;height:39px;border-radius:11px;font-weight:750;font-size:15px}
+#meterApply .i{width:17px;stroke-width:2.5}
+.meterStage,.meterTools{display:flex;flex-direction:column;min-width:0;min-height:0}
+.meterStage{border:1px solid #293c50;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#1a2b3e 0%,#070f1b 68%,#060e18)}
+.meterArt{position:relative;flex:1;min-height:0;margin:10px 10px 0}
+#meterPreview{position:absolute;inset:0;display:block;width:100%;height:100%}
+#playSweep{position:absolute;right:0;top:0;display:grid;place-items:center;background:#16273cd9;color:var(--blue);border-radius:50%}
+#playSweep .i,#endSweep .i{width:19px}
+#endSweep{position:absolute;top:0;left:0;display:grid;place-items:center;background:#16273cd9;color:#b1c6db;border-radius:50%}
+#dialPower{display:none;position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));color:#bfe3ff;background:#0c1a29cc;border:1px solid #2f4862;width:40px;height:40px;border-radius:12px;place-items:center;transition:opacity .4s}
+body.immersive.racerFace #dialPower:not([hidden]){display:grid}
+body.immersive.calm #dialPower[aria-pressed=true]{opacity:0;pointer-events:none}
+#dialPower[aria-pressed=false]{color:#9de1ff;box-shadow:inset 0 0 10px #2d9feb36}
+#sweepModes{display:flex;gap:7px;padding-bottom:8px}
+#sweepModes button{height:43px;flex:1;border:1px solid #2a3b50;background:#121f2e;border-radius:12px;font:700 14px Chakra,sans-serif;color:#b1c6db}
+#sweepModes [aria-pressed=true]{color:#d2edff;background:#1c3247;border-color:#9fdcff}
+.meterCaption{justify-content:space-between;margin:2px 4px 4px;gap:4px}
+.meterCaption>div{display:flex;align-items:center;gap:10px}
+#previewIndex{font:700 13px Chakra,sans-serif;color:#9ddaff;letter-spacing:.05em}
+#previewIndex:after{content:'';display:inline-block;vertical-align:middle;margin-left:10px;width:3px;height:13px;transform:skew(-19deg);background:#ff4058}
+#previewName{font-size:17px;letter-spacing:-.035em}
+.meterTools{position:relative}
+.meterScroll,.meterScroll *{touch-action:pan-y}
+.meterScroll{overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:#415775 transparent}
+#faces,#products,#gaugeStyles,#signalChoices{display:grid;gap:var(--gap)}
+#faces{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(85px,1fr))}
+#fieldPicker .meterCard{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;padding:8px 5px;min-height:0;border:1px solid #263649;border-radius:14px;background:#0e1927;color:#c2d2e3;font-size:clamp(12px,3.3vw,15px);font-weight:650;letter-spacing:-.03em}
+.meterCard canvas{display:block;width:100%;height:0;min-height:0;flex:1}
+#fieldPicker .meterCard[aria-pressed=true]{color:#b9e6ff;border-color:#97dbff;background:linear-gradient(155deg,#1e384f,#102134);box-shadow:inset 0 0 0 1px #91d8ff}
+#fieldPicker .meterCard[aria-pressed=true]:after{content:"";position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:#a1e4ff;box-shadow:0 0 8px #62beff}
+#meterTabs,#signalGroups,#variants{display:flex;gap:6px}
+#meterTabs{border-bottom:1px solid #253446;flex:none}
+#meterTabs button{flex:1;color:#849cb3;font-size:15px;font-weight:700;height:45px}
+#meterTabs [aria-pressed=true]{color:#ade1ff;box-shadow:inset 0 -2px #9bdcff}
+.meterLegend{font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:space-between;margin:16px 0 10px}
+.meterLegend span{color:#91a8bf;font-size:12px;font-weight:500}
+/* A dark surround keeps the night preview close to the full-screen view. */
+body[data-tab=gauges].racerFace.racerNight{background:linear-gradient(#09131f,#010307 24%,#000)}
+#fieldPicker.nightPreview .meterStage{background:radial-gradient(ellipse at bottom,#060f1c,#010204 60%)}
+#fieldPicker.nightPreview #products .meterCard{background:#050b13}
+#fieldPicker.nightPreview #products [aria-pressed=true]{background:#091725}
+.meterLegend.lightingRow{margin:8px 0}
+#dialLighting{display:flex;gap:2px;padding:3px;border:1px solid #23374c;border-radius:13px;background:#060d16}
+#dialLighting button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;min-width:clamp(70px,19vw,90px);font-size:14px;color:#92a6bd;border-radius:9px}
+#dialLighting .i{width:17px;height:17px}
+#dialLighting [aria-pressed=true]{background:#24394e;color:#f1f7ff}
+#dialLighting button:first-child[aria-pressed=true] .i{color:#ffcf7d}
+#dialLighting button:last-child[aria-pressed=true]{background:#173957;color:#b6e5ff}
+#dialLighting button:last-child[aria-pressed=true] .i{fill:currentColor;filter:drop-shadow(0 0 5px #4daaff75)}
+@media(max-width:355px),(orientation:landscape) and (max-width:760px){
+ .meterLegend.lightingRow{margin:5px 0}
+ .lightingRow span{font-size:11px}
+ #dialLighting button{min-width:65px;gap:4px;font-size:13px}
+}
+#products{grid-template-columns:repeat(4,minmax(0,1fr))}
+#products .meterCard{height:clamp(103px,14vh,144px);gap:1px;padding:8px 3px;font:700 clamp(15px,4.1vw,20px)/1.15 Chakra,sans-serif}
+#products small{font:700 clamp(9px,2.6vw,12px)/1.3 Chakra,sans-serif;color:#97adc5;margin-top:6px;white-space:nowrap}
+#variants button{flex:1;display:flex;justify-content:center;align-items:center;gap:7px;height:45px;font-weight:650;letter-spacing:-.03em;font-size:13px;color:#c0d3e5;border-radius:12px;border:1px solid #2a3b50;background:#121f2e}
+#variants i{width:19px;height:19px;border-radius:50%;background:var(--light);box-shadow:0 0 0 1px #6c8196,inset 0 0 0 3px var(--rim,var(--light))}
+#variants [aria-pressed=true]{border-color:#a2dcff;color:white;background:#1c3247}
+#autoSweep{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;min-height:68px;margin-top:16px;border-top:1px solid #243547;font-size:15px;font-weight:650}
+#autoSweep small{display:block;color:#9db1c6;font-size:12px;margin-top:5px;font-weight:400}
+#autoSweep i{display:flex;align-items:center;background:#304255;border-radius:30px;width:48px;height:28px;padding:4px}
+#autoSweep i:after{content:'';width:20px;height:20px;border-radius:100%;background:#f4f9ff;transition:transform .2s}
+#autoSweep[aria-checked=true] i{background:#93d7ff}
+#autoSweep[aria-checked=true] i:after{transform:translateX(20px);background:#0c2339}
+#gaugeStyles{grid-template-columns:repeat(3,1fr);margin:8px 0}
+#gaugeStyles .meterCard{height:clamp(84px,13vh,136px)}
+#signalGroups{position:sticky;top:0;background:#0a121e;padding:10px 0;z-index:1}
+#signalGroups button{flex:1;min-height:40px;border-radius:10px;background:#132030;color:#a9bdd2;font-size:13px;white-space:nowrap;font-weight:650}
+#signalGroups [aria-pressed=true]{color:#0b1a28;background:#a4daff}
+#signalChoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#signalChoices button{display:flex;align-items:center;justify-content:space-between;gap:2px;min-height:clamp(46px,6.6vh,68px);padding:0 clamp(8px,2vw,16px);border:1px solid #263547;background:#111e2d;border-radius:11px;font-size:clamp(12px,3.5vw,15px);letter-spacing:-.04em;font-weight:600}
+#signalChoices small{color:#93abc1;font:700 12px Chakra,sans-serif}
+#signalChoices [aria-pressed=true]{border-color:#97dbff;background:#1b364c;color:#b1e7ff}
+#signalChoices .i{width:17px;stroke-width:2.5}
+#signalChoices [aria-pressed=true] small,#signalChoices [aria-pressed=false] .i{display:none}
+@media(orientation:landscape) and (min-width:520px){
+ #fieldPicker{--edge:clamp(14px,2.6vw,44px);--gap:clamp(6px,1.8vh,13px)}
+ .meterSheet{grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:clamp(14px,2.4vw,36px);max-width:1320px}
+ .meterHead{grid-column:span 2}
+ #faces{grid-template-rows:repeat(3,minmax(72px,1fr))}
+ #fieldPicker .meterCard{font-size:clamp(11px,1.65vw,15px)}
+ #products .meterCard{height:clamp(95px,25vh,162px);font-size:clamp(15px,2.2vw,21px)}
+ #products small{font-size:clamp(9px,1.25vw,12px)}
+ .meterLegend{margin:10px 0 7px}
+ #autoSweep{margin-top:10px;min-height:55px}
+ #meterTabs button{height:40px}
+ #signalChoices button{font-size:clamp(12px,1.8vw,15px)}
+}
+@media(max-height:480px) or (max-width:355px){
+ .meterHead h2{font-size:17px}
+ #fieldPicker .meterCard{padding:5px 3px;gap:2px}
+ #signalGroups button,#variants button{font-size:12px}
+ #previewName{font-size:15px}
+ .meterCaption{margin:0 3px}
+ #playSweep,#endSweep{width:36px;height:36px}
+}
+.sampleNote{margin-right:auto;font-size:12px;color:#93adc3;white-space:nowrap}
+#signalChoices.catalog small{display:block;font:700 clamp(11px,2.7vw,13px) Chakra,sans-serif;letter-spacing:0}
+#signalChoices.catalog{padding-top:12px}
+#catalogNote{font-size:12px;line-height:1.55;color:#95abc0;word-break:keep-all}
+@media(max-width:380px),(orientation:landscape) and (max-width:720px){
+ #signalChoices.catalog button{flex-direction:column;justify-content:center;gap:3px;height:56px}
+}
+#scaleChange{color:#ffcb87;font-size:12px;margin-top:10px;line-height:1.5;word-break:keep-all}
+#previewIndex,#previewName{white-space:nowrap}
+@media(max-width:355px){.sampleNote{font-size:11px}.meterHead{gap:5px}#meterApply{min-width:71px}}
+@media(orientation:landscape) and (max-height:355px){
+ #fieldPicker{padding-top:max(2px,env(safe-area-inset-top))}
+ #products .meterCard{height:84px}
+}
+@media(orientation:landscape) and (max-width:760px){
+ .meterCaption>div{flex-direction:column;gap:2px}
+ #previewIndex:after{display:none}
+ #previewIndex{font-size:11px}
+ #previewName{font-size:13px}
+ .meterCaption button{width:36px}
+ .meterLegend{margin:7px 0 5px}
+ #products .meterCard{height:83px}
+ #autoSweep{margin-top:6px;min-height:50px}
+ #autoSweep small{font-size:11px}
+}
+
+/* Keep the startup controls beside the switch on a short, wide screen. */
+@media(orientation:landscape) and (min-width:745px) and (max-height:515px){
+ .meterLegend.lightingRow{margin:4px 0 6px}
+ #dialLighting button{min-height:34px}
+ #products .meterCard{height:clamp(82px,22vh,105px);font-size:16px;gap:1px;padding:4px}
+ #products small{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .meterLegend{margin:6px 0}
+ #variants button{height:41px}
+ .sweepSettings{display:flex;align-items:center;gap:10px;border-top:1px solid #243547;margin-top:8px;padding:6px 0}
+ #autoSweep{width:auto;flex:0 0 auto;gap:8px;min-height:41px;margin:0;border:0;font-size:13px}
+ #autoSweep small{display:none}
+ #autoSweep:has(+ [hidden]){width:100%}
+ #autoSweep:has(+ [hidden]) small{display:block}
+ #sweepModes{flex:1;gap:5px;padding:0}
+ #sweepModes button{height:41px;font-size:clamp(11px,1.48vw,14px);padding:0 3px;white-space:nowrap}
+}

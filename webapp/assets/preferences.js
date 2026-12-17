@@ -3,7 +3,6 @@ const Preferences=(()=>{
  const levels=['NORMAL','SPORT','SPORT+'],labels=['엔진','배기음','서스펜션','스티어링','e-LSD','ESC','레브 매칭','변속기','크리프'];
  const choicesByPart=[levels,levels,levels,levels,levels.slice(0,2),['NORMAL','SPORT','OFF'],[...levels,'OFF'],levels,['OFF','ON']];
  const valid=s=>/^[012]{5}[01][012][0123][012][01]$/.test(s);
- let group=0;
  const key='n-custom-v2',demoDates=[1,2,3,5].map(n=>String(Date.now()-86400000*n));
  let slots=['000000000','111110110','222210220'],chosen=0,reported='---------',saved='',dates=[],page=0,pending=false,busy=false;
  try{
@@ -35,41 +34,68 @@ const Preferences=(()=>{
   return ({OFFLINE:'내비의 계기판 앱 연결을 확인하세요.',WAIT:'내비에서 계기판을 열고 다시 시도하세요.',CAMERA:'후방 화면을 닫고 다시 시도하세요.',MOVING:'내비에서 요청을 보류했어요.',EXPIRED:'접속 주소를 다시 열어 주세요.',SLOW:'잠시 후 다시 시도하세요.',BUSY:'내비에서 진행 중인 요청을 확인하세요.',FULL:'저장 공간이 부족합니다.'})[code]||'완료 여부를 확인하지 못했습니다.';
  }
  panel.id='customPanel';
- panel.innerHTML='<div class="customHead"><strong>N CUSTOM</strong><span id="driveStatus"></span><div id="slots"></div></div><div id="groupTabs"></div><div id="parts"></div><div class="customActions"><span id="customStatus" role="status"></span><button id="readCustom">차량값 복사</button><button id="saveCustom">조합 저장</button></div>';
+ panel.innerHTML='<div class="customHead"><strong>N CUSTOM</strong><span id="driveStatus"></span><div id="slots"></div></div><div id="parts"></div><div class="customActions"><span id="customStatus" role="status"></span><button id="readCustom">차량값 복사</button><button id="saveCustom">조합 저장</button></div>';
  dock.append(panel);
  const buttons=slots.map((v,i)=>button($('slots'),'ABC'[i],()=>{chosen=i;store();paint()}));
- const tabs=['주요 설정','조향 · e-LSD · ESC','6MT','DCT'].map((name,i)=>button($('groupTabs'),name,()=>{group=i;paint()}));
+ // One page: every item the car has. Rev matching is 6MT only; transmission and creep are DCT only.
+ const gearbox=()=>reported[6]!=='-'?'MT':reported[7]!=='-'||reported[8]!=='-'?'DCT':'';
  const rows=labels.map((name,i)=>{
-  const row=document.createElement('div');row.innerHTML='<span>'+name+'</span><small></small>';$('parts').append(row);
-  row.style.setProperty('--n',choicesByPart[i].length);
-  const choices=choicesByPart[i].map((name,j)=>button(row,name,()=>{
+  const row=document.createElement('div');row.innerHTML='<span>'+name+'<small></small></span><div class="seg"></div>';$('parts').append(row);
+  const seg=row.querySelector('.seg');
+  const choices=choicesByPart[i].map((name,j)=>button(seg,name,()=>{
    const chars=slots[chosen].split('');chars[i]=j;slots[chosen]=chars.join('');store();paint();
   }));
   return {row,choices,actual:row.querySelector('small')};
  });
+ let note='';
  function paint(msg){
+  if(msg!==undefined&&portable)note=msg;
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)));
-  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group)));
+  const box=gearbox();
   rows.forEach(({row,choices,actual},i)=>{
-   row.hidden=group!==[0,0,0,1,1,1,2,3,3][i];
-   actual.textContent=choicesByPart[i][reported[i]]||'—';
-   choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(+slots[chosen][i]===j)));
+   row.hidden=box==='MT'&&i>6||box==='DCT'&&i===6;
+   actual.textContent=choicesByPart[i][reported[i]]||'';
+   choices.forEach((b,j)=>{b.setAttribute('aria-pressed',String(+slots[chosen][i]===j));b.disabled=i===8});   // creep: shown only, like the factory app
   });
   $('readCustom').disabled=!/[0123]/.test(reported);
-  $('customStatus').textContent=portable?'이 기기에 저장 · 차량 미적용':msg||((preview?'예시 · ':'')+(saved===chosen+slots[chosen]?'계기판에 저장됨':'조합 편집')+' · 차량 미적용');
+  $('customStatus').textContent=portable?note||'차와 다른 항목만 차에 보냅니다.':msg||((preview?'예시 · ':'')+(saved===chosen+slots[chosen]?'계기판에 저장됨':'조합 편집')+' · 차량 미적용');
  }
  $('readCustom').onclick=()=>{if(/[0123]/.test(reported)){slots[chosen]=[...reported].map((v,i)=>v==='-'?slots[chosen][i]:v).join('');store();paint()}};
  $('saveCustom').onclick=async()=>{
+  if(portable)return applyToCar();
   const value=chosen+slots[chosen];
   $('saveCustom').disabled=true;
   const result=await action('custom '+value);
   $('saveCustom').disabled=false;
   if(result==='DRAFT'){saved=value;paint()}else paint(error(result));
  };
+ const refusal={OFF:'시동과 차량 연결을 확인하세요.',ABSENT:'이 차에 없는 항목입니다.',FAULT:'장치 고장 상태라 바꿀 수 없어요.',
+  CONFIRM:'ESC 끄기 확인이 필요해요.',TIMEOUT:'차량 응답이 없어요.',REFUSED:'차량이 요청을 받지 않았어요.',
+  PHONE:'계기판에서 선택한 휴대폰에서만 적용할 수 있어요.',OFFLINE:'내비 연결을 확인하세요.'};
+ // Like the factory N mode app: one item at a time, each confirmed by the car's feedback.
+ async function applyToCar(){
+  if(busy||!CarLink.connected())return;
+  const target=slots[chosen];
+  const items=[...target].map((c,i)=>[i,+c]).filter(([i,c])=>i<8&&!rows[i].row.hidden&&reported[i]!=='-'&&String(c)!==reported[i]);
+  if(!items.length){paint('차량과 같은 조합입니다.');return}
+  const escOff=items.some(([i,c])=>i===5&&c===2);
+  if(escOff&&!confirm('ESC를 끄면 차량 자세 제어가 꺼집니다. 서킷처럼 안전한 곳에서만 사용하세요.\nESC를 끌까요?'))return;
+  busy=true;$('saveCustom').disabled=true;
+  let done=0,fail='';
+  for(const [i,c] of items){
+   paint('차에 적용 중 · '+labels[i]+' ('+(done+1)+'/'+items.length+')');
+   const r=await CarLink.request('nset','nset '+i+' '+c+' '+(i===5&&c===2?1:0));
+   if(r==='SET'){done++;continue}
+   fail=labels[i]+' · '+(refusal[r]||'연결이 끊겼어요.');break;
+  }
+  busy=false;$('saveCustom').disabled=false;
+  paint(fail?done+'개 적용 후 중단 · '+fail:done+'개 항목을 차에 적용했어요.');
+  await refresh();
+ }
  async function refresh(){
   if(document.hidden||pending||!panel.offsetWidth)return;
   if(portable){
-   $('readCustom').hidden=!CarLink.connected();
+   $('readCustom').hidden=$('saveCustom').hidden=!CarLink.connected();
    if(!CarLink.connected()){
     $('driveStatus').textContent='오프라인';
     if(reported!=='---------'){reported='---------';paint()}
@@ -91,7 +117,7 @@ const Preferences=(()=>{
  let started=false;
  new ResizeObserver(()=>{if(panel.offsetWidth){refresh();if(!started){started=true;loadSaved()}}}).observe(panel);
  if(portable){
-  $('readCustom').hidden=$('saveCustom').hidden=true;
+  $('readCustom').hidden=$('saveCustom').hidden=true;$('saveCustom').textContent='차에 적용';
   $('driveStatus').textContent='오프라인';
  }
  setInterval(refresh,2000);

@@ -204,7 +204,7 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
             }
         }
         private void preview(Canvas c){
-            label(c,t("차량 화면 QR","Vehicle page QR"),597,133,18,236,WHITE,true,true);
+            label(c,t("N Drive QR","N Drive QR"),597,133,18,236,WHITE,true,true);
             byte[] qr=data.getByteArray("qr");
             if(share()&&qr!=null&&qr.length==625){
                 box(c,514,155,679,320,5,Color.WHITE);
@@ -213,7 +213,7 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
                     int x=534+(i%25)*5,y=175+(i/25)*5;c.drawRect(x,y,x+5,y+5,pen);
                 }
                 pen.setAntiAlias(true);
-                label(c,data.getString("url","").replace("http://",""),597,344,16,252,ICE,true,true);
+                label(c,"N Drive",597,344,16,252,ICE,true,true);
                 return;
             }
             box(c,476,155,718,343,15,0xff142838);

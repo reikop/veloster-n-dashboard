@@ -1,5 +1,8 @@
 <?php
-// One private slot. Only a digest of the derived access token belongs here.
+// Encrypted backups. Only digests of derived access tokens are stored.
+// Vehicle mode: one slot per car installation. The token derives from the car's VIN tag and a
+// private seed on the head unit, so a slot is created by the first save from that car and
+// nobody else can compute its token. Key mode: one operator slot fixed at provisioning time.
 declare(strict_types=1);
 ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
@@ -8,20 +11,27 @@ header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header('Referrer-Policy: no-referrer');
 
+const MAX_SLOTS = 2000;        // vehicle mode: total cars
+const NEW_PER_HOUR = 60;       // vehicle mode: new slots per hour, server wide
+
 function finish(int $status, array $data=[]): void {
     http_response_code($status);
     echo json_encode($data);
     exit;
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') finish(405);
-if (($_SERVER['HTTP_ORIGIN'] ?? '') !== '__ORIGIN__' ||
-    ($_SERVER['CONTENT_TYPE'] ?? '') !== 'application/json' ||
+// Safari sends Origin: null when the page's referrer policy is no-referrer. Sec-Fetch-Site
+// is set by the browser and cannot be forged by a page, so it still proves a same-origin call.
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$same = $origin === '__ORIGIN__' || ($origin === 'null' && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin');
+if (!$same ||
+    !preg_match('~^application/json(?:\s*;|$)~i', $_SERVER['CONTENT_TYPE'] ?? '') ||
     ($_SERVER['HTTP_X_N_CONSENT'] ?? '') !== '1') finish(403);
 $token = $_SERVER['HTTP_X_N_VAULT'] ?? '';
-$verifier = __VERIFIER__;
-if (!preg_match('/^[0-9a-f]{64}$/D', $token) ||
-    !preg_match('/^[0-9a-f]{64}$/D', $verifier) ||
-    !hash_equals($verifier, hash('sha256', $token))) finish(403);
+if (!preg_match('/^[0-9a-f]{64}$/D', $token)) finish(403);
+$vehicle = __VEHICLE__;
+$verifier = $vehicle ? hash('sha256', $token) : __VERIFIER__;
+if (!preg_match('/^[0-9a-f]{64}$/D', $verifier) || !hash_equals($verifier, hash('sha256', $token))) finish(403);
 if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 1450000) finish(413);
 $raw = file_get_contents('php://input', false, null, 0, 1450001);
 if ($raw === false || strlen($raw) > 1450000) finish(413);
@@ -30,6 +40,7 @@ $op = $req['op'] ?? '';
 if (!is_array($req) || !in_array($op, ['read','save','delete'], true)) finish(400);
 $payload = '';
 if ($op !== 'read' && (!is_int($req['revision'] ?? null) || $req['revision'] < 0)) finish(400);
+if ($vehicle && $op !== 'read' && (!is_int($req['generation'] ?? null) || $req['generation'] < 0)) finish(409);
 if ($op === 'save') {
     $payload = $req['data'] ?? null;
     if (!is_string($payload) || strlen($payload) > 1400000) finish(400);
@@ -47,36 +58,57 @@ try {
         PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT=>3
     ]);
     $db->exec('PRAGMA secure_delete=ON');
-    $db->exec('CREATE TABLE IF NOT EXISTS vault (slot INTEGER PRIMARY KEY CHECK(slot=1), revision INTEGER NOT NULL, data TEXT NOT NULL)');
-    $db->exec("INSERT OR IGNORE INTO vault VALUES(1,0,'')");
-    if (__VEHICLE__) {
-        // A deleted backup must not be silently recreated by another phone.
-        $db->exec('CREATE TABLE IF NOT EXISTS binding (slot INTEGER PRIMARY KEY CHECK(slot=1), owner TEXT NOT NULL, generation INTEGER NOT NULL)');
-        $db->prepare('INSERT OR IGNORE INTO binding VALUES(1,?,0)')->execute([$verifier]);
-        $binding = $db->query('SELECT owner,generation FROM binding WHERE slot=1')->fetch(PDO::FETCH_ASSOC);
-        if (!hash_equals($binding['owner'], $verifier)) finish(403);
+    if (!$vehicle) {
+        $db->exec('CREATE TABLE IF NOT EXISTS vault (slot INTEGER PRIMARY KEY CHECK(slot=1), revision INTEGER NOT NULL, data TEXT NOT NULL)');
+        $db->exec("INSERT OR IGNORE INTO vault VALUES(1,0,'')");
+        if ($op === 'read') {
+            $row = $db->query('SELECT revision,data FROM vault WHERE slot=1')->fetch(PDO::FETCH_ASSOC);
+            finish(200,['revision'=>(int)$row['revision'],'data'=>$row['data']]);
+        }
+        // Compare and swap. A stale tab may never replace another phone's newer copy.
+        $stmt = $db->prepare('UPDATE vault SET revision=revision+1, data=? WHERE slot=1 AND revision=?');
+        $stmt->execute([$payload,$req['revision']]);
+        if ($stmt->rowCount() !== 1) finish(409);
+        finish(200,['revision'=>$req['revision']+1]);
     }
-    if ($op === 'read') {
-        $row = $db->query(__VEHICLE__ ?
-            'SELECT revision,data,generation FROM vault JOIN binding USING(slot) WHERE slot=1' :
-            'SELECT revision,data FROM vault WHERE slot=1')->fetch(PDO::FETCH_ASSOC);
-        $result=['revision'=>(int)$row['revision'],'data'=>$row['data']];
-        if (__VEHICLE__) $result['generation']=(int)$row['generation'];
-        finish(200,$result);
-    }
-    // Compare and swap. A stale tab may never replace another phone's newer copy.
-    if (__VEHICLE__) {
+
+    $db->exec('CREATE TABLE IF NOT EXISTS slots (owner TEXT PRIMARY KEY, revision INTEGER NOT NULL, data TEXT NOT NULL, generation INTEGER NOT NULL, created INTEGER NOT NULL)');
+    // Earlier single-car servers kept one slot bound to an enrolled owner. Move it once.
+    $old = $db->query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('vault','binding')")->fetchColumn();
+    if ((int)$old === 2) {
         $db->beginTransaction();
-        if (!is_int($req['generation'] ?? null) ||
-            (int)$db->query('SELECT generation FROM binding WHERE slot=1')->fetchColumn() !== $req['generation']) finish(409);
-    }
-    $stmt = $db->prepare('UPDATE vault SET revision=revision+1, data=? WHERE slot=1 AND revision=?');
-    $stmt->execute([$payload,$req['revision']]);
-    if ($stmt->rowCount() !== 1) finish(409);
-    if (__VEHICLE__) {
-        if ($op==='delete') $db->exec('UPDATE binding SET generation=generation+1 WHERE slot=1');
+        $db->exec('INSERT OR IGNORE INTO slots SELECT binding.owner, vault.revision, vault.data, binding.generation, '.time().
+                  ' FROM vault JOIN binding USING(slot) WHERE slot=1');
+        $db->exec('DROP TABLE vault');
+        $db->exec('DROP TABLE binding');
         $db->commit();
     }
+    $db->beginTransaction();
+    $find = $db->prepare('SELECT revision,data,generation FROM slots WHERE owner=?');
+    $find->execute([$verifier]);
+    $row = $find->fetch(PDO::FETCH_ASSOC);
+    if ($op === 'read') {
+        $db->commit();
+        finish(200, $row ? ['revision'=>(int)$row['revision'],'generation'=>(int)$row['generation'],'data'=>$row['data']]
+                         : ['revision'=>0,'generation'=>0,'data'=>'']);
+    }
+    if (!$row) {
+        // First save from a car creates its slot. Deleting a slot that does not exist is a no-op conflict.
+        if ($op !== 'save' || $req['revision'] !== 0 || $req['generation'] !== 0) finish(409);
+        $count = (int)$db->query('SELECT count(*) FROM slots')->fetchColumn();
+        $recent = $db->prepare('SELECT count(*) FROM slots WHERE created>?');
+        $recent->execute([time()-3600]);
+        if ($count >= MAX_SLOTS || (int)$recent->fetchColumn() >= NEW_PER_HOUR) finish(429);
+        $db->prepare('INSERT INTO slots VALUES(?,1,?,0,?)')->execute([$verifier,$payload,time()]);
+        $db->commit();
+        finish(200,['revision'=>1]);
+    }
+    // Compare and swap; a deletion raises the generation so stale phones stop writing.
+    if ((int)$row['generation'] !== $req['generation']) finish(409);
+    $stmt = $db->prepare('UPDATE slots SET revision=revision+1, data=?, generation=generation+? WHERE owner=? AND revision=?');
+    $stmt->execute([$payload, $op==='delete' ? 1 : 0, $verifier, $req['revision']]);
+    if ($stmt->rowCount() !== 1) finish(409);
+    $db->commit();
     finish(200,['revision'=>$req['revision']+1]);
 } catch (Throwable $e) {
     finish(503);

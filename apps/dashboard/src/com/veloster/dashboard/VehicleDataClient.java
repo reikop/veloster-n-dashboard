@@ -14,7 +14,7 @@ import com.hkmc.setup.VideoSetupListener;
 import com.hkmc.setup.VideoSetupManager;
 import com.veloster.vehicle.VehicleDash;
 
-/** Passive framework subscriptions only. No drive-mode setters, stream commands or OEM app IPC. */
+/** Framework subscriptions, plus N CUSTOM values sent the way the factory N mode app sends them. No stream commands or OEM app IPC. */
 final class VehicleDataClient implements Runnable {
     private final Context context;
     private final Handler handler=new Handler();
@@ -48,7 +48,7 @@ final class VehicleDataClient implements Runnable {
     /** One client for the app: the dashboard and the floating window (FloatService) share it, so the car is not asked
      *  twice and values survive the hand-over. Main thread only. */
     static VehicleDataClient shared(Context c){if(shared==null)shared=new VehicleDataClient(c.getApplicationContext());return shared;}
-    synchronized void start(){if(active)return;active=true;generation++;retryMs=2000;ignition=false;VehicleDash.ignition(false);run();}
+    synchronized void start(){if(active)return;active=true;generation++;retryMs=2000;ignition=false;VehicleDash.resetSamples();run();}
     private boolean accepts(int token){return active&&token==generation&&ignition;}
     public synchronized void run(){
         if(!active)return;
@@ -117,6 +117,29 @@ final class VehicleDataClient implements Runnable {
         if(power==null||nmode==null||vehicle==null||rear==null||hscan==null){
             handler.postDelayed(this,retryMs);retryMs=Math.min(30000,retryMs*2);
         }else retryMs=2000;
+    }
+    private final Object sending=new Object();
+    /** One N CUSTOM item, then wait for the car's feedback like the factory app (5 s, no retry). */
+    String setIndividual(int item,int choice,boolean confirmed){
+        synchronized(sending){
+            com.hkmc.micom.DriveMode m=feedback();
+            if(m==null||m.mIsValid==0||m.mIndividualModeFeedback==null)return "OFF";
+            String why=NCustom.refuse(item,choice,confirmed,m.mIndividualModeFeedback,m.mFaultStatus);
+            if(why!=null)return why;
+            if(NCustom.applied(item,choice,m.mIndividualModeFeedback))return "SET";
+            NModeManager manager;
+            synchronized(this){manager=nmode;}
+            if(manager==null)return "OFF";
+            try{manager.setIndividualDriveMode(NCustom.TYPE[item],NCustom.raw(item,choice));}
+            catch(RuntimeException e){log("N CUSTOM",e);return "REFUSED";}catch(LinkageError e){log("N CUSTOM",e);return "REFUSED";}
+            long end=android.os.SystemClock.elapsedRealtime()+5000;
+            while(android.os.SystemClock.elapsedRealtime()<end){
+                android.os.SystemClock.sleep(100);
+                com.hkmc.micom.DriveMode f=feedback();
+                if(f!=null&&f.mIsValid!=0&&NCustom.applied(item,choice,f.mIndividualModeFeedback))return "SET";
+            }
+            return "TIMEOUT";
+        }
     }
     synchronized void stop(){
         if(!active||webViewer||updateScreen)return;active=false;feedback=null;generation++;handler.removeCallbacks(this);

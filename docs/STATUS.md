@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-15**. Both car apps and all installers use **1.19.1**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-17**. Both car apps and all installers use **1.19.4**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -19,7 +19,7 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 ## Current release
 
-[N Dashboard 1.19.1 (44) and My Apps 1.19.1 (30)](releases/v1.19.1.md) share a single installer version. The dashboard now includes phone reconnection, internet recovery, signed app updates and N Drive lap timing. A separate prototype was tested in a vehicle. The integrated build has host and browser coverage only. In-car verification of startup, connectivity, updates, positioning, destination transfer, mileage, CUSTOM feedback and settings restore remains pending.
+[N Dashboard 1.19.4 (47) and My Apps 1.19.4 (33)](releases/v1.19.4.md) apply N CUSTOM from N Drive; on a 6MT car the exhaust setting applied within 0.3 s and an unconfirmed ESC OFF was refused. [1.19.3](releases/v1.19.3.md) fixed the OTA install gate of [1.19.2](releases/v1.19.2.md) and add background download; their OTA install is not yet checked in the car. 1.19.2 shares a single installer version; v1.19.0 and v1.19.1 were withdrawn before publication. On the target car, a test build from the same source was installed with settings kept. After an ignition cycle the dashboard alone reconnected to the selected phone and checked for updates. N Drive on iPhone (Safari) and Android (Chrome) connected over WebRTC, including an Android phone on a random tethering range found through `where.php`. Odometer entry, destination input to the factory navigation, the N Drive QR and per-car backup registration, save and restore worked. Still unverified in the car: OTA download, installation and restart (this is the first release it can offer), GPS lap timing, CUSTOM feedback by trim, settings restore and tablet use.
 
 ## Earlier vehicle checks and release history
 
@@ -57,9 +57,24 @@ The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module,
 
 ## 한국어
 
-**2026-12-15 · [1.19.1 변경 내역](releases/v1.19.1.md)**
+**2026-12-17 · [1.19.4 변경 내역](releases/v1.19.4.md)**
 
-계기판 1.19.1(44)과 내 앱 1.19.1(30)을 함께 배포합니다. 별도 시험 앱으로 실차 연결과 복구를 확인했습니다. 통합판은 호스트와 모의 브라우저에서 확인했습니다. 부팅·자동 연결, 다운로드와 설치, 서킷 위치·랩 계측, 목적지 전달, 누적 거리, CUSTOM 피드백과 설정 복구는 실차 확인 전입니다. [이전 릴리스](releases/v1.18.1.md)
+계기판 1.19.4(47)과 내 앱 1.19.4(33). N Drive에서 N CUSTOM을 차에 적용하고, 레이서 게이지와 게이지·서킷 전체 화면을 넣었습니다. 같은 소스의 계기판으로 6MT 실차에서 N CUSTOM 피드백 읽기, 배기음 적용(0.3초 안에 확인), 확인 없는 ESC OFF 거절을 확인했습니다. OTA 설치와 DCT 차량은 실차 확인 전입니다.
+
+**2026-12-17 · [1.19.3 변경 내역](releases/v1.19.3.md)**
+
+계기판 1.19.3(46)과 내 앱 1.19.3(32). 앱 업데이트를 백그라운드에서 받고, 정차 확인 없이 시동만 켜져 있으면 설치합니다. 1.19.2 실차 시험에서 다운로드와 검증은 확인했으나 차가 서 있으면 설치 버튼이 켜지지 않아 고쳤습니다. 백그라운드 다운로드와 OTA 설치는 실차 확인 전입니다.
+
+**2026-12-17 · [1.19.2 변경 내역](releases/v1.19.2.md)**
+
+계기판 1.19.2(45)과 내 앱 1.19.2(31)을 함께 배포합니다. v1.19.0과 v1.19.1은 공개 전에 회수했습니다. 같은 소스의 시험 빌드로 실차에서 다음을 확인했습니다.
+
+- 계기판 교체와 설정 유지, 시동을 껐다 켠 뒤 계기판만으로 선택한 휴대폰에 자동 연결과 업데이트 정보 확인
+- iPhone(Safari)과 Android(Chrome) N Drive의 WebRTC 연결. 무작위 테더링 대역의 Android는 `where.php`로 찾음
+- 차계부 누적 거리 자동 입력, 순정 내비 목적지 입력
+- 계기판 QR로 N Drive 열기, 차량별 데이터 백업 등록·저장·복원
+
+OTA 다운로드와 검증은 확인했고 설치는 정차 판정 문제로 막혔습니다(1.19.3에서 수정). GPS 랩 계측, 사양별 CUSTOM 피드백, 설정 복구, 태블릿 사용은 실차 확인 전입니다. [이전 릴리스](releases/v1.18.1.md)
 
 ### 지원 대상과 이전 버전 확인 기록
 

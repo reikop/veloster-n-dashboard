@@ -2,12 +2,12 @@
 
 [English](#english) · [N Drive](../webapp/README.md) · [권한과 통신 범위](../SECURITY_ko.md)
 
-v1.19.1부터 내비의 계기판 앱에 자동 연결과 앱 업데이트 화면을 넣었습니다. 웹페이지를 열지 않아도 동작합니다.
+v1.19.2부터 내비의 계기판 앱에 자동 연결과 앱 업데이트 화면을 넣었습니다. 웹페이지를 열지 않아도 동작합니다.
 
 ## 처음 연결할 때
 
 1. 순정 Bluetooth에 휴대폰을 페어링합니다. iPhone에서는 개인용 핫스팟의 다른 사람의 연결 허용을 켜고, Android에서는 블루투스 테더링을 켭니다.
-2. 계기판 상단 **휴대폰 아이콘 → 연결 설정**에서 페어링한 기기 하나를 선택합니다. 첫 선택 시 **시동 시 자동 연결**이 켜집니다. 예전 별도 휴대폰 연결 시험 앱(`com.veloster.pan`)은 삭제합니다. 선택 정보는 옮겨지지 않습니다.
+2. 계기판 상단 **휴대폰 아이콘 → 연결 설정**에서 페어링한 기기 하나를 선택합니다. 첫 선택 시 **시동 시 자동 연결**이 켜집니다.
 3. 휴대폰 아이콘을 누르면 휴대폰 연결, 인터넷, 웹 계기판 전송 상태와 QR 코드가 표시됩니다. 필요하면 **다시 확인**을 누릅니다.
 
 ## 자동 연결과 인터넷 사용량
@@ -22,8 +22,8 @@ v1.19.1부터 내비의 계기판 앱에 자동 연결과 앱 업데이트 화�
 
 - **자동 버전 확인과 업데이트 다운로드·이어받기 시 휴대폰 요금제에 따라 데이터 요금이 발생할 수 있습니다.** 다운로드 전에 화면 하단에서 전체 용량이나 남은 용량을 확인하세요.
 - 계기판은 휴대폰을 통해 GitHub의 정식 릴리스에서 `vn-usb-update.zip`의 앞 4 KiB를 읽어 서명과 버전을 확인합니다. 새 연결에서 확인하고, 같은 연결에서는 성공 후 6시간, 실패 후 5분을 기준으로 다시 확인합니다. 인터넷 도달 여부는 별도 HTTPS 요청으로 확인합니다.
-- **휴대폰 아이콘 → 앱 업데이트**를 엽니다. 새 버전이 있는 경우 **다운로드**를 누릅니다. 설치된 두 앱 중 버전 코드가 더 높은 대상의 APK만 받습니다. **일시 정지** 후 같은 버전의 파일은 이어받을 수 있습니다.
-- 서명·해시·패키지·버전을 검증한 후 시동이 켜지고 정차 신호가 확인되면 **지금 설치**를 누를 수 있습니다. 작업이 끝날 때까지 전원을 유지하세요. 내비 권한에 따라 시스템 설치 확인창이 열릴 수 있습니다. 휴대폰 웹앱에는 설치 기능이 없습니다.
+- 새 버전을 찾으면 **백그라운드에서 자동으로 받습니다**(기본 켬). 설치된 두 앱 중 버전 코드가 더 높은 대상의 APK만 받고, 연결이 끊기거나 시동을 껐다 켜도 같은 버전의 파일은 이어받습니다. 다 받으면 **앱 업데이트** 알림이 뜹니다. **휴대폰 아이콘 → 앱 업데이트**의 **자동 받기**로 끄면 **다운로드**를 눌러 받습니다. 받는 중에는 **일시 정지**할 수 있습니다.
+- 서명·해시·패키지·버전을 검증한 후 시동이 켜져 있으면 **지금 설치**를 누를 수 있습니다. 설치는 자동으로 시작하지 않습니다. 받은 파일은 휴대폰 연결이 끊겨도 설치할 수 있습니다. 작업이 끝날 때까지 전원을 유지하세요. 내비 권한에 따라 시스템 설치 확인창이 열릴 수 있습니다. 휴대폰 웹앱에는 설치 기능이 없습니다.
 - 두 앱이 모두 대상이면 내 앱을 먼저 설치합니다. 계기판이 교체되면 프로세스가 종료되므로 다시 시작할 때 버전과 설치 파일 해시를 확인해 알립니다. 부분 실패 시 이미 적용된 앱은 그대로 남고 다음 검사에서 남은 앱을 확인합니다. [USB 업데이트](../docs/USB_UPDATE.md)도 계속 사용할 수 있습니다.
 
 ## 통신과 복구
@@ -40,13 +40,13 @@ GitHub와 릴리스 CDN 모두에 연결할 수 없는 상태가 별도 검사�
 
 정식 태그에서는 USB와 OTA가 공유하는 서명된 묶음이 필요합니다. [배포 검사](tests/BundleCheck.java)는 계기판의 파서로 서명·버전을 검증하고 두 APK의 바이트 범위를 읽어 원본 파일과 SHA256을 대조합니다.
 
-별도 시험 앱의 실차 연결과 복구 이력이 있습니다. 통합판은 로컬 API 17 빌드, 모의 상태, 배포된 과거 버전의 읽기·검증과 에뮬레이터 화면까지 점검했습니다. 실차에서 통합판의 재연결, 다운로드와 실제 앱 교체는 추가 확인이 필요합니다.
+실차에서 시동 후 자동 연결, 인터넷 확인과 업데이트 정보 확인을 확인했습니다. 다운로드와 실제 앱 교체는 실차 확인이 남아 있습니다.
 
 ## English
 
 **Mobile data charges may apply to automatic version checks, downloads and resumed downloads.** Check the total or remaining size above the download button.
 
-Starting with v1.19.1, the dashboard integrates ignition-based reconnection, recovery and app updates. The head unit needs Bluetooth PAN support. If you used a separate test app, disable its automatic connection and sharing first. Enable tethering on the phone and use the phone icon → 연결 설정 to select a bonded device once. The web page can stay closed.
+Starting with v1.19.2, the dashboard integrates ignition-based reconnection, recovery and app updates. The head unit needs Bluetooth PAN support. Enable tethering on the phone and use the phone icon → 연결 설정 to select a bonded device once. The web page can stay closed.
 
 Tap the phone icon to see estimated data usage and toggle automatic connection at ignition. Switching it off keeps the current link and remembers the selected phone. Use 지금 연결 for one drive or 기기 선택 해제 to forget the selection. The meter counts HTTP requests that receive a response, headers and downloaded bytes during this connection. Local web traffic, cached files, other apps and lower-layer overhead are excluded. Carrier totals may differ.
 

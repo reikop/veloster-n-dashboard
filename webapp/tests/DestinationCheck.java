@@ -29,14 +29,11 @@ final class DestinationCheck {
         assert gate.submit(m,q,3000).equals("SENT")&&m.calls==2;
         Readings r=new Readings(new com.veloster.vehicle.Telemetry());
         assert r.requestState().equals("READY"); // No speed sample since startup.
-        assert r.parkedState(0).equals("WAIT");
         r.data.units(new byte[]{0,0,0},100);r.data.speed(0,100);
-        assert r.parkedState(110).equals("READY");
         assert r.requestState().equals("READY");
         r.data.rearView(1);
         assert r.requestState().equals("CAMERA");
         r.data.rearView(0);r.data.speed(23,120);
-        assert r.parkedState(130).equals("MOVING");
         assert r.requestState().equals("READY");
         Destination.Gate moving=new Destination.Gate();Mock passenger=new Mock();
         passenger.state=r.requestState();
@@ -49,7 +46,6 @@ final class DestinationCheck {
         assert passenger.state.equals("READY");
         assert moving.submit(passenger,q,2720).equals("SENT")&&passenger.calls==2;
         assert !r.data.sample(7,70000).valid;
-        assert r.parkedState(70000).equals("WAIT");
         assert r.requestState().equals("READY");
         r.data.rearView(3);assert r.requestState().equals("CAMERA");
         r.data.rearView(0);assert r.requestState().equals("READY");

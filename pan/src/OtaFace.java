@@ -163,7 +163,7 @@ final class OtaFace extends View {
             path.quadTo(51,360,42,364);path.quadTo(33,360,32,352);path.lineTo(32,345);path.close();c.drawPath(path,paint);
             tick(c,42,352,5,color);
         }
-        String note=s==State.READY?"안전하게 정차하고, 설치가 끝날 때까지 시동을 켜 두세요.":
+        String note=s==State.READY?"설치가 끝날 때까지 시동을 켜 두세요.":
             s==State.DONE?"설치된 버전과 파일을 확인했습니다.":
             s==State.FETCH?"중단 시 이어받기 가능":
             s==State.OFFER?"정식 서명 확인 완료":

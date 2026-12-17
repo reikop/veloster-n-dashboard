@@ -7,6 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parent / 'assets'
+BEZELS = ('bf', 'a1', 'rs2', 'n2-blue', 'n2-red')
 RESOURCES = {
     'BRAND': ('art/n-performance.png', '941344987f5853542831fb2129fad0c84d1208ea218f66cc703d8a8dc726bba3'),
     'CHAKRA': ('res/raw/chakra_petch_bold.ttf', '65fbf76d95651697275e19db4d717c0e95a789ddd3476478b05292104db278a0'),
@@ -108,6 +109,9 @@ def bundle(app, embed_art=True, installable=False):
         script = phone_only((ASSETS / f'{name}.js').read_text(), installable)
         html = html.replace(f'<script src="{name}.js"></script>', f'<script>{script}</script>')
     html = html.replace('__TRACKS__', circuits(app))
+    rings = ''.join(f'<img id="rim-{name}" hidden alt="" src="data:image/webp;base64,__RIM{j}__">'
+                    for j, name in enumerate(BEZELS))
+    html = html.replace('<!-- RACER_BEZELS -->', rings)
     for key in RESOURCES:
         if html.count(f'__{key}__') != 1:
             raise ValueError('Check dashboard resource ' + key)
@@ -119,7 +123,8 @@ def bundle(app, embed_art=True, installable=False):
 
 
 def artwork(app):
-    result = {}
+    result = {f'RIM{j}': b64encode((ASSETS / 'bezels' / (name + '.webp')).read_bytes()).decode('ascii')
+              for j, name in enumerate(BEZELS)}
     for key, (name, expected) in RESOURCES.items():
         data = (app / 'apps/dashboard' / name).read_bytes()
         if sha256(data).hexdigest() != expected:

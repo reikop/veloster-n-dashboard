@@ -69,13 +69,13 @@ public final class OtaScreen extends Activity implements Runnable {
     }
     public void onBackPressed(){if(!Ota.busy())super.onBackPressed();}
     public void run(){
-        if(Ota.handoff!=null&&!Ota.parked())Ota.systemError("PARK");
+        if(Ota.handoff!=null&&!Ota.powered())Ota.systemError("POWER");
         if(Ota.handoff!=null){
             Intent i=Ota.handoff;Ota.handoff=null;
             try{waiting=true;startActivity(i);}
             catch(RuntimeException e){waiting=false;Ota.systemError("INSTALL");}
         }
-        boolean allow=Ota.state==State.READY&&Ota.parked();
+        boolean allow=Ota.state==State.READY&&Ota.powered();
         boolean changed=last!=Ota.state||allow!=parked;
         parked=allow;
         if(changed||!Ota.message.equals(text)||pct!=Ota.percent){
@@ -100,11 +100,14 @@ public final class OtaScreen extends Activity implements Runnable {
             button("일시 정지",true,new Runnable(){public void run(){Ota.pause();}});return;
         }
         button(last==State.READY||last==State.OFFER?"나중에":"닫기",false,dismiss);
+        if(last!=State.READY&&last!=State.DONE)button(Ota.auto()?"자동 받기 켬":"자동 받기 끔",false,new Runnable(){
+            public void run(){Ota.auto(!Ota.auto());buttons();}
+        });
         if(last==State.OFFER)button(Ota.resume?(Ota.received==Ota.bytes?"파일 확인":"이어받기"):"다운로드",true,new Runnable(){
             public void run(){Ota.download();}
         });
         if(last==State.READY){
-            button(parked?"지금 설치":"정차 신호 대기",true,new Runnable(){public void run(){Ota.install();}});
+            button(parked?"지금 설치":"시동 신호 대기",true,new Runnable(){public void run(){Ota.install();}});
             if(!parked){
                 View install=actions.getChildAt(1);install.setEnabled(false);install.setAlpha(.55f);
             }
@@ -112,7 +115,7 @@ public final class OtaScreen extends Activity implements Runnable {
         if(last==State.WAIT)button("연결 설정",true,new Runnable(){public void run(){
             startActivity(new Intent(OtaScreen.this,PanPanel.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
         }});
-        if((last==State.ERROR||last==State.CURRENT)&&Ota.address!=null)button("다시 확인",true,new Runnable(){public void run(){Ota.check();}});
+        if((last==State.ERROR||last==State.CURRENT||last==State.DONE)&&Ota.address!=null)button("다시 확인",true,new Runnable(){public void run(){Ota.check();}});
         if(last==State.DONE)button("계기판 열기",true,new Runnable(){public void run(){
             Intent i=getPackageManager().getLaunchIntentForPackage("com.veloster.dashboard");
             if(i!=null)startActivity(i);finish();

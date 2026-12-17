@@ -144,7 +144,7 @@ public final class VehicleDash extends View implements Runnable {
     }};
     /** The list of every shown screen over the body (the header's list button, or a long press on the strip). */
     private boolean listOpen;
-    private void openList(){renderer.cancelEntry();if(settings)closeSettings();cellPicker.dismiss();listOpen=true;invalidate();}
+    private void openList(){renderer.racer.dismiss();renderer.cancelEntry();if(settings)closeSettings();cellPicker.dismiss();listOpen=true;invalidate();}
     private void closeList(){listOpen=false;invalidate();}
     /** Header tab strip scroll (px) and its drag state. */
     private float tabScroll, tabDownScroll;
@@ -202,6 +202,7 @@ public final class VehicleDash extends View implements Runnable {
         Fonts.load(a);
         TpmsCar.load(a);
         renderer.setRetroAssets(a.getAssets());
+        renderer.racer.bind(a.getAssets(),ui());
         gaugeEditor=new GaugeEditor(a,gaugeLayout,new Runnable(){public void run(){invalidate();}},cellPicker);
         graphEditor=new GraphEditor(a,graphLayout,new Runnable(){public void run(){invalidate();}},cellPicker);
         for(int i=0;i<Telemetry.LABELS.length;i++)try{
@@ -294,6 +295,8 @@ public final class VehicleDash extends View implements Runnable {
         if(d.page==DashboardPage.NEON&&d.neon!=null&&d.neon.view().getParent()!=null){d.exitNeon();return true;}
         if(d.page==DashboardPage.CAR3D&&d.car!=null&&d.car.view().getParent()!=null){d.exitCar();return true;}
         if(d.settings){d.closeSettings();return true;}
+        if(d.page==DashboardPage.RACER&&d.listOpen){d.closeList();return true;}
+        if(d.page==DashboardPage.RACER&&d.renderer.racer.back()){d.touching=false;d.invalidate();return true;}
         if(d.renderer.dismissDragNotice()||d.renderer.formula.dismiss()){d.touching=false;d.invalidate();return true;}
         return false;
     }
@@ -305,6 +308,7 @@ public final class VehicleDash extends View implements Runnable {
         if(page==DashboardPage.DRAG)renderer.loadDrag(activity);
         if(page==DashboardPage.CASSETTE)renderer.loadDeck(activity);
         if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,TAXI.region());
+        if(page==before&&page==DashboardPage.RACER&&save&&!settings&&!renderer.racer.full())renderer.racer.enter();
         if(page!=before){
             if(resumed)mediaReceiver.cassetteVisible(page==DashboardPage.CASSETTE);
             cellPicker.dismiss();removeCallbacks(tileHold);removeCallbacks(editHold);touching=false;
@@ -351,7 +355,7 @@ public final class VehicleDash extends View implements Runnable {
         current=new WeakReference<VehicleDash>(dash);
         parent.addView(dash,new FrameLayout.LayoutParams(-1,-1));dash.setVisibility(VISIBLE);
         dash.phone=new PhoneLink(a,dash);dash.renderer.phone=dash.phone;
-        dash.introStart=SystemClock.elapsedRealtime();   // the welcome sweep on each start of the dashboard
+        dash.introStart=dash.page==DashboardPage.RACER?0:SystemClock.elapsedRealtime();   // the welcome sweep on each start of the dashboard
         dash.backupOffer();
     }
     /** An explicit tap on a floating shortcut returns directly to the live page, including after Activity recreation. */
@@ -371,7 +375,7 @@ public final class VehicleDash extends View implements Runnable {
         return d!=null&&d.resumed&&d.page==target&&d.renderer.fullEntry(c,target,width,height,now);
     }
     /** 설정 is open (the turn card steps aside). */
-    public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&(d.settings||d.listOpen||d.cellPicker.active()||d.phone!=null&&d.phone.showing());}
+    public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&(d.settings||d.listOpen||d.renderer.racer.picking()||d.cellPicker.active()||d.phone!=null&&d.phone.showing());}
     /** The page on screen (-1 none), for overlays that take its look (navigation OSD, OsdSkin). */
     /** In the overview bar layout the RPM digits sit above the scale. */
     public static boolean overviewRpmBar(){
@@ -383,6 +387,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void resumeStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         TpmsCar.showSide(a,d.page==DashboardPage.APEX);
+        if(d.page==DashboardPage.RACER)d.renderer.racer.enter();
         if(d.page==DashboardPage.F1)d.renderer.formula.load(a);
         if(d.page==DashboardPage.DRAG)d.renderer.loadDrag(a);
         if(d.page==DashboardPage.CASSETTE)d.renderer.loadDeck(a);
@@ -457,7 +462,17 @@ public final class VehicleDash extends View implements Runnable {
     public static void regulation(boolean blocked){
         VehicleDash d=current.get();if(d!=null)regulation(d.activity,blocked);
     }
-    public static void ignition(boolean on) { DATA.clear(); }
+    public static void resetSamples(){DATA.clear();}
+    /** Only actual BCM transitions drive the animation. A subscription reset is not ignition off. */
+    public static void ignition(final boolean on){
+        resetSamples();
+        final VehicleDash d=current.get();
+        if(d!=null)d.post(new Runnable(){public void run(){
+            if(d==current.get()&&d.resumed&&d.page==DashboardPage.RACER){
+                d.renderer.racer.ignition(on);d.invalidate();
+            }
+        }});
+    }
     public static void rpm(byte[] data) { DATA.rpm(data,SystemClock.elapsedRealtime()); }
     public static void beginComputed(float rpm,float tqi,float acor,float standard,float boost,float ambient) { DATA.beginComputed(rpm,tqi,acor,standard,boost,ambient); }
     public static void computed(float power,float torque,float boostKpa) { DATA.computed(power,torque,boostKpa); }
@@ -590,6 +605,8 @@ public final class VehicleDash extends View implements Runnable {
     private boolean overviewCovered(float y){return y>=347&&mediaState.snapshot(SystemClock.elapsedRealtime()).notice;}
     public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
+        boolean racer=page==DashboardPage.RACER&&!settings&&!listOpen;
+        boolean full=racer&&renderer.racer.full();
         if(cellPicker.active()){
             // Consume the entire gesture, including the release that opened the editor.
             if(blocked)cellPicker.dismiss();
@@ -605,6 +622,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(event.getAction()==MotionEvent.ACTION_DOWN) {
             removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);touching=true;downX=x;downY=y;
+            if(full){tabDrag=catDrag=false;return true;}
             if(!blocked&&HeaderClock.hit(x,y))postDelayed(clockHold,600);
             tabDrag=DashboardPage.inStrip(x,y)&&DashboardPage.maxScroll()>0;tabDownScroll=tabScroll;
             if(!blocked&&DashboardPage.inStrip(x,y))postDelayed(stripHold,700);
@@ -630,6 +648,12 @@ public final class VehicleDash extends View implements Runnable {
         removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);tabDrag=false;catDrag=false;
         boolean tap=touching && Math.abs(x-downX)<16 && Math.abs(y-downY)<16;
         touching=false;
+        if(racer&&(full||y>=52)){
+            if(tap&&!blocked&&(full||downY>=52)&&renderer.racer.tap(x,y,downX,downY)){
+                playSoundEffect(android.view.SoundEffectConstants.CLICK);invalidate();
+            }
+            return true;
+        }
         if(listOpen&&y>52){   // a tile picks that screen, any other tap closes the list
             if(!tap||blocked)return true;
             int pick=DashboardPage.tileAt(x,y);
@@ -774,7 +798,7 @@ public final class VehicleDash extends View implements Runnable {
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());settingsState.modeNow=m.valid?(int)m.value:-1;}
     private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;
         st.engine=soundEngine;st.exhaust=soundExhaust;st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
-    private void openSettings(int cat){renderer.cancelEntry();syncModeState();syncSoundState();syncNaviState();syncPatchState();watchPatch(true);settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;settingsState.catScroll=SettingsPanel.revealCat(settingsState.cat,settingsState.catScroll);cellPicker.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
+    private void openSettings(int cat){renderer.racer.dismiss();renderer.cancelEntry();syncModeState();syncSoundState();syncNaviState();syncPatchState();watchPatch(true);settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;settingsState.catScroll=SettingsPanel.revealCat(settingsState.cat,settingsState.catScroll);cellPicker.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
     private void closeSettings(){watchPatch(false);settings=false;cellPicker.dismiss();invalidate();}
     /** The back key: true when it closed the open settings. */
     public static boolean closeSettings(Activity a){VehicleDash d=current.get();if(d==null||d.activity!=a)return false;

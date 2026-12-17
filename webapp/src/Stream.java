@@ -94,6 +94,16 @@ final class Stream implements Runnable {
         else if(op.equals("odometer"))result=readKm();
         else if(op.equals("mode"))result=a==null?"OFFLINE":a.call("vehicle");
         else if(op.equals("where"))result=a==null?"OFFLINE":a.call("where");
+        else if(op.equals("pair")){
+            // Backup link: the dashboard seals the car's backup root to this RSA key.
+            if(value==null||!value.matches("pair [89a-f][0-9a-f]{510}[13579bdf]"))return null;
+            result=a==null?"OFFLINE":a.call(value);
+        }
+        else if(op.equals("nset")){
+            // One N CUSTOM item from the selected phone: item, choice, ESC OFF confirmed.
+            if(value==null||!value.matches("nset [0-8] [0-3] [01]"))return null;
+            result=a==null?"OFFLINE":a.call(value);
+        }
         else if(op.equals("mileage")){
             if(value==null||!value.matches("mileage [0-9a-f]{32} [0-9a-f]{64}"))return null;
             result=a==null?"OFFLINE":a.call(value);

@@ -59,6 +59,7 @@ public final class UiText {
         EN.put("DCT 짝수단 클러치 온도","DCT even-gear clutch temperature");
         EN.put("DCT 클러치 온도 (홀·짝 묶음)","DCT clutch temperatures (odd · even)");
         EN.put("DCT 홀수단 클러치 온도","DCT odd-gear clutch temperature");
+        EN.put("DF게이지","DF Gauge");
         EN.put("DPF (차압·온도·재생 묶음)","DPF (pressure · temperature · regeneration)");
         EN.put("DPF 온도","DPF temperature");
         EN.put("DPF 재생","DPF regeneration");
@@ -156,7 +157,10 @@ public final class UiText {
         EN.put("게이지","Gauges");
         EN.put("게이지 ","Gauge ");
         EN.put("게이지 모양","Gauge style");
+        EN.put("게이지 추가","Add gauge");
+        EN.put("게이지 편집","Edit gauges");
         EN.put("게이지를 길게 눌러 항목 · 모양 · 위치 편집","Hold a gauge to edit its signal, style or position");
+        EN.put("게이지를 눌러 설정","Tap a gauge to edit");
         EN.put("경과 초","seconds");
         EN.put("경기","Gyeonggi");
         EN.put("경남","Gyeongnam");
@@ -272,6 +276,7 @@ public final class UiText {
         EN.put("네이비","Navy");
         EN.put("노을","Sunset");
         EN.put("녹색 (구형)","Green (old)");
+        EN.put("누르면 게이지 켜기","Tap to turn on");
         EN.put("눌러서 N 계기판과 앱 목록 열기","Tap to open N Dashboard and your app list");
         EN.put("눌러서 계기판과 앱 목록 열기","Tap to open the dashboard and your app list");
         EN.put("다른 업데이트가 설치되어 있습니다","Another update is installed");
@@ -316,6 +321,7 @@ public final class UiText {
         EN.put("람다","Lambda");
         EN.put("람보","Lambo");
         EN.put("레드","Red");
+        EN.put("레드 링","Red ring");
         EN.put("레이스","Race");
         EN.put("레이스 버저","Race buzzer");
         EN.put("레인보우","Rainbow");
@@ -416,6 +422,10 @@ public final class UiText {
         EN.put("브레이크 압력","Brake pressure");
         EN.put("브레이크 압력 bar","Brake pressure bar");
         EN.put("브레이크·안전","Brakes · safety");
+        EN.put("블랙 · 그린","Black / Green");
+        EN.put("블랙 · 앰버","Black / Amber");
+        EN.put("블루","Blue");
+        EN.put("블루 링","Blue ring");
         EN.put("블루 쇼룸","Blue showroom");
         EN.put("블루투스","Bluetooth");
         EN.put("블루투스 기기 검색·페어링","Bluetooth discovery and pairing");
@@ -495,6 +505,7 @@ public final class UiText {
         EN.put("설치하는 중…","Installing…");
         EN.put("설치하지 못했습니다","Could not install");
         EN.put("설치했습니다","Installed");
+        EN.put("세레모니","Ceremony");
         EN.put("세로 단수","Gear column");
         EN.put("세로 띠","Column");
         EN.put("세로 띠 + RPM","Column + RPM");
@@ -510,6 +521,7 @@ public final class UiText {
         EN.put("속도: 40~110 km/h에서 바람 소리만큼 키움","Speed: louder from 40 to 110 km/h, like wind noise");
         EN.put("손글씨","handwriting");
         EN.put("쇼","Show");
+        EN.put("수온","Water temp");
         EN.put("수정한 순정 내비가 설치된 차에서만 동작합니다","Works only with the patched factory navigation installed");
         EN.put("순간 연료소모","Fuel rate");
         EN.put("순정","Stock");
@@ -604,6 +616,7 @@ public final class UiText {
         EN.put("업데이트하지 못했습니다.","The update failed.");
         EN.put("없음","None");
         EN.put("에메랄드","Emerald");
+        EN.put("엔딩","Ending");
         EN.put("엔지니어링","Engineering");
         EN.put("엔지니어링 모드","Engineering mode");
         EN.put("엔진","Engine");
@@ -636,6 +649,7 @@ public final class UiText {
         EN.put("오버헤드","Overhead");
         EN.put("오일","Oil");
         EN.put("오일 온도","Oil temperature");
+        EN.put("오프닝","Opening");
         EN.put("옥타브 위로","Up an octave");
         EN.put("온도","Temperatures");
         EN.put("온도 / Temps","Temps");
@@ -669,10 +683,12 @@ public final class UiText {
         EN.put("원형","Dial");
         EN.put("원형 RPM·다운시프트","Round rpm · downshift");
         EN.put("원형 게이지","Round gauges");
+        EN.put("원형 계기 · 주야간 조명","Dials · Day/Night");
         EN.put("위","Top");
         EN.put("위치를 바꿀 칸","Choose a slot to swap");
         EN.put("유리 톡","Glass tap");
         EN.put("유리 톡톡","Glass tap");
+        EN.put("유온","Oil temp");
         EN.put("은 그대로 · 원래대로로 되돌릴 수 있습니다","is untouched · Restore factory undoes the patch");
         EN.put("음량","Volume");
         EN.put("음악","Music");
@@ -741,11 +757,14 @@ public final class UiText {
         EN.put("전남","Jeonnam");
         EN.put("전면 추적","Front tracking");
         EN.put("전북","Jeonbuk");
+        EN.put("전압","Volts");
         EN.put("전에 쓰던 화면 배치 · 테마 · 플로팅 창 설정입니다. %s 저장","Earlier screens, theme, floating window. Saved %s");
         EN.put("전자 부저","Electronic buzzer");
         EN.put("전조등","Headlamps");
         EN.put("전체 기본 배치로 복원","Reset all gauges");
         EN.put("전체 조망","Overview");
+        EN.put("전체 화면","Full screen");
+        EN.put("전체 화면 종료","Exit full screen");
         EN.put("전투기 HUD","Fighter HUD");
         EN.put("절대 부하","Absolute load");
         EN.put("점화 시기","Spark timing");
@@ -758,6 +777,7 @@ public final class UiText {
         EN.put("제동","Braking");
         EN.put("제주","Jeju");
         EN.put("제한속도·카메라","Limits & cameras");
+        EN.put("조명","Lighting");
         EN.put("조수석 문","Passenger door");
         EN.put("조향","Steering");
         EN.put("조향 속도","Steering rate");
@@ -766,6 +786,7 @@ public final class UiText {
         EN.put("종가속","Longitudinal G");
         EN.put("좌","Left");
         EN.put("좌 방향지시등","Left turn signal");
+        EN.put("주간","Day");
         EN.put("주변 기기 검색","Find nearby devices");
         EN.put("주변 기기 검색 중","Searching for nearby devices");
         EN.put("주변 기기 검색을 누르고 연결할 기기를 페어링 모드로 켜주세요.","Tap Find nearby devices and put the device into pairing mode.");
@@ -887,7 +908,9 @@ public final class UiText {
         EN.put("택시 미터기","Taxi meter");
         EN.put("택시 요금 (참고용)","Taxi fare (for reference)");
         EN.put("탭하면 계기판 · 길게 누르면 내 앱","Tap for Dashboard · Hold for My Apps");
+        EN.put("터보","Turbo");
         EN.put("터보·연료","Turbo · fuel");
+        EN.put("터보는 계산된 양압만 표시합니다","Boost shows calculated positive pressure only");
         EN.put("테마","Theme");
         EN.put("토크 (계산)","Torque (calc.)");
         EN.put("통과 속도","Trap speed");
@@ -952,6 +975,8 @@ public final class UiText {
         EN.put("화면을 누르면 닫힙니다","Tap to close");
         EN.put("화면을 하나 이상 남겨야 합니다","At least one screen must stay shown");
         EN.put("화이트","White");
+        EN.put("화이트 · 그린","White / Green");
+        EN.put("화이트 · 레드","White / Red");
         EN.put("확인","OK");
         EN.put("확인 불가","Unknown");
         EN.put("확인 중…","Checking…");
@@ -959,6 +984,7 @@ public final class UiText {
         EN.put("활성 시험 백업이 없습니다. 기존 핫스팟 접속정보는 차량 설정에서 확인하세요.","No active test backup. Check existing hotspot credentials in the vehicle settings.");
         EN.put("회전 (HUD)","Turns (HUD)");
         EN.put("회전 안내","Turn guidance");
+        EN.put("회전계","Tachometer");
         EN.put("횡가속","Lateral G");
         EN.put("효과음 볼륨","Effects volume");
         EN.put("후드","Hood");
