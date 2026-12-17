@@ -1,0 +1,746 @@
+'use strict';
+const byId = (id) => document.getElementById(id);
+const icons = {
+  github:
+    '<path fill="currentColor" stroke="none" d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.23.75-.53v-2.06c-3.06.66-3.71-1.3-3.71-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.2 3.2.91.1-.71.39-1.2.7-1.47-2.45-.28-5.02-1.22-5.02-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.5 10.5 0 0 1 5.5 0c2.1-1.42 3.02-1.13 3.02-1.13.6 1.51.23 2.63.12 2.91.7.77 1.13 1.75 1.13 2.95 0 4.23-2.58 5.15-5.03 5.43.4.34.75 1 .75 2.03v3.05c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/>',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',
+  external: 'M6 18 18 6H7m11 0v11',
+  arrow: 'M3 12h17m-7-7 7 7-7 7',
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  up: 'M12 21V3m-7 7 7-7 7 7',
+  down: 'M5 9l7 7 7-7',
+  left: 'M15 5l-7 7 7 7',
+  right: 'M9 5l7 7-7 7',
+  play: '<path fill="currentColor" d="M5 3.8v16.4a1 1 0 0 0 1.5.9L20 12.9a1 1 0 0 0 0-1.8L6.5 2.9a1 1 0 0 0-1.5.9Z"/>',
+  pause: '<path stroke-width="4.4" d="M8 5v14M16 5v14"/>',
+  expand: 'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+  close: 'M5 5l14 14M5 19 19 5',
+  reset: 'M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7',
+  meters: 'M3 18a10 10 0 1 1 18 0H3Zm9-4 4-5M5 13h1m1-5 1 1m4-3v1m6 6h1',
+  tacho: '<circle cx="12" cy="12" r="9.2"/><path d="M12 17v.5M6 12a6 6 0 0 1 6-6m.1 6 4.4-4.5"/>',
+  df: '<circle cx="12" cy="12" r="5.5"/><path d="M6 7a5 5 0 0 0 0 10M18 7a5 5 0 0 1 0 10M12 12l1-2"/>',
+  retro: 'M2 6h20v12H2zM6 10h4v4H6zm8 0h4m-4 4h2m2 0h.1',
+  pixel: 'M3 11h2V8h2V5h10v3h2v3h2v8h-4v-2H7v2H3zm2 0h14M7 14h1m8 0h1',
+  tune: 'M5 3v5m0 4v9m7-18v11m0 4v3m7-18v2m0 4v12M2 8h6v4H2zm7 6h6v4H9zm7-9h6v4h-6z',
+  flag: 'M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0',
+  turn: 'M12 21V10q0-4 4-4h5m-4-4 4 4-4 4M4 17l3-3-3-3m3 3H2',
+  music: 'M9 16V5l12-2v11M9 16a3.5 3 0 1 0 0 .1m12-2a3.5 3 0 1 0 0 .1M9 9l12-2',
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  info: '<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6m0-10v.5"/>',
+  lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V8a5 5 0 1 1 10 0v2m-5 4v3"/>',
+  search: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
+  copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 15H3V4a1 1 0 0 1 1-1h11v1"/>',
+};
+function icon(name) {
+  const shape = icons[name];
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' +
+    (shape.startsWith('<') ? shape : '<path d="' + shape + '"/>') +
+    '</svg>'
+  );
+}
+document.querySelectorAll('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+
+const nav = byId('nav'),
+  hamburger = byId('hamburger');
+function openNav(open) {
+  hamburger.setAttribute('aria-expanded', open);
+  hamburger.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+  hamburger.firstElementChild.innerHTML = icon(open ? 'close' : 'menu');
+  nav.classList.toggle('open', open);
+}
+hamburger.onclick = () => openNav(!nav.classList.contains('open'));
+document.addEventListener('click', (e) => {
+  if (!e.composedPath().includes(hamburger) && nav.classList.contains('open')) openNav(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) {
+    openNav(false);
+    hamburger.focus();
+  }
+});
+const anchors = Array.from(nav.children, (link) => [link, document.querySelector(link.hash)]);
+function markSection() {
+  let current = anchors[0][0];
+  for (const [link, section] of anchors) if (section.getBoundingClientRect().top <= 120) current = link;
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 5) current = anchors.at(-1)[0];
+  if (!current.hasAttribute('aria-current')) {
+    nav.querySelector('[aria-current]').removeAttribute('aria-current');
+    current.setAttribute('aria-current', 'location');
+  }
+}
+addEventListener('scroll', markSection, { passive: true });
+markSection();
+
+function activate(parent, index) {
+  Array.from(parent.children).forEach((b, i) => b.setAttribute('aria-pressed', index === i));
+}
+function bindChoice(id, choose) {
+  const group = byId(id);
+  Array.from(group.children).forEach((b, i) => {
+    b.onclick = () => {
+      activate(group, i);
+      choose(i);
+    };
+  });
+}
+
+// Public numbers and categories follow DashboardPage.number() and group(), not asset IDs.
+const groups = ['전체', '주행 데이터', '레이스', '스타일', '기록·택시', '내 차·네온'];
+const screens = [
+  [
+    '전체 조망',
+    1,
+    '01-overview',
+    '속도와 기어, 온도와 배터리, 바퀴별 정보를 한눈에 봅니다. 수신하지 못했거나 만료된 신호는 대시로 표시됩니다.',
+  ],
+  [
+    'F1',
+    2,
+    '02-f1',
+    '하단 로고나 팀 이름을 눌러 핸들 12종 중 하나를 고르세요. 작은 계기를 길게 누르면 항목이 바뀌고, 위쪽 − / + 버튼으로 목표 RPM을 100씩 조절합니다. 왼쪽 아래의 곡 정보를 눌러 음악을 펼치세요.',
+    { '핸들 선택': 'f1-wheels-ko', 음악: 'f1-media-ko' },
+  ],
+  [
+    '게이지',
+    1,
+    '03-gauges',
+    '칸을 길게 누르고 분류와 표시 항목을 선택하세요. 원형·막대·숫자 모양을 미리 보고 위치를 바꿀 수 있습니다. 기본값으로 되돌리기는 선택한 칸만 초기화합니다.',
+    { '표시 항목': 'gauge-reading-ko', '모양 선택': 'gauge-style-ko' },
+  ],
+  [
+    '그래프',
+    1,
+    '04-graphs',
+    '표시할 신호를 길게 눌러 바꾸세요. 같은 시점에 RPM과 가속 페달, 온도가 어떻게 변했는지 선의 흐름을 따라 비교할 수 있습니다.',
+  ],
+  [
+    '퍼포먼스',
+    1,
+    '05-performance',
+    '회전계와 속도계 사이에 현재 기어가 표시됩니다. 오른쪽 차량 그림에서 네 바퀴의 공기압을, 아래에서 온도와 스로틀, G 포스를 확인하세요.',
+  ],
+  [
+    '택시',
+    4,
+    '06-taxi',
+    '도트 표시등을 누르면 빈차·예약·휴무 순으로 바뀝니다. 아래 다섯 번째 키로 일본형과 전환해도 거리와 시간은 이어집니다. 한국 출발 지역과 도쿄 요금을 함께 계산하며 요금은 참고용입니다.',
+    { 일본형: '06-taxi-jp' },
+  ],
+  [
+    '기록',
+    4,
+    '07-records',
+    '0→100, 60→100, 80→120 km/h 가속 시간과 최고값을 살펴보세요. 상위 기록 5개를 날짜와 함께 보관합니다. 측정은 허가된 폐쇄 코스에서만 하세요.',
+  ],
+  [
+    '레이스',
+    2,
+    '08-race',
+    '변속 표시와 공기압, G볼, 조향각을 함께 봅니다. 작은 칸을 길게 눌러 값을 바꾸세요. 오른쪽 위 속도 칸을 누르면 음악 제어가 열리고, 다시 누르면 타이어와 조향 정보가 돌아옵니다.',
+  ],
+  [
+    '람다',
+    2,
+    '09-lambda',
+    'Λ 모양 눈금이 엔진 회전수를 나타냅니다. 중앙 속도와 기어를 보면서 RPM이 변하는 흐름을 읽으세요.',
+  ],
+  [
+    '타코',
+    2,
+    '10-tacho',
+    '원형 회전계 중심에서 기어와 RPM을, 아래에서 속도를 읽습니다. 바깥쪽에는 부스트와 흡기·냉각수·오일 온도, 페달과 다운시프트 정보가 표시됩니다.',
+  ],
+  [
+    '네온 드라이브',
+    5,
+    '11-neon',
+    '속도와 변속을 픽셀 아트 속 차량으로 보여 줍니다. 화면을 누르면 설정과 돌아가기 버튼이 나타납니다. 내비 안내 사용 시 회전 지점 300 m 안에서 픽셀 안내가 표시됩니다.',
+  ],
+  [
+    '나이트',
+    3,
+    '12-night',
+    '밤에 필요한 정보만 크게 남긴 화면입니다. 속도 숫자 주위의 빛이 엔진 회전수에 따라 달라집니다.',
+  ],
+  [
+    'HUD',
+    3,
+    '14-hud',
+    '전투기 HUD를 닮은 눈금으로 속도와 회전수, 기어를 확인합니다. 내비 화면 안에서 동작합니다.',
+  ],
+  [
+    'G 원',
+    2,
+    '15-gcircle',
+    '점의 가로 위치는 좌우 가속도, 세로 위치는 앞뒤 가속도를 나타냅니다. 점이 지나간 꼬리를 따라 가속과 제동, 코너의 변화를 읽으세요.',
+  ],
+  [
+    '워프',
+    3,
+    '16-warp',
+    '우주선 조종석처럼 펼쳐지는 시각 효과와 함께 주행 값을 표시합니다. 상단의 다른 탭이나 전체 목록에서 화면을 전환하세요.',
+  ],
+  [
+    '드래그',
+    2,
+    '17-drag',
+    '폐쇄 코스에서 정차 후 측정 준비를 누르고 안전 안내를 확인하세요. 출발 뒤 12초간 속도와 RPM을 기록합니다. 그래프의 흰 세로선은 변속 시점입니다.',
+    { '변속 기록': 'trace-ko' },
+  ],
+  [
+    '카세트',
+    3,
+    '18-cassette',
+    '재생 중인 곡의 진행률에 맞춰 테이프가 감깁니다. 앨범 표지를 받으면 테이프 색이 바뀝니다. 왼쪽 바늘은 가속 페달, 오른쪽 바늘은 계산한 부스트입니다.',
+  ],
+  [
+    '쇼',
+    2,
+    '19-show',
+    '출력 곡선과 부스트, G 원을 한 화면에 표시합니다. 출력과 부스트는 차량 신호에서 계산한 참고값입니다.',
+  ],
+  [
+    '서킷',
+    2,
+    '20-circuit',
+    '국내 서킷 6곳의 코스와 랩 타임을 봅니다. 위 캡처는 GPS 대기 중입니다. 가상 주행은 인제 스피디움 코스를 따라갑니다. 실제 GPS 랩 계측은 실차 검증 전입니다.',
+  ],
+  [
+    '내 차',
+    5,
+    '21-car3d',
+    '상단에서 색상·배경·번호판과 시점을 바꾸세요. 자동은 시속 4 km부터 여섯 시점을 순회합니다. 모형 조작으로 문이나 램프를 바꿔도 화면 속 모델에만 반영됩니다.',
+    { '도어·후드': '21-car3d-doors', 트렁크: '21-car3d-hatch' },
+  ],
+  [
+    '레트로',
+    3,
+    '22-retro-1',
+    '화면 오른쪽은 다음, 왼쪽은 이전 디자인으로 전환합니다. 첫 화면에서 왼쪽을 누르면 VFD가 나옵니다. 레인보우·원근 도로·VFD에는 브라운관 시작 효과가 있습니다.',
+    {
+      '그린 아크': '22-retro-2',
+      '곡선 타코': '22-retro-3',
+      'LED 매트릭스': '22-retro-4',
+      레인보우: '22-retro-5',
+      '원근 도로': '22-retro-6',
+      '앰버 트리플': '22-retro-7',
+      '트윈 서클': '22-retro-8',
+      VFD: '22-retro-9',
+    },
+  ],
+  [
+    'N 에이펙스',
+    1,
+    '23-apex-corner',
+    '왼쪽은 속도·기어·RPM으로 고정됩니다. 오른쪽을 전환해 코너의 2초 G 궤적, 엔진의 10초 부스트 그래프, 네 타이어의 공기압과 휠 속도를 확인하세요.',
+    { 엔진: '23-apex-engine', 타이어: '23-apex-tyres' },
+  ],
+  [
+    'DF게이지',
+    3,
+    '24-racer',
+    '전체 화면을 한 번 누르고 +와 ×로 1~3개를 배치하세요. 게이지를 누르면 BF·A1·RS II·N2+ 스타일과 조명, 시작·종료 연출과 표시 항목을 고를 수 있습니다. 터보는 계산한 양압만 표시합니다.',
+    { 편집: '24-racer-editor', 길안내: 'guidance-df-ko' },
+  ],
+];
+const imagePath = (name) => 'assets/screens/' + name + '.webp';
+const two = (n) => String(n).padStart(2, '0');
+const gallery = byId('gallery'),
+  more = byId('more'),
+  viewer = byId('viewer');
+let filtered = [],
+  expanded = false,
+  currentScreen = 1,
+  sequence = [];
+function drawTiles() {
+  gallery.replaceChildren();
+  for (const number of filtered.slice(0, expanded ? undefined : 6)) {
+    const [name, , image] = screens[number - 1];
+    const tile = document.createElement('button');
+    tile.className = 'tile';
+    tile.innerHTML =
+      '<img src="' +
+      imagePath(image) +
+      '" alt="" loading="lazy" width="800" height="480"><strong><span>' +
+      two(number) +
+      '</span>' +
+      name +
+      '<i data-icon="expand">' +
+      icon('expand') +
+      '</i></strong>';
+    tile.onclick = () => showScreen(number, filtered);
+    gallery.append(tile);
+  }
+  more.hidden = filtered.length !== screens.length;
+  more.setAttribute('aria-expanded', expanded);
+  more.firstChild.textContent = expanded ? '목록 접기' : filtered.length + '개 모두 펼치기';
+}
+function filter(group) {
+  filtered = screens.map((_, i) => i + 1).filter((n) => !group || screens[n - 1][1] === group);
+  expanded = group !== 0;
+  drawTiles();
+}
+byId('filters').innerHTML = groups.map((n) => '<button>' + n + '</button>').join('');
+bindChoice('filters', filter);
+byId('filters').firstChild.click();
+more.onclick = () => {
+  expanded = !expanded;
+  drawTiles();
+  if (!expanded) byId('screens').scrollIntoView();
+  else gallery.children[6].focus({ preventScroll: true });
+};
+
+document.querySelector('a[href="#screens"]').onclick = () => {
+  byId('filters').firstChild.click();
+  expanded = true;
+  drawTiles();
+};
+function showScreen(number, order = screens.map((_, i) => i + 1)) {
+  currentScreen = number;
+  sequence = order;
+  const [name, group, image, info, extra] = screens[number - 1];
+  const variants = byId('variants');
+  variants.replaceChildren();
+  byId('path').textContent = '전체 목록  ›  ' + groups[group] + '  ›  ' + two(number) + ' ' + name;
+  byId('view-title').textContent = two(number) + '  ' + name;
+  byId('detail').textContent = info;
+  byId('page-count').textContent = two(order.indexOf(number) + 1) + ' / ' + two(order.length);
+  const first = { 6: '한국형', 21: '트윈 포드', 22: '코너' }[number] || '기본 화면';
+  const images = Object.entries({ [first]: image, ...extra });
+  function select(i) {
+    activate(variants, i);
+    byId('view-image').alt = name + ' ' + images[i][0] + ' 모의 데이터 예시';
+    byId('view-image').src = imagePath(images[i][1]);
+  }
+  if (extra) {
+    variants.innerHTML = images.map(([name]) => '<button>' + name + '</button>').join('');
+    bindChoice('variants', select);
+  }
+  select(0);
+  if (!viewer.open) viewer.showModal();
+  viewer.scrollTop = 0;
+}
+function stepScreen(delta) {
+  const next = (sequence.indexOf(currentScreen) + delta + sequence.length) % sequence.length;
+  showScreen(sequence[next], sequence);
+}
+byId('previous').onclick = () => stepScreen(-1);
+byId('next').onclick = () => stepScreen(1);
+byId('close').onclick = () => viewer.close();
+viewer.onkeydown = (e) => {
+  if (e.key === 'ArrowLeft') stepScreen(-1);
+  if (e.key === 'ArrowRight') stepScreen(1);
+};
+viewer.onclick = (e) => {
+  if (e.target !== viewer) return;
+  const box = viewer.getBoundingClientRect();
+  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
+    viewer.close();
+};
+
+const desktopConnection =
+  '차와 컴퓨터를 연결하고 창 설치기에서 설치를 누르세요. 최대 5분 동안 차를 기다립니다. ADB가 없으면 Google 플랫폼 도구를 받는 안내가 나옵니다. 콘솔 설치기는 USB를 연결한 뒤 안내에 따라 Enter를 누르세요.';
+const installers = [
+  {
+    file: 'windows.zip',
+    launch:
+      'ZIP을 모두 풀고 N계기판설치.cmd를 더블클릭하세요. 창이 열리지 않으면 같은 폴더의 설치.cmd를 실행하세요.',
+    connection: desktopConnection,
+    help: 'Windows 장치 관리자에 ‘알 수 없는 장치’가 보이면 설치기의 Google USB 드라이버 안내를 따르세요. android_winusb.inf에서 Android ADB Interface를 지정합니다.',
+    hash: 'certutil -hashfile vn-installer-windows.zip SHA256',
+  },
+  {
+    file: 'mac.zip',
+    launch:
+      '압축을 풀고 N 계기판 설치.app을 엽니다. 임시 서명 앱이라 경고가 뜰 수 있습니다. 출처와 체크섬을 확인하세요. 콘솔 설치기는 설치.command입니다.',
+    connection: desktopConnection,
+    help: 'Mac의 시스템 정보 → USB에서 장치를 확인하세요. Telechips / DiPO로 표시된 사례가 있습니다. 장치가 없다면 케이블과 어댑터부터 확인하세요.',
+    hash: 'shasum -a 256 vn-installer-mac.zip',
+  },
+  {
+    file: 'linux.zip',
+    launch:
+      'ZIP을 풀고 해당 폴더의 터미널에서 bash install.sh를 실행하세요. ADB가 없으면 설치 안내가 나옵니다. 라즈베리파이에서도 사용할 수 있습니다.',
+    connection:
+      '차와 컴퓨터를 연결하고 터미널에 USB 연결 안내가 나오면 Enter를 누르세요. 연결 확인과 두 앱 설치가 순서대로 진행됩니다.',
+    help: 'no permissions가 뜨면 설치기가 제안하는 차량 전용 USB 권한 규칙(udev)을 확인하세요. 규칙을 적용한 뒤 안내에 따라 케이블을 뺐다가 다시 꽂으세요.',
+    hash: 'sha256sum vn-installer-linux.zip',
+  },
+  {
+    file: 'android.apk',
+    launch:
+      'Android 8.0 이상 폰이나 태블릿에 APK를 설치하세요. OTG 어댑터를 준비하고 기기에 OTG 설정이 있으면 켜세요. v1.19.5 Android 설치기로 실차 설치는 미확인입니다.',
+    connection:
+      '폰에서 N 계기판 설치 앱을 열고 설치를 누르세요. 안내에 맞춰 폰에 OTG 어댑터를 꽂고 차량과 데이터 케이블로 연결합니다. 폰의 USB 접근 요청을 확인한 뒤 허용하세요.',
+    help: '폰에 USB 접근 요청이 떴는지 확인하세요. 요청이 없으면 폰의 USB 호스트(OTG) 지원 여부와 어댑터, 데이터 케이블을 확인하세요.',
+  },
+];
+bindChoice('tasks', (index) => {
+  document.querySelectorAll('.task').forEach((node, i) => (node.hidden = i !== index));
+});
+const platforms = byId('platforms');
+bindChoice('platforms', (index) => {
+  const { file, launch, connection, help, hash } = installers[index];
+  const name = 'vn-installer-' + file;
+  byId('filename').textContent = name;
+  byId('launch').textContent = launch;
+  byId('download').href = 'https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.5/' + name;
+  byId('device-label').textContent = platforms.children[index].textContent;
+  byId('connection').textContent = connection;
+  byId('device-help').textContent = help;
+  byId('hash-command').hidden = !hash;
+  byId('hash-command').textContent = hash || '';
+  byId('hash-how').textContent = hash
+    ? '다운로드 폴더에서 ' +
+      (index === 0 ? '명령 프롬프트' : '터미널') +
+      '를 열고 아래 명령의 결과와 비교하세요.'
+    : '파일 관리 앱에서 APK의 SHA-256을 확인할 수 있다면 표시된 값과 비교하세요.';
+});
+platforms.firstElementChild.click();
+
+// Keep direct links usable when the update or uninstall instructions are selected.
+function showInstallStep(hash) {
+  const target = byId(hash.slice(1));
+  if (!target?.closest('#first-install')) return;
+  if (byId('first-install').hidden) byId('tasks').firstElementChild.click();
+  if (target.tagName === 'DETAILS') target.open = true;
+}
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (link) showInstallStep(link.hash);
+});
+addEventListener('hashchange', () => showInstallStep(location.hash));
+showInstallStep(location.hash);
+// Avoid animating a deep link while the gallery and web fonts are still loading.
+window.addEventListener('load', async () => {
+  await document.fonts.ready;
+  document.documentElement.classList.add('can-scroll');
+});
+bindChoice('hub-focus', (i) => document.querySelector('.hub-preview').classList.toggle('show-usb', i === 1));
+
+// A short illustration only. No input is sent to a vehicle.
+const touchMap = document.querySelector('.touch-map');
+function showTapOrder() {
+  touchMap.classList.remove('show-order');
+  void touchMap.offsetWidth;
+  touchMap.classList.add('show-order');
+}
+byId('repeat-taps').onclick = showTapOrder;
+new IntersectionObserver(
+  ([entry], observer) => {
+    if (entry.isIntersecting) {
+      showTapOrder();
+      observer.disconnect();
+    }
+  },
+  { threshold: 0.85 },
+).observe(touchMap);
+
+const guideData = [
+  [
+    '01-overview',
+    'N 계기판 · 전체 조망',
+    [
+      [
+        '상단 바와 전체 목록',
+        '상단 탭을 가로로 밀어 즐겨찾기를 탐색하세요. 시계를 길게 누르면 12시간과 24시간 표시가 바뀝니다. 점 9개 버튼에서 주행 데이터, 레이스, 스타일, 기록·택시, 내 차·네온을 고릅니다. 화면 순서를 바꿔도 번호는 유지됩니다.',
+      ],
+      [
+        '언어와 홈',
+        '상단 KO 또는 EN 버튼으로 한국어와 영어를 바꿉니다. 톱니바퀴는 설정, 집 모양 버튼은 계기판을 뒤로 보내는 기능입니다.',
+      ],
+      [
+        '계기별 표시 항목',
+        '게이지, 그래프, F1과 레이스의 작은 정보 칸을 길게 누르세요. 항목을 선택하면 현재 값과 단위를 확인할 수 있습니다. 게이지에서는 스타일도 바꿀 수 있습니다.',
+        'gauge-reading-ko',
+        '게이지 · 표시 항목',
+      ],
+      [
+        '변속 알림과 음악',
+        'F1 상단의 − / + 로 목표 회전수를 조절하세요. 핸들 아래의 곡 정보를 누르면 음악 패널이 열립니다. 레이스에서는 속도 칸을 눌러 전환하세요.',
+        'f1-media-ko',
+        'F1 · 음악',
+      ],
+      [
+        '음악만 띄우기',
+        '설정 → 플로팅 → 추천 → 음악만을 선택하세요. 창을 끌어 놓으면 크기를 네 가지 중에서 고를 수 있습니다.',
+        'float-player-ko',
+        '플로팅 · 음악 전용 창',
+      ],
+      [
+        'DF게이지 편집',
+        '점 9개 → 스타일 → 23 DF게이지에서 화면을 한 번 누르세요. +와 ×로 개수를 바꾸고 게이지를 눌러 스타일과 표시 항목을 고릅니다. 스타일 탭의 ‘세레모니’에서 연출을 선택하고 오프닝과 엔딩을 눌러 미리 볼 수 있습니다. 왼쪽 아래에서 전체 화면을 끝냅니다.',
+        '24-racer-editor',
+        'DF게이지 · 스타일과 표시 항목',
+      ],
+      [
+        '길안내 카드',
+        '카드를 끌어 화면마다 위치를 정하세요. 짧게 누르면 현재 회전 안내만 사라지고 차선과 단속 정보는 남습니다. DF게이지에서는 안내를 위나 아래에 놓으면 게이지가 남은 공간에 맞춰집니다.',
+        'guidance-df-ko',
+        'DF게이지 · 하단 길안내',
+      ],
+      [
+        '휴대폰 아이콘',
+        '연결 설정에서 페어링한 기기 한 대를 선택하세요. 연결 상태, 인터넷 사용량 추정치, N Drive QR과 앱 업데이트를 확인할 수 있습니다. 자세한 연결 순서는 N Drive 탭에 있습니다.',
+      ],
+    ],
+  ],
+  [
+    'floating-ko',
+    '설정 → 플로팅 예시',
+    [
+      [
+        '화면',
+        '설정 → 화면에서 각 화면의 표시 여부와 순서를 바꾸세요. 즐겨찾기 구분선 위의 화면이 상단 탭에 나타납니다. 보고 싶은 화면이 없다면 숨김 상태를 확인하세요.',
+        '01-overview',
+        '즐겨찾기가 보이는 전체 조망',
+      ],
+      [
+        '테마',
+        'N, 레드, 아이스, 그라파이트, 모노 등 20개 색상 중 하나를 고릅니다. 모드에 따라 색이 바뀐다면 주행 모드의 색상 연동 설정도 확인하세요.',
+      ],
+      [
+        '플로팅',
+        '기본·가로형·소형·레이스·음악만 중 하나를 고르세요. 다른 앱 위에 뜬 창을 끌어서 이동하고, 놓은 뒤 5초 안에 크기와 구성을 바꿀 수 있습니다. 누르면 계기판, 길게 누르면 내 앱이 열립니다.',
+      ],
+      [
+        '주행 모드',
+        '주행 모드의 색상 연동과 화면 전환을 개별로 선택하세요. 각 모드에서 열 계기판도 지정할 수 있습니다.',
+      ],
+      [
+        '사운드',
+        '엔진음과 배기음, 변속 알림음과 볼륨, 과속 차임 기준, 효과음 볼륨을 조절합니다. 안내나 통화 중 소리를 줄이거나 멈추는 옵션도 있습니다.',
+      ],
+      [
+        '기록',
+        '기록실에서 가속 시간과 최고값을 확인합니다. 기록을 지우기 전 필요한 값을 따로 보관하세요.',
+        '07-records',
+        '기록 · 가속과 최고값',
+      ],
+      [
+        '백업',
+        '계기판 설정을 내비에 저장하거나 저장한 설정을 복원합니다. N Drive의 차계부 백업과는 별도이며 설정 백업 파일은 공개하지 마세요.',
+      ],
+      [
+        '글꼴',
+        '순정 글꼴과 포함 글꼴 10종 등을 미리 볼 수 있습니다. 적용은 관리자 권한으로 내비 시스템 글꼴을 변경하고 재부팅이 필요합니다. 돌아가려면 순정 글꼴(Mobis · Roboto)을 선택해 적용하세요.',
+      ],
+      [
+        '내비',
+        '안내 카드, 앞길 지도, 제한속도·카메라, 순정 알림과 투명도를 설정합니다. 실시간 안내에는 별도 패치가 필요합니다. 내비 패치 설치와 원래대로는 관리자 권한으로 순정 내비 앱에 변경을 가하므로 먼저 상태와 지원 빌드를 확인하세요.',
+        'guidance-ko',
+        '길안내 · 회전과 추천 차선',
+      ],
+      [
+        '정보',
+        '버전과 제작 정보를 확인합니다. USB 디버깅도 여기서 켜고 끌 수 있습니다. OFF를 선택하면 연결 중인 컴퓨터와의 통신이 끊어질 수 있습니다.',
+      ],
+    ],
+  ],
+  [
+    'my-apps-ko',
+    '내 앱 · 실행 도우미',
+    [
+      [
+        'N 계기판과 앱 실행',
+        '왼쪽 N 계기판 카드로 앱을 엽니다. 오른쪽 목록에는 바로 실행할 수 있는 앱이 한 페이지에 네 개씩 표시됩니다.',
+      ],
+      [
+        '목록 편집',
+        '표시할 앱을 선택해 저장하세요. 목록에서 숨겨도 설치된 앱은 유지됩니다.',
+        'my-apps-editor-ko',
+        '내 앱 · 목록 편집',
+      ],
+      [
+        '바로가기 버튼',
+        '버튼 + 알림, 알림만, 끄기 중 하나를 선택하고 저장하세요. 기본형·가로형·소형을 고를 수 있습니다. 버튼을 좌우 가장자리로 끌어 옮깁니다.',
+      ],
+      [
+        '별 버튼으로 계기판 열기',
+        '켜면 핸들이나 센터페시아의 ☆ 버튼을 짧게 눌러 계기판을 엽니다. 길게 눌러 순정 설정에 들어가면 연결이 풀릴 수 있습니다. 내 앱에서 다시 켜고, 삭제 전에는 끄세요.',
+      ],
+      [
+        'USB 업데이트',
+        '지원 버전에서 업데이트 메모리를 꽂고 이 메뉴에서 설치 파일을 확인하세요. 설치 → 지금 설치를 눌러 진행합니다.',
+      ],
+      [
+        '블루투스 연결 설정과 연결 점검',
+        '주변 기기를 검색하고 선택해 페어링합니다. 연결 점검은 상태 확인과 시험용 도구입니다. 일반적인 휴대폰 인터넷 연결은 N 계기판 상단 휴대폰 아이콘에서 합니다.',
+      ],
+      [
+        '안드로이드 기본앱',
+        '설정, 앱 관리, 저장공간과 기본 앱 등 기기에서 실행할 수 있는 항목을 엽니다. 항목은 기기에 따라 다릅니다.',
+      ],
+      [
+        'USB 디버깅과 엔지니어링 모드',
+        'USB 통신 모드를 바꾸거나 순정에서 허용하는 경우 엔지니어링 모드를 엽니다. 설치·진단을 마치면 디버깅을 꺼 주세요.',
+      ],
+      [
+        '강제 재시작과 닫기',
+        '강제 재시작은 확인 후 내비 재시작을 요청합니다. 단순히 이전 화면으로 돌아가려면 ×를 누르세요.',
+      ],
+    ],
+  ],
+  [
+    'nweb-gauges',
+    'N Drive · 웹 계기판',
+    [
+      [
+        '처음 연결하기',
+        '순정 블루투스에 페어링한 다음 iPhone은 개인용 핫스팟의 다른 사람의 연결 허용, Android는 블루투스 테더링을 켜세요. 내비의 휴대폰 아이콘 → 연결 설정에서 기기를 고르고 N Drive QR을 스캔하세요. 별도 비밀번호 없이 열리므로 신뢰하는 휴대폰만 사용하세요.',
+      ],
+      [
+        '홈 화면에 추가',
+        'iPhone은 Safari 공유 → 홈 화면에 추가, Android는 Chrome 메뉴에서 설치 또는 홈 화면에 추가를 선택하세요. 아이콘으로 열고 설정 → 휴대폰 저장 상태를 확인하세요. Android는 로컬 네트워크 접근 허용이 필요할 수 있습니다.',
+      ],
+      [
+        '네비',
+        '집·사무실·즐겨찾기에서 고르거나 카카오맵 검색으로 목적지를 보내세요. 차량과 연결되지 않았다면 1건을 24시간 예약할 수 있습니다. 연결 후 예약한 웹앱을 다시 열고 차량에서 결과를 확인하세요.',
+      ],
+      [
+        '게이지',
+        '9종 중 원하는 계기판을 고르고 가로·세로 방향을 바꿔 보세요. 실시간 데이터는 테더링을 제공하는 기기에서 받습니다.',
+      ],
+      [
+        '서킷',
+        '6개 코스에서 최근 5랩과 베스트랩, 구간 기록을 봅니다. 지도를 누르면 약 200 m 앞까지 보이고, 최대 횡G 줄을 누르면 직전 랩의 같은 코너와 비교할 수 있습니다.',
+        'nweb-laps',
+        'N Drive · 서킷과 랩 기록',
+      ],
+      [
+        '차계부',
+        '시작 누적 거리를 입력하고 주유·정비 등 지출을 추가하세요. 주유 영수증 인식 결과는 저장 전에 확인하세요. CSV와 JSON 내보내기 파일은 평문이므로 보관에 주의하세요.',
+      ],
+      [
+        '설정과 백업',
+        '선택한 휴대폰으로 테더링하고 동의하면 차량별 암호화 백업을 켤 수 있습니다. 사진은 백업에서 제외됩니다. 브라우저 저장소를 지우기 전에 기록을 별도로 보관하세요.',
+      ],
+      [
+        'N CUSTOM',
+        '차량 사양별 주행 모드 조합을 확인하고 편집합니다. 연결 방식에 따라 저장이 제한되며 HTTPS 웹앱의 WebRTC 채널에서는 차량에 설정을 쓰지 않습니다.',
+        'nweb-custom',
+        'N Drive · N CUSTOM 예시',
+      ],
+    ],
+  ],
+];
+function disclosure(title, body) {
+  const d = document.createElement('details'),
+    head = document.createElement('summary'),
+    p = document.createElement('p');
+  head.textContent = title;
+  p.textContent = body;
+  d.append(head, p);
+  return d;
+}
+function changeGuide(index) {
+  const [base, caption, items] = guideData[index],
+    list = byId('guide-list');
+  list.replaceChildren();
+  for (const [title, body, image, alt] of items) {
+    const d = disclosure(title, body);
+    d.name = 'guide';
+    d.addEventListener('toggle', () => {
+      if (!d.open) return;
+      byId('guide-image').src = imagePath(image || base);
+      byId('guide-image').alt = alt || caption;
+      byId('guide-caption').textContent = (alt || caption) + ' · 샘플 데이터';
+    });
+    list.append(d);
+  }
+  list.firstChild.open = true;
+}
+bindChoice('guides', changeGuide);
+changeGuide(0);
+document.querySelector('[data-guide]').onclick = (e) =>
+  byId('guides').children[e.currentTarget.dataset.guide].click();
+
+const faq = [
+  [
+    '다른 차종이나 8단 DCT 차량에도 설치할 수 있나요?',
+    '대상은 국내 벨로스터 N JSN의 순정 내비입니다. 확인한 소프트웨어는 JSN.KOR.SOP.V141.250902.STD_H입니다. 다른 차종·해외 사양·다른 펌웨어·DCT의 호환성은 확인되지 않았습니다. 내비의 SW 정보와 설치기 경고를 확인하세요.',
+  ],
+  [
+    '순정 N 모드가 사라지나요?',
+    'N 계기판과 내 앱은 독립적으로 설치되어 순정 N 모드와 홈 화면이 유지됩니다. 내비 패치와 시스템 글꼴 변경은 별도 선택이며 관리자 권한이 필요합니다.',
+  ],
+  [
+    '인터넷이나 OBD 장치가 계속 필요한가요?',
+    '기본 계기판은 순정 내비에서 받는 차량 신호를 사용합니다. 별도의 OBD 동글이나 PC 연결이 필요하지 않습니다. 설치용 ADB를 처음 받을 때, N Drive 최초 준비, 온라인 검색·백업·업데이트에는 인터넷이 필요할 수 있습니다.',
+  ],
+  [
+    '설치기에 차량이 보이지 않아요.',
+    '충전 전용 케이블인지 확인하고 데이터 케이블과 USB 포트를 점검하세요. 내비에서 USB 디버깅을 켰는지 확인하세요. unauthorized는 차량 화면의 허용 요청을 확인하고, Windows에서 알 수 없는 장치로 보이면 설치기의 USB 드라이버 안내를 따르세요.',
+  ],
+  [
+    '설치 후 홈 화면에서 내 앱을 찾을 수 없어요.',
+    '순정 홈에 아이콘이 자동으로 추가되지는 않습니다. 가장자리 바로가기나 플로팅 창을 길게 누르세요. 지원 버전에서는 USB 최상위에 빈 vn-myapps 폴더를 만들어 꽂거나 설치기를 다시 실행해 내 앱을 열 수 있습니다.',
+  ],
+  [
+    '☆ 버튼을 누르면 순정 기능만 열려요.',
+    '☆를 길게 눌러 순정 설정을 열면 연결이 풀릴 수 있습니다. 내 앱 → 별 버튼으로 계기판 열기를 다시 켜고 짧게 눌러 확인하세요.',
+  ],
+  [
+    '계기판에 숫자 대신 대시(—)가 표시돼요.',
+    '시동 후 데이터가 들어올 때까지 잠시 기다리세요. 수신하지 못했거나 만료된 값은 비워 둡니다. TPMS는 타이어 압력을 표시하며 타이어 온도, 배기온, e-LSD 작동률은 지원하지 않습니다. 부스트·출력·토크는 계산값입니다.',
+  ],
+  [
+    '업데이트했는데 길안내가 보이지 않아요.',
+    '설정 → 내비에서 패치 상태와 안내 카드 설정을 확인하세요. v1.19.5 업데이트에는 별도 내비 패치 설치가 포함되지 않습니다. 순정 내비가 길안내 중이고 데이터를 보낼 때만 회전 거리와 도착 시각 등이 나타납니다.',
+  ],
+  [
+    'iPhone으로 설치하거나 N Drive를 쓸 수 있나요?',
+    '차량 최초 설치에는 Windows, macOS, Linux 또는 Android 8.0 이상이 필요합니다. iPhone은 설치 후 N Drive에 연결할 수 있습니다. Safari로 계기판의 QR을 열고 공유 → 홈 화면에 추가를 선택하세요.',
+  ],
+  [
+    '통화와 음악은 되는데 N Drive가 연결되지 않아요.',
+    '내비가 블루투스 인터넷 공유(PAN)를 지원해야 합니다. 계기판은 순정 Bluetooth 앱을 교체하지 않습니다. 테더링을 제공하는 휴대폰에서 연결하고 휴대폰 아이콘 → 다시 확인을 이용하세요. Android의 로컬 네트워크 접근 권한도 확인하세요.',
+  ],
+  [
+    '자동 업데이트로 데이터가 소모되나요?',
+    '휴대폰을 통한 버전 조회와 파일 다운로드에 요금이 발생할 수 있습니다. 휴대폰 아이콘에서 인터넷 사용량 추정치를 보고 자동 받기를 조정하세요. 설치하려면 직접 확인해야 합니다. USB 메모리로도 업데이트할 수 있습니다.',
+  ],
+  [
+    '영수증 사진이나 위치는 어디에 저장되나요?',
+    '영수증 인식은 휴대폰 안에서 처리하며 사진은 서버 백업 대상에서 제외됩니다. 동의한 거리순 검색은 반올림한 위치를 검색 서버에 전송합니다. 일부 Android 연결을 위해 내비가 테더링 내부 주소를 서버에 알립니다. 자세한 내용은 하단 권한과 보안을 확인하세요.',
+  ],
+  [
+    '무선 CarPlay나 블루투스 앨범 표지도 지원하나요?',
+    '무선 CarPlay를 제공하지 않습니다. 블루투스 앨범 표지 수신은 해결되지 않았고 음악 정보와 제어 범위는 재생 소스에 따라 다릅니다.',
+  ],
+  [
+    '설치 도중 오류가 나면 어떻게 하나요?',
+    '두 앱 중 하나만 업데이트됐을 수 있습니다. 기존 앱이나 설정을 지우지 말고 오류 문구와 두 앱의 버전을 기록하세요. 설치기의 진단 기록을 확인한 뒤 아래 오류 제보 양식을 사용하세요.',
+  ],
+];
+const questions = byId('questions');
+for (const pair of faq) {
+  const item = disclosure(...pair);
+  if (pair[0] === '설치기에 차량이 보이지 않아요.') {
+    const guide = document.createElement('a');
+    guide.href = '#usb-help';
+    guide.textContent = '연결 상태별 해결 방법';
+    item.querySelector('p').append(' ', guide);
+  }
+  questions.append(item);
+}
+const normalize = (text) => text.toLowerCase().replace(/\s+/g, '');
+byId('query').oninput = (e) => {
+  const key = normalize(e.target.value);
+  for (const d of questions.children) d.hidden = !normalize(d.textContent).includes(key);
+  byId('no-results').hidden = !!questions.querySelector('details:not([hidden])');
+};
+const template = byId('template').textContent.replaceAll('\n', '\n\n') + '\n';
+byId('new-issue').href += '?' + new URLSearchParams({ title: '[오류] ', body: template });
+byId('copy').onclick = async () => {
+  let message = '양식을 복사했습니다.';
+  try {
+    await navigator.clipboard.writeText(template);
+  } catch {
+    const selection = getSelection();
+    selection.selectAllChildren(byId('template'));
+    message = '양식을 선택했습니다. 기기의 복사 기능을 사용하세요.';
+  }
+  byId('copy-result').textContent = message;
+};

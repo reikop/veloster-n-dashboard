@@ -1,0 +1,297 @@
+'use strict';
+(() => {
+  const player = byId('player'),
+    video = byId('cluster'),
+    slider = byId('seek');
+  const picker = byId('screen-picker'),
+    modes = player.querySelector('.modes');
+  const pause = byId('pause'),
+    expand = byId('expand');
+  const scenes = byId('scenes'),
+    phases = byId('phases'),
+    styles = byId('df-styles');
+  const retro = byId('retro-picker'),
+    apex = byId('apex-options');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const params = new URLSearchParams(location.search);
+  // Public screen order. Each file is a capture of the corresponding app renderer.
+  const clips = [
+    ['overview', '속도와 엔진 회전수, 온도와 타이어 상태를 한눈에 비교하세요.'],
+    ['f1', '목표 RPM에 다가가면 핸들 위쪽의 변속 표시등이 차례로 켜집니다.'],
+    ['gauges', '엔진 회전수와 속도, 배터리 전압을 세 개의 원형 게이지로 읽어 보세요.'],
+    [
+      'graph',
+      '위에서부터 엔진 회전수, 속도, 조향각입니다. 변속 직후 두 그래프가 어떻게 달라지는지 살펴보세요.',
+    ],
+    [
+      'performance',
+      '회전계와 속도계 사이에 현재 기어가 표시됩니다. 가속할 때 하단의 스로틀과 G 포스도 함께 움직입니다.',
+    ],
+    ['taxi', '한국형 미터기입니다. 시간과 주행 거리에 따라 표시가 달라집니다. 요금은 참고용입니다.'],
+    ['records', '가속 구간별 소요 시간과 이번 주행의 최고 RPM, 최고 속도를 기록합니다.'],
+    ['race', '변속 표시등, 조향각과 G볼을 함께 보며 코너를 지날 때의 움직임을 확인하세요.'],
+    ['lambda', 'Λ 모양으로 펼쳐진 두 눈금에서 엔진 회전수와 속도 변화를 비교하세요.'],
+    ['tacho', '기어가 올라갈 때 회전계의 바늘이 떨어지고, 다시 가속하면 RPM도 함께 올라갑니다.'],
+    ['neon', '픽셀 아트 속 벨로스터 N과 함께 낮부터 다음 날 아침까지 달려 보세요.'],
+    ['night', '속도계 가장자리의 빛이 엔진 회전수에 따라 달라지는 야간 화면입니다.'],
+    ['hud', '전투기 HUD를 닮은 눈금으로 속도와 엔진 회전수, 기어를 읽어 보세요.'],
+    [
+      'gcircle',
+      '가속과 제동은 위아래로, 코너에서 느끼는 힘은 좌우로 표시됩니다. 점이 지나간 궤적을 따라가 보세요.',
+    ],
+    ['warp', '우주선 조종석을 닮은 계기판에서 속도가 오를 때의 효과를 확인하세요.'],
+    ['drag', '드래그 측정 화면입니다. 가속 기록과 변속 그래프는 조작법 보기에서 확인하세요.'],
+    ['cassette', '테이프가 감기면서 왼쪽 바늘은 가속 페달에, 오른쪽 바늘은 부스트에 반응합니다.'],
+    ['show', '출력 곡선과 부스트, G 원의 움직임을 함께 보세요. 출력과 부스트는 계산한 값입니다.'],
+    ['circuit', '인제 스피디움 코스를 따라 가상 GPS 위치가 움직입니다. 실제 GPS 랩 계측은 실차 검증 전입니다.'],
+    ['car', '앱의 자동 카메라가 앞바퀴, 운전석, 후면 등 여섯 시점을 따라 움직입니다.'],
+    [
+      'retro',
+      '아홉 가지 디지털 계기판을 골라 보세요. 레인보우, 원근 도로, VFD에는 브라운관 시작 효과가 있습니다.',
+    ],
+    [
+      'apex',
+      '왼쪽 속도계는 그대로 두고 오른쪽 패널에서 코너의 G 궤적, 부스트, 타이어 정보를 바꿔 볼 수 있습니다.',
+    ],
+    ['df', '오프닝과 엔딩을 눌러 바늘의 움직임과 조명이 켜지는 순서를 비교해 보세요.'],
+  ];
+  // RacerGauges.Tracks. Each ending finishes 0.5 seconds before the loop restarts.
+  const track = byId('track');
+  const timings = {
+    a: { opening: 2.88, ending: 27.58 },
+    b: { opening: 3.88, ending: 26.35 },
+    flash: { opening: 2.56, ending: 27.55 },
+  };
+  const products = [
+    { a: 'df', b: 'df-b' },
+    { a: 'df-a1-a', b: 'df-a1' },
+    { a: 'df-rs-a', b: 'df-rs' },
+    { flash: 'df-n2' },
+  ];
+  const effects = ['a', 'b', 'b', 'flash'];
+  function selectTrack() {
+    const labels = { a: 'A · SIMPLE', b: style === 0 ? 'B · HANABI' : 'B · SPECIAL', flash: 'FLASH' };
+    track.replaceChildren(...Object.keys(products[style]).map((id) => new Option(labels[id], id)));
+    track.value = effects[style];
+    track.disabled = track.length === 1;
+  }
+  let style = Math.max(
+    0,
+    Array.from(styles.children).findIndex((b) => b.dataset.style === params.get('style')),
+  );
+  const effect = params.get('effect');
+  if (Object.hasOwn(products[style], effect)) effects[style] = effect;
+  selectTrack();
+  let panel = 0,
+    mode = 5,
+    playing = !motion.matches,
+    visible = false,
+    seeking = false;
+  let pending = null,
+    frame = 0;
+  const clock = () => pending ?? video.currentTime;
+  const format = new Intl.NumberFormat('ko-KR');
+  const note = byId('demo-note'),
+    normalNote = note.textContent;
+  screens.forEach(([name], i) => picker.add(new Option(two(i + 1) + '　' + name, i + 1)));
+  ['트윈 포드', ...Object.keys(screens[20][4])].forEach((name, i) => retro.add(new Option(name, i + 1)));
+  retro.value = '9';
+
+  function mark(group, index) {
+    if (group.children[index].getAttribute('aria-pressed') !== 'true') activate(group, index);
+  }
+  function update() {
+    const t = Math.min(30, clock());
+    const time = '00:' + two(Math.floor(t));
+    if (mode === 11) mark(scenes, t < 7 || t >= 28 ? 0 : t < 14 ? 1 : t < 22 ? 2 : 3);
+    if (mode === 23) {
+      const { opening, ending } = timings[effects[style]];
+      mark(phases, t < opening ? 0 : t < ending ? 1 : 2);
+    }
+    if (byId('time').value !== time) byId('time').value = time;
+    slider.value = t;
+    slider.style.setProperty('--progress', (t / 30) * 100 + '%');
+    const { speed, rpm, gear } = sampleDrive(Math.floor(t * 30) / 30);
+    for (const [id, value] of [
+      ['speed', speed],
+      ['rpm', rpm],
+      ['gear', gear],
+    ]) {
+      const el = byId(id),
+        text = format.format(value);
+      if (el.textContent !== text) el.textContent = text;
+    }
+    slider.setAttribute('aria-valuetext', time + ' 시속 ' + speed + ' km, ' + gear + '단, ' + rpm + ' rpm');
+  }
+  function tick() {
+    update();
+    if (!video.paused) frame = requestAnimationFrame(tick);
+  }
+  function sync() {
+    const running = playing && !seeking && visible && !document.hidden && !viewer.open;
+    if (running) {
+      video.play().catch((error) => {
+        if (error.name !== 'AbortError') {
+          playing = false;
+          sync();
+        }
+      });
+    } else video.pause();
+    player.classList.toggle('paused', !playing);
+    pause.title = playing ? '일시정지' : '재생';
+    pause.setAttribute('aria-label', pause.title);
+    pause.firstElementChild.innerHTML = icon(playing ? 'pause' : 'play');
+  }
+  video.onplaying = () => {
+    cancelAnimationFrame(frame);
+    tick();
+  };
+  video.onpause = () => {
+    cancelAnimationFrame(frame);
+    update();
+  };
+  video.onloadedmetadata = () => {
+    if (pending !== null) video.currentTime = pending;
+    pending = null;
+    update();
+  };
+  video.onerror = () => {
+    note.textContent = '영상을 불러오지 못했습니다. 조작법 보기에서 앱 예시 화면을 확인하세요.';
+    playing = false;
+    sync();
+  };
+  function seek(t, play = false) {
+    if (video.readyState >= 1) video.currentTime = t;
+    else pending = t;
+    update();
+    if (play) {
+      playing = true;
+      sync();
+    }
+  }
+  function choose(number, start) {
+    mode = number;
+    const [name, , poster] = screens[mode - 1];
+    const [base, info] = clips[mode - 1];
+    let clip = base;
+    if (mode === 23) clip = products[style][effects[style]];
+    if (mode === 21 && retro.value !== '9') clip = 'retro-' + retro.value;
+    if (mode === 22) clip = ['apex', 'apex-engine', 'apex-tyres'][panel];
+    // Preserve a shared point in the drive, except for ignition sequences.
+    const t = start ?? (mode === 23 ? (playing ? 0 : 5) : clock());
+    picker.value = mode;
+    activate(
+      modes,
+      Array.from(modes.children).findIndex((b) => Number(b.dataset.mode) === mode),
+    );
+    activate(styles, style);
+    activate(apex, panel);
+    byId('sample-info').textContent = info;
+    byId('ceremony').hidden = mode !== 23;
+    byId('retro-options').hidden = mode !== 21;
+    byId('car-credit').hidden = mode !== 20;
+    scenes.hidden = mode !== 11;
+    apex.hidden = mode !== 22;
+    note.textContent = normalNote;
+    const source = 'assets/' + clip + '.mp4';
+    if (video.getAttribute('src') !== source) {
+      cancelAnimationFrame(frame);
+      pending = t;
+      video.poster = imagePath(mode === 21 ? '22-retro-' + retro.value : poster);
+      video.setAttribute('aria-label', name + ' 계기판 가상 주행');
+      video.src = source;
+      video.load();
+      update();
+    } else seek(t);
+    sync();
+  }
+
+  function setExpanded(on) {
+    player.classList.toggle('expanded', on);
+    expand.title = on ? '닫기' : '크게 보기';
+    expand.setAttribute('aria-label', expand.title);
+    expand.firstElementChild.innerHTML = icon(on ? 'close' : 'expand');
+    for (const el of document.querySelectorAll(
+      'header,footer,main>section:not(#demo),.skip,#demo>:not(#player)',
+    ))
+      el.inert = on;
+    if (!on) expand.focus({ preventScroll: true });
+  }
+  pause.onclick = () => {
+    playing = !playing;
+    sync();
+  };
+  expand.onclick = () => setExpanded(!player.classList.contains('expanded'));
+  document.addEventListener('keydown', (e) => {
+    if (!viewer.open && e.key === 'Escape' && player.classList.contains('expanded')) setExpanded(false);
+  });
+  byId('reset').onclick = () => seek(0);
+  slider.oninput = () => seek(Number(slider.value));
+  slider.onpointerdown = () => {
+    seeking = true;
+    sync();
+  };
+  for (const e of ['pointerup', 'pointercancel'])
+    addEventListener(e, () => {
+      if (seeking) {
+        seeking = false;
+        sync();
+      }
+    });
+  byId('original').onclick = () => {
+    showScreen(mode);
+    if (mode === 21 || mode === 22)
+      byId('variants').children[mode === 21 ? retro.selectedIndex : panel].click();
+    sync();
+  };
+  viewer.addEventListener('close', sync);
+  byId('view-play').onclick = () => {
+    const buttons = Array.from(byId('variants').children);
+    const variant = buttons.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+    if (currentScreen === 21) retro.selectedIndex = variant;
+    if (currentScreen === 22) panel = variant;
+    viewer.close();
+    playing = true;
+    choose(currentScreen, 0);
+    if (!player.classList.contains('expanded')) player.scrollIntoView({ behavior: 'instant', block: 'center' });
+    pause.focus({ preventScroll: true });
+  };
+  for (const button of modes.children) button.onclick = () => choose(Number(button.dataset.mode));
+  picker.onchange = () => choose(Number(picker.value));
+  retro.onchange = () => choose(21, playing ? 0 : 5);
+  bindChoice('apex-options', (i) => {
+    panel = i;
+    choose(22);
+  });
+  bindChoice('df-styles', (i) => {
+    style = i;
+    selectTrack();
+    choose(23);
+  });
+  track.onchange = () => {
+    effects[style] = track.value;
+    // Explicitly choosing an effect plays it, as do the opening and ending buttons.
+    playing = true;
+    choose(23, 0);
+  };
+  for (const [i, button] of Array.from(phases.children).entries())
+    button.onclick = () => seek([0, 5, timings[effects[style]].ending - 0.35][i], true);
+  for (const button of scenes.children) button.onclick = () => seek(Number(button.dataset.time));
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(video);
+  document.addEventListener('visibilitychange', sync);
+  motion.addEventListener('change', () => {
+    if (motion.matches) {
+      playing = false;
+      sync();
+    }
+  });
+  const selected = Number(params.get('mode')),
+    time = Number(params.get('t'));
+  choose(
+    Number.isInteger(selected) && selected >= 1 && selected <= screens.length ? selected : 5,
+    params.has('t') && time >= 0 && time < 30 ? time : playing ? 0 : 5,
+  );
+})();
