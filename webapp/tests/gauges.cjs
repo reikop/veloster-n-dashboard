@@ -19,7 +19,8 @@ function open(){
  const canvas=new Proxy({
   clearRect(){text.length=0},
   fillText(value){text.push(String(value).trim())},
-  createRadialGradient(){return {addColorStop:noop}}
+  createRadialGradient(){return {addColorStop:noop}},
+  createLinearGradient(){return {addColorStop:noop}}
  },{get:(obj,key)=>obj[key]??noop})
  const node=(tag,style,label)=>({
   children:[],style:{},textContent:label,setAttribute(k,v){this[k]=v},click(){this.onclick()},
@@ -49,7 +50,8 @@ const expected=[
  ['퍼포먼스','TPMS · psi','32','33','34','35','조향각','-34.7°','G FORCE','0.23 G','-0.09 G','12.5 bar','14.20 V'],
  ['타코','0.82 bar','흡기 온도','배터리 SOC','조향 속도','12.5 bar'],
  ['나이트','14.20 V','km/h','RPM','오일','냉각수'],
- ['레트로 VFD','14.20 V','TCS OFF','ESC OFF','BRAKE','SHIFT','ABS','TURBO']
+ ['레트로 VFD','14.20 V','TCS OFF','ESC OFF','BRAKE','SHIFT','ABS','TURBO'],
+ ['레이서 게이지','TURBO','OIL TEMP','WATER TEMP','×100kPa','℃','1.5','0.8','0','130','100']
 ]
 assert.equal($('faces').children.length,expected.length)
 assert.equal($('tabletFaces').children.length,expected.length)
@@ -117,4 +119,4 @@ assert.equal(again.sockets.length,1)
 again.send(readings)
 assert(again.text.includes('14.20 V'))
 console.log('OK: shared circuit feed, pre-shift RPM, missed samples, stale data and downshift')
-console.log('OK: 8 rendered faces, empty signals, units, warnings, shift cue and saved field selection')
+console.log('OK: 9 rendered faces, empty signals, units, warnings, shift cue and saved field selection')

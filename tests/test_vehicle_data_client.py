@@ -43,7 +43,8 @@ public class VehicleInfoManager {public static final String BCM_SERVICE="bcm";pu
 ''',
     'com/hkmc/micom/VehicleInfoListener.java': 'package com.hkmc.micom;public class VehicleInfoListener {public void onVehicleSpeedChanged(int n){}}',
     'com/hkmc/bcm/BCMPowerListener.java': 'package com.hkmc.bcm;public class BCMPowerListener {public void onIgnitionChanged(boolean b){}}',
-    'com/hkmc/micom/DriveMode.java': 'package com.hkmc.micom;public class DriveMode {public byte mIsValid,mCurrentDrviceMode;}',
+    'com/hkmc/micom/DriveMode.java': 'package com.hkmc.micom;public class DriveMode {public byte mIsValid,mCurrentDrviceMode;public byte[] mIndividualModeFeedback,mFaultStatus;}',
+    'android/os/SystemClock.java': 'package android.os; public class SystemClock {public static long elapsedRealtime(){return System.nanoTime()/1000000;}public static void sleep(long ms){try{Thread.sleep(ms);}catch(InterruptedException e){}}}',
     'com/veloster/vehicle/DayNight.java': 'package com.veloster.vehicle;public class DayNight {public static volatile int oemDim=-1,oemIllum=-1;}',
     'com/hkmc/setup/VideoSetupListener.java': 'package com.hkmc.setup;public class VideoSetupListener {public void onDimChanged(int d){}public void onIlluminateStatusChanged(boolean on){}}',
     'com/hkmc/setup/VideoSetupManager.java': 'package com.hkmc.setup;public class VideoSetupManager {public VideoSetupManager(android.content.Context c){}public void addListener(VideoSetupListener l){}public void removeListener(VideoSetupListener l){}public boolean getIlluminateStatus(){return false;}public int getDim(){return 0;}}',
@@ -64,6 +65,7 @@ public class {cls} {{
  public void {remove}({listener} l){{removes++;if(failRemove)throw new IllegalStateException("unregister failed");}}
  public boolean getIGNStatus(){{return ignition;}}
  public com.hkmc.micom.DriveMode getIndividualDriveMode(){{return null;}}
+ public void setIndividualDriveMode(int t,int v){{}}
  public static void reset(){{creates=adds=removes=failCreate=failAdd=0;failRemove=false;ignition=true;current=previous=null;}}
 }}'''
 
@@ -110,7 +112,7 @@ class VehicleDataClientTests(unittest.TestCase):
             harness = root / 'com/veloster/dashboard/VehicleDataClientHarness.java'
             harness.write_text(HARNESS)
             source = Path(os.environ.get('VN_VEHICLE_CLIENT_SOURCE', ROOT / 'apps/dashboard/src/com/veloster/dashboard/VehicleDataClient.java'))
-            result = subprocess.run([javac, '-source', '7', '-target', '7', '-d', str(root), *map(str, sources), str(harness), str(source)], capture_output=True, text=True)
+            result = subprocess.run([javac, '-source', '7', '-target', '7', '-d', str(root), *map(str, sources), str(harness), str(source), str(ROOT / 'webapp/src/NCustom.java')], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.dashboard.VehicleDataClientHarness'], capture_output=True, text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

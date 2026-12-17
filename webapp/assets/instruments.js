@@ -343,8 +343,129 @@ const Instruments=(()=>{
    label(fmt(i)+' '+units[i],x+89,449,16,i===3?gold:aqua,'right');
   });
  }
+ // Racer gauges after the current Defi catalogue (2026 Vol.2): ADVANCE BF, A1, RS II and Racer Gauge N2+.
+ // 1 to 3 dials, stacked in portrait and side by side in landscape. No maker logo is drawn.
+ const racerKey='vn.meters.racer',RACER=8;
+ const products=[
+  {name:'ADVANCE BF',variants:[['화이트','#f3f6fb'],['레드','#ff3a2c'],['블루','#38b6ff']],face:'#050607',needle:'#f6f7f8',bezel:'silver'},
+  {name:'ADVANCE A1',variants:[['화이트','#f3f6fb']],face:'#060708',needle:'#f6f7f8',bezel:'thick'},
+  {name:'ADVANCE RS II',variants:[['블랙 · 그린','#58f08a'],['블랙 · 앰버','#ffb44a'],['화이트 · 그린','#1c2226'],['화이트 · 레드','#1c2226']],face:null,needle:'#ff6a1c',bezel:'silver'},
+  {name:'Racer Gauge N2+',variants:[['블루 링','#2f7dff'],['레드 링','#e3262a']],face:'#060708',needle:'#f6f7f8',bezel:'ring'}];
+ const racer={count:3,product:0,variant:0,ceremony:true,choices:[3,4,5]};
+ try{
+  const r=JSON.parse(localStorage.getItem(racerKey)||'{}');
+  if([1,2,3].includes(r.count))racer.count=r.count;
+  if(Number.isInteger(r.product)&&products[r.product]){racer.product=r.product;
+   if(Number.isInteger(r.variant)&&products[r.product].variants[r.variant])racer.variant=r.variant}
+  if(typeof r.ceremony==='boolean')racer.ceremony=r.ceremony;
+  if(Array.isArray(r.choices)&&r.choices.length===3&&r.choices.every(k=>Number.isInteger(k)&&k>=0&&k<labels.length))racer.choices=r.choices;
+ }catch{}
+ choices[RACER]=racer.choices;
+ const saveRacer=()=>{try{localStorage.setItem(racerKey,JSON.stringify(racer))}catch{}};
+ // Printed scales of the catalogue dials: [min,max,major,minor,divider,name,unit].
+ // Turbo dials compress the vacuum side into the first quarter (0.8 … 0.2 below zero).
+ function racerScale(i){
+  return {0:[0,260,20,10,1,'SPEED','km/h'],1:[0,9,1,.5,1000,'','×1000RPM'],3:[-1,2,.5,.1,1,'TURBO','×100kPa'],
+   4:[50,150,20,10,1,'OIL TEMP','℃'],5:[20,120,20,10,1,'WATER TEMP','℃'],11:[-20,60,20,10,1,'OUTSIDE','℃'],
+   12:[-20,80,20,10,1,'IN-TEMP','℃'],13:[11,15,1,.5,1,'VOLT','V'],6:[0,100,20,10,1,'THROTTLE','%'],7:[0,100,20,10,1,'BRAKE','bar'],
+   16:[0,300,50,10,1,'POWER','PS'],17:[0,400,100,20,1,'TORQUE','N·m']}[i]||(()=>{
+   const lo=low(i),hi=limits[i],raw=(hi-lo)/5,mag=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=raw)||raw;
+   return [lo,hi,step,step/2,1,'',units[i]]})();
+ }
+ const START=135,SPAN=270;
+ // The chrome N and red slash of the web app's boot dial (ignition.js), where the maker logo sits.
+ const nShape='M105 324 167 192C224 186 237 211 273 248Q286 261 294 243L326 175H398L328 326C268 330 249 301 223 275Q213 264 207 264L178 324Z',
+  nSlash='M295 194H315L294 239Q287 253 275 240Z';
+ // Printed like the dial's own lettering: the scale's ink and night glow, the slash in N red.
+ function nLogo(x,y,width,ink,slash){
+  if(typeof Path2D!=='function')return;
+  const k=width/293;c.save();c.translate(x-k*(105+293/2)*1.113,y-k*252);c.scale(k*1.113,k);   // boot dial aspect .128:.115
+  c.fillStyle=ink;c.fill(new Path2D(nShape));
+  c.fillStyle=slash;c.fill(new Path2D(nSlash));c.restore();
+ }
+
+ function position(i,v){
+  const [lo,hi]=racerScale(i),clamp=x=>Math.min(1,Math.max(0,x));
+  if(i===3)return v<0?.25*clamp(v+1):.25+.75*clamp(v/2);
+  return clamp((v-lo)/(hi-lo));
+ }
+ // Opening ceremony: the needle sweeps to full scale and back while the lights come up.
+ let ceremonyAt=-1,dials=[],shown=[0,0,0],movedAt=0,moving=false;
+ const nextFrame=globalThis.requestAnimationFrame||(f=>setTimeout(f,16));
+ function ceremony(){ceremonyAt=racer.ceremony?performance.now():-1;if(ceremonyAt>=0)tick()}
+ function tick(){if(ceremonyAt<0||current!==RACER)return;draw();if(performance.now()-ceremonyAt<2300)nextFrame(tick);else{ceremonyAt=-1;draw()}}
+ function sweep(){
+  if(ceremonyAt<0)return null;
+  const t=(performance.now()-ceremonyAt)/1000,ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+  return t<1?ease(t):t<1.3?1:t<2.2?1-ease((t-1.3)/.9):null;
+ }
+ function dial(x,y,r,slot){
+  const i=racer.choices[slot],[lo,hi,major,minor,div,name,unit]=racerScale(i),pr=products[racer.product],[,tint]=pr.variants[racer.variant];
+  const white=pr.face===null&&racer.variant>=2,face=pr.face??(white?'#eceeee':'#060708');
+  const ink=pr.name==='ADVANCE RS II'?(white?'#16191c':'#eef1f3'):pr.name==='ADVANCE BF'?tint:'#f1f3f5';
+  const raw=values[i]==null?null:values[i]/div,swing=sweep(),light=ceremonyAt<0?1:Math.min(1,(performance.now()-ceremonyAt)/500);
+  // Bezel
+  const chrome=c.createLinearGradient(x-r,y-r,x+r,y+r);
+  chrome.addColorStop(0,'#f2f4f5');chrome.addColorStop(.45,'#7c8287');chrome.addColorStop(.55,'#c9cdd0');chrome.addColorStop(1,'#3a3e42');
+  dot(x,y,r,chrome);
+  const inner=pr.bezel==='thick'?.86:.9;
+  if(pr.bezel==='ring'){dot(x,y,r*.95,'#0b0d10');arc(x,y,r*.885,0,360,tint,r*.07);dot(x,y,r*.85,face)}
+  else{dot(x,y,r*.94,'#1b1e21');dot(x,y,r*inner,face)}
+  const R=pr.bezel==='ring'?r*.85:r*inner;
+  c.save();c.globalAlpha=.2+.8*light;
+  // Night light on the dark dials, as in the catalogue's night shots.
+  if(!white&&pr.name!=='Racer Gauge N2+'){c.shadowColor=pr.name==='ADVANCE RS II'?tint:ink;c.shadowBlur=R*.05}
+  const fine=R>90?minor/2:minor;
+  for(let v=lo;v<=hi+1e-9;v+=fine){
+   const big=Math.abs((v-lo)/major-Math.round((v-lo)/major))<1e-6,mid=!big&&Math.abs((v-lo)/minor-Math.round((v-lo)/minor))<1e-6,a=START+SPAN*position(i,v);
+   const [x1,y1]=polar(x,y,R*(big?.83:mid?.88:.91),a),[x2,y2]=polar(x,y,R*.95,a);
+   stroke(x1,y1,x2,y2,ink,big?R*.024:mid?R*.011:R*.007);
+   if(big&&!(i===3&&v<=0)){const [tx,ty]=polar(x,y,R*.68,a);label(i===3?v.toFixed(1):String(+v.toFixed(2)),tx,ty,R*.15,ink)}
+  }
+  // Turbo: the vacuum side carries small 0.8 … 0.2 and 0, as printed on the dials.
+  if(i===3)for(const v of [-.8,-.6,-.4,-.2,0]){const a=START+SPAN*position(i,v),[tx,ty]=polar(x,y,R*.72,a);label(v?(-v).toFixed(1):'0',tx,ty,R*.085,ink)}
+  if(name){const [nx,ny]=polar(x,y,R*.5,35);label(name,nx,ny,R*.085,ink,'center',R*.6)}
+  label(unit,x,y+R*.5,R*.07,ink);
+  nLogo(x,y-R*.34,R*.22,ink,white?'#d4202c':'#ff2a3a');
+  c.restore();
+  const glass=c.createLinearGradient(x-R,y-R,x+R*.2,y+R*.2);
+  glass.addColorStop(0,'rgba(255,255,255,.07)');glass.addColorStop(.5,'rgba(255,255,255,.02)');glass.addColorStop(1,'rgba(255,255,255,0)');
+  c.save();c.beginPath();c.arc(x,y,R,0,Math.PI*2);c.clip();c.fillStyle=glass;c.fillRect(x-R,y-R,R*2,R*2);c.restore();
+  // Needle: long and thin, white on BF/A1/N2+, orange on RS II. It eases toward the value (about 0.15 s).
+  const goal=swing??(raw==null?0:position(i,raw));
+  if(swing!=null)shown[slot]=goal;
+  else{const dt=(performance.now()-movedAt)/1000,k=1-Math.exp(-(dt>.1?1/60:dt)/.15);shown[slot]+=(goal-shown[slot])*k;
+   if(Math.abs(goal-shown[slot])<.002)shown[slot]=goal;else needleMoving()}
+  const a=START+SPAN*shown[slot];
+  const [nx,ny]=polar(x,y,R*.92,a),[bx,by]=polar(x,y,R*.2,a+180),[lx,ly]=polar(x,y,R*.022,a+90),[rx,ry]=polar(x,y,R*.022,a-90);
+  c.save();c.shadowColor=pr.needle;c.shadowBlur=white?0:R*.04;
+  path([[nx,ny],[lx,ly],[bx,by],[rx,ry]],pr.needle,1,true);c.restore();
+  dot(x,y,R*.085,white?'#d9dcdd':'#0d0f11');arc(x,y,R*.085,0,360,'#5b6166',R*.012);
+ }
+ // Tap: gauges only on black (full screen). Tap again: + in the free place (up to 3) and × to remove.
+ let editing=false,plus=null;
+ const alone=()=>typeof document!=='undefined'&&document.body?.classList.contains('immersive');
+ function needleMoving(){if(moving)return;moving=true;nextFrame(()=>{moving=false;if(current===RACER)draw()})}
+ function racerFace(w,h){
+  if(alone())fill(0,0,w,h,'#000');else editing=false;
+  const n=racer.count+(editing&&racer.count<3?1:0),wide=w>h,cell=wide?w/n:h/n,r=Math.min(wide?cell:w,wide?h:cell)*.46;
+  dials=[];plus=null;const now=performance.now();
+  for(let k=0;k<n;k++){
+   const x=wide?cell*(k+.5):w/2,y=wide?h/2:cell*(k+.5);
+   if(k>=racer.count){
+    plus={x,y,r};c.save();c.setLineDash([r*.08,r*.06]);arc(x,y,r*.92,0,360,'#5d7385',r*.02);c.restore();
+    stroke(x-r*.18,y,x+r*.18,y,'#9fc2da',r*.04);stroke(x,y-r*.18,x,y+r*.18,'#9fc2da',r*.04);
+    label('게이지 추가',x,y+r*.36,r*.09,'#9fc2da');continue;
+   }
+   dials.push({x,y,r});dial(x,y,r,k);
+   if(editing&&racer.count>1){const [ex,ey]=[x+r*.78,y-r*.78];dot(ex,ey,r*.11,'#1c2b38');stroke(ex-r*.045,ey-r*.045,ex+r*.045,ey+r*.045,'#e8f2fa',r*.02);stroke(ex+r*.045,ey-r*.045,ex-r*.045,ey+r*.045,'#e8f2fa',r*.02)}
+  }
+  movedAt=now;
+  if(!alone())label('누르면 게이지만 크게 표시',w/2,h-10,12,'#8da9bc');
+  else if(editing)label('게이지를 눌러 설정 · 빈 곳을 누르면 완료',w/2,h-14,12,'#8da9bc');
+ }
  const faces=[['전체 조망',overview],['F1',formula],['게이지',gauges],['그래프',graphs],
-              ['퍼포먼스',performanceFace],['타코',tacho],['나이트',night],['레트로 VFD',vfd]];
+              ['퍼포먼스',performanceFace],['타코',tacho],['나이트',night],['레트로 VFD',vfd],['레이서 게이지',racerFace]];
  const pref='vn.portrait.face';
  try{current=Math.max(0,faces.findIndex(([name])=>name===localStorage.getItem(pref)))}catch{}
  // Use the same transform as the canvas, including letterboxing and the graph toolbar.
@@ -369,17 +490,35 @@ const Instruments=(()=>{
    });
    picker.append(bar);
   }
+  if(current===RACER){
+   const row=(items,on,pick)=>{const bar=node('div','gaugeStyles');items.forEach((text,i)=>{const b=node('button','',text);
+    b.setAttribute('aria-pressed',String(on(i)));b.onclick=()=>{pick(i);saveRacer();edit(slot);draw()};bar.append(b)});picker.append(bar)};
+   row(products.map(p=>p.name),i=>racer.product===i,i=>{racer.product=i;racer.variant=0;ceremony()});
+   row(products[racer.product].variants.map(v=>v[0]),i=>racer.variant===i,i=>{racer.variant=i});
+   row(['세레모니 켬','세레모니 끔'],i=>racer.ceremony===(i===0),i=>{racer.ceremony=i===0;if(racer.ceremony)ceremony()});
+  }
   const grid=node('div','pickerGrid');
   labels.forEach((name,i)=>{
    const b=node('button','',name);
    b.setAttribute('aria-pressed',String(selected===i));
-   b.onclick=()=>{row[slot]=i;if(current===2)styles[slot]=style;save();closePicker();draw()};
+   b.onclick=()=>{row[slot]=i;if(current===2)styles[slot]=style;save();if(current===RACER)saveRacer();closePicker();draw()};
    grid.append(b);
   });
   picker.append(grid);picker.hidden=false;
  }
  canvas.onclick=e=>{
   if(!hit||!choices[current])return;
+  if(current===RACER){
+   const b=canvas.getBoundingClientRect(),px=(e.clientX-b.left)*canvas.width/b.width/hit.d,py=(e.clientY-b.top)*canvas.height/b.height/hit.d-hit.top;
+   if(!alone()){editing=false;if(typeof FullView!=='undefined')FullView.on();return}
+   if(!editing){editing=true;draw();return}
+   const remove=racer.count>1?dials.findIndex(q=>Math.hypot(px-(q.x+q.r*.78),py-(q.y-q.r*.78))<=q.r*.16):-1;
+   if(remove>=0){racer.choices.push(racer.choices.splice(remove,1)[0]);racer.count--;saveRacer();draw();return}
+   if(plus&&Math.hypot(px-plus.x,py-plus.y)<=plus.r){racer.count++;saveRacer();draw();return}
+   const k=dials.findIndex(q=>Math.hypot(px-q.x,py-q.y)<=q.r);
+   if(k>=0){edit(k);return}
+   editing=false;closePicker();draw();return;
+  }
   const r=canvas.getBoundingClientRect(),x=((e.clientX-r.left)*canvas.width/r.width-hit.x)/hit.scale,
         y=((e.clientY-r.top)*canvas.height/r.height-hit.y)/hit.scale;
   if(x<0||x>=344||y<0||y>=500)return;
@@ -402,6 +541,7 @@ const Instruments=(()=>{
    case 5:return [0,1,2,3,4,5,6,7,11,12,13,14,15];
    case 6:return [0,1,2,4,5,13];
    case 7:return [0,1,2,3,4,5,13,22,23,24];
+   case RACER:return racer.choices.slice(0,racer.count);
   }
  }
  function draw(){
@@ -409,8 +549,12 @@ const Instruments=(()=>{
   const d=Math.min(3,window.devicePixelRatio||1),w=Math.round(canvas.clientWidth*d),h=Math.round(canvas.clientHeight*d);
   if(!w||!h)return;
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-  const top=current===3||current===2?40*d:0,scale=Math.min(w/344,(h-top)/500);
   c.resetTransform();c.clearRect(0,0,w,h);
+  if(current===RACER){
+   const top=0;hit={d,top};c.setTransform(d,0,0,d,0,0);racerFace(w/d,h/d);
+   canvas.setAttribute('aria-label',faces[current][0]+' · '+visibleSignals().map(i=>labels[i]+' '+fmt(i)+units[i]).join(', '));return;
+  }
+  const top=current===3||current===2?40*d:0,scale=Math.min(w/344,(h-top)/500);
   hit={scale,x:(w-344*scale)/2,y:top+(h-top-500*scale)/2};
   c.setTransform(scale,0,0,scale,hit.x,hit.y);
   faces[current][1]();
@@ -419,11 +563,13 @@ const Instruments=(()=>{
  }
  function choose(i){
   current=(i+faces.length)%faces.length;
-  $('faceTitle').textContent=faces[current][0];$('faceNumber').textContent='0'+(current+1)+' / 08';
+  $('faceTitle').textContent=faces[current][0];$('faceNumber').textContent='0'+(current+1)+' / 0'+faces.length;
   $('faces').hidden=true;$('face').setAttribute('aria-expanded','false');
   for(const list of [$('faces'),$('tabletFaces')])[...list.children].forEach((btn,j)=>btn.setAttribute('aria-pressed',String(current===j)));
   closePicker();
-  $('gaugeCount').hidden=current!==2;
+  $('gaugeCount').hidden=current!==2;editing=false;
+  globalThis.document?.body?.classList.toggle('racerFace',current===RACER);
+  if(current===RACER)ceremony();
   $('windowSize').hidden=current!==3;
   try{localStorage.setItem(pref,faces[current][0])}catch{}
   draw();

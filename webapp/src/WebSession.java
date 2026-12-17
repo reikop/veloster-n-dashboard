@@ -124,6 +124,10 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
                     car,km,parts[1],parts[2]);
             }catch(Exception unavailable){return "UNAVAILABLE";}
         }
+        if(cmd.matches("nset [0-8] [0-3] [01]")){
+            if(!trusted(source,selected))return "PHONE";
+            return vehicle.setIndividual(cmd.charAt(5)-'0',cmd.charAt(7)-'0',cmd.charAt(9)=='1');
+        }
         if(cmd.equals("vehicle")){
             com.hkmc.micom.DriveMode m=vehicle.feedback();
             return m!=null&&readings.fresh(SystemClock.elapsedRealtime())?

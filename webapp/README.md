@@ -67,7 +67,7 @@ N Drive를 홈 화면에 추가하세요. 처음에는 인터넷에 연결한 �
 
 v1.19.2에서는 휴대폰과 태블릿의 하단 메뉴가 **네비 · 게이지 · 서킷 · 차계부 · 설정** 순입니다.
 
-**게이지**에서 계기판 8종을 고릅니다. 게이지는 6칸과 12칸을 지원합니다. 게이지·그래프의 각 칸이나 F1 하단의 두 칸을 누르면 표시할 값을 바꿀 수 있습니다. 선택은 해당 브라우저에 저장합니다. 부스트·출력·토크는 계산값이며 수신하지 못한 값은 —로 표시합니다.
+**게이지**에서 계기판 9종을 고릅니다. **레이서 게이지**는 데피 현행 카탈로그의 ADVANCE BF·A1·RS II와 Racer Gauge N2+ 문자판·바늘·색상을 따른 원형 게이지입니다(제조사 로고 없음). 게이지를 누르면 검은 바탕에 게이지만 전체 화면으로 나오고, 한 번 더 누르면 빈 자리의 **+**로 3개까지 추가하거나 **×**로 뺄 수 있습니다. 세로 화면은 위아래로, 가로 화면은 옆으로 놓입니다. 이 상태에서 게이지를 누르면 표시 항목·제품·색상·세레모니(바늘이 끝까지 올라갔다 돌아오는 시작 연출)를 고릅니다. 게이지와 서킷은 상단의 전체 화면 버튼으로 로고와 메뉴를 숨기고 화면 꺼짐을 막을 수 있습니다. 게이지는 6칸과 12칸을 지원합니다. 게이지·그래프의 각 칸이나 F1 하단의 두 칸을 누르면 표시할 값을 바꿀 수 있습니다. 선택은 해당 브라우저에 저장합니다. 부스트·출력·토크는 계산값이며 수신하지 못한 값은 —로 표시합니다.
 
 **서킷**에서는 스크롤 없이 현재 위치와 랩 기록을 한 화면에서 봅니다. 차량이 알려진 코스에 진입하면 내비 계측기와 같은 코스를 표시합니다. 출발선을 지나면 랩이 시작됩니다. 붉은 점은 중심선에 투영한 현재 위치, 녹색 선과 퍼센트는 주행 방향을 기준으로 출발선부터 진행한 구간입니다. 코스 이름을 눌러 다른 지도를 살펴볼 때는 위치와 시간을 숨깁니다. **현재 코스로**를 누르면 차량을 다시 따라갑니다. 계측 코스 변경과 초기화는 내비에서 합니다.
 
@@ -88,12 +88,9 @@ v1.19.2에서는 휴대폰과 태블릿의 하단 메뉴가 **네비 · 게이�
 
 화면 너비가 600px 이상이고 높이가 500px 이상이면 서킷 탭에 N CUSTOM도 함께 표시됩니다. 작은 화면에서는 **설정 → N CUSTOM**으로 엽니다.
 
-| 탭 | 표시·편집 항목 |
-|---|---|
-| 주요 설정 | 엔진, 배기음, 서스펜션 |
-| 조향 · e-LSD · ESC | 스티어링, e-LSD, ESC |
-| 6MT | 레브 매칭 |
-| DCT | 변속기, 크리프 |
+한 화면에서 엔진, 배기음, 서스펜션, 스티어링, e-LSD, ESC와 변속기별 항목을 고릅니다. 수동(6MT)은 레브 매칭, DCT는 변속기와 크리프가 나오며, 차가 보낸 값으로 판별합니다. 각 줄 아래 초록 글씨가 지금 차의 값입니다.
+
+N Drive에서 **차에 적용**을 누르면 고른 조합 중 차와 다른 항목만 순정 N 모드 앱과 같은 값으로 하나씩 보내고, 차가 바뀐 값을 돌려줄 때까지(최대 5초) 기다립니다. 응답이 없거나 장치 고장 상태면 그 항목에서 멈춥니다. **ESC를 끄는** 항목은 한 번 더 확인합니다. 계기판에서 선택한 휴대폰에서만 보낼 수 있고 시동이 켜져 있어야 합니다. 크리프는 순정 앱처럼 표시만 합니다.
 
 녹색 글씨가 순정 피드백이고 하늘색 버튼이 편집 중인 값입니다. 사양별 메뉴는 직접 선택합니다. 실제 미장착 항목에도 편집 버튼이 보일 수 있습니다. 신호가 없거나 해석할 수 없는 값은 —로 표시합니다. **차량값 복사**는 확인된 항목만 현재 슬롯에 복사합니다. A·B·C는 브라우저에 보관합니다. **조합 저장**은 마지막으로 보낸 조합 하나를 계기판 앱에 저장합니다. 실차에 값을 쓰거나 나중에 자동 적용하지 않습니다. 휴대폰에서는 설정에서 같은 패널을 엽니다.
 
@@ -132,7 +129,7 @@ The Korean UI has five tabs for navigation, gauges, circuit, expenses and settin
 
 The table shows the current lap, the session best and the last five completed laps with three sector times in seconds. KIC full-course splits are estimates based on the [2013 FIA map](https://www.fia.com/sites/default/files/external_archive/node4128/14-korea-circuit-print.pdf). The other five layouts use virtual thirds. The amber marker on the RPM bar indicates the last sample before a detected gear change.
 
-At 600 × 500 CSS pixels or larger, the circuit tab also shows N CUSTOM. Smaller screens offer it under 설정. Green values are experimental feedback. Blue selections are drafts. Drafts are kept on the phone; nothing is applied to the car. Only the relevant transmission options apply. The dashboard shares lap and sector timing and progress along a known course with the tethering device on the circuit page. This reveals approximate position on that course. Raw GPS coordinates stay on the head unit. A five-second gap in fixes or leaving the 30 m course corridor invalidates the current lap. Fuel receipt recognition runs on the phone. The camera captures a steady document automatically where the browser allows live video. Reading starts as soon as the photo is available. The Korean PaddleOCR reader is part of the installed app's offline files; without internet, select the released `vn-receipt-ko.html` under 차계부 → 주유 기록 → 인식 설정. The same file also works independently in browsers that run local HTML. Its exported JSON can be reviewed in the logbook. Confirm the values before saving. No receipt is uploaded. Other expense categories retain manual entry and photo storage. Keep using the same installed app to retain local records.
+At 600 × 500 CSS pixels or larger, the circuit tab also shows N CUSTOM. Smaller screens offer it under 설정. Green values are the car's feedback. One page shows every item; 6MT cars get rev matching, DCT cars transmission and creep. In N Drive, **차에 적용** sends only the items that differ, one at a time with the factory N mode app's values, and waits up to 5 s for the car to confirm each. Turning ESC off asks again. Only the phone selected on the dashboard can send, with the ignition on. Creep is shown only, as in the factory app. The dashboard shares lap and sector timing and progress along a known course with the tethering device on the circuit page. This reveals approximate position on that course. Raw GPS coordinates stay on the head unit. A five-second gap in fixes or leaving the 30 m course corridor invalidates the current lap. Fuel receipt recognition runs on the phone. The camera captures a steady document automatically where the browser allows live video. Reading starts as soon as the photo is available. The Korean PaddleOCR reader is part of the installed app's offline files; without internet, select the released `vn-receipt-ko.html` under 차계부 → 주유 기록 → 인식 설정. The same file also works independently in browsers that run local HTML. Its exported JSON can be reviewed in the logbook. Confirm the values before saving. No receipt is uploaded. Other expense categories retain manual entry and photo storage. Keep using the same installed app to retain local records.
 
 ## Local checks
 

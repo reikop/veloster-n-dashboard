@@ -10,9 +10,9 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.19.3 · Phone connectivity, app updates and N Drive
+## v1.19.4 · Phone connectivity, app updates and N Drive
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.3) · [v1.19.3 notes (Korean)](docs/releases/v1.19.3.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.4) · [v1.19.4 notes (Korean)](docs/releases/v1.19.4.md) · [v1.19.3 notes](docs/releases/v1.19.3.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 22 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
 **Use an installer for a first installation.** To upgrade both car apps from v1.18.1 or v1.19.2, use an installer or USB. Later releases download in the background; install them from the **phone icon → 앱 업데이트** on the head unit. Mobile data charges may apply to automatic checks and downloads.
 
@@ -30,7 +30,7 @@ Scan the **N Drive QR** under the phone icon and add N Drive to the home screen.
 | --- | --- | --- |
 | ![Forward view](docs/images/nweb-approach.png) | ![Bend comparison](docs/images/nweb-corner.png) | ![Web instruments](docs/images/nweb-gauges.png) |
 
-The [N CUSTOM panel](docs/images/nweb-custom.png) compares reported values with editable presets across nine equipment-dependent options. Saving a preset never changes the vehicle. [Usage and limits](webapp/README.md#english) · [Download interactive preview](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.3/vn-web-preview.html)
+The [N CUSTOM panel](docs/images/nweb-custom.png) compares reported values with editable presets across nine equipment-dependent options. N Drive can apply a preset to the car, one item at a time. [Usage and limits](webapp/README.md#english) · [Download interactive preview](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.4/vn-web-preview.html)
 
 The Korean taxi meter has a revised face, controls and a vacant, reserved and off-duty sign. The retro VFD now centres its missing-gear indicator.
 
@@ -162,7 +162,7 @@ Drag the **navigation card** inside the dashboard to save its position for that 
 
 The guarded installer supports **Korean Veloster N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental build `eng.vmadmin.20250902.081552` (`250902`, `STD_H`). The dashboard requires the factory `automotive` library. Other models, regions, firmware and ordinary Android devices are not validated.
 
-**v1.19.2** was tested on the target car for installation, ignition reconnection, iPhone and Android N Drive connections, odometer and destination entry, per-car backup with restore, and OTA download with verification. Background download and OTA installation in **v1.19.3**, GPS lap timing and N CUSTOM responses remain to be checked in the car. [Verification by version](docs/STATUS.md)
+**v1.19.2** was tested on the target car for installation, ignition reconnection, iPhone and Android N Drive connections, odometer and destination entry, per-car backup with restore, and OTA download with verification. **v1.19.4** applied N CUSTOM (exhaust) on a 6MT car and refused an unconfirmed ESC OFF. Background download and OTA installation, GPS lap timing and DCT cars remain to be checked in the car. [Verification by version](docs/STATUS.md)
 
 ## Install
 

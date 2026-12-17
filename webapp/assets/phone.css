@@ -989,3 +989,21 @@ body:is(.detail,.suggesting,.keyboard) #tripCard,body:not(.detail) #tripCard:not
 .ocrFetchMeta:empty{display:none}
 .ocrFetchRetry{margin-top:10px;border:0;border-radius:11px;padding:9px 16px;font:inherit;font-size:14px;color:#071729;background:#99dcff}
 @media(prefers-reduced-motion:reduce){.ocrFetchBar i{transition:none}}
+/* N CUSTOM on one page: label and car value on the left, choices on the right. */
+#customPanel #parts{display:grid;gap:6px;min-height:0}
+#customPanel #parts>div{display:grid;grid-template-columns:minmax(68px,26%) 1fr;align-items:center;gap:8px}
+#customPanel #parts>div>span{grid-column:auto;display:grid;font-weight:700;font-size:14px;color:#dbeaf6;line-height:1.15}
+#customPanel #parts small{font:700 11px Chakra,sans-serif;color:#76e6cc;text-align:left}
+#customPanel .seg{display:flex;gap:4px;min-width:0}
+#customPanel .seg button{flex:1;min-width:0;padding:0 2px;font:700 13px Chakra,sans-serif;height:clamp(28px,4.4vh,40px)}
+@media(max-height:560px){#customPanel #parts{gap:3px}#customPanel .seg button{height:26px;font-size:11px}#customPanel #parts>div>span{font-size:12px}}
+#customDock #customPanel #parts{gap:2px}#customDock #customPanel .seg button{height:24px;font-size:11px}#customDock #customPanel #parts>div>span{font-size:11px}
+/* iOS blurs the edge under a translucent status bar; keep the header and the top of full-screen views below it. */
+@media(orientation:portrait){
+ body.appleMobile main{padding-top:calc(env(safe-area-inset-top) + 16px)}
+ body.appleMobile.immersive main{padding-top:calc(env(safe-area-inset-top) + 10px)}
+}
+/* Racer gauges alone: one black canvas over the whole screen, no face list or grid columns. */
+body.immersive.racerFace #instrument{display:block}
+body.immersive.racerFace #instrument #cluster{position:absolute;inset:0;grid-area:auto}
+body.immersive.racerFace #instrument :is(.switcher,#signal,#tabletFaces){display:none}
