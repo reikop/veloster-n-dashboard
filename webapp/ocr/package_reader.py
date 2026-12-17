@@ -13,6 +13,7 @@ sys.path.insert(0, str(HERE.parent))
 from webapp import ASSETS, reader_scripts
 
 PADDLE = 'https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/'
+MIRROR = 'https://reikop.io/n-web/'
 ORT = 'https://raw.githubusercontent.com/microsoft/onnxruntime/v1.31.1/'
 FILES = {
     'PP-OCRv5_mobile_det.tar': (PADDLE+'PP-OCRv5_mobile_det_onnx_infer.tar', '781056046c9ed77a15c94681605db6a0f62317c2e9cce6931c71da2478d4bc30'),
@@ -29,8 +30,13 @@ def build(out, download):
     for name, (url, digest) in FILES.items():
         dest = out / name
         if download and not dest.exists():
-            subprocess.run(['curl', '-fsSL', '--proto', '=https', '--max-time', '120',
-                            '--retry', '2', '--max-filesize', '16000000', '-o', dest, url], check=True)
+            # The model host refuses some CI runners; the hash pin makes the mirror equivalent.
+            for source in [url] + ([MIRROR+'paddle-'+name] if url.startswith(PADDLE) else []):
+                if subprocess.run(['curl', '-fsSL', '--proto', '=https', '--max-time', '120', '--retry', '2',
+                                   '--max-filesize', '16000000', '-o', dest, source]).returncode == 0:
+                    break
+            else:
+                raise RuntimeError('Download failed: '+name)
         if hashlib.sha256(dest.read_bytes()).hexdigest() != digest:
             raise ValueError('Unexpected OCR dependency '+name)
     subprocess.run(['node', HERE/'build.cjs', out], cwd=HERE, check=True)
