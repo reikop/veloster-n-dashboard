@@ -37,6 +37,13 @@ main{flex:1;min-height:0;width:100%;margin:0 auto;max-width:680px;position:relat
 header,#meta,.row,.choice,#queryBar,.pill,.action,.tools,.mark,.listHead,.icon,.pages,.state,.cardHead{display:flex;align-items:center}
 header,#meta,.listHead,.row,.pages,.cardHead{justify-content:space-between}
 header{height:45px;flex:none;gap:10px;z-index:2}
+#fullView{display:none;margin-left:auto;flex:none;width:40px;height:40px;border-radius:12px;align-items:center;justify-content:center;background:#0c1a29cc;border:1px solid #2f4862;color:#bfe3ff;transition:opacity .4s}
+body:is([data-tab=gauges],[data-tab=circuit]) #fullView{display:flex}
+body:is([data-tab=gauges],[data-tab=circuit]) .brand{flex:0 1 auto;min-width:0;width:clamp(104px,33vw,176px)}body:is([data-tab=gauges],[data-tab=circuit]) #state{white-space:nowrap}
+body.immersive header{position:absolute;height:0}body.immersive header>:not(#fullView),body.immersive footer{display:none}
+body.immersive #fullView{position:fixed;z-index:6;right:max(env(safe-area-inset-right),10px);bottom:max(env(safe-area-inset-bottom),10px)}
+body.immersive main{max-width:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body.immersive.calm #fullView{opacity:0;pointer-events:none}
 .brand{display:block;width:clamp(128px,41vw,176px);height:auto;max-width:calc(100% - 130px);flex:none}
 .pill{min-height:34px;gap:8px;color:#c5d2e0;background:#0d1828eb;font-size:12px;font-weight:600;border:1px solid #344459;padding:0 12px;border-radius:20px}
 .pill:before{content:"";width:7px;height:7px;background:#ffbd75;border-radius:50%}
@@ -221,6 +228,8 @@ body.keyboard #hint{font-size:13px}
 <symbol id="s-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/></symbol>
 <symbol id="s-share" viewBox="0 0 24 24"><path d="M7 9H4v12h16V9h-3m-5 5V2m-4 4 4-4 4 4"/></symbol>
 <symbol id="s-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="s-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+<symbol id="s-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
 <symbol id="s-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
 <symbol id="s-link" viewBox="0 0 24 24"><rect x="3" y="3" width="12" height="18" rx="3"/><path d="M8 18h2m8-10a6 6 0 0 1 0 8m2.8-11a10 10 0 0 1 0 14"/></symbol>
 <symbol id="s-refresh" viewBox="0 0 24 24"><path d="M21 5v6h-6M3 19v-6h6m12-2a9 9 0 0 0-16-4m-2 6a9 9 0 0 0 16 4"/></symbol>
@@ -245,6 +254,7 @@ body.keyboard #hint{font-size:13px}
  <!-- Original white wordmark, https://nperformanceshop.com/_mupe/logo-wh.png. Embedded for offline PAN use. -->
  <img class="brand" alt="N Performance" width="2250" height="253" draggable="false"
       src="data:image/png;base64,__BRAND__">
+ <button id="fullView" aria-pressed="false" aria-label="전체 화면"><svg class="i" aria-hidden="true"><use href="#s-expand"/></svg></button>
  <button id="state" class="pill" aria-label="내비 연결 상태 확인">연결 확인 중</button>
 </header>
 <script src="ignition.js"></script>
@@ -713,7 +723,39 @@ $('send').onclick=async()=>{
  }
 };
 function list(){return mode==='results'?results:mode==='saved'?stars:recents}
+// Gauges and circuit only: hide the header and menu, use the browser's full screen where it
+// exists (Android, iPad), and keep the screen awake while driving.
+const FullView=(()=>{
+ const btn=$('fullView'),root=document.documentElement;let lock=null,calm=0;
+ const native=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ function settle(){clearTimeout(calm);document.body.classList.remove('calm');calm=setTimeout(()=>document.body.classList.add('calm'),2500)}
+ function set(on){
+  document.body.classList.toggle('immersive',on);btn.setAttribute('aria-pressed',String(on));
+  btn.firstElementChild.firstElementChild.setAttribute('href',on?'#s-shrink':'#s-expand');
+  btn.setAttribute('aria-label',on?'전체 화면 끝내기':'전체 화면');
+  if(on){
+   settle();
+   try{(root.requestFullscreen?.({navigationUI:'hide'})||root.webkitRequestFullscreen?.())?.catch?.(()=>{})}catch{}
+   navigator.wakeLock?.request('screen').then(l=>{lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null})}).catch(()=>{});
+  }else{
+   clearTimeout(calm);document.body.classList.remove('calm');
+   if(native())try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)?.catch?.(()=>{})}catch{}
+   lock?.release().catch(()=>{});lock=null;
+  }
+  dispatchEvent(new Event('resize'));
+ }
+ btn.onclick=()=>set(!document.body.classList.contains('immersive'));
+ for(const e of ['fullscreenchange','webkitfullscreenchange'])
+  document.addEventListener(e,()=>{if(!native()&&document.body.classList.contains('immersive'))set(false)});
+ document.addEventListener('pointerdown',()=>{if(document.body.classList.contains('immersive'))settle()},true);
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&document.body.classList.contains('immersive')&&!lock)
+   navigator.wakeLock?.request('screen').then(l=>{lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null})}).catch(()=>{});
+ });
+ return {off(){if(document.body.classList.contains('immersive'))set(false)}};
+})();
 function show(next,restore=false){
+ FullView.off();
  if(sending)return;
  Quick.close();stopVoice();field.blur();dictating=false;
  if(!['recent','results'].includes(next)){
