@@ -55,7 +55,7 @@ const Preferences=(()=>{
   rows.forEach(({row,choices,actual},i)=>{
    row.hidden=box==='MT'&&i>6||box==='DCT'&&i===6;
    actual.textContent=choicesByPart[i][reported[i]]||'';
-   choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(+slots[chosen][i]===j)));
+   choices.forEach((b,j)=>{b.setAttribute('aria-pressed',String(+slots[chosen][i]===j));b.disabled=i===8});   // creep: shown only, like the factory app
   });
   $('readCustom').disabled=!/[0123]/.test(reported);
   $('customStatus').textContent=portable?note||'차와 다른 항목만 차에 보냅니다.':msg||((preview?'예시 · ':'')+(saved===chosen+slots[chosen]?'계기판에 저장됨':'조합 편집')+' · 차량 미적용');
