@@ -44,13 +44,14 @@ const Instruments=(()=>{
   {name:'ADVANCE A1',variants:[['화이트','#f3f6fb']],face:'#060708',needle:'#f6f7f8',bezel:'a1'},
   {name:'ADVANCE RS II',variants:[['블랙 · 그린','#58f08a'],['블랙 · 앰버','#ffb44a'],['화이트 · 그린','#58f08a'],['화이트 · 레드','#ff4038']],face:null,needle:'#e9e3d8',bezel:'rs2'},
   {name:'Racer Gauge N2+',variants:[['블루 링','#2f7dff'],['레드 링','#e3262a']],face:'#060708',needle:'#f6f7f8',bezel:'n2'}];
- const racer={count:3,product:0,variant:0,ceremony:true,choices:[3,4,5],ranges:[2,150,120]};
+ const racer={count:3,product:0,variant:0,night:false,ceremony:true,choices:[3,4,5],ranges:[2,150,120]};
  try{
   const r=JSON.parse(localStorage.getItem(racerKey)||'{}');
   if([1,2,3].includes(r.count))racer.count=r.count;
   if(Number.isInteger(r.product)&&products[r.product]){racer.product=r.product;
    if(Number.isInteger(r.variant)&&products[r.product].variants[r.variant])racer.variant=r.variant}
   if(Array.isArray(r.ranges)&&r.ranges.length===3)racer.ranges=r.ranges;
+  racer.night=r.night===true;
   if(typeof r.ceremony==='boolean')racer.ceremony=r.ceremony;
   if(Array.isArray(r.choices)&&r.choices.length===3&&r.choices.every(k=>Number.isInteger(k)&&k>=0&&k<labels.length))racer.choices=r.choices;
  }catch{}
@@ -117,6 +118,14 @@ const Instruments=(()=>{
   const t=(performance.now()-start)/1000,ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
   return t<1?ease(t):t<1.3?1:t<2.2?1-ease((t-1.3)/.9):null;
  }
+ // Night illumination has a sharp luminous core and a more saturated halo.
+ // N2+ has a coloured light pipe around a white scale.
+ const nightInk=[
+  [['#edf7ff','#75baff'],['#ff7661','#ff2010'],['#8be3ff','#008aff']],
+  [['#eff4ff','#83aaff']],
+  [['#95ffb6','#24ea75'],['#ffda8f','#ff922a'],['#b6ffd1','#25ef83'],['#ff9980','#ff3524']],
+  [['#f1f8ff','#65a5ff'],['#fff5ef','#ff8174']]
+ ];
  // Source rectangles remove transparent export margins, keeping the pivot centred.
  const innerRadius=[.90,.89,.875,.815];
  const rims={bf:[14,15,1212,1218],a1:[16,19,1211,1216],rs2:[8,12,1231,1222],
@@ -521,11 +530,32 @@ const Instruments=(()=>{
   c.fillStyle=slash;c.fill(new Path2D(nSlash));c.restore();
  }
 
+ // Keep the reflected highlights of the photographic rim. Reduce ambient light
+ // on the metal while allowing the N2+ light pipe to shine through.
+ function shadeRim(x,y,r,R,spill,ring){
+  const shade=c.createRadialGradient(x,y,R,x,y,r);
+  shade.addColorStop(0,'#03060bc7');
+  if(ring){
+   shade.addColorStop(.12,'#02040b3d');
+   shade.addColorStop(.41,'#02040b70');
+   shade.addColorStop(.52,'#02040bdc');
+  }else shade.addColorStop(.32,'#020408e6');
+  shade.addColorStop(.85,'#020509c9');
+  shade.addColorStop(1,'#010306f5');
+  dot(x,y,r,shade);
+  const bounce=c.createRadialGradient(x,y,R,x,y,r);
+  bounce.addColorStop(0,spill+'42');
+  bounce.addColorStop(ring ? .55 : .23,spill+(ring?'31':'16'));
+  bounce.addColorStop(1,spill+'00');
+  c.save();c.globalCompositeOperation='screen';dot(x,y,r,bounce);c.restore();
+ }
  function plate(x,y,r,m,config,light=1){
   const {i,lo,hi,step,print:name,unit}=m,{product,variant}=config;
   const pr=products[product],tint=pr.variants[variant][1],white=product===2&&variant>=2;
-  const face=pr.face??(white?'#e3e1dc':'#131416');
-  const ink=product===2?(white?'#16191c':tint):product===0?tint:'#f1f3f5';
+  const lighting=config.night?nightInk[product][variant]:null;
+  const spill=product===3?tint:lighting?.[1];
+  const face=lighting?(white?'#24282b':'#010205'):pr.face??(white?'#e3e1dc':'#131416');
+  const ink=lighting?lighting[0]:product===2?(white?'#16191c':tint):product===0?tint:'#f1f3f5';
   const key=product===3?(variant?'n2-red':'n2-blue'):pr.bezel;
   const rim=$('rim-'+key),R=r*innerRadius[product];
   dot(x,y,r*.969,face);
@@ -533,16 +563,27 @@ const Instruments=(()=>{
    c.save();c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.clip();
    c.drawImage(rim,...rims[key],x-r,y-r,2*r,2*r);c.restore();
   }else arc(x,y,(r+R)/2,0,360,'#a0a5ac',r-R);
+  if(lighting)shadeRim(x,y,r,R,spill,product===3);
   // A clean circular opening masks the sub-pixel fringe of transparent exports.
   dot(x,y,R,face);
-  const halo=product===2?tint:ink;
+  const halo=lighting?lighting[1]:product===2?tint:ink;
   if(product===1||product===3){
-   arc(x,y,R*.76,0,360,'#1b1a1a',R*.39);
-   dot(x,y,R*.38,'#070809');arc(x,y,R*.37,0,360,'#29292b',R*.014);
+   arc(x,y,R*.76,0,360,lighting?'#07090c':'#1b1a1a',R*.39);
+   dot(x,y,R*.38,lighting?'#020305':'#070809');arc(x,y,R*.37,0,360,lighting?spill+'1c':'#29292b',R*.014);
   }
-  if(product===2&&white)arc(x,y,R*.976,0,360,tint,.017*R);
+  if(lighting){
+   const reflection=c.createRadialGradient(x,y,R*.45,x,y,R);
+   reflection.addColorStop(0,spill+'00');
+   reflection.addColorStop(.46,spill+'0a');
+   reflection.addColorStop(.86,spill+'15');
+   reflection.addColorStop(1,spill+(product===3?'60':'36'));
+   dot(x,y,R,reflection);
+  }else if(product===2&&white)arc(x,y,R*.976,0,360,tint,.017*R);
   c.save();c.globalAlpha=.2+.8*light;
-  if(!white&&product!==3){c.shadowColor=halo;c.shadowBlur=R*.014}
+  // Canvas shadows use backing pixels, independent of the current scale.
+  if(lighting){
+   c.shadowColor=halo;c.shadowBlur=Math.max(1.3,R*.054)*Math.min(3,window.devicePixelRatio||1);
+  }else if(!white&&product!==3){c.shadowColor=halo;c.shadowBlur=R*.014}
   const fine=R>90&&product!==3?step/2:step;
   // The BF scale has a separate, reflected row of fine marks at the lip.
   if(product===0&&R>85){
@@ -568,7 +609,7 @@ const Instruments=(()=>{
   }
   if(product===1){
    c.save();c.translate(x,y);c.rotate(-.74);
-   label(name||unit,0,R*.885,R*.085,'#d1d6dc','center',R*.88);c.restore();
+   label(name||unit,0,R*.885,R*.085,lighting?ink:'#d1d6dc','center',R*.88);c.restore();
   }else{
    const lines=i===1?(product===3?['×1000RPM']:['×1000','RPM']):name.split(' ');
    lines.forEach((line,k)=>label(line,x+R*.658,y+R*(.155+k*.113),R*.106,ink,'center',R*.51));
@@ -577,20 +618,21 @@ const Instruments=(()=>{
   nLogo(x,y-R*.405,R*.24,ink,white?'#d4202c':'#ff2a3a');
   c.restore();
   const glass=c.createLinearGradient(x-R,y-R,x+R*.2,y+R*.2);
-  glass.addColorStop(0,'rgba(255,255,255,.07)');glass.addColorStop(.5,'rgba(255,255,255,.02)');glass.addColorStop(1,'rgba(255,255,255,0)');
+  glass.addColorStop(0,lighting?'#7da3d009':'rgba(255,255,255,.07)');glass.addColorStop(.5,lighting?'#7da3d002':'rgba(255,255,255,.02)');glass.addColorStop(1,'rgba(255,255,255,0)');
   c.save();c.beginPath();c.arc(x,y,R,0,Math.PI*2);c.clip();c.fillStyle=glass;c.fillRect(x-R,y-R,R*2,R*2);c.restore();
   if(product!==0){
    const hub=c.createRadialGradient(x-R*.04,y-R*.08,0,x,y,R*.185);
-   hub.addColorStop(0,white?'#fff9ed':'#48494a');hub.addColorStop(.64,white?'#e2ded0':'#141416');hub.addColorStop(1,white?'#bcb8aa':'#030305');
+   hub.addColorStop(0,lighting?spill+'4c':white?'#fff9ed':'#48494a');hub.addColorStop(.64,lighting?'#0b1015':white?'#e2ded0':'#141416');hub.addColorStop(1,lighting?'#020308':white?'#bcb8aa':'#030305');
    dot(x,y,R*.18,hub);
   }
  }
  function pointer(x,y,r,config,needle){
   const {product,variant}=config,R=r*innerRadius[product],white=product===2&&variant>=2;
-  const color=white?'#ed5217':products[product].needle;
+  const color=config.night?(product===0||white?'#ff5935':'#f7fcff'):white?'#ed5217':products[product].needle;
   const a=(START+SPAN*needle)*rad,width=R*(product===2?.014:.023);
   c.save();c.translate(x,y);c.rotate(a);
-  c.shadowColor=white?'#51230885':color;c.shadowBlur=R*.016;
+  c.shadowColor=config.night?(product===0||white?'#ff2e13':'#b0dbff'):white?'#51230885':color;
+  c.shadowBlur=config.night?R*.037*Math.min(3,window.devicePixelRatio||1):R*.016;
   path([[-R*.027,-width],[R*.93,-width*.42],[R*.93,width*.42],[-R*.027,width]],color,1,true);
   c.shadowBlur=0;
   stroke(0,-width*.69,R*.92,-width*.27,'#ffffff69',width*.27);
@@ -626,19 +668,21 @@ const Instruments=(()=>{
  // after the opening illumination. Drop the backing stores when leaving.
  const plates=[];
  function liveDial(slot,x,y,r,m,light){
-  if(light<1||!document.createElement){
+  if((light<1&&!racer.night)||!document.createElement){
    live.dial(x,y,r,m,racer,shown[slot],light);return;
   }
   const size=Math.ceil(r*2*Math.min(3,window.devicePixelRatio||1));
   let entry=plates[slot];
-  if(!entry||entry.m!==m||entry.variant!==racer.variant||entry.image.width!==size||entry.r!==r||entry.product!==racer.product){
+  if(!entry||entry.m!==m||entry.night!==racer.night||entry.variant!==racer.variant||entry.image.width!==size||entry.r!==r||entry.product!==racer.product){
    const image=entry?.image||document.createElement('canvas');
    image.width=image.height=size;
    const ctx=image.getContext('2d');ctx.scale(size/(r*2),size/(r*2));
    renderer(ctx,values,samples).plate(r,r,r,m,racer);
-   entry=plates[slot]={image,m,variant:racer.variant,r,product:racer.product};
+   entry=plates[slot]={image,m,variant:racer.variant,r,product:racer.product,night:racer.night};
   }
-  canvas.getContext('2d').drawImage(entry.image,x-r,y-r,r*2,r*2);
+  const ctx=canvas.getContext('2d');
+  ctx.save();ctx.globalAlpha=.2+.8*light;
+  ctx.drawImage(entry.image,x-r,y-r,r*2,r*2);ctx.restore();
   live.pointer(x,y,r,racer,shown[slot]);
  }
  function racerFace(w,h){
@@ -709,7 +753,9 @@ const Instruments=(()=>{
  function previewMain(){
   if(!draft||!picker.open)return;
   const {index,slot,styles}=draft;
-  illustrate(preview,index,slot==null?racer:draft,slot,styles[slot],sweep(previewAt));
+  const config=slot==null?racer:draft;
+  picker.classList.toggle('nightPreview',index===RACER&&config.night);
+  illustrate(preview,index,config,slot,styles[slot],sweep(previewAt));
  }
  function replay(){
   const running=previewAt>=0;
@@ -781,7 +827,7 @@ const Instruments=(()=>{
  }
  function stylePanel(){
   const {product,variant,ceremony}=draft;
-  highlight($('products'),product);
+  highlight($('products'),product);highlight($('dialLighting'),draft.night?1:0);
   $('autoSweep').setAttribute('aria-checked',String(ceremony));
   const colors=$('variants');colors.replaceChildren();
   products[product].variants.forEach(([name,tint],j)=>{
@@ -844,7 +890,8 @@ const Instruments=(()=>{
   if(change.slot==null){choose(change.index);return}
   if(change.index===RACER){
    normalize(change);
-   for(const key of ['product','variant','ceremony','ranges'])racer[key]=change[key];
+   for(const key of ['product','variant','night','ceremony','ranges'])racer[key]=change[key];
+   document.body?.classList.toggle('racerNight',racer.night);
    racer.choices.splice(0,3,...change.choices);saveRacer();
    if(!racer.ceremony)ceremonyAt=-1;
   }else{
@@ -854,6 +901,9 @@ const Instruments=(()=>{
   }
   draw();
  };
+ [...$('dialLighting').children].forEach((b,i)=>b.onclick=()=>{
+  draft.night=i===1;highlight($('dialLighting'),i);previewAll();
+ });
  $('playSweep').onclick=replay;
  $('autoSweep').onclick=()=>{
   draft.ceremony=!draft.ceremony;
@@ -941,6 +991,7 @@ const Instruments=(()=>{
   $('tuneFace').hidden=!choices[current];
   $('gaugeCount').hidden=current!==2;$('windowSize').hidden=current!==3;editing=false;
   document.body?.classList.toggle('racerFace',current===RACER);
+  document.body?.classList.toggle('racerNight',current===RACER&&racer.night);
   if(current===RACER&&active)ceremony();else{ceremonyAt=-1;plates.length=0}
   try{localStorage.setItem(pref,faces[current])}catch{}
   draw();

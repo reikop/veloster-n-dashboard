@@ -1041,6 +1041,24 @@ body.immersive.racerFace #instrument #cluster{position:absolute;grid-area:auto;t
 #meterTabs [aria-pressed=true]{color:#ade1ff;box-shadow:inset 0 -2px #9bdcff}
 .meterLegend{font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:space-between;margin:16px 0 10px}
 .meterLegend span{color:#91a8bf;font-size:12px;font-weight:500}
+/* A dark surround keeps the night preview close to the full-screen view. */
+body[data-tab=gauges].racerFace.racerNight{background:linear-gradient(#09131f,#010307 24%,#000)}
+#fieldPicker.nightPreview .meterStage{background:radial-gradient(ellipse at bottom,#060f1c,#010204 60%)}
+#fieldPicker.nightPreview #products .meterCard{background:#050b13}
+#fieldPicker.nightPreview #products [aria-pressed=true]{background:#091725}
+.meterLegend.lightingRow{margin:8px 0}
+#dialLighting{display:flex;gap:2px;padding:3px;border:1px solid #23374c;border-radius:13px;background:#060d16}
+#dialLighting button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;min-width:clamp(70px,19vw,90px);font-size:14px;color:#92a6bd;border-radius:9px}
+#dialLighting .i{width:17px;height:17px}
+#dialLighting [aria-pressed=true]{background:#24394e;color:#f1f7ff}
+#dialLighting button:first-child[aria-pressed=true] .i{color:#ffcf7d}
+#dialLighting button:last-child[aria-pressed=true]{background:#173957;color:#b6e5ff}
+#dialLighting button:last-child[aria-pressed=true] .i{fill:currentColor;filter:drop-shadow(0 0 5px #4daaff75)}
+@media(max-width:355px),(orientation:landscape) and (max-width:760px){
+ .meterLegend.lightingRow{margin:5px 0}
+ .lightingRow span{font-size:11px}
+ #dialLighting button{min-width:65px;gap:4px;font-size:13px}
+}
 #products{grid-template-columns:repeat(4,minmax(0,1fr))}
 #products .meterCard{height:clamp(103px,14vh,144px);gap:1px;padding:8px 3px;font:700 clamp(15px,4.1vw,20px)/1.15 Chakra,sans-serif}
 #products small{font:700 clamp(9px,2.6vw,12px)/1.3 Chakra,sans-serif;color:#97adc5;margin-top:6px;white-space:nowrap}

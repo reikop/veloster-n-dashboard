@@ -31,7 +31,7 @@ function open(){
  })
  const $=id=>elements[id]??=node()
  Object.assign($('meters'),{clientWidth:344,clientHeight:540,getContext:()=>canvas,getBoundingClientRect:()=>({left:0,top:0,width:344,height:540})})
- for(const key of ['windowSize','gaugeCount','meterTabs'])$(key).append(node(),node())
+ for(const key of ['windowSize','gaugeCount','meterTabs','dialLighting'])$(key).append(node(),node())
  const context={portable:false,$,node,icon:noop,liveSocket,performance:{now:()=>now},setTimeout:noop,clearTimeout:noop,
   Circuit:{visible:()=>track,watch:noop},localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},
   window:{addEventListener:noop},document:{addEventListener:noop,fonts:{load:()=>({then:noop})}},
@@ -137,6 +137,11 @@ assert.match(el('meters')['aria-label'],/부스트 .*오일 온도 .*냉각수 �
 assert.equal(car.text.filter(t=>t==='0').length,1)
 const before=storage.get(key)
 el('tuneFace').click()
+const lighting=el('dialLighting').children
+assert.equal(lighting[0]['aria-pressed'],'true')
+lighting[1].click()
+assert.equal(lighting[1]['aria-pressed'],'true')
+assert.equal(lighting[0]['aria-pressed'],'false')
 const catalog=[
  ['200 kPa','120 kPa','300 kPa','50–150 °C','20–120 °C','9,000 RPM','11,000 RPM'],
  ['200 kPa','300 kPa','50–150 °C','20–120 °C','9,000 RPM','11,000 RPM'],
@@ -156,6 +161,8 @@ el('meterCancel').click()
 assert.equal(storage.get(key),before)
 assert(!el('fieldPicker').open)
 el('tuneFace').click()
+assert.equal(lighting[0]['aria-pressed'],'true')
+lighting[1].click()
 el('products').children[3].click()
 el('variants').children[1].click()
 el('meterTabs').children[1].click()
@@ -167,10 +174,13 @@ const n2=JSON.parse(storage.get(key))
 assert.deepEqual(n2.choices,[13,1,5])
 assert.deepEqual(n2.ranges,[15,9,150])
 assert.equal(n2.variant,1)
+assert.equal(n2.night,true)
 const reload=open()
 for(const name of ['VOLT','V','×1000RPM','TEMP.','°C','150'])assert(reload.text.includes(name),name)
 assert(!reload.text.includes('TURBO'))
 reload.$('tuneFace').click()
+assert.equal(reload.$('dialLighting').children[1]['aria-pressed'],'true')
+reload.$('dialLighting').children[0].click()
 reload.$('products').children[0].click()
 assert(!reload.$('scaleChange').hidden)
 reload.$('meterTabs').children[1].click()
@@ -178,11 +188,12 @@ reload.$('signalChoices').children[1].click()
 reload.$('meterApply').click()
 assert(reload.text.includes('1.2')&&!reload.text.includes('2.0'))
 assert.deepEqual(JSON.parse(storage.get(key)).ranges,[1.2,9,120])
+assert.equal(JSON.parse(storage.get(key)).night,false)
 reload.$('face').click()
 reload.$('faces').children[4].click()
 reload.$('meterCancel').click()
 assert.equal(reload.$('faceTitle').textContent,'레이서 게이지')
-console.log('OK: gallery cancel, 4 racer catalogues, legacy slots, N2+ scales, shared style and units')
+console.log('OK: gallery cancel, 4 racer catalogues, legacy slots, N2+ scales, day/night settings, shared style and units')
 
 // Hit tests use the same fitted bounds as the landscape renderers.
 storage.clear()
