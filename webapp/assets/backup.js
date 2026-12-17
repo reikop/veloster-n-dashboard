@@ -65,7 +65,7 @@ const Cloud=(()=>{
   const timeout=setTimeout(()=>ctrl.abort(),12000);
   let res,answer;
   try{
-   res=await fetch('./vehicle.php',{method:'POST',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+   res=await fetch('./vehicle.php',{method:'POST',credentials:'omit',redirect:'error',referrerPolicy:'same-origin',
      cache:'no-store',mode:'same-origin',signal:ctrl.signal,body:JSON.stringify(payload),
      headers:{'Content-Type':'application/json','X-N-Consent':'1','X-N-Vault':auth.access}});
    if(res.ok)answer=await res.json();

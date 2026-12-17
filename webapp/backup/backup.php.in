@@ -20,8 +20,12 @@ function finish(int $status, array $data=[]): void {
     exit;
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') finish(405);
-if (($_SERVER['HTTP_ORIGIN'] ?? '') !== '__ORIGIN__' ||
-    ($_SERVER['CONTENT_TYPE'] ?? '') !== 'application/json' ||
+// Safari sends Origin: null when the page's referrer policy is no-referrer. Sec-Fetch-Site
+// is set by the browser and cannot be forged by a page, so it still proves a same-origin call.
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$same = $origin === '__ORIGIN__' || ($origin === 'null' && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin');
+if (!$same ||
+    !preg_match('~^application/json(?:\s*;|$)~i', $_SERVER['CONTENT_TYPE'] ?? '') ||
     ($_SERVER['HTTP_X_N_CONSENT'] ?? '') !== '1') finish(403);
 $token = $_SERVER['HTTP_X_N_VAULT'] ?? '';
 if (!preg_match('/^[0-9a-f]{64}$/D', $token)) finish(403);

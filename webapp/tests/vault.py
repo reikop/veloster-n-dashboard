@@ -58,9 +58,13 @@ def test():
             send(403,headers={'X-N-Vault':'0'*64})
             send(403,headers={'X-N-Consent':'0'})
             send(403,headers={'Origin':origin+'.invalid'})
+            send(403,headers={'Content-Type':'text/plain'})
+            send(403,headers={'Origin':'null'})
+            send(403,headers={'Origin':'null','Sec-Fetch-Site':'cross-site'})
             send(400,'save',data='bad',revision=0)
             assert not (db/'nweb.sqlite').exists()
-            assert send(200)=={'revision':0,'data':''}
+            assert send(200,headers={'Content-Type':'application/json;charset=UTF-8'})=={'revision':0,'data':''}
+            assert send(200,headers={'Origin':'null','Sec-Fetch-Site':'same-origin'})=={'revision':0,'data':''}
             payload=base64.b64encode(os.urandom(96)).decode()
             assert send(200,'save',data=payload,revision=0)=={'revision':1}
             send(409,'save',data=payload,revision=0)
