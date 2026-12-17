@@ -52,6 +52,7 @@ public class FontPanePreview {
    for(String t:c.texts){check(!t.contains("NaN")&&!t.contains("null"),"bad text: "+t);if(language.equals("en")&&!SAMPLE.contains(t))check(!t.matches(".*[가-힣].*"),"English: "+t);}
    c.write(args[0]+"/fonts-"+language+"-"+state+".png");rendered++;
   }
+  check(SettingsPanel.revealCat(SettingsPanel.LANGUAGE,0)==0,"Language is visible without scrolling settings");
   for(String ui:new String[]{"ko","en"})for(String selection:SettingsPanel.LANGUAGE_CODES){
    UiText.configure(ui,ui);
    SettingsPanel.State language=new SettingsPanel.State();language.cat=SettingsPanel.LANGUAGE;

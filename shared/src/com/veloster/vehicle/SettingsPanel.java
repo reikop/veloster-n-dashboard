@@ -16,8 +16,8 @@ import java.util.Locale;
  * (the navigation's system font: FontManager) and 정보 (version, credits and the USB debugging switch from My Apps). The features follow the i30 PD build's settings (sung9155/i30-pd-dashboard, MIT); the layout is this build's.
  */
 public final class SettingsPanel {
-    public static final int SCREENS=0,THEME=1,FLOAT=2,DRIVE=3,SOUND=4,RECORDS=5,BACKUP=6,FONT=7,NAVI=8,INFO=9,LANGUAGE=10,CATS=11;
-    public static final String[] CAT_NAMES={"화면","테마","플로팅","주행 모드","사운드","기록","백업","글꼴","내비","정보","Language"};
+    public static final int SCREENS=0,LANGUAGE=1,THEME=2,FLOAT=3,DRIVE=4,SOUND=5,RECORDS=6,BACKUP=7,FONT=8,NAVI=9,INFO=10,CATS=11;
+    public static final String[] CAT_NAMES={"화면","Language","테마","플로팅","주행 모드","사운드","기록","백업","글꼴","내비","정보"};
     public static final String[] LANGUAGE_CODES={"auto","ko","en"},LANGUAGE_NAMES={"System","한국어","English"};
     public static final String[] THEME_NAMES={"N","레드","와인","코퍼","앰버","샴페인","네이비","람보","그린","세이지","에메랄드","틸","아이스","그라파이트","BMW","나이트","퍼플","마젠타","로즈","모노"};
     public static final String[] PRESET_NAMES={"기본","가로형","소형","레이스","음악만"};

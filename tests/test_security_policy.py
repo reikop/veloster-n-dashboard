@@ -78,10 +78,16 @@ class SecurityPolicyTest(unittest.TestCase):
             text = path.read_text("utf-8")
             self.assertNotIn("setIndividualDriveMode", text, path)
             if "webapp" in path.parts:
-                self.assertNotRegex(text, r'new (?:Socket|URL|DatagramSocket)\(|URLConnection|WebView|DexClassLoader')
+                self.assertNotRegex(text, r'new (?:Socket|URL)\(|URLConnection|WebView|DexClassLoader')
+                if path.name != "Stream.java":
+                    self.assertNotIn("new DatagramSocket(", text)
                 self.assertNotIn("ProcessBuilder", text)
                 self.assertNotIn("Runtime.getRuntime()", text)
         self.assertIn('new ServerSocket(port,MAX_PENDING,local)', (ROOT / "webapp/src/Stream.java").read_text())
+        stream = (ROOT / "webapp/src/Stream.java").read_text()
+        self.assertEqual(stream.count("new DatagramSocket("), 1)
+        self.assertIn('new DatagramSocket(new InetSocketAddress(local,listener.getLocalPort()))', stream)
+        self.assertIn('public boolean allow(InetAddress a){return !closed&&peer.equals(a);}', stream)
 
     def test_native_pan_and_update_boundary(self):
         manifest = (ROOT / "apps/dashboard/AndroidManifest.xml").read_text()
@@ -95,8 +101,13 @@ class SecurityPolicyTest(unittest.TestCase):
             src = p.read_text()
             self.assertNotRegex(src, r"Runtime.getRuntime|DexClassLoader|WebView|setIndividualDriveMode")
             self.assertNotIn('"http://', src)
-            self.assertLessEqual(set(re.findall(r'"https://([^/"]+)', src)),
-                                 {"github.com", "release-assets.githubusercontent.com"})
+            hosts = {"github.com", "release-assets.githubusercontent.com"}
+            if p.name == "ReleaseHttp.java":
+                hosts.add("reikop.io")
+                self.assertIn('WHERE="https://reikop.io/n-web/where.php"', src)
+                self.assertIn('scope.begin("reikop.io")', src)
+                self.assertIn('command.add("--url");command.add(WHERE)', src)
+            self.assertLessEqual(set(re.findall(r'"https://([^/"]+)', src)), hosts)
         for p in java_files("webapp/src"):
             self.assertNotRegex(p.read_text(), r"Ota[.]|OtaScreen|UsbInstaller|AutoPan[.](?:retry|refresh)")
         self.assertIn('getBondState()!=BluetoothDevice.BOND_BONDED', (ROOT / "pan/src/Wake.java").read_text())
