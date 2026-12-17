@@ -26,8 +26,8 @@ final class SoundYield {
     static final long SHARED_EXPIRY_MS=5000,FADE_MS=120,HOLDOFF_MS=500,RAMP_MS=200,EXPIRY_MS=60000,SILENCE_CLOSE_MS=2000;
     static final long REGRAB_WAIT_MS=100,REGRAB_RAMP_MS=50,REGRAB_GUARD_MS=1500,RETRY_MS=1000,RETRY_MAX_MS=30000;
     static final double SILENT_GAIN=1e-4;
-    /** 안내·통화 양보 modes (SettingsLayout.SOUND_YIELDS): off = the path opened once as before; duck = prompts at
-     *  DUCK_GAIN; stop = silent for prompts too. Calls, ringing and voice recognition always silence it. */
+    /** 안내·통화 양보 modes (SettingsLayout.SOUND_YIELDS): off = no optional voice yielding; duck = prompts at
+     *  DUCK_GAIN; stop = silent for prompts too. Same-channel ownership is protected in every mode. */
     static final int OFF=0,DUCK=1,STOP=2;
     static final double DUCK_GAIN=0.3;
 
@@ -94,6 +94,7 @@ final class SoundYield {
 
     /** a listener start / end of another source */
     void source(String src,boolean start,long now){
+        if(mode==OFF)return;
         if(start){onYieldStart(src,now,mode==DUCK&&duckable(src));return;}
         onYieldEnd(src,now);
         if(!"shared".equals(src))synchronized(channel){channel.yieldEnded(now);}

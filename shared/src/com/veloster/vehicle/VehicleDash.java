@@ -118,7 +118,7 @@ public final class VehicleDash extends View implements Runnable {
          .putInt("shift_beep_sound",beepSound).putInt("shift_beep_vol",beepVol).putInt("fx_vol",fxVol).putInt("speed_chime_kmh",SpeedChime.kmh).putInt("speed_chime_sound",SpeedChime.sound)
          .putInt("engine_sound_yield",EngineSound.yieldMode).putInt("engine_sound_boost",EngineSound.boostLevel).apply();
     }
-    /** The engine sound stream when the beep should ride on it (the car's alarm path carries one AudioTrack), else null. */
+    /** The engine stream when the beep should be mixed into its navigation path, else null. */
     private static EngineSound mix(){return soundOn&&sound!=null?sound:null;}
     /** Every tick, dashboard or floating window: the engine sound on or off, the shift beep on the cue's edge, the speed chime. */
     private static void soundTick(boolean dashboardUp){

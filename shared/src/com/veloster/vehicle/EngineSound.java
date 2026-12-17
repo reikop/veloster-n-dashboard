@@ -9,23 +9,22 @@ import android.os.SystemClock;
 /**
  * Plays EngineSynth from the shared Telemetry. On this head unit an app's PCM reaches the amplifier only after the
  * micom opens a path for it (MicomAudioService.startAudio; AudioService never asks), which is why the first version,
- * a plain media-stream AudioTrack, was silent in the car. ROUTES (firmware analysis; tried in the car 2026-11-03): the
- * navi mix channel (Android STREAM_NAVI 12, plays over radio and music) as a system alarm, the only one that sounds
- * (front speakers, no bass), or as a navi sound effect; the main channel as a music source; and the plain media
- * stream without the micom. The last three were silent. Silent in reverse and without fresh rpm.
+ * a plain media-stream AudioTrack, was silent in the car. The default uses STREAM_NAVI and the navigation mix path;
+ * holding SYSTEM_ALARM for continuous engine audio suppresses the music on the head unit. The alternative routes
+ * are retained for compatibility. Silent in reverse and without fresh rpm. Physical mixing needs a vehicle check.
  */
 final class EngineSound implements Runnable {
     /** Android stream and micom stream type per route (SettingsLayout.SOUND_ROUTES names them). */
     private static final int STREAM_NAVI=12;   // android.media.AudioSystem.STREAM_NAVI on this firmware
     private static final int[] ROUTE_STREAM={STREAM_NAVI,STREAM_NAVI,AudioManager.STREAM_MUSIC,AudioManager.STREAM_MUSIC};
-    private static final int[] ROUTE_MICOM={0x41,0x40,0x31,-1};   // SYSTEM_ALARM, NAVI_SOUNDEFFECT, MY_MUSIC, none
+    private static final int[] ROUTE_MICOM={SoundYield.NAVI,SoundYield.NAVI_SOUNDEFFECT,0x31,-1};
     private static final int BLOCK=512;   // about 46 ms at 11.025 kHz on top of the 40..80 ms hscan rate
     /** 소리 반응 속도 "빠름": blocks of 256 (23 ms) and a buffer of 2 blocks instead of 512 and 4, so the sound is written about
      *  70 ms instead of 139 ms ahead. The risk is a gap when the UI thread stalls (the draw takes 40..130 ms here), which is why
      *  it is a switch; read when the thread starts, so changing it restarts the thread. */
     static volatile boolean fast;
     /** 안내·통화 양보 (SoundYield.OFF / DUCK / STOP) and 속도 따라 키우기 level (0..3). The mode is read when the thread
-     *  starts (OFF keeps the old path: startAudio once, endAudio at the end), so changing it restarts the thread. */
+     *  starts, so changing it restarts the thread. Channel ownership is monitored even with yielding off. */
     static volatile int yieldMode,boostLevel;
     private final Context context;
     private final Telemetry data;
@@ -67,7 +66,7 @@ final class EngineSound implements Runnable {
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
         int r=route,micom=ROUTE_MICOM[r],mode=yieldMode;
         Object router=null;AudioTrack track=null;
-        SoundYield yield=mode==SoundYield.OFF?null:new SoundYield(mode);MicomListener ears=null;boolean open=false;double lastGain=0;
+        SoundYield yield=new SoundYield(mode);MicomListener ears=null;boolean open=false;double lastGain=0;
         try{
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
             final int blk=fast?BLOCK/2:BLOCK;
@@ -75,7 +74,7 @@ final class EngineSound implements Runnable {
             track=new AudioTrack(ROUTE_STREAM[r],EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,
                 bytes,AudioTrack.MODE_STREAM);
             if(track.getState()!=AudioTrack.STATE_INITIALIZED){android.util.Log.w("VehicleDash","Engine sound: AudioTrack not initialised, stream "+ROUTE_STREAM[r]);return;}
-            if(yield!=null){ears=MicomListener.register(yield,micom);if(ears==null)yield=null;}   // no listener: as with 양보 off
+            ears=MicomListener.register(yield,micom);if(ears==null)yield=null;
             if(yield==null){if(micom>=0)router=startMicom(context,micom);}
             else{router=micom>=0?newRouter(context):null;if(router==null)open=true;}   // no path to manage: only the gain follows the voices
             track.play();
@@ -135,8 +134,7 @@ final class EngineSound implements Runnable {
     /** MicomAudioManager lives in the head unit's automotive library; anywhere else this logs and plays unrouted. */
     static Object startMicom(Context context,int type){
         Object m=newRouter(context);
-        if(m!=null)micomStart(m,type);
-        return m;
+        return m!=null&&micomStart(m,type)?m:null;
     }
     static Object newRouter(Context context){
         try{return new com.hkmc.media.MicomAudioManager(context);}
@@ -179,7 +177,10 @@ final class EngineSound implements Runnable {
             long now=SystemClock.uptimeMillis();String what;
             try{
                 String src=SoundYield.source(code);
-                if(src!=null){boolean start=SoundYield.isStart(code);yield.source(src,start,now);what=(start?"start ":"end ")+src;}
+                // NAVI also emits an untyped prompt callback for our own start/end. Typed callbacks below
+                // distinguish our request from another navigation prompt on this same channel.
+                if(src!=null&&ownType==SoundYield.NAVI&&"navi".equals(src))what="navi (tracked by typed callback)";
+                else if(src!=null){boolean start=SoundYield.isStart(code);yield.source(src,start,now);what=(start?"start ":"end ")+src;}
                 else if(code==SoundYield.CB_AUDIO_START||code==SoundYield.CB_AUDIO_END){
                     int t=data.readInt();boolean start=code==SoundYield.CB_AUDIO_START;String ev=(start?"AudioStart 0x":"AudioEnd 0x")+Integer.toHexString(t);
                     if(t==ownType){int who=yield.ownType(start,now);what=ev+" own "+(who==SoundYield.OURS?"ours":who==SoundYield.RESTORE?"restore":"foreign");}
