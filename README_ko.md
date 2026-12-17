@@ -160,7 +160,7 @@ N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한�
 
 설치기 지원 대상은 **국내 벨로스터 N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental `eng.vmadmin.20250902.081552` (`250902`, `STD_H`)입니다. 계기판 실행에는 순정 `automotive` 라이브러리가 필요합니다. 다른 차종·지역·펌웨어·일반 Android 기기의 호환성은 확인하지 않았습니다.
 
-**v1.19.2**는 실차에서 설치, 시동 후 재연결, iPhone·Android의 N Drive 연결, 누적 거리와 목적지 입력을 확인했습니다. OTA 설치, GPS 랩 계측과 N CUSTOM 응답은 실차 확인이 남아 있습니다. [버전별 확인 범위](docs/STATUS.md#한국어)
+**v1.19.2**는 실차에서 설치, 시동 후 재연결, iPhone·Android의 N Drive 연결, 누적 거리와 목적지 입력, 차량별 백업과 복원을 확인했습니다. OTA 설치, GPS 랩 계측과 N CUSTOM 응답은 실차 확인이 남아 있습니다. [버전별 확인 범위](docs/STATUS.md#한국어)
 
 ## 설치
 

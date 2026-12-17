@@ -19,7 +19,7 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 ## Current release
 
-[N Dashboard 1.19.2 (45) and My Apps 1.19.2 (31)](releases/v1.19.2.md) share a single installer version; v1.19.0 and v1.19.1 were withdrawn before publication. On the target car, a test build from the same source was installed with settings kept. After an ignition cycle the dashboard alone reconnected to the selected phone and checked for updates. N Drive on iPhone (Safari) and Android (Chrome) connected over WebRTC, including an Android phone on a random tethering range found through `where.php`. Odometer entry and destination input to the factory navigation worked. Still unverified in the car: OTA download, installation and restart (this is the first release it can offer), GPS lap timing, CUSTOM feedback by trim, settings restore and tablet use.
+[N Dashboard 1.19.2 (45) and My Apps 1.19.2 (31)](releases/v1.19.2.md) share a single installer version; v1.19.0 and v1.19.1 were withdrawn before publication. On the target car, a test build from the same source was installed with settings kept. After an ignition cycle the dashboard alone reconnected to the selected phone and checked for updates. N Drive on iPhone (Safari) and Android (Chrome) connected over WebRTC, including an Android phone on a random tethering range found through `where.php`. Odometer entry, destination input to the factory navigation, the N Drive QR and per-car backup registration, save and restore worked. Still unverified in the car: OTA download, installation and restart (this is the first release it can offer), GPS lap timing, CUSTOM feedback by trim, settings restore and tablet use.
 
 ## Earlier vehicle checks and release history
 
@@ -64,6 +64,7 @@ The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module,
 - 계기판 교체와 설정 유지, 시동을 껐다 켠 뒤 계기판만으로 선택한 휴대폰에 자동 연결과 업데이트 정보 확인
 - iPhone(Safari)과 Android(Chrome) N Drive의 WebRTC 연결. 무작위 테더링 대역의 Android는 `where.php`로 찾음
 - 차계부 누적 거리 자동 입력, 순정 내비 목적지 입력
+- 계기판 QR로 N Drive 열기, 차량별 기록 백업 등록·저장·복원
 
 OTA 다운로드·설치·재시작(이 버전이 첫 대상), GPS 랩 계측, 사양별 CUSTOM 피드백, 설정 복구, 태블릿 사용은 실차 확인 전입니다. [이전 릴리스](releases/v1.18.1.md)
 

@@ -162,7 +162,7 @@ Drag the **navigation card** inside the dashboard to save its position for that 
 
 The guarded installer supports **Korean Veloster N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental build `eng.vmadmin.20250902.081552` (`250902`, `STD_H`). The dashboard requires the factory `automotive` library. Other models, regions, firmware and ordinary Android devices are not validated.
 
-**v1.19.2** was tested on the target car for installation, ignition reconnection, iPhone and Android N Drive connections, odometer and destination entry. OTA installation, GPS lap timing and N CUSTOM responses remain to be checked in the car. [Verification by version](docs/STATUS.md)
+**v1.19.2** was tested on the target car for installation, ignition reconnection, iPhone and Android N Drive connections, odometer and destination entry, and per-car backup with restore. OTA installation, GPS lap timing and N CUSTOM responses remain to be checked in the car. [Verification by version](docs/STATUS.md)
 
 ## Install
 
