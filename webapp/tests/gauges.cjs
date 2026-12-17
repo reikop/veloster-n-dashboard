@@ -23,14 +23,16 @@ function open(){
   createLinearGradient(){return {addColorStop:noop}}
  },{get:(obj,key)=>obj[key]??noop})
  const node=(tag,style,label)=>({
-  children:[],style:{},textContent:label,setAttribute(k,v){this[k]=v},click(){this.onclick()},
+  children:[],style:{setProperty:noop},classList:{toggle:noop},textContent:label,
+  scrollIntoView:noop,showModal(){this.open=true},close(){this.open=false},
+  get firstElementChild(){return this.children[0]},setAttribute(k,v){this[k]=v},click(){this.onclick()},
   append(...a){this.children.push(...a)},prepend(...a){this.children.unshift(...a)},
   replaceChildren(...a){this.children=a}
  })
  const $=id=>elements[id]??=node()
  Object.assign($('meters'),{clientWidth:344,clientHeight:540,getContext:()=>canvas,getBoundingClientRect:()=>({left:0,top:0,width:344,height:540})})
- for(const key of ['windowSize','gaugeCount'])$(key).append(node(),node())
- const context={portable:false,$,node,liveSocket,performance:{now:()=>now},setTimeout:noop,clearTimeout:noop,
+ for(const key of ['windowSize','gaugeCount','meterTabs'])$(key).append(node(),node())
+ const context={portable:false,$,node,icon:noop,liveSocket,performance:{now:()=>now},setTimeout:noop,clearTimeout:noop,
   Circuit:{visible:()=>track,watch:noop},localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},
   window:{addEventListener:noop},document:{addEventListener:noop,fonts:{load:()=>({then:noop})}},
   ResizeObserver:class {observe(){}}
@@ -39,7 +41,7 @@ function open(){
  instruments.activate(true)
  const send=(v,ms=100)=>{now+=ms;sockets.at(-1).onmessage({data:JSON.stringify(v)})}
  send(readings)
- return {$,text,send,sockets,showTrack,face:i=>$('faces').children[i].click(),tap:(x,y)=>$('meters').onclick({clientX:x,clientY:y})}
+ return {$,text,send,sockets,showTrack,face:i=>{$('face').click();$('faces').children[i].click();$('meterApply').click()},tap:(x,y)=>$('meters').onclick({clientX:x,clientY:y})}
 }
 const {$,text,send,face,tap}=open()
 const expected=[
@@ -51,10 +53,10 @@ const expected=[
  ['타코','0.82 bar','흡기 온도','배터리 SOC','조향 속도','12.5 bar'],
  ['나이트','14.20 V','km/h','RPM','오일','냉각수'],
  ['레트로 VFD','14.20 V','TCS OFF','ESC OFF','BRAKE','SHIFT','ABS','TURBO'],
- ['레이서 게이지','TURBO','OIL TEMP','WATER TEMP','×100kPa','℃','1.5','0.8','0','130','100']
+ ['레이서 게이지','TURBO','OIL','WATER','TEMP','×100kPa','°C','1.5','0.8','0','130','100']
 ]
 assert.equal($('faces').children.length,expected.length)
-assert.equal($('tabletFaces').children.length,expected.length)
+assert.equal($('products').children.length,4)
 expected.forEach(([name,...fields],i)=>{
  face(i)
  assert.equal($('faceTitle').textContent,name)
@@ -72,18 +74,23 @@ face(1);hot[30]=1;hot[31]=6400;send(hot)
 assert(text.includes('SHIFT ↑')&&text.includes('N  CARBON    /    6400 rpm'))
 send(readings)
 function pick(index,style){
- const dialog=$('fieldPicker')
- assert.equal(dialog.hidden,false)
- assert.equal(dialog.children.at(-1).children.length,29)
- if(style!=null)dialog.children[1].children[style].click()
- dialog.children.at(-1).children[index].click()
- assert(dialog.hidden)
+ assert($('fieldPicker').open)
+ if(style!=null)$('gaugeStyles').children[style].click()
+ const fields=new Map()
+ for(const group of $('signalGroups').children){
+  group.click()
+  for(const b of $('signalChoices').children)fields.set(b.textContent,b)
+ }
+ assert.equal(fields.size,29)
+ fields.get(index).click()
+ $('meterApply').click()
+ assert(!$('fieldPicker').open)
 }
-tap(90,431);pick(13);assert(text.includes('14.20 V'))
+tap(90,431);pick('배터리 전압');assert(text.includes('14.20 V'))
 face(2);$('gaugeCount').children[1].click()
 assert(text.includes('토크 (계산)'))
-tap(260,460);pick(18,1);assert(text.includes('앞 왼쪽 공기압'))
-face(3);$('windowSize').children[1].click();tap(10,450);pick(9)
+tap(260,460);pick('앞 왼쪽 공기압',1);assert(text.includes('앞 왼쪽 공기압'))
+face(3);$('windowSize').children[1].click();tap(10,450);pick('횡가속')
 assert(text.includes('−5분')&&text.includes('횡가속'))
 const again=open()
 assert(again.text.includes('−5분')&&again.text.includes('횡가속'))
@@ -120,3 +127,78 @@ again.send(readings)
 assert(again.text.includes('14.20 V'))
 console.log('OK: shared circuit feed, pre-shift RPM, missed samples, stale data and downshift')
 console.log('OK: 9 rendered faces, empty signals, units, warnings, shift cue and saved field selection')
+
+// Persist only supported product scales. A cancelled preview must leave all slots intact.
+const key='vn.meters.racer'
+storage.set(key,JSON.stringify({product:0,choices:[8,6,13],count:3,ceremony:false}))
+const car=open(),el=car.$
+car.face(8)
+assert.match(el('meters')['aria-label'],/부스트 .*오일 온도 .*냉각수 온도/)
+assert.equal(car.text.filter(t=>t==='0').length,1)
+const before=storage.get(key)
+el('tuneFace').click()
+const catalog=[
+ ['200 kPa','120 kPa','300 kPa','50–150 °C','20–120 °C','9,000 RPM','11,000 RPM'],
+ ['200 kPa','300 kPa','50–150 °C','20–120 °C','9,000 RPM','11,000 RPM'],
+ ['200 kPa','50–150 °C','20–120 °C','9,000 RPM'],
+ ['200 kPa','30–150 °C','30–150 °C','10–15 V','9,000 RPM']
+]
+for(const [i,scales] of catalog.entries()){
+ el('meterTabs').children[0].click()
+ el('products').children[i].click()
+ assert.equal(el('variants').children.length,[3,1,4,2][i])
+ el('meterTabs').children[1].click()
+ assert(el('signalGroups').hidden)
+ assert.deepEqual(el('signalChoices').children.map(b=>b.firstElementChild.textContent),scales)
+ el('signalChoices').children.at(-1).click()
+}
+el('meterCancel').click()
+assert.equal(storage.get(key),before)
+assert(!el('fieldPicker').open)
+el('tuneFace').click()
+el('products').children[3].click()
+el('variants').children[1].click()
+el('meterTabs').children[1].click()
+el('signalChoices').children[3].click()
+el('previewNext').click()
+el('signalChoices').children[4].click()
+el('meterApply').click()
+const n2=JSON.parse(storage.get(key))
+assert.deepEqual(n2.choices,[13,1,5])
+assert.deepEqual(n2.ranges,[15,9,150])
+assert.equal(n2.variant,1)
+const reload=open()
+for(const name of ['VOLT','V','×1000RPM','TEMP.','°C','150'])assert(reload.text.includes(name),name)
+assert(!reload.text.includes('TURBO'))
+reload.$('tuneFace').click()
+reload.$('products').children[0].click()
+assert(!reload.$('scaleChange').hidden)
+reload.$('meterTabs').children[1].click()
+reload.$('signalChoices').children[1].click()
+reload.$('meterApply').click()
+assert(reload.text.includes('1.2')&&!reload.text.includes('2.0'))
+assert.deepEqual(JSON.parse(storage.get(key)).ranges,[1.2,9,120])
+reload.$('face').click()
+reload.$('faces').children[4].click()
+reload.$('meterCancel').click()
+assert.equal(reload.$('faceTitle').textContent,'레이서 게이지')
+console.log('OK: gallery cancel, 4 racer catalogues, legacy slots, N2+ scales, shared style and units')
+
+// Hit tests use the same fitted bounds as the landscape renderers.
+storage.clear()
+const wide=open()
+Object.assign(wide.$('meters'),{clientWidth:800,clientHeight:428})
+expected.forEach(([name,...fields],i)=>{
+ wide.face(i)
+ for(const field of fields)assert(wide.text.includes(field),name+' landscape missing '+field)
+})
+wide.face(1);wide.tap(600,285)
+assert.equal(wide.$('previewIndex').textContent,'02 / 02')
+wide.$('meterCancel').click()
+wide.face(2);wide.$('gaugeCount').children[0].click();wide.tap(615,335)
+assert.equal(wide.$('previewIndex').textContent,'06 / 06')
+wide.$('meterCancel').click();wide.$('gaugeCount').children[1].click();wide.tap(600,370)
+assert.equal(wide.$('previewIndex').textContent,'12 / 12')
+wide.$('meterCancel').click();wide.face(3);wide.tap(679,198)
+assert.equal(wide.$('previewIndex').textContent,'03 / 03')
+console.log('OK: landscape renderers and editable field hit targets')

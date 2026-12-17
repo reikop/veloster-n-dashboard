@@ -44,7 +44,7 @@ body.immersive header{position:absolute;height:0}body.immersive header>:not(#ful
 body.immersive #fullView{position:fixed;z-index:6;right:max(env(safe-area-inset-right),10px);bottom:max(env(safe-area-inset-bottom),10px)}
 body.immersive main{max-width:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body.immersive.calm #fullView{opacity:0;pointer-events:none}
-body.immersive.racerFace,body.immersive.racerFace main{background:#000}body.immersive.racerFace :is(#instrument .switcher,#signal){display:none}
+body.immersive.racerFace,body.immersive.racerFace main{background:#000}body.immersive.racerFace :is(#instrument .meterBar,#signal){display:none}
 body.immersive.racerFace #instrument,body.immersive.racerFace #cluster{position:absolute;inset:0;margin:0;padding:0;max-width:none;width:auto;height:auto}
 .brand{display:block;width:clamp(128px,41vw,176px);height:auto;max-width:calc(100% - 130px);flex:none}
 .pill{min-height:34px;gap:8px;color:#c5d2e0;background:#0d1828eb;font-size:12px;font-weight:600;border:1px solid #344459;padding:0 12px;border-radius:20px}
@@ -249,6 +249,9 @@ body.keyboard #hint{font-size:13px}
 <symbol id="s-gauges" viewBox="0 0 24 24"><path d="M3.3 18a10 10 0 1 1 17.4 0ZM12 5v2M5 9l1 1m13-1-1 1m-6 4 4-6"/><circle cx="12" cy="14" r="1.3"/></symbol>
 <symbol id="s-book" viewBox="0 0 24 24"><path d="M5 2h14v20l-3.5-2-3.5 2-3.5-2L5 22zM9 7h6m-6 4h6m-6 4h3"/></symbol>
 <symbol id="s-gear" viewBox="0 0 24 24"><path d="m10 2-.7 2.6-2 .9-2.6-.9-2 3.6 2 2.1v3.4l-2 2.1 2 3.6 2.6-.9 2 .9L10 22h4l.7-2.6 2-.9 2.6.9 2-3.6-2-2.1v-3.4l2-2.1-2-3.6-2.6.9-2-.9L14 2Z"/><circle cx="12" cy="12" r="3.4"/></symbol>
+<symbol id="s-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="s-tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></symbol>
+<symbol id="s-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
 <symbol id="s-camera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></symbol>
 </defs></svg>
 <main>
@@ -398,20 +401,21 @@ body.keyboard #hint{font-size:13px}
  </section>
 </section>
 <section id="instrument" hidden aria-label="계기판">
- <div id="tabletFaces"></div>
- <div class="switcher">
+ <div class="meterBar">
   <button id="previousFace" aria-label="이전 계기판"><svg class="i"><use href="#s-prev"/></svg></button>
-  <button id="face" aria-expanded="false" aria-controls="faces"><span id="faceNumber"></span><b id="faceTitle"></b><span>▾</span></button>
+  <button id="face" aria-haspopup="dialog" aria-controls="fieldPicker" aria-expanded="false">
+   <svg class="i"><use href="#s-grid"/></svg><b id="faceTitle"></b><span id="faceNumber"></span>
+  </button>
   <button id="nextFace" aria-label="다음 계기판"><svg class="i"><use href="#s-next"/></svg></button>
+  <button id="tuneFace" aria-label="게이지 편집" aria-haspopup="dialog" hidden><svg class="i"><use href="#s-tune"/></svg></button>
  </div>
  <div id="cluster">
   <canvas id="meters" role="img"></canvas>
-  <div id="windowSize" hidden><button>1분</button><button>5분</button></div>
-  <div id="gaugeCount" hidden><button>6칸</button><button>12칸</button></div>
-  <div id="fieldPicker" hidden role="dialog" aria-label="표시할 항목 선택"></div>
-  <div id="faces" hidden></div>
+  <div id="windowSize" class="meterMode" hidden><button>1분</button><button>5분</button></div>
+  <div id="gaugeCount" class="meterMode" hidden><button>6칸</button><button>12칸</button></div>
  </div>
  <div id="signal"></div>
+ <!-- RACER_BEZELS -->
  <img id="wheel" hidden alt="" src="data:image/jpeg;base64,__WHEEL__">
  <img id="vfd" hidden alt="" src="data:image/jpeg;base64,__VFD__">
 </section>
@@ -436,6 +440,42 @@ body.keyboard #hint{font-size:13px}
   <button id="connection"><svg class="i" aria-hidden="true"><use href="#s-gear"/></svg>설정</button>
  </nav>
 </footer>
+<dialog id="fieldPicker" aria-labelledby="pickerHeading">
+ <div class="meterSheet">
+  <div class="meterHead">
+   <button id="meterCancel" aria-label="취소"><svg class="i"><use href="#s-close"/></svg></button>
+   <h2 id="pickerHeading"></h2><span class="sampleNote">미리보기</span>
+   <button id="meterApply">적용<svg class="i"><use href="#s-check"/></svg></button>
+  </div>
+  <div class="meterStage">
+   <div class="meterArt">
+    <canvas id="meterPreview" aria-hidden="true"></canvas>
+    <button id="playSweep" aria-label="세레모니 미리보기" hidden><svg class="i"><use href="#s-refresh"/></svg></button>
+   </div>
+   <div class="meterCaption">
+    <button id="previewPrev" aria-label="이전 미리보기"><svg class="i"><use href="#s-prev"/></svg></button>
+    <div aria-live="polite"><span id="previewIndex"></span><b id="previewName"></b></div>
+    <button id="previewNext" aria-label="다음 미리보기"><svg class="i"><use href="#s-next"/></svg></button>
+   </div>
+  </div>
+  <div class="meterTools">
+   <div id="faces" class="meterScroll" aria-label="계기판 종류"></div>
+   <div id="meterTabs" hidden><button>스타일</button><button>표시 항목</button></div>
+   <div id="stylePane" class="meterScroll" hidden>
+    <div class="meterLegend">제품<span>모든 게이지에 적용</span></div>
+    <div id="products"></div><div id="scaleChange" hidden></div>
+    <div class="meterLegend">조명 색상<span id="variantName"></span></div>
+    <div id="variants"></div>
+    <button id="autoSweep" role="switch"><span>세레모니<small>시작할 때 바늘이 끝까지 갔다 돌아와요</small></span><i></i></button>
+   </div>
+   <div id="fieldPane" class="meterScroll" hidden>
+    <div id="gaugeStyles" hidden></div>
+    <div id="signalGroups" aria-label="항목 분류"></div>
+    <div id="signalChoices"></div><p id="catalogNote" hidden></p>
+   </div>
+  </div>
+ </div>
+</dialog>
 <dialog id="tripStatus" aria-labelledby="tripStatusTitle">
  <div class="kicker">N DRIVE</div>
  <h2 id="tripStatusTitle">차량 연결 확인 중</h2>
@@ -991,8 +1031,8 @@ for(const event of ['gesturestart','gesturechange','gestureend','dblclick','cont
  document.addEventListener(event,e=>{if(event!=='contextmenu'||!e.target.matches?.('input'))e.preventDefault()},{passive:false});
 }
 document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
-document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.target!==field&&!e.target.closest('.ocrSettings,#homeGuide,#placeEditor,#matches,#book[data-view=welcome]')))e.preventDefault()},{passive:false});
-document.addEventListener('wheel',e=>{if(!e.target.closest('#homeGuide,.ocrSettings,#placeEditor,#matches,#book[data-view=welcome]'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.target!==field&&!e.target.closest('.ocrSettings,#homeGuide,#placeEditor,#matches,#fieldPicker .meterScroll,#book[data-view=welcome]')))e.preventDefault()},{passive:false});
+document.addEventListener('wheel',e=>{if(!e.target.closest('#homeGuide,.ocrSettings,#placeEditor,#matches,#fieldPicker .meterScroll,#book[data-view=welcome]'))e.preventDefault()},{passive:false});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});
 if(fixed.startsWith('http://veloster.local:')){$('fixed').href=fixed;$('fixed').hidden=false}
 $('linkHostLabel').textContent=preview?'차량에서 접속할 주소':'접속 주소';
