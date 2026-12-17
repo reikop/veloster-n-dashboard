@@ -402,7 +402,7 @@ public final class OsdArt {
 
     /** Keep the settings preview on the same drawing path as live navigation. */
     public static Bitmap turn(OsdSkin s, NaviTurn t, String name, int maxWidth) {
-        return guide(s, t, name, null, null, null, null, null, 0, maxWidth);
+        return guide(s, t, name, null, null, null, null, null, 0, maxWidth, false);
     }
 
     // ---- the guidance card (guide): road ahead, turn, lanes, limit / camera, from the cluster and ADAS data ----
@@ -495,15 +495,10 @@ public final class OsdArt {
         c.restore();
     }
 
-    /**
-     * Everything the navigation says, on one card: the road ahead (left, with ADAS data), the next turn's arrow, distance
-     * and name with a curve / merge warning line (middle), the speed limit sign and camera distance (top right) and the
-     * lane row (bottom). Parts without data are left out and the card shrinks; null when nothing is left.
-     * turn / name / lanes / safety / ra may be null; warning is the translated warning line or null.
-     */
+    /** Compact card on ordinary pages, a single strip under the DF dials. Missing data takes no space. */
     public static Bitmap guide(OsdSkin s, NaviTurn turn, String name, NaviTrip trip, NaviLanes lanes, NaviSafety safety, String warning,
-                               RoadAhead ra, long now, int maxWidth) {
-        return new GuideArt(s).draw(turn, name, trip, lanes, safety, warning, ra, now, maxWidth);
+                               RoadAhead ra, long now, int maxWidth, boolean ribbon) {
+        return new GuideArt(s).draw(turn, name, trip, lanes, safety, warning, ra, now, maxWidth, ribbon);
     }
 
     /**

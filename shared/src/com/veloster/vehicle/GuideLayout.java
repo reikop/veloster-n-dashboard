@@ -4,7 +4,7 @@ package com.veloster.vehicle;
 public final class GuideLayout {
     static final int PAD = 8, GAP = 8, TILE = 56, TEXT = TILE + 11, LANES = 38, WARNING = 26;
     static final int TRIP = 22;
-    final int width, height, map, main, body, laneTop, laneRight, warningTop, tripTop;
+    final int width, height, map, main, body, laneTop, laneRight, warningLeft, warningTop, tripTop;
     final boolean sideBySide;
 
     /** Widths are measured in the actual typeface before laying out the optional rows. */
@@ -25,16 +25,59 @@ public final class GuideLayout {
         map = road && room >= min + 68 && (turn || count > 0) ? Math.min(90, room - min) : 0;
         int column = Math.min(room - map, Math.max(row, Math.max(lanes + (sideBySide ? reserve : 0), warningWidth)));
         column = Math.max(column, Math.min(room, tripWidth) - map);
+        // A little extra width saves a whole row. Keep at least 34 px for each forked arrow.
+        int paired = Math.max(72, count * 34) + GAP + warningWidth;
+        boolean share = !sideBySide && count > 0 && warningWidth > 0 && paired <= room - map;
+        if (share) column = Math.max(column, paired);
         main = turn || sideBySide ? column - reserve : column;
         width = 2 * PAD + map + column;
         body = badgeWidth > 0 ? 64 : turn ? TILE : 0;
         laneTop = PAD + (sideBySide ? (body - LANES) / 2 : body + (body > 0 && count > 0 ? GAP : 0));
-        laneRight = PAD + map + (sideBySide ? main : column);
+        int left = PAD + map;
         int rows = sideBySide ? PAD + body : laneTop + (count > 0 ? LANES : 0);
-        warningTop = rows + (rows > PAD && warningWidth > 0 ? GAP : 0);
-        int end = warningTop + (warningWidth > 0 ? WARNING : 0);
+        warningLeft = share ? left + column - warningWidth : left;
+        laneRight = share ? warningLeft - GAP : left + (sideBySide ? main : column);
+        warningTop = share ? laneTop + (LANES - WARNING) / 2 : rows + (rows > PAD && warningWidth > 0 ? GAP : 0);
+        int end = share ? rows : warningTop + (warningWidth > 0 ? WARNING : 0);
         tripTop = end + (tripWidth > 0 && end > PAD ? GAP : 0);
         height = tripTop + (tripWidth > 0 ? TRIP : 0) + PAD;
+    }
+
+    /** The DF dials leave one horizontal band free. Omit both the cell and its gutter for absent data. */
+    static final class Ribbon {
+        static final int HEIGHT = 2 * PAD + LANES + 2 + WARNING;
+        final int width, map, turn, turnWidth, road, roadWidth, badge, trip;
+
+        Ribbon(int room, boolean hasMap, int text, int count, int sign, int warning, int summary) {
+            map = hasMap && (text > 0 || count > 0) ? 68 : 0;
+            int x = PAD + (map > 0 ? map + GAP : 0);
+            turn = x;
+            int preferred = text > 0 ? TEXT + Math.min(238, Math.max(138, text)) : 0;
+            roadWidth = Math.max(Math.min(224, warning), count > 0 ? Math.max(78, count * (count > 5 ? 32 : 42)) : 0);
+            int cells = (preferred > 0 ? 1 : 0) + (roadWidth > 0 ? 1 : 0) + (sign > 0 ? 1 : 0) + (summary > 0 ? 1 : 0);
+            int fixed = x + roadWidth + sign + summary + 2 * GAP * Math.max(0, cells - 1) + PAD;
+            turnWidth = text > 0 ? Math.min(preferred, Math.max(TEXT + 104, room - fixed)) : 0;
+            if (turnWidth > 0) x += turnWidth + 2 * GAP;
+            road = x;
+            if (roadWidth > 0) x += roadWidth + 2 * GAP;
+            badge = x;
+            if (sign > 0) x += sign + 2 * GAP;
+            trip = x;
+            width = fixed + turnWidth;
+        }
+    }
+
+    /** Convert a bottom-aligned overlay to the dials' 800 x 480 coordinate system. */
+    public static int dialInset(int screenHeight, int overlayHeight) {
+        return screenHeight <= 0 ? 0 : Math.min(180, (int) Math.ceil(480.0 * overlayHeight / screenHeight));
+    }
+
+    /** Keep DF dials at their original height if there is room below. Otherwise centre them in the free area. */
+    static float dialCenter(boolean full, float radius, int inset) {
+        float normal = full ? 240 : 233;
+        if (inset == 0) return normal;
+        float top = full ? 0 : 52, bottom = (full ? 480 : 419) - inset;
+        return Math.min(normal, Math.max((top + bottom) / 2, bottom - radius - 6));
     }
 
     /** A fractional position inside the available area keeps an edge pinned as the card grows or shrinks. */

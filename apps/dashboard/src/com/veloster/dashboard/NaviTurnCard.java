@@ -13,6 +13,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewConfiguration;
+import com.veloster.i18n.UiText;
 import com.veloster.vehicle.DashboardPage;
 import com.veloster.vehicle.GuideLayout;
 import com.veloster.vehicle.RoadAhead;
@@ -48,7 +49,7 @@ final class NaviTurnCard extends View {
     private GuideLayout.Bounds bounds;
     private float downX, downY;
     private int startLeft, startTop;
-    private boolean touching, dragging;
+    private boolean touching, dragging, dfFull;
     private final int slop;
     private final android.content.SharedPreferences prefs;
     /** No guidance message for this long (stopped at a light is fine): the card goes. */
@@ -71,6 +72,7 @@ final class NaviTurnCard extends View {
     private final android.graphics.Paint fade = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
     private int drawnAlpha = 255;
     private int artKey;
+    private String artLanguage;
     private BroadcastReceiver receiver;
     /** Lane guidance (sendClusterData 6127) and cameras / limits / warnings (types 1, 4, 40), drawn from the data. */
     private NaviLanes lanes;
@@ -125,6 +127,7 @@ final class NaviTurnCard extends View {
             receiver = null;
         }
         removeCallbacks(watch);
+        VehicleDash.dfGuideInset(0);
         touching = dragging = false;
         setVisibility(GONE);   // the last turn stays known for the next visit
     }
@@ -321,6 +324,7 @@ final class NaviTurnCard extends View {
 
     private void refresh() {
         if (!wanted()) {
+            VehicleDash.dfGuideInset(0);
             setVisibility(GONE);
             art = null;
             drawnLanes = 0;
@@ -333,6 +337,7 @@ final class NaviTurnCard extends View {
         screenH = parent != null && parent.getHeight() > 0 ? parent.getHeight() : 480;
         boolean rally = s.kind == OsdSkin.PIXEL;
         int currentPage = VehicleDash.shownPage();
+        dfFull = VehicleDash.dfFull();
         if (currentPage != page) {
             page = currentPage;
             anchor = prefs.getInt("nav_anchor_" + page, -1);
@@ -352,9 +357,11 @@ final class NaviTurnCard extends View {
                 roadLimit.limit = safety.limit;
                 roadLimit.roadLimit = safety.roadLimit;
                 NaviSafety badge = !VehicleDash.naviSafety ? null : drewAlert ? safety : roadLimit;
-                String warn = drewAlert && safety.warning() != null ? com.veloster.i18n.UiText.t(safety.warning()) : null;
+                String warn = drewAlert && safety.warning() != null ? UiText.t(safety.warning()) : null;
+                boolean ribbon = page == DashboardPage.RACER;
                 art = OsdArt.guide(s, drewTurn ? turn : null, drewTurn ? name : null, drewTrip ? trip : null, row, badge, warn,
-                        drewMap ? RoadAhead.shared() : null, SystemClock.elapsedRealtime(), Math.min(384, room));
+                        drewMap ? RoadAhead.shared() : null, SystemClock.elapsedRealtime(),
+                        ribbon ? room : Math.min(384, room), ribbon);
             }
         } catch (RuntimeException | OutOfMemoryError e) {
             art = null;
@@ -362,8 +369,9 @@ final class NaviTurnCard extends View {
         if (art != null) {
             bounds = new GuideLayout.Bounds(screenW, screenH, art.getWidth() + 2 * MARGIN, art.getHeight() + 2 * MARGIN);
             place(rally);
-        }
+        } else VehicleDash.dfGuideInset(0);
         artKey = s.key();
+        artLanguage = UiText.language();
         setVisibility(art == null ? GONE : VISIBLE);
         requestLayout();
         invalidate();
@@ -379,9 +387,11 @@ final class NaviTurnCard extends View {
         });
     }
 
-    /** Keep the cassette transport and cover clear by default. A saved drag always takes priority. */
+    /** Dock below the DF dials or clear of the cassette deck. A saved drag takes priority. */
     private void place(boolean rally) {
         rallyNow = rally;
+        boolean dock = page == DashboardPage.RACER && !dragging && (anchor < 0 || dfFull && bounds.upper(anchor) == bounds.bottom);
+        VehicleDash.dfGuideInset(dock ? GuideLayout.dialInset(screenH, art.getHeight() + 2 * MARGIN) : 0);
         if (rally) {
             int below = osd != null && osd.getVisibility() == VISIBLE && osd.getHeight() > 0
                     ? osd.getBottom() - MARGIN + RALLY_GAP : RALLY_TOP;
@@ -390,6 +400,8 @@ final class NaviTurnCard extends View {
             position(getLeft(), getTop());
         } else if (anchor >= 0) {
             position(bounds.left(anchor), bounds.upper(anchor));
+        } else if (dock) {
+            position(bounds.right / 2, bounds.bottom - (dfFull ? 0 : Math.round(61f * screenH / 480)));
         } else if (page == DashboardPage.CASSETTE) {
             position(bounds.right - screenW * 280 / 800, bounds.bottom - screenH * 132 / 480);
         } else {
@@ -412,7 +424,9 @@ final class NaviTurnCard extends View {
 
     private boolean changed(View parent) {
         if (art == null || getVisibility() != VISIBLE || OsdArt.skinNow().key() != artKey
-                || VehicleDash.shownPage() != page || parent != null && (parent.getWidth() != screenW || parent.getHeight() != screenH)) return true;
+                || !UiText.language().equals(artLanguage)
+                || VehicleDash.shownPage() != page || dfFull != VehicleDash.dfFull()
+                || parent != null && (parent.getWidth() != screenW || parent.getHeight() != screenH)) return true;
         if (rallyNow) return false;
         NaviLanes row = VehicleDash.naviTurn ? lanesNow() : null;
         return drawnLanes != (row == null ? 0 : row.count) || drewTurn != (VehicleDash.naviTurn && turnWanted())
@@ -477,6 +491,8 @@ final class NaviTurnCard extends View {
             if (dragging && !rallyNow) {
                 anchor = bounds.anchor(x, y);
                 prefs.edit().putInt("nav_anchor_" + page, anchor).apply();
+                dragging = false;
+                place(false);
             } else if (!dragging && turn != null) {
                 dismissedCode = turn.code;
                 refresh();

@@ -31,6 +31,7 @@ final class RacerCluster {
     private final float[] frame=new float[5],shown=new float[3],closing=new float[3];
     private final int[] variants=new int[4];
     private int slot;
+    int guideInset;
     private boolean immersive,editing,fields,off,previewEnd,opening,animating;
     private long started=-1,preview=-1,last;
     RacerCluster(){for(int i=0;i<hits.length;i++)hits[i]=new RectF();}
@@ -48,7 +49,7 @@ final class RacerCluster {
     }
     void trim(){
         dial.trim();draft=null;editing=immersive=animating=opening=off=false;
-        started=preview=-1;hitCount=0;
+        started=preview=-1;hitCount=guideInset=0;
     }
     boolean full(){return immersive;}
     boolean picking(){return draft!=null||editing;}
@@ -87,7 +88,9 @@ final class RacerCluster {
         boolean bare=immersive&&!editing;
         pen.setColor(0xff000000);c.drawRect(0,immersive?0:52,800,480,pen);
         int cells=live.count+(editing&&live.count<3?1:0);
-        float width=800f/cells,r=Math.min(width*.472f,bare?229:172),cy=bare?240:233;
+        float width=800f/cells,r=Math.min(width*.472f,bare?229:172);
+        float cy=GuideLayout.dialCenter(bare,r,editing?0:guideInset);
+        r=Math.min(r,cy-(bare?8:60));
         long delta=last==0?16:now-last;last=now;
         for(int i=0;i<live.count;i++){
             float x=width*(i+.5f);
@@ -117,7 +120,7 @@ final class RacerCluster {
             hit(ADD,x-r,cy-r,x+r,cy+r);
         }
         if(bare){
-            if(off&&!running)label(c,UiText.t("누르면 게이지 켜기"),90,452,15,MUTED,150);
+            if(off&&!running)label(c,UiText.t("누르면 게이지 켜기"),90,guideInset>0?24:452,15,MUTED,150);
             return;
         }
         if(editing){

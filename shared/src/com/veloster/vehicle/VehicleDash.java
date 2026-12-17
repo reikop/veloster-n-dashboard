@@ -383,6 +383,17 @@ public final class VehicleDash extends View implements Runnable {
         return d!=null&&d.getVisibility()==VISIBLE&&d.page==DashboardPage.OVERVIEW
                 &&!d.settings&&!d.listOpen&&d.overviewLayout.style(0)==1;
     }
+    public static boolean dfFull(){
+        VehicleDash d=current.get();
+        return d!=null&&d.page==DashboardPage.RACER&&d.renderer.racer.full();
+    }
+    public static void dfGuideInset(int inset){
+        VehicleDash d=current.get();
+        if(d!=null&&d.renderer.racer.guideInset!=inset){
+            d.renderer.racer.guideInset=inset;
+            d.invalidate();
+        }
+    }
     public static int shownPage(){VehicleDash d=current.get();return d==null||d.getVisibility()!=VISIBLE?-1:d.page;}
     public static void resumeStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
