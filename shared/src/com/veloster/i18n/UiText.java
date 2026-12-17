@@ -199,6 +199,8 @@ public final class UiText {
         EN.put("글꼴 파일이 없어졌습니다: ","The font file is gone: ");
         EN.put("글꼴을 바꾸지 못했습니다: ","Could not change the font: ");
         EN.put("글꼴을 찾는 중…","Looking for fonts…");
+        EN.put("급우회전","Sharp right");
+        EN.put("급좌회전","Sharp left");
         EN.put("기계식 종","Mechanical bell");
         EN.put("기기 검색 요청이 거부되었습니다.","The discovery request was denied.");
         EN.put("기기 주소를 확인할 수 없습니다.","The device address could not be verified.");
@@ -240,6 +242,7 @@ public final class UiText {
         EN.put("나이트","Night");
         EN.put("나중에","Later");
         EN.put("날짜","Date");
+        EN.put("남은 거리","Remaining");
         EN.put("낮","Day");
         EN.put("낮/밤","Day/night");
         EN.put("낮·밤 색감","Day & night looks");
@@ -296,6 +299,7 @@ public final class UiText {
         EN.put("대전","Daejeon");
         EN.put("도구","Tools");
         EN.put("도로에 표시","On the road");
+        EN.put("도착","Arrival");
         EN.put("도트 드라이브 화면","Pixel-art drive screen");
         EN.put("돌아가기","Back");
         EN.put("되돌리기","Restore");
@@ -645,6 +649,7 @@ public final class UiText {
         EN.put("오른쪽","Right");
         EN.put("오른쪽 ","Right ");
         EN.put("오른쪽 급커브","Sharp curve right");
+        EN.put("오른쪽 방향","Bear right");
         EN.put("오른쪽 합류","Merge from right");
         EN.put("오버헤드","Overhead");
         EN.put("오일","Oil");
@@ -661,6 +666,7 @@ public final class UiText {
         EN.put("왼쪽","Left");
         EN.put("왼쪽 ","Left ");
         EN.put("왼쪽 급커브","Sharp curve left");
+        EN.put("왼쪽 방향","Bear left");
         EN.put("왼쪽 합류","Merge from left");
         EN.put("왼쪽에서 글꼴을 고르세요","Pick a font on the left");
         EN.put("요금","Fare");
@@ -668,6 +674,7 @@ public final class UiText {
         EN.put("우","Right");
         EN.put("우 방향지시등","Right turn signal");
         EN.put("우주선 워프","Starship warp");
+        EN.put("우회전","Turn right");
         EN.put("운전석","Driver");
         EN.put("운전석 문","Driver door");
         EN.put("운행 시간","Ride time");
@@ -689,6 +696,7 @@ public final class UiText {
         EN.put("유리 톡","Glass tap");
         EN.put("유리 톡톡","Glass tap");
         EN.put("유온","Oil temp");
+        EN.put("유턴","U-turn");
         EN.put("은 그대로 · 원래대로로 되돌릴 수 있습니다","is untouched · Restore factory undoes the patch");
         EN.put("음량","Volume");
         EN.put("음악","Music");
@@ -786,6 +794,7 @@ public final class UiText {
         EN.put("종가속","Longitudinal G");
         EN.put("좌","Left");
         EN.put("좌 방향지시등","Left turn signal");
+        EN.put("좌회전","Turn left");
         EN.put("주간","Day");
         EN.put("주변 기기 검색","Find nearby devices");
         EN.put("주변 기기 검색 중","Searching for nearby devices");
@@ -818,12 +827,14 @@ public final class UiText {
         EN.put("지금 화면의 글꼴과 같습니다","Same as the font on screen now");
         EN.put("지불","Pay");
         EN.put("지우기","Clear");
+        EN.put("지하차도 진입","Enter underpass");
         EN.put("직렬 4기통 터보","Inline-4 turbo");
         EN.put("직렬 6기통 터보","Inline-6 turbo");
         EN.put("직전 코너 최대 횡가속","Last corner's peak lateral G");
         EN.put("직전 코너 최저 속도","Last corner's lowest speed");
         EN.put("직접 고르기","Pick myself");
         EN.put("직접 선택","Chosen by you");
+        EN.put("직진","Straight");
         EN.put("진하게","Solid");
         EN.put("짧은 펄스 · 낮게","Short pulse · low");
         EN.put("차고","Garage");

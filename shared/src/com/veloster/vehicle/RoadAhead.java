@@ -94,15 +94,19 @@ public final class RoadAhead {
         prune(now);
     }
 
+    /** The same filtered reading as the on-screen turn, also for the IL byte path. */
+    public synchronized void turn(NaviTurn t, long now) {
+        turnDistM = t.metres();
+        if (turnDistM < 0) return;
+        turnCode = t.code;
+        turnAngle = Math.round(t.angle);
+        turnAt = now;
+    }
+
     /** The guidance messages (sendClusterData copies): 0 turn, 1 / 40 limits, 4 camera, 6127 lanes. */
     public synchronized void cluster(int type, int[] w, byte[] b, long now) {
         if (type == 0 && w != null && w.length >= 8) {
-            NaviTurn turn = NaviTurn.fromInts(w);
-            turnDistM = turn.metres();
-            if (turnDistM < 0) return;
-            turnCode = turn.code;
-            turnAngle = Math.round(turn.angle);
-            turnAt = now;
+            turn(NaviTurn.fromInts(w), now);
         } else if (type == 4 && w != null && w.length >= 1) {
             cameraDistM = w[0] == 65535 ? -1 : w[0]; cameraAt = now;
         } else if (type == 1 && w != null && w.length >= 9) {
