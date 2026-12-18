@@ -1,0 +1,213 @@
+{
+  "repository": "xwtk/hmg_nemesis",
+  "commit": "ce60530efca9932f4474a25fb742fce80cfedd1d",
+  "license": "AGPL-3.0-only",
+  "license_blob_sha1": "0ad25db4bd1d86c452db3f9602ccdbe172438f52",
+  "source_format": "signed 16-bit little-endian stereo PCM, 44100 Hz",
+  "files": [
+    {
+      "name": "bac_lim_8000.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/bac_lim_8000.pcm",
+      "blob_sha1": "c9a998abcac6a768b7acefeb53bc6e547fc0b524",
+      "size": 32920
+    },
+    {
+      "name": "bac_off_3000.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/bac_off_3000.pcm",
+      "blob_sha1": "466d8f033a7cb74f222caa82f7b724fe8d906353",
+      "size": 1047300
+    },
+    {
+      "name": "bac_off_6500.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/bac_off_6500.pcm",
+      "blob_sha1": "14e942b1b3cbb978176df62a3e175ad6a4e9ef22",
+      "size": 1674332
+    },
+    {
+      "name": "bac_on_3000.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/bac_on_3000.pcm",
+      "blob_sha1": "a99019afacaed6802477f379f57973fc648285d7",
+      "size": 1655292
+    },
+    {
+      "name": "bac_on_6500.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/bac_on_6500.pcm",
+      "blob_sha1": "801c1140519fd46aab4447a78a97f23e4cd7935d",
+      "size": 1966692
+    },
+    {
+      "name": "ferrari_lim_8800.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/ferrari_lim_8800.pcm",
+      "blob_sha1": "f9e62f0e309550717e5276a6aec9dd170ffa9975",
+      "size": 133584
+    },
+    {
+      "name": "ferrari_off_6900.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/ferrari_off_6900.pcm",
+      "blob_sha1": "33136927264d9afb24df3aaf5f575afb796bed42",
+      "size": 443536
+    },
+    {
+      "name": "ferrari_off_7900.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/ferrari_off_7900.pcm",
+      "blob_sha1": "46c24e95215145a37a818dc45773736c4b61ebed",
+      "size": 1809216
+    },
+    {
+      "name": "ferrari_on_5300.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/ferrari_on_5300.pcm",
+      "blob_sha1": "10a6abf6d29cd18e7575538ebe69b4cfb40204d6",
+      "size": 831960
+    },
+    {
+      "name": "ferrari_on_7700.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/ferrari_on_7700.pcm",
+      "blob_sha1": "a7b4d3e73abc84f4a94305795049ec4cf268d407",
+      "size": 1923700
+    },
+    {
+      "name": "gt_lim_8100.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/gt_lim_8100.pcm",
+      "blob_sha1": "c58a92d6ec28c04af3f516b854d23d58ee48c583",
+      "size": 211680
+    },
+    {
+      "name": "gt_off_2100.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/gt_off_2100.pcm",
+      "blob_sha1": "74bad4d192d47e132f870db26f2613f910a824b2",
+      "size": 211680
+    },
+    {
+      "name": "gt_off_4800.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/gt_off_4800.pcm",
+      "blob_sha1": "267d203b8ae43a50082efd977416d0c084d421d9",
+      "size": 211680
+    },
+    {
+      "name": "gt_off_7200.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/gt_off_7200.pcm",
+      "blob_sha1": "7d7c07e571c38f995477e0a745f762c3d9ee2e2c",
+      "size": 211680
+    },
+    {
+      "name": "gt_off_880.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/gt_off_880.pcm",
+      "blob_sha1": "921ad8a4acf36265d96c62cb855fb6b50b490650",
+      "size": 216492
+    },
+    {
+      "name": "gt_on_1900.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/gt_on_1900.pcm",
+      "blob_sha1": "74073a92cbba6ec3930bb485e35fd6ca7f93866f",
+      "size": 211680
+    },
+    {
+      "name": "gt_on_4100.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/gt_on_4100.pcm",
+      "blob_sha1": "0802aac39f59085cd7d9630c77b6aa471ee5a2d4",
+      "size": 211680
+    },
+    {
+      "name": "gt_on_7200.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/gt_on_7200.pcm",
+      "blob_sha1": "aceed061320e27b308f2e3b49c1b98f1db1fcc83",
+      "size": 211680
+    },
+    {
+      "name": "honda_2300.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/honda_2300.pcm",
+      "blob_sha1": "f3bbdb258b10d46dfa97c1ea818f6dc963f2a421",
+      "size": 194564
+    },
+    {
+      "name": "honda_3200.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/honda_3200.pcm",
+      "blob_sha1": "9b3d2ae763b4556a948f1e65b81b052ee4b0084d",
+      "size": 176640
+    },
+    {
+      "name": "honda_680.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/honda_680.pcm",
+      "blob_sha1": "54cbee6d614744bdf5942e1a01f8617d14bb96e8",
+      "size": 245340
+    },
+    {
+      "name": "procar_lim_8000.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/procar_lim_8000.pcm",
+      "blob_sha1": "c9a998abcac6a768b7acefeb53bc6e547fc0b524",
+      "size": 32920
+    },
+    {
+      "name": "procar_off_3400.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/procar_off_3400.pcm",
+      "blob_sha1": "0df42a797b39470b1a770b9956125bf2af04dc49",
+      "size": 744720
+    },
+    {
+      "name": "procar_off_8430.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/procar_off_8430.pcm",
+      "blob_sha1": "ea9e316187392e497249e08ff9c0796b93268127",
+      "size": 947920
+    },
+    {
+      "name": "procar_on_3200.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/procar_on_3200.pcm",
+      "blob_sha1": "24ea38103ce3664e075ed89ec44438b2617c7391",
+      "size": 740016
+    },
+    {
+      "name": "procar_on_8000.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/procar_on_8000.pcm",
+      "blob_sha1": "0bcd48c30890aa932e8d81c8510eeceec20e96b1",
+      "size": 554212
+    },
+    {
+      "name": "v8_2000.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/v8_2000.pcm",
+      "blob_sha1": "42043de7409b97d87e6680588aefffbbe361f784",
+      "size": 31752
+    },
+    {
+      "name": "v8_2250.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/v8_2250.pcm",
+      "blob_sha1": "0bd78ba2c49bfc5f98a2372866c8ad3e8abe04a4",
+      "size": 28224
+    },
+    {
+      "name": "v8_2600.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/v8_2600.pcm",
+      "blob_sha1": "a6cbd4bba45c8daa2fd8bd72fb8e97f18ec34315",
+      "size": 24420
+    },
+    {
+      "name": "v8_2950.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/v8_2950.pcm",
+      "blob_sha1": "4d67ed11c444b2bb1faa1e1609ca2f31369e3195",
+      "size": 21528
+    },
+    {
+      "name": "v8_3300.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/v8_3300.pcm",
+      "blob_sha1": "b33caadb1c25c34b315c9783b63b2f18a64e21df",
+      "size": 19248
+    },
+    {
+      "name": "v8_3650.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/v8_3650.pcm",
+      "blob_sha1": "ed7b1bdf532505546dd8a7f81657c922f979ce2d",
+      "size": 23200
+    },
+    {
+      "name": "v8_4000.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/v8_4000.pcm",
+      "blob_sha1": "ae82a7c5cb8df446415a80dd409861e4a9c1942c",
+      "size": 26460
+    },
+    {
+      "name": "v8_4300.pcm",
+      "path": "NEMESIS Source/engine_sound/assets/v8_4300.pcm",
+      "blob_sha1": "aca7aae427080da4164ea2db4c8c858908754ffc",
+      "size": 24620
+    }
+  ]
+}

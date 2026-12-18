@@ -12,7 +12,7 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.19.6 · Bluetooth patch and navigation search
+## v1.19.6 · Bluetooth patch, recorded engine sound and navigation search
 
 [Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.6) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 23 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
