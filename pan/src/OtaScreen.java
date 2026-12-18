@@ -58,12 +58,14 @@ public final class OtaScreen extends Activity implements Runnable {
     public void onResume(){
         super.onResume();
         VehicleDataClient.shared(this).updateScreen(true,true);
+        FloatService.stop(this);   // keeps 지금 설치 clear; the car data stay up for this screen (updateScreen)
         Wake.ensure(this);
         if(waiting){waiting=false;Ota.returned();}
         run();
     }
     public void onPause(){
         ui.removeCallbacks(this);
+        if(!isFinishing())FloatService.startIfOn(this);   // first, so the window keeps the car data client
         VehicleDataClient.shared(this).updateScreen(false,DashboardActivity.resumed||FloatService.wanted);
         super.onPause();
     }
