@@ -1,188 +1,186 @@
-# Veloster N Dashboard
+# Veloster N Dashboard — 독립 N 계기판
 
-**English** | [한국어](README_ko.md)
+**한국어** | [English](README_en.md)
 
-A standalone dashboard for the Veloster N factory head unit, with **My Apps** for opening your dashboard and installed apps. Korean and English included. Installs alongside factory N Mode.
+벨로스터 N 순정 내비게이션용 독립 계기판과 앱 실행 도우미 **‘내 앱’**입니다. 한국어·영어를 지원하며 순정 N 모드와 별도로 설치합니다.
 
-**[Preview all 23 dashboards and follow the installation guide (Korean)](https://reikop.github.io/veloster-n-dashboard/)**
+**[계기판 23종 가상 주행과 설치 안내 보기](https://reikop.github.io/veloster-n-dashboard/)**
 
-[Install](#install) · [Compatibility & status](docs/STATUS.md) · [Documentation](docs/README.md) · [Security & verification](SECURITY.md)
+[설치](#설치) · [호환성·확인 범위](docs/STATUS.md#한국어) · [문서](docs/README.md) · [보안·검증](SECURITY_ko.md)
 
 [![CI](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/ci.yml) [![CodeQL](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml/badge.svg)](https://github.com/reikop/veloster-n-dashboard/actions/workflows/codeql.yml)
 
-N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
+N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
-## v1.19.6 · Bluetooth patch, recorded engine sound and navigation search
+## v1.19.6 · 블루투스 패치, 녹음 엔진음과 내비 검색
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.6) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 23 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.6) · [v1.19.6 변경 내역](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 23개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
 
-**Use an installer for a first installation.** To upgrade both car apps from v1.18.1 or v1.19.2, use an installer or USB. Later releases download in the background; install them from the **phone icon → 앱 업데이트** on the head unit. Mobile data charges may apply to automatic checks and downloads.
+**처음 설치할 때는 설치기를 사용하세요.** v1.18.1이나 v1.19.2에서 업데이트할 때는 설치기나 USB 업데이트로 계기판과 내 앱을 함께 올리세요. 이후 버전은 계기판이 백그라운드에서 받아 두고 **휴대폰 아이콘 → 앱 업데이트**에서 설치합니다. 자동 버전 확인과 다운로드에는 휴대폰 데이터 요금이 발생할 수 있습니다.
 
-Choose a paired device under **phone icon → 연결 설정** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The factory Bluetooth has PAN switched off; the same panel offers a Bluetooth patch made on the car from its own factory Bluetooth, removable at any time. [Setup and updates](pan/README.md#english)
+**휴대폰 아이콘 → 연결 설정**에서 페어링한 기기를 고르면 시동 시 블루투스 인터넷 연결과 복구를 시도합니다. 자동 연결을 끄거나 이번 연결의 계기판 인터넷 사용량 추정치를 볼 수 있습니다. 순정 블루투스는 인터넷 공유(PAN)가 꺼져 있어서, 같은 화면에서 차에 있는 순정 블루투스로 만드는 블루투스 패치를 설치하고 되돌릴 수 있습니다. [연결과 업데이트 안내](pan/README.md)
 
-Scan the **N Drive QR** under the phone icon and add N Drive to the home screen. The five Korean-language tabs offer destination search, nine gauge layouts, circuits, a logbook with on-device fuel receipt recognition and encrypted record backups.
+계기판 휴대폰 아이콘의 **N Drive QR**을 스캔하고 N Drive를 홈 화면에 추가하세요. **네비 · 게이지 · 서킷 · 차계부 · 설정** 다섯 탭에서 목적지를 전송하고, 계기판 9종을 보고, 주유 영수증을 휴대폰 안에서 읽고, 기록을 암호화해 백업할 수 있습니다.
 
-[iPhone and Android guide](webapp/README.md#english). When the phone tethers the head unit, N Drive finds it on its own over a WebRTC data channel; Android Chrome asks once for local network access. When an Android phone picks a random tethering range, the dashboard reports its private address so N Drive can find it ([what is sent](SECURITY.md)). The optional backup is encrypted per car with a key the head unit derives from the VIN and a private seed; no sign-up is needed.
+휴대폰이 내비에 블루투스 테더링으로 연결돼 있으면 N Drive를 열 때 내비를 자동으로 찾아 WebRTC로 직접 연결합니다. Android Chrome은 처음 한 번 로컬 네트워크 접근 허용을 묻습니다. Android 휴대폰이 테더링 대역을 무작위로 고르면 계기판이 내부 주소를 알려 N Drive가 찾게 합니다([보내는 내용](SECURITY_ko.md)). [아이폰·안드로이드 등록 안내](webapp/README.md#install)와 [CSV·기록 이동·백업](webapp/README.md#records)을 참고하세요. 백업은 계기판에 선택한 휴대폰으로 테더링한 상태에서 동의하면 켜지며, 차대번호와 내비의 비밀값으로 만든 열쇠로 차마다 암호화해 보관합니다. 가입은 필요 없습니다.
 
-![Tablet preview showing position, lap times and N CUSTOM at Inje Speedium](docs/images/nweb-laps.png)
+![태블릿의 인제 스피디움 현재 위치, 랩 기록과 N CUSTOM 모의 화면](docs/images/nweb-laps.png)
 
-**서킷** shows position on six circuits, five recent laps, session best and sector splits. Tap the map to see up to 200 m ahead, or the lateral G row to compare each bend with the previous lap.
+**서킷**에서 6개 코스의 현위치와 최근 5랩, 베스트랩, 구간 기록을 봅니다. 지도를 누르면 최대 약 200m 앞의 코스가 보이고, 최대 횡G 줄을 누르면 직전 랩의 같은 코너와 비교할 수 있습니다.
 
-| Forward view | Peak lateral G by bend | Overview |
+| 전방 보기 | 코너별 최대 횡G | 전체 조망 |
 | --- | --- | --- |
-| ![Forward view](docs/images/nweb-approach.png) | ![Bend comparison](docs/images/nweb-corner.png) | ![Web instruments](docs/images/nweb-gauges.png) |
+| ![전방 코스](docs/images/nweb-approach.png) | ![코너별 횡G 비교](docs/images/nweb-corner.png) | ![웹 계기판](docs/images/nweb-gauges.png) |
 
-The [N CUSTOM panel](docs/images/nweb-custom.png) compares reported values with editable presets across nine equipment-dependent options. N Drive can apply a preset to the car, one item at a time. [Usage and limits](webapp/README.md#english) · [Download interactive preview](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.6/vn-web-preview.html)
+[N CUSTOM 화면](docs/images/nweb-custom.png)에서 사양별 9개 항목을 확인하고 조합을 한 화면에서 편집하고 N Drive에서 차에 적용할 수 있습니다. [웹앱 사용법](webapp/README.md) · [브라우저 미리보기 다운로드](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.6/vn-web-preview.html)
 
-The Korean taxi meter has a revised face, controls and a vacant, reserved and off-duty sign. The retro VFD now centres its missing-gear indicator.
+한국형 택시 미터의 외관과 조작부를 다듬고 빈차·예약·휴무 표시등을 넣었습니다. 레트로 VFD의 기어 표시도 고쳤습니다.
 
-| Music only | My Car · Racetrack |
+| 음악 전용 플로팅 | 내 차 · 야외 서킷 |
 | --- | --- |
-| ![Music player and size controls](docs/images/float-player-en.png) | ![Veloster N on the outdoor track](docs/images/screens/en/21-car3d.png) |
+| ![음악 창과 크기 조절 메뉴](docs/images/float-player-ko.png) | ![서킷 트랙의 벨로스터 N](docs/images/screens/ko/21-car3d.png) |
 
-| 12 F1 wheel layouts | My Apps |
+| F1 핸들 12종 | 내 앱 |
 | --- | --- |
-| ![N Carbon and the team wheel picker](docs/images/f1-wheels-en.png) | ![Dashboard shortcut and favourite apps](docs/images/my-apps-en.png) |
-| Tap the logo to choose a wheel. Hold a small instrument to change its reading. | Open the dashboard on the left. Pick an app or a tool on the right. [Edit app list](docs/images/my-apps-editor-en.png) |
+| ![N Carbon과 팀별 핸들 선택 화면](docs/images/f1-wheels-ko.png) | ![계기판 바로가기와 앱 목록](docs/images/my-apps-ko.png) |
+| 하단 로고로 핸들을 고르고 작은 계기를 길게 눌러 표시할 값을 바꿉니다. | 왼쪽에서 계기판을 열고 오른쪽에서 자주 쓰는 앱과 도구를 고릅니다. [목록 편집 화면](docs/images/my-apps-editor-ko.png) |
 
-These screenshots come from an emulator with simulated driving and music data.
+위 화면은 에뮬레이터에서 촬영했습니다. 주행 값과 음악 정보는 예시입니다.
 
-- **N APEX** groups data by Corner, Engine and Tyres. **Drag** plots speed, rpm and gear changes over the first 12 seconds of a run.
-- **My Car** cycles through six camera angles in Auto. Retro has nine interiors including VFD, and Cassette matches the tape colour to the album cover.
-- **Floating gauges** over other apps and **navigation guidance** inside the dashboard can each be moved. [Floating window and shortcut setup](docs/QUICK_ENTRY.md)
+- **주행 중 궁금한 값**은 N 에이펙스에서 코너·엔진·타이어별로 모아 봅니다. 드래그에서는 출발 후 12초간 속도와 RPM, 기어가 바뀐 시점을 비교합니다.
+- **내 차**의 자동 카메라는 여섯 시점을 순회합니다. 레트로는 VFD를 포함해 9종이고, 카세트는 앨범 표지에 맞춰 테이프 색을 바꿉니다.
+- **다른 앱 위에 띄우는 계기**와 **계기판 안의 내비 안내**를 원하는 위치로 옮길 수 있습니다. [플로팅 창과 바로가기 설정](docs/QUICK_ENTRY_ko.md#계기판의-플로팅-창)
 
 <details>
-<summary>See an earlier version in the owner's car</summary>
+<summary>이전 버전 실차 사진 보기</summary>
 
-<img src="docs/images/dashboard-overview-in-car.jpg" alt="N Dashboard overview on the Korean Veloster N factory head unit" width="480">
+<img src="docs/images/dashboard-overview-in-car.jpg" alt="국내 벨로스터 N 순정 내비에서 실행한 N 계기판 전체조망" width="480">
 
-Owner-provided in-car photo. Missing readings display a dash. Location/camera metadata has been removed; image pixels are unchanged.
+차주가 촬영한 실차 화면입니다. 수신하지 못한 값은 `-`로 표시합니다. 위치·촬영기기 메타데이터를 제거했으며 사진 픽셀은 변경하지 않았습니다.
 
 </details>
 
-## Features
+## 기능
 
-| N Dashboard | My Apps |
+| N 계기판 | 내 앱 |
 | --- | --- |
-| 23 screens with entry animations, N APEX, 12 F1 wheels and nine Retro interiors | Dashboard tile, four apps per page and an editable list |
-| 3D My Car, five Korean plate styles, automatic camera and lap timer for six Korean tracks | Default apps, tools, Bluetooth pairing and connection checks |
-| Editable gauges and graphs, 20 themes, favourites, screen order and drive-mode switching | Classic, Wide and Mini edge buttons and notification shortcut |
-| RPM, temperatures, TPMS, TCS/ESC/ABS, floating instruments, navigation and media controls | Star button status and USB update |
-| Korean and Japanese fares, best runs, engine sound, shift alert, speed chime, settings backup and [fonts](docs/FONTS.md) | Language choice, engineering mode, USB debugging and restart confirmation |
+| 23개 화면과 전환 애니메이션, N 에이펙스, F1 핸들 12종, 레트로 9종 | 계기판 카드, 한 페이지에 앱 4개, 목록 편집 |
+| 내 차 3D, 한국 번호판 5종, 주행 연동 자동 카메라, 국내 서킷 6곳 랩 타이머 | 기본 앱과 도구, Bluetooth 페어링과 연결 점검 |
+| 게이지·그래프 편집, 테마 20종, 즐겨찾기·순서·주행 모드 연동 | 기본형·가로형·소형 가장자리 버튼, 알림 바로가기 |
+| RPM·온도·TPMS·TCS/ESC/ABS, 플로팅 창, 내비 안내, 미디어 제어 | 별 버튼 연결 상태, USB 업데이트 |
+| 한·일 택시 요금, 기록실, 엔진음·변속음·과속 차임, 설정 백업, [글꼴](docs/FONTS.md) | 언어 선택, 엔지니어링 모드, USB 디버깅, 재시작 확인 |
 
-Floating window, settings backup, records room, themes, screen list, race/Λ/tacho screens, sounds, regional taxi fares and the owner installers are adapted from the i30 PD port [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard) (MIT). Owner install guide: [INSTALL.md](INSTALL.md).
+플로팅 창·설정 백업·기록실·테마·화면 목록·레이스/람다/타코·소리·택시 지역 요금·차주용 설치기는 i30 PD 포팅 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)(MIT)에서 가져와 벨로스터 N에 맞췄습니다. 차주용 설치 안내: [INSTALL.md](INSTALL.md).
 
-Vehicle telemetry uses existing receive paths without adding ECU diagnostic requests. Missing or expired readings stay unknown. Bluetooth album-art reception, exhaust temperature and e-LSD remain unresolved. Wireless CarPlay is unavailable. Installation always needs confirmation. [Full limitations](docs/LIMITATIONS.md)
+차량 데이터는 기존 수신 경로를 사용하며 ECU 진단 요청을 새로 보내지 않습니다. 미수신·만료 값은 알 수 없음으로 남깁니다. Bluetooth 앨범아트 수신·배기온·e-LSD는 미해결이며 무선 CarPlay는 지원하지 않습니다. 앱 업데이트를 설치하려면 사용자 확인이 필요합니다. [상세 한계](docs/LIMITATIONS.md)
 
-## Screens
+## 화면
 
-Version 1.19.6 includes 23 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+v1.19.6에는 화면 23개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
 
-Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](docs/images/screens/ko/24-racer.png) on black. Tap once to add or remove dials (one to three) or leave full screen. Tap a dial to [preview its settings](docs/images/screens/en/24-racer-editor.png). The model, lighting and ceremony apply to all dials. Choose each scale separately. Lighting follows the head unit by default. The turbo dial shows calculated positive boost only.
+**전체 목록 → 스타일 → 23 DF게이지**를 열면 검은 배경에 [게이지만 전체 화면](docs/images/screens/ko/24-racer.png)으로 나옵니다. 화면을 한 번 누르면 **+**와 **×**로 1~3개를 배치하거나 왼쪽 아래에서 전체 화면을 끝낼 수 있습니다. 게이지를 누르면 [미리보기와 설정](docs/images/screens/ko/24-racer-editor.png)이 열립니다. **스타일**에서 제품·조명·세레모니를 함께 바꾸고 **표시 항목**에서 각 게이지의 눈금을 선택하세요. 조명은 기본으로 내비의 주야간 설정을 따릅니다. 터보는 차량에서 계산한 양압만 표시합니다.
 
-We updated the Taxi, My Car and floating settings screenshots in the v1.18.0 gallery. All captures use an **800×480 Android emulator**. The [capture build](scripts/emulator_screens.py) uses simulated driving, launch, music and guidance inputs. Fonts may differ on the head unit. Neon Drive is in demo mode, Circuit is waiting for GPS and Retro has no turn signals. My Car's test controls operate the lights, doors, bonnet and hatch in these pictures.
-
-<table>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/03-gauges.png" alt="Gauges" width="100%"><br><b>3. Gauges</b> · Your chosen gauges</td><td width="50%" valign="top"><img src="docs/images/screens/en/04-graphs.png" alt="Graphs" width="100%"><br><b>4. Graphs</b> · Values over time</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/05-performance.png" alt="Performance" width="100%"><br><b>5. Performance</b> · N Performance screen</td><td width="50%" valign="top"><img src="docs/images/screens/en/06-taxi.png" alt="Taxi" width="100%"><br><b>6. Taxi</b> · The horse on the Korean meter gallops with vehicle speed. Switch to the <a href="docs/images/screens/en/06-taxi-jp.png">Japanese meter</a> at any time. Both fares keep running.</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/07-records.png" alt="Records" width="100%"><br><b>7. Records</b> · Acceleration runs and peaks</td><td width="50%" valign="top"><img src="docs/images/screens/en/08-race.png" alt="Race" width="100%"><br><b>8. Race</b> · Shift lights · tyres · G-ball</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/09-lambda.png" alt="Lambda" width="100%"><br><b>9. Lambda</b> · Λ rpm and speed</td><td width="50%" valign="top"><img src="docs/images/screens/en/10-tacho.png" alt="Tacho" width="100%"><br><b>10. Tacho</b> · Round rpm · downshift</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/11-neon.png" alt="Neon Drive" width="100%"><br><b>11. Neon Drive</b> · Pixel-art drive screen</td><td width="50%" valign="top"><img src="docs/images/screens/en/12-night.png" alt="Night" width="100%"><br><b>12. Night</b> · Night minimal</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/14-hud.png" alt="HUD" width="100%"><br><b>13. HUD</b> · Fighter HUD</td><td width="50%" valign="top"><img src="docs/images/screens/en/15-gcircle.png" alt="G circle" width="100%"><br><b>14. G circle</b> · Friction circle · G trail</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/16-warp.png" alt="Warp" width="100%"><br><b>15. Warp</b> · Starship warp</td><td width="50%" valign="top"><img src="docs/images/screens/en/17-drag.png" alt="Drag" width="100%"><br><b>16. Drag</b> · Starting lights, 0–100 km/h, rpm and shift times</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/18-cassette.png" alt="Cassette" width="100%"><br><b>17. Cassette</b> · Album cover, moving tape and playback counter · Pedal (%) and boost (bar)</td><td width="50%" valign="top"><img src="docs/images/screens/en/19-show.png" alt="Show" width="100%"><br><b>18. Show</b> · Powerband · boost · G circle</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/20-circuit.png" alt="Circuit" width="100%"><br><b>19. Circuit</b> · Circuit map · lap times</td><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d.png" alt="My Car" width="100%"><br><b>20. My Car</b> · 3D model with live lamps and steering</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d-doors.png" alt="My Car" width="100%"><br><b>20. My Car</b> · doors and bonnet open (test buttons)</td><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d-hatch.png" alt="My Car" width="100%"><br><b>20. My Car</b> · right doors and hatch open (test buttons)</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-1.png" alt="Twin pods" width="100%"><br><b>21. Retro</b> · Twin pods (tap right for the next style, left for the previous)</td><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-2.png" alt="Green arcs" width="100%"><br><b>21. Retro</b> · Green arcs</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-3.png" alt="Curved tach" width="100%"><br><b>21. Retro</b> · Curved tach</td><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-4.png" alt="LED matrix" width="100%"><br><b>21. Retro</b> · LED matrix</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-5.png" alt="Rainbow" width="100%"><br><b>21. Retro</b> · Rainbow</td><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-6.png" alt="Perspective road" width="100%"><br><b>21. Retro</b> · Perspective road</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-7.png" alt="Amber triple" width="100%"><br><b>21. Retro</b> · Amber triple</td><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-8.png" alt="Twin circles" width="100%"><br><b>21. Retro</b> · Twin circles</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-9.png" alt="VFD" width="100%"><br><b>21. Retro</b> · VFD (tap left from the first style)</td><td width="50%" valign="top"><img src="docs/images/screens/en/23-apex-corner.png" alt="N APEX · Corner" width="100%"><br><b>22. N APEX</b> · Corner</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/23-apex-engine.png" alt="N APEX · Engine" width="100%"><br><b>22. N APEX</b> · Engine</td><td width="50%" valign="top"><img src="docs/images/screens/en/23-apex-tyres.png" alt="N APEX · Tyres" width="100%"><br><b>22. N APEX</b> · Tyres</td></tr>
-</table>
-
-Two-digit screen numbers stay the same when you reorder the list. **Performance** pairs a tachometer with a speedometer. **Night** shows engine speed as a dim arc around the speed readout. **Retro** pairs nine digital clusters with period interiors, from walnut and brass to smoked glass. Tap the right half for the next style or the left half for the previous one.
-
-### F1 wheels and instrument editing
-
-On **F1**, tap the **logo or team name** at the bottom centre to choose between N Carbon and 11 designs inspired by the 2026 F1 teams. The app remembers your wheel. The gear indicator moves with the layout. The 15 shift lights fill from green through red to blue. Use the upper **− / +** buttons to adjust the shift target in 100 rpm steps. The lower side buttons skip tracks. Tap the song at bottom left to expand the cover art and progress bar.
-
-Every wheel has a different instrument layout and default readings. Ferrari groups three engine temperatures, Mercedes pairs power and torque with battery data, Williams shows all four tyre pressures and Alpine plots G forces alongside steering angle. Red Bull’s TO TARGET shows the rpm remaining to the selected threshold. These are original layouts designed around the available vehicle data. Power, torque and boost are calculated. [F1 with music expanded](docs/images/f1-media-en.png)
-
-**Hold a field** on F1, a gauge or a graph to edit it. Choose a category on the left, compare live readings and tap the one you want. Each wheel remembers its own fields, including when the music panel is open. **Back to the default** restores just that field. Gauges also offer live dial, bar and number previews, slot swapping and a separate confirmation before resetting the full layout.
+**800×480 Android 에뮬레이터**에서 촬영했습니다. v1.18.0 갤러리에서 택시, 내 차, 플로팅 설정 화면을 이번 버전에 맞게 교체했습니다. [촬영용 빌드](scripts/emulator_screens.py)에만 가상 주행·가속, 음악과 내비 예시를 넣었습니다. 글꼴은 실차와 다를 수 있습니다. 네온 드라이브는 데모 모드이고 서킷은 GPS 대기 상태입니다. 레트로 방향지시등은 신호가 없어 꺼져 있습니다. 내 차의 램프와 문·후드·트렁크는 모형 조작으로 열거나 켰습니다.
 
 <table>
-<tr><td width="50%" valign="top"><img src="docs/images/gauge-reading-en.png" alt="Compare live readings" width="100%"><br>Compare live readings</td><td width="50%" valign="top"><img src="docs/images/gauge-style-en.png" alt="Dial, bar and number previews" width="100%"><br>Dial, bar and number previews</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/01-overview.png" alt="전체 조망" width="100%"><br><b>1. 전체 조망</b> · 모든 값 한눈에</td><td width="50%" valign="top"><img src="docs/images/screens/ko/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · 페라리 배치 · 하단 로고를 눌러 핸들 선택</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/03-gauges.png" alt="게이지" width="100%"><br><b>3. 게이지</b> · 고른 값 게이지</td><td width="50%" valign="top"><img src="docs/images/screens/ko/04-graphs.png" alt="그래프" width="100%"><br><b>4. 그래프</b> · 시간 그래프</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/05-performance.png" alt="퍼포먼스" width="100%"><br><b>5. 퍼포먼스</b> · N 퍼포먼스 화면</td><td width="50%" valign="top"><img src="docs/images/screens/ko/06-taxi.png" alt="택시" width="100%"><br><b>6. 택시</b> · 한국형은 속도에 맞춰 말이 달립니다. <a href="docs/images/screens/ko/06-taxi-jp.png">일본형</a>으로 바꿔도 두 요금은 계속 계산됩니다.</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/07-records.png" alt="기록" width="100%"><br><b>7. 기록</b> · 가속 측정·최고값</td><td width="50%" valign="top"><img src="docs/images/screens/ko/08-race.png" alt="레이스" width="100%"><br><b>8. 레이스</b> · 변속 표시·공기압·G볼</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/09-lambda.png" alt="람다" width="100%"><br><b>9. 람다</b> · Λ RPM·속도계</td><td width="50%" valign="top"><img src="docs/images/screens/ko/10-tacho.png" alt="타코" width="100%"><br><b>10. 타코</b> · 원형 RPM·다운시프트</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/11-neon.png" alt="네온 드라이브" width="100%"><br><b>11. 네온 드라이브</b> · 도트 드라이브 화면</td><td width="50%" valign="top"><img src="docs/images/screens/ko/12-night.png" alt="나이트" width="100%"><br><b>12. 나이트</b> · 밤용 최소 화면</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/14-hud.png" alt="HUD" width="100%"><br><b>13. HUD</b> · 전투기 HUD</td><td width="50%" valign="top"><img src="docs/images/screens/ko/15-gcircle.png" alt="G 원" width="100%"><br><b>14. G 원</b> · 마찰원·G 꼬리</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/16-warp.png" alt="워프" width="100%"><br><b>15. 워프</b> · 우주선 워프</td><td width="50%" valign="top"><img src="docs/images/screens/ko/17-drag.png" alt="드래그" width="100%"><br><b>16. 드래그</b> · 출발등·0–100 km/h·RPM과 변속 기록</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/18-cassette.png" alt="카세트" width="100%"><br><b>17. 카세트</b> · 앨범 표지와 재생 시간에 맞춰 감기는 테이프 · 가속 페달(%)과 부스트(bar)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/19-show.png" alt="쇼" width="100%"><br><b>18. 쇼</b> · 출력 곡선·부스트·G 원</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/20-circuit.png" alt="서킷" width="100%"><br><b>19. 서킷</b> · 서킷 지도·랩 타임</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 3D 모델·램프·핸들 연동</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-doors.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 문·후드 열림(시험 버튼)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-hatch.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 오른쪽 문 2개·트렁크 열림(시험 버튼)</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-1.png" alt="트윈 포드" width="100%"><br><b>21. 레트로</b> · 트윈 포드 (오른쪽을 누르면 다음, 왼쪽은 이전 스타일)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-2.png" alt="그린 아크" width="100%"><br><b>21. 레트로</b> · 그린 아크</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-3.png" alt="곡선 타코" width="100%"><br><b>21. 레트로</b> · 곡선 타코</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-4.png" alt="LED 매트릭스" width="100%"><br><b>21. 레트로</b> · LED 매트릭스</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-5.png" alt="레인보우" width="100%"><br><b>21. 레트로</b> · 레인보우</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-6.png" alt="원근 도로" width="100%"><br><b>21. 레트로</b> · 원근 도로</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-7.png" alt="앰버 트리플" width="100%"><br><b>21. 레트로</b> · 앰버 트리플</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-8.png" alt="트윈 서클" width="100%"><br><b>21. 레트로</b> · 트윈 서클</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-9.png" alt="VFD" width="100%"><br><b>21. 레트로</b> · VFD (첫 화면에서 왼쪽 터치)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-corner.png" alt="N 에이펙스 · 코너" width="100%"><br><b>22. N 에이펙스</b> · 코너</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-engine.png" alt="N 에이펙스 · 엔진" width="100%"><br><b>22. N 에이펙스</b> · 엔진</td><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-tyres.png" alt="N 에이펙스 · 타이어" width="100%"><br><b>22. N 에이펙스</b> · 타이어</td></tr>
 </table>
 
-### Drag starts and timing
+목록의 두 자리 번호는 화면 순서를 바꿔도 유지됩니다. **퍼포먼스**는 회전계와 속도계를 양옆에 표시합니다. **나이트**는 속도 둘레의 빛으로 회전수를 보여 줍니다. **레트로**는 1980년대 디지털 계기판 9종에 월넛과 황동, 스모크 글라스 등 스타일마다 다른 내장재를 조합했습니다. 본문 오른쪽을 누르면 다음 스타일로, 왼쪽을 누르면 이전 스타일로 바뀝니다.
 
-When you open **Drag**, the pairs of lamps light up in order from top to bottom, then fade out together without sound. The 15 shift lights above the speed readout fill from green through amber to red as you approach the RPM target set in **F1**. When an upshift is due, they pulse blue and **SHIFT ↑** appears.
+### F1 핸들과 계기 편집
 
-The graph records the first 12 seconds after launch. Read speed in blue on the left scale and RPM in amber on the right. A white line marks each new gear signal. **1→2  2.81 s** means the change from first to second was detected 2.81 seconds after launch. Labels shorten when shifts are close together.
+**F1**에서 하단 가운데의 **로고나 팀 이름**을 누르면 N Carbon과 2026년 F1 참가 팀 11종을 비교할 수 있습니다. 선택한 핸들은 다음 실행에도 유지됩니다. 핸들마다 큰 기어 표시의 위치가 다르고 상단의 변속등 15개가 녹색·빨간색·파란색 순서로 켜집니다. 핸들 위쪽의 **− / +** 버튼으로 목표 회전수를 100rpm씩 조절합니다. 아래쪽 양옆 버튼은 이전 곡과 다음 곡입니다. 왼쪽 아래의 곡 정보를 누르면 앨범 표지와 재생 시간이 펼쳐집니다.
 
-Tap **Arm** in **Drag** to see a safety reminder before each run. Check your surroundings, tap **Confirm and arm** and stay stopped. **Cancel** or Back closes the reminder without arming the timer. Each of the three amber lights gives a short beep. Green gives a longer, higher tone. Two low notes signal a false start. Tap the speaker next to **DRAG** to mute just the start tones. The app remembers your choice. Adjust the level in **Settings → Sound → Effects volume**.
+팀마다 기본 항목과 배치가 다릅니다. 예를 들어 페라리는 오일·냉각수·흡기 온도, 메르세데스는 출력·토크와 배터리, 윌리엄스는 네 바퀴 공기압, 알핀은 G 궤적과 조향각을 보여 줍니다. 레드불의 TO TARGET은 목표 RPM까지 남은 회전수입니다. 팀에서 영감을 받아 이 차의 데이터에 맞게 구성했습니다. 출력·토크·부스트는 계산값입니다. [음악을 펼친 F1 화면](docs/images/f1-media-ko.png)
+
+**표시 항목 변경**은 F1의 작은 정보 칸이나 게이지·그래프를 길게 눌러 시작합니다. 편집창에서 왼쪽 분류를 누르고 오른쪽 현재 값을 확인한 뒤 원하는 항목을 누릅니다. F1은 음악을 펼쳐도 같은 항목을 쓰고, 변경한 값은 핸들별로 저장합니다. **기본값으로 되돌리기**는 해당 칸만 복원합니다. 게이지는 원형·막대·숫자 미리보기를 비교하거나 다른 칸과 위치를 바꿀 수 있습니다. 전체 게이지 초기화에는 확인이 필요합니다.
 
 <table>
-<tr><td width="50%" valign="top"><img src="docs/images/green-en.png" alt="Green start lights" width="100%"><br>Green start lights</td><td width="50%" valign="top"><img src="docs/images/trace-en.png" alt="Speed, rpm and shifts over 12 seconds" width="100%"><br>Speed, rpm and shifts over 12 seconds</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/gauge-reading-ko.png" alt="항목별 현재 값 비교" width="100%"><br>항목별 현재 값 비교</td><td width="50%" valign="top"><img src="docs/images/gauge-style-ko.png" alt="원형·막대·숫자 미리보기" width="100%"><br>원형·막대·숫자 미리보기</td></tr>
 </table>
 
-### My Car in 3D
+### 드래그 출발과 기록
 
-In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Racetrack or Han River. If you saved Pit garage, the outdoor Racetrack now opens in its place. During longer switches, the current scene stays visible with a loading indicator and the name of the next scene. **Controls** lets you test the doors and lights on the model.
+**드래그**에 들어가면 신호등이 위에서부터 두 개씩 소리 없이 켜졌다가 함께 꺼집니다. 속도 위의 변속등 15개는 **F1**에서 정한 목표 RPM에 가까워질수록 녹색·황색·적색 순으로 채워집니다. 주행 중 변속 시점이 되면 푸른빛으로 깜빡이며 **SHIFT ↑**가 표시됩니다.
 
-Choose **Auto** for six moving camera views, including a low wheel shot and a view from the driver’s seat. The steering wheel follows the measured steering angle. The front wheels turn according to the steering ratio. The sequence starts at 4 km/h. Stopping, reversing, applying the parking brake or losing speed data returns you to the manual view until the conditions allow it to resume. Tap the screen when the toolbar is hidden, drag the car or select a fixed view to turn Auto off. The app remembers your choice. This feature controls the 3D camera only.
+하단 그래프는 출발 후 12초 동안 속도(하늘색, 왼쪽 눈금)와 RPM(황색, 오른쪽 눈금)을 기록합니다. 흰색 세로선은 새 기어 신호가 들어온 시점입니다. **1→2  2.81 s**는 출발 2.81초 후 1단에서 2단으로 바뀌었다는 뜻입니다. 변속 간격이 짧으면 표기를 줄입니다.
 
-### N APEX and Race
-
-Open **N APEX** from the nine-dot screen list. Speed, gear and rpm stay on the left. Select Corner for the two-second G trace, steering angle, throttle and brake pressure. Engine shows ten seconds of boost, power, torque and four temperatures. Tyres pairs each wheel’s pressure with its speed and shows battery voltage and charge. On Tyres, choose **Side** (default), **Top** or **Number**. Number hides the car and enlarges the pressures. The app remembers your panel and tyre view. The smaller tyre displays on Performance, Race and the floating panel use the top view. Power, torque and boost are calculated. The red band on the tachometer follows the shift alert target set on F1.
-
-On **Race**, tap the speed cell to open the music panel. Use previous, play/pause and next with supported sources. Tap speed again to return to the tyre and steering instruments.
-
-In Retro, **Rainbow, Perspective road and VFD** flash once as the display powers on. While driving, a slight ripple and faint static occasionally cross the glass without sound.
-
-### Cassette and Taxi
-
-**Cassette** requests the current track when you open or return to the deck. It picks one of 14 colour families when the source supplies cover art. As the song advances, tape moves from the left reel to the right. The left needle shows accelerator position (%) and the right shows calculated boost (bar). The boost scale starts at 1.0 bar and expands in 0.5 bar steps when needed.
-
-**Taxi** starts two estimates together using the Korean region at departure and the Tokyo tariff. Switch between KR and JP without losing the distance, time or fares. Payment finalises both amounts. Vacant or Cancel clears both.
-
-The Korean display draws on 1990s electronic taxi meters. Tap a colored key or its label. The fifth key switches to the Japanese meter. The amounts under N Performance show the base fare and extra charges as they appear on the receipt. The Korean meter’s horse cycles through five vector poses at a pace set by vehicle speed. Unlit legs, hooves and tail segments remain faintly visible.
-
-Tap the dot-matrix sign above the Korean meter to cycle through red **빈차** (Vacant), blue **예약** (Reserved) and green **휴무** (Off duty). The **Vacant** key returns directly to Vacant. Driving while reserved or off duty adds no fare. Tap **Hired** to start the ride. The sign stays dark during the ride and payment.
-
-### Floating window and navigation
-
-Open **Settings → Floating → Presets → Music only** for a dedicated player. Choose from four sizes. The player remembers its size separately from the gauges. For gauges, choose the N look and a driving, temperature, tyre or custom set. Drag the window over another app and release it to show size and content controls for five seconds. Tap to return to the dashboard or hold to open My Apps.
-
-Drag the **navigation card** inside the dashboard to save its position for that screen. Tap it to dismiss the current turn while keeping lane and camera information. The large arrow shows how far it is to the next turn. The pin marks the remaining distance to your destination and the clock shows the arrival time when available. [DF Gauge](docs/images/guidance-df-en.png) places this information in a strip below the dials by default. Live guidance needs the existing navigation patch. Neon Drive keeps the pixel-style turn cue at the top within 300 m of a turn.
+**드래그 → 측정 준비**를 누르면 매번 안전 안내가 나타납니다. 주변을 살펴본 뒤 **확인 후 준비**를 누르세요. **취소**나 뒤로가기로 닫으면 측정이 시작되지 않습니다. 정차 상태를 유지하면 황색등 세 개가 차례로 켜지며 짧은 소리가 한 번씩 납니다. 녹색등은 높고 긴 소리로, 부정 출발은 낮은 소리 두 번으로 알려 줍니다. **DRAG** 옆 스피커로 신호음만 끌 수 있습니다. 앱을 다시 열어도 설정이 유지됩니다. 음량은 **설정 → 사운드 → 효과음 볼륨**에서 조절합니다.
 
 <table>
-<tr><td width="50%" valign="top"><img src="docs/images/floating-en.png" alt="Floating window size and readings" width="100%"><br>Floating window size and readings</td><td width="50%" valign="top"><img src="docs/images/guidance-en.png" alt="Turn and camera guidance" width="100%"><br>Turn and camera guidance</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/green-ko.png" alt="녹색 출발 신호" width="100%"><br>녹색 출발 신호</td><td width="50%" valign="top"><img src="docs/images/trace-ko.png" alt="12초간의 속도·RPM·변속 시점" width="100%"><br>12초간의 속도·RPM·변속 시점</td></tr>
 </table>
 
-## Compatibility
+### 내 차 3D
 
-The guarded installer supports **Korean Veloster N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental build `eng.vmadmin.20250902.081552` (`250902`, `STD_H`). The dashboard requires the factory `automotive` library. Other models, regions, firmware and ordinary Android devices are not validated.
+**내 차** 상단에서 색상·배경·번호판을 바꾸고 앞·뒤·옆·위 시점을 고를 수 있습니다. 배경은 블루 쇼룸, 해안 노을, 서킷 트랙, 한강 야경입니다. 이전 서킷 피트를 선택해 뒀다면 야외 트랙이 열립니다. 전환이 길어지면 현재 화면 위에 새 배경 이름과 로딩 표시가 나타납니다. **모형 조작**은 3D 모델의 문과 램프 등을 시험하는 메뉴입니다.
 
-**v1.19.2** was tested on the target car for installation, ignition reconnection, iPhone and Android N Drive connections, odometer and destination entry, per-car backup with restore, and OTA download with verification. **v1.19.4** applied N CUSTOM (exhaust) on a 6MT car and refused an unconfirmed ESC OFF. Background download and OTA installation, GPS lap timing and DCT cars remain to be checked in the car. [Verification by version](docs/STATUS.md)
+**자동**을 선택하면 시속 4km부터 여섯 시점으로 차량을 보여 줍니다. 시점에 따라 카메라가 앞바퀴에 다가가거나 운전석에서 앞을 바라봅니다. 운전석 핸들은 차량 조향각에 맞춰 회전하며 앞바퀴에는 조향비를 적용합니다. 정차·후진·주차 브레이크·속도 신호 단절 시 기본 보기로 돌아가며 조건이 맞으면 다시 시작합니다. 자동 촬영 중 메뉴가 숨겨지면 화면을 한 번 눌러 수동 보기로 복귀합니다. 차를 드래그하거나 시점을 직접 선택해도 자동이 꺼집니다. 마지막 선택은 다음 실행까지 저장됩니다. 3D 화면만 전환하며 실제 자동차는 제어하지 않습니다.
 
-## Install
+### N 에이펙스와 레이스
 
-You need the car parked with the engine running, and one of: a Windows or macOS computer, a Linux PC or Raspberry Pi, or an Android phone or tablet with a USB OTG adapter. Every installer carries both apps, so the car needs no internet.
+**N 에이펙스**는 상단의 점 9개 버튼 → 주행 데이터 → N 에이펙스에서 엽니다. 속도·기어·RPM은 왼쪽에 고정됩니다. 오른쪽에서 코너(2초 G 궤적과 조향각, 스로틀·브레이크 압력), 엔진(10초 부스트 그래프와 출력·토크, 온도 4종), 타이어(휠별 공기압과 속도, 배터리 전압·SOC)를 전환합니다. 타이어에서 **측면**(기본)·**탑뷰**·**숫자** 중 하나를 고르면 다음 실행에도 탭과 보기 방식이 유지됩니다. 숫자를 선택하면 차량 그림 없이 공기압이 크게 보입니다. 퍼포먼스·레이스·플로팅의 공기압 칸은 탑뷰를 사용합니다. 출력·토크·부스트는 계산값입니다. RPM 눈금의 빨간 구간은 F1 화면에서 설정한 변속 알림 기준을 따릅니다.
 
-1. **Download** the installer for your device from the [latest release](https://github.com/reikop/veloster-n-dashboard/releases/latest):
+**레이스**에서는 오른쪽 위 속도 칸을 누르면 음악 패널이 열립니다. 지원되는 재생 소스에서 이전 곡·재생/일시정지·다음 곡을 쓸 수 있습니다. 속도 칸을 다시 누르면 타이어와 조향 정보가 돌아옵니다.
 
-   | Device | File | Run |
+레트로의 **레인보우·원근 도로·VFD**는 브라운관처럼 한 번 번쩍이며 켜집니다. 주행 중에는 표시창이 가끔 살짝 휘고 소리 없이 잔노이즈가 나타납니다.
+
+### 카세트와 택시
+
+**카세트**는 화면을 열거나 다시 돌아올 때 현재 재생 중인 곡을 조회합니다. 표지를 받으면 14가지 색 계열에서 테이프 색을 고릅니다. 곡이 진행되면 왼쪽 릴의 테이프가 줄고 오른쪽 릴은 채워집니다. 왼쪽 바늘은 가속 페달(%), 오른쪽은 계산한 부스트(bar)입니다. 부스트 눈금은 1.0 bar에서 시작해 필요할 때 0.5 bar씩 확장됩니다.
+
+**택시**는 한 번 출발하면 한국의 출발 지역 요금과 일본 도쿄 요금을 함께 계산합니다. KR과 JP를 바꿔도 거리·시간·요금이 이어집니다. 지불하면 양쪽 요금이 확정되고, 빈차나 취소를 누르면 둘 다 초기화됩니다. 한국형은 1990년대 전자식 미터기를 참고했습니다. 하단의 다섯 번째 키로 일본형으로 전환합니다. 색상 키와 바로 위 글자 중 어느 쪽을 눌러도 됩니다. N Performance 아래에 영수증과 같은 기준으로 기본요금과 추가요금이 표시됩니다. 한국형 미터의 말은 차량 속도에 맞춰 다섯 자세로 달립니다. 꺼진 다리와 발굽, 꼬리의 선도 희미하게 남습니다. 요금은 참고용입니다.
+
+한국형 미터 상단 중앙의 도트 표시등을 누를 때마다 빨간색 **빈차** → 파란색 **예약** → 초록색 **휴무** 순으로 바뀝니다. 하단 **빈차** 키를 누르면 바로 빈차로 돌아갑니다. 예약과 휴무 중에는 이동해도 요금이 오르지 않습니다. 승객이 타면 **주행**을 눌러 요금 계산을 시작하세요. 주행과 지불 중에는 표시등이 꺼집니다.
+
+### 플로팅 창과 내비 안내
+
+**설정 → 플로팅 → 추천 → 음악만**을 고르면 음악 전용 창이 열립니다. 음악 창은 네 가지 크기 중 하나를 선택할 수 있고, 계기와 별도로 크기를 기억합니다. 계기 창에서는 N 스타일과 주행·온도·타이어·내 구성을 고릅니다. 다른 앱 위의 창을 끌어 놓고 5초 안에 크기나 구성을 바꿀 수 있습니다. 한 번 누르면 계기판, 길게 누르면 내 앱이 열립니다.
+
+계기판 안의 **내비 안내 카드**는 끌어 놓은 위치를 화면별로 기억합니다. 짧게 누르면 현재 회전 안내만 사라지고 차선과 단속 정보는 남습니다. 큰 화살표 옆에 다음 회전까지의 거리가 나옵니다. 핀 옆에는 목적지까지 남은 거리, 시계 옆에는 예상 도착 시각이 표시됩니다. [DF게이지](docs/images/guidance-df-ko.png)에서는 안내가 기본으로 게이지 아래에 가로로 놓입니다. 실시간 안내에는 기존 내비 패치가 필요합니다. 네온 드라이브에서는 회전 지점 300 m 이내에 상단 픽셀 안내가 나옵니다.
+
+<table>
+<tr><td width="50%" valign="top"><img src="docs/images/floating-ko.png" alt="플로팅 창 크기와 표시 항목" width="100%"><br>플로팅 창 크기와 표시 항목</td><td width="50%" valign="top"><img src="docs/images/guidance-ko.png" alt="현재 화면의 회전 안내와 단속 정보" width="100%"><br>현재 화면의 회전 안내와 단속 정보</td></tr>
+</table>
+
+## 호환성
+
+설치기 지원 대상은 **국내 벨로스터 N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental `eng.vmadmin.20250902.081552` (`250902`, `STD_H`)입니다. 계기판 실행에는 순정 `automotive` 라이브러리가 필요합니다. 다른 차종·지역·펌웨어·일반 Android 기기의 호환성은 확인하지 않았습니다.
+
+**v1.19.2**는 실차에서 설치, 시동 후 재연결, iPhone·Android의 N Drive 연결, 누적 거리와 목적지 입력, 차량별 백업과 복원, OTA 다운로드와 검증을 확인했습니다. **v1.19.4**는 6MT 실차에서 N CUSTOM 적용(배기음)과 ESC OFF 거절을 확인했습니다. 백그라운드 다운로드와 OTA 설치, GPS 랩 계측, DCT 차량은 실차 확인이 남아 있습니다. [버전별 확인 범위](docs/STATUS.md#한국어)
+
+## 설치
+
+정차·시동 켠 상태에서 합니다. Windows·맥 컴퓨터, 리눅스 PC·라즈베리파이, 또는 OTG 어댑터를 쓸 수 있는 안드로이드 폰·태블릿 중 하나가 있으면 됩니다. 설치기마다 두 앱이 들어 있어 차에서 인터넷이 없어도 됩니다.
+
+1. [최신 릴리스](https://github.com/reikop/veloster-n-dashboard/releases/latest)에서 기기에 맞는 설치기를 **받습니다**.
+
+   | 기기 | 파일 | 실행 |
    | --- | --- | --- |
-   | Windows | `vn-installer-windows.zip` | unzip, double-click `N계기판설치.cmd`, then **[설치]** in the window |
-   | macOS | `vn-installer-mac.zip` | unzip, open `N 계기판 설치.app` (first time: System Settings → Privacy & Security → Open Anyway) |
-   | Android phone or tablet | `vn-installer-android.apk` | install it, connect with a USB-C → USB-A OTG adapter and an A-A cable (car – A-to-C adapter – C-to-A cable – A-to-C adapter – phone has also worked), tap **[설치]** |
-   | Linux / Raspberry Pi | `vn-installer-linux.zip` | `unzip vn-installer-linux.zip -d vn && cd vn && bash install.sh` |
+   | Windows | `vn-installer-windows.zip` | 압축을 풀고 `N계기판설치.cmd` 더블클릭 → 창에서 **[설치]** |
+   | 맥 | `vn-installer-mac.zip` | 압축을 풀고 `N 계기판 설치.app` 실행(처음 한 번: 시스템 설정 → 개인정보 보호 및 보안 → [그래도 열기]) |
+   | 안드로이드 폰·태블릿 | `vn-installer-android.apk` | 설치 후 OTG 어댑터(USB-C → USB-A 암) + A-A 케이블로 차에 연결(차 – A to C 젠더 – C to A 케이블 – A to C 젠더 – 폰 구성으로도 연결된 사례가 있음), **[설치]** |
+   | 리눅스·라즈베리파이 | `vn-installer-linux.zip` | `unzip vn-installer-linux.zip -d vn && cd vn && bash install.sh` |
 
-2. **Engineering mode** on the car: Settings → **SW 정보/업데이트**, tap the hidden area left of the update buttons **5 times**, then the right one **once**, within 10 seconds. Password: `0567` in 2026, `1278` in 2027.
-3. **USB debugging**: Engineering mode → **Diagnosis → Factory Test**, send these three lines one at a time, pressing [SEND] after each:
+2. 차에서 **엔지니어링 모드**: 설정 → **SW 정보/업데이트**에서 업데이트 버튼 줄의 왼쪽 숨은 영역을 **5번**, 오른쪽 숨은 영역을 **1번**, 10초 안에 누릅니다. 암호는 2026년 `0567`, 2027년 `1278`입니다.
+3. **USB 디버깅 켜기**: 엔지니어링 모드 → **Diagnosis → Factory Test**에서 아래 세 줄을 한 줄씩 입력하고 매번 [SEND]를 누릅니다.
 
    ```
    0A 01
@@ -190,31 +188,29 @@ You need the car parked with the engine running, and one of: a Windows or macOS 
    0A 02
    ```
 
-   If My Apps or N Dashboard 1.11.0+ is already installed, **My Apps → USB 디버깅 → ON** or **N Dashboard settings → 정보 → USB 디버깅 ON** does the same.
-4. **Connect** the car's USB port to the computer (a data cable, not a charge-only one) and start the install. The installer checks it is a `jsn_kr` head unit on API 17 (another build number only shows a warning), installs both apps and opens My Apps on the car screen.
-5. **USB debugging turns off** by itself when you restart the engine.
+   '내 앱'이나 N 계기판 1.11.0 이상이 이미 있으면 **'내 앱' → USB 디버깅 → ON** 또는 **N 계기판 설정 → 정보 → USB 디버깅 ON**으로 대신할 수 있습니다.
+4. 차 USB 포트와 컴퓨터를 **연결**하고(충전 전용이 아닌 데이터 케이블) 설치를 시작합니다. 설치기가 `jsn_kr`·API 17인지 확인한 뒤(빌드 번호가 다르면 경고만 함) 두 앱을 설치하고 차 화면에 '내 앱'을 엽니다.
+5. **USB 디버깅은 시동을 껐다 켜면 저절로 꺼집니다.**
 
-**Updates:** run the installer again; an app already at the same version is skipped. From 1.15.0 a USB stick works too ([USB update](docs/USB_UPDATE.md)). When a newer release is out, the Windows and macOS installers show an **[업데이트]** button that fetches the new installer (hash-checked) and opens it, the phone installer shows an update band, and the console installers ask.
+**업데이트:** 설치기를 다시 실행하면 됩니다. 1.15.0부터는 USB 메모리로도 됩니다([USB 업데이트](docs/USB_UPDATE.md)). 같은 버전이 깔린 앱은 건너뜁니다. 새 릴리스가 나오면 Windows·맥 창 설치기에 **[업데이트]** 단추가 떠서 새 설치기를 받아(해시 확인) 열어 주고, 폰 설치 앱은 업데이트 띠를, 콘솔 설치기는 받을지 묻습니다.
 
-Removing, diagnostics files and troubleshooting: [owner install guide (Korean)](INSTALL.md) · [ADB connection](docs/ADB_EN.md) · [installer details](installer/README.md)
+지우기, 진단 기록, 안 될 때: [차주용 설치 안내](INSTALL.md) · [ADB 연결](docs/ADB.md) · [설치기 자세히](installer/README.md)
 
-## Documentation
+## 문서
 
-| Guide | English | 한국어 |
+| 순서 | 한국어 | English |
 | --- | --- | --- |
-| 01 · Compatibility and verification | [Status](docs/STATUS.md) | [확인 범위](docs/STATUS.md#한국어) |
-| 02 · ADB and USB connection | [ADB](docs/ADB_EN.md) | [ADB 연결](docs/ADB.md) |
-| 03 · Install, update and recover | [Install](docs/INSTALL_EN.md) | [설치·복귀](docs/INSTALL.md) |
-| 04 · My Apps and shortcuts | [My Apps](docs/MY_APPS.md) · [Quick entry](docs/QUICK_ENTRY.md) | [내 앱](docs/MY_APPS_ko.md) · [바로가기](docs/QUICK_ENTRY_ko.md) |
-| 05 · Language settings | [Languages](docs/LANGUAGES.md) | [언어](docs/LANGUAGES.md#한국어) |
-| 06 · Development and research | [Documentation index](docs/README.md#development-and-research) | [개발·연구 색인](docs/README.md#development-and-research) |
+| 01 · 호환성·검증 | [확인 범위](docs/STATUS.md#한국어) | [Status](docs/STATUS.md) |
+| 02 · ADB·USB 연결 | [ADB 연결](docs/ADB.md) | [ADB](docs/ADB_EN.md) |
+| 03 · 설치·업데이트·복귀 | [설치](docs/INSTALL.md) | [Install](docs/INSTALL_EN.md) |
+| 04 · 내 앱·바로가기 | [내 앱](docs/MY_APPS_ko.md) · [바로가기](docs/QUICK_ENTRY_ko.md) | [My Apps](docs/MY_APPS.md) · [Quick entry](docs/QUICK_ENTRY.md) |
+| 05 · 언어 설정 | [언어](docs/LANGUAGES.md#한국어) | [Languages](docs/LANGUAGES.md) |
+| 06 · 개발·연구 | [개발·연구 색인](docs/README.md#development-and-research) | [Documentation index](docs/README.md#development-and-research) |
 
-<a id="source-and-tests"></a>
+## 개발
 
-## Development
+[`apps/`](apps/)는 두 앱, [`shared/`](shared/)는 계기판 UI·데이터 처리 소스입니다. [`compile-stubs/`](compile-stubs/)는 빌드 전용 OEM 선언이고, [`scripts/`](scripts/)·[`tests/`](tests/)는 빌드·무결성·호스트 검사 도구입니다. [`installer/`](installer/README.md)는 차주용 설치기(Windows·macOS·리눅스)입니다.
 
-[`apps/`](apps/) contains the two apps; [`shared/`](shared/) contains dashboard/UI/data code. [`compile-stubs/`](compile-stubs/) supplies build-only OEM declarations. [`scripts/`](scripts/) and [`tests/`](tests/) provide build, integrity and host checks. [`installer/`](installer/README.md) holds the owner installers (Windows, macOS, Linux).
+[빌드·테스트](docs/BUILD.md) · [개발 과정](docs/RESEARCH_ko.md)
 
-[Build and test](docs/BUILD.md) · [Research walkthrough](docs/RESEARCH.md)
-
-Project-authored code and documentation: [MIT](LICENSE). [Dependency and signing notices](NOTICE.md). The public AOSP test certificate is not a private publisher identity or an OTA key. Source builds are unsigned. OEM firmware/APKs, private logs, identifiers and signing keys are not distributed. Unofficial project; no manufacturer affiliation.
+자체 코드·문서는 [MIT](LICENSE)입니다. [의존성·서명 안내](NOTICE.md)를 참고하세요. 공개 AOSP 시험 인증서는 독점 배포자 신원이나 OTA 키가 아닙니다. 소스 빌드 결과는 서명 전 APK입니다. 제조사 펌웨어·APK, 개인 로그·식별자·개인키는 배포하지 않습니다. 제조사와 무관한 비공식 프로젝트입니다.

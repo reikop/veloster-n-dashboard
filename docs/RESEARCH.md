@@ -2,7 +2,7 @@
 
 [Documentation / 문서 안내](README.md) · [Status / 확인 범위](STATUS.md)
 
-**English** | [한국어](RESEARCH_ko.md) | [Project](../README.md)
+**English** | [한국어](RESEARCH_ko.md) | [Project](../README_en.md)
 
 This project began with the Veloster N BlueLink update package. We identified its Android components, traced how N Mode receives vehicle data, compared the download against the actual head unit, and eventually built a separate app. This guide records that process and provides a `nudl` download procedure for researchers.
 
@@ -146,6 +146,6 @@ python3 scripts/test.py --java /path/to/jdk17/bin/java
 python3 scripts/verify_release.py
 ```
 
-Follow [BUILD.md](BUILD.md) or the [English README build example](../README.md#source-and-tests) for the external SDK tool paths. The public build emits unsigned APKs. During export, both rebuilt DEX/resource/manifest payloads matched the supplied signed releases; nine synthetic host test programs passed. That is distinct from vehicle validation.
+Follow [BUILD.md](BUILD.md) or the [English README build example](../README_en.md#source-and-tests) for the external SDK tool paths. The public build emits unsigned APKs. During export, both rebuilt DEX/resource/manifest payloads matched the supplied signed releases; nine synthetic host test programs passed. That is distinct from vehicle validation.
 
 For research on another head unit, record its region/model/build, keep its original files privately, and verify each ABI and data format independently. Share conclusions or appropriately redacted evidence rather than raw catalog authorization fields, vehicle identifiers, OEM binaries, or private logs. Nothing in the public MIT license grants rights to redistribute the manufacturer's firmware.
