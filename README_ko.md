@@ -12,7 +12,7 @@
 
 N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
-## v1.19.6 · 블루투스 패치와 내비 검색
+## v1.19.6 · 블루투스 패치, 녹음 엔진음과 내비 검색
 
 [다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.6) · [v1.19.6 변경 내역](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 23개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
 
