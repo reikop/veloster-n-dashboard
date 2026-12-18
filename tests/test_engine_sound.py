@@ -11,7 +11,7 @@ from test_quick_entry_runtime import java_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
-    'android/content/Context.java': 'package android.content; public class Context {}',
+    'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}}',
     'android/media/AudioFormat.java': 'package android.media; public class AudioFormat {public static final int CHANNEL_OUT_MONO=4,ENCODING_PCM_16BIT=2;}',
     'android/media/AudioManager.java': 'package android.media; public class AudioManager {public static final int STREAM_MUSIC=3;}',
     'android/media/AudioTrack.java': '''package android.media;
@@ -64,14 +64,48 @@ import android.os.ServiceManager;
 public class MicomAudioManager {
  public static final java.util.List<Integer> starts=new java.util.concurrent.CopyOnWriteArrayList<Integer>();
  public static final java.util.List<Integer> ends=new java.util.concurrent.CopyOnWriteArrayList<Integer>();
- public static boolean allow=true;
+ public static boolean allow=true,dropSettings,denyGroup,resetOnStart,badIdentity;
+ public static int allocated=0x44,created,configured,mainSource=15,mainVolume=17;
+ public static StreamTypeParameter state;
  public MicomAudioManager(android.content.Context c){}
- public boolean startAudio(int type){starts.add(type);if(!allow)return false;event(true,type);return true;}
- public boolean endAudio(int type){ends.add(type);event(false,type);return true;}
+ public int createStreamType(String owner,int channel,int type){
+  created++;if(channel!=4||type!=1000)throw new AssertionError("private alert request");
+  state=new StreamTypeParameter();state.name=owner;return allocated;
+ }
+ public StreamTypeParameter getStreamTypeParameter(int type){
+  if(type!=allocated)throw new AssertionError("only read own channel");
+  StreamTypeParameter p=state.copy();if(badIdentity)p.name="another-app";return p;
+ }
+ public void setStreamTypeParameter(int type,StreamTypeParameter p){
+  if(type<0x44||type!=allocated)throw new AssertionError("do not modify a built-in source");
+  configured++;if(!dropSettings)state=p.copy();
+ }
+ public boolean setStreamTypeVolumeGroup(int type,int group){
+  if(type!=allocated||group!=0x26)throw new AssertionError("V141 voice group, not Gen5W 0x27");
+  if(denyGroup)return false;state.volumeGroup=group;return true;
+ }
+ public boolean startAudio(int type){
+  starts.add(type);if(type!=allocated)throw new AssertionError("no built-in navigation/alarm/music fallback");
+  if(!allow)return false;if(resetOnStart)state.priority=1;event(true,type);return true;
+ }
+ public boolean endAudio(int type){
+  if(type!=allocated)throw new AssertionError("never close music or another navigation source");
+  ends.add(type);event(false,type);return true;
+ }
  public static void event(boolean start,int type){
   if(type==3)ServiceManager.event(start?0xf:0x10,0);
   ServiceManager.event(start?0x20:0x21,type);
  }
+}''',
+    'com/hkmc/media/StreamTypeParameter.java': '''package com.hkmc.media;
+public class StreamTypeParameter {
+ public String name;public int channel=4,type=0x3c,group=0x32,priority=1,volumeGroup=-1,position=-1;
+ public boolean muteMain;
+ public StreamTypeParameter copy(){StreamTypeParameter p=new StreamTypeParameter();p.name=name;p.channel=channel;p.type=type;p.group=group;p.priority=priority;p.volumeGroup=volumeGroup;p.position=position;p.muteMain=muteMain;return p;}
+ public String getName(){return name;}public int getChannel(){return channel;}public int getType(){return type;}
+ public int getTypeGroup(){return group;}public int getVolumeGroup(){return volumeGroup;}
+ public int getSoundPriority(){return priority;}public boolean isMuteMain(){return muteMain;}
+ public void setSoundPriority(int p){priority=p;}public void setMuteMain(boolean m){muteMain=m;}
 }''',
     'com/veloster/vehicle/PitRenderer.java': 'package com.veloster.vehicle; public class PitRenderer {}',
     'com/veloster/vehicle/Telemetry.java': '''package com.veloster.vehicle; public class Telemetry {
@@ -91,6 +125,9 @@ public class EngineSoundRuntime {
  static void reset(){
   check(ServiceManager.listener==null,"listener released");AudioTrack.current=null;
   MicomAudioManager.starts.clear();MicomAudioManager.ends.clear();MicomAudioManager.allow=true;
+  MicomAudioManager.dropSettings=MicomAudioManager.denyGroup=MicomAudioManager.resetOnStart=MicomAudioManager.badIdentity=false;
+  MicomAudioManager.allocated=0x44;MicomAudioManager.created=MicomAudioManager.configured=0;MicomAudioManager.state=null;
+  check(MicomAudioManager.mainSource==15&&MicomAudioManager.mainVolume==17,"music source/volume preserved");
   ServiceManager.available=true;SystemClock.now+=10000;
  }
  static AudioTrack track()throws Exception{
@@ -103,32 +140,40 @@ public class EngineSoundRuntime {
  }
  static short[] next(AudioTrack t,long ms)throws Exception{SystemClock.now+=ms;t.next.release();return block(t);}
  static boolean audible(short[] pcm){for(short p:pcm)if(p!=0)return true;return false;}
- static void closed(EngineSound sound,AudioTrack t){sound.play(-1);check(t.stopped&&t.released,"track closed");cases++;}
+ static void music(){check(MicomAudioManager.mainSource==15&&MicomAudioManager.mainVolume==17,"music source/volume preserved");}
+ static void closed(EngineSound sound,AudioTrack t){sound.play(-1);check(t.stopped&&t.released,"track closed");music();cases++;}
+ static void stopped(EngineSound sound)throws Exception{
+  java.lang.reflect.Field f=EngineSound.class.getDeclaredField("thread");f.setAccessible(true);Thread t=(Thread)f.get(sound);
+  t.join(2000);check(!t.isAlive(),"unsupported route stops without fallback");sound.play(-1);music();cases++;
+ }
  static void defaultRoute()throws Exception{
   for(int mode:new int[]{SoundYield.OFF,SoundYield.DUCK,SoundYield.STOP}){
    reset();EngineSound.yieldMode=mode;Telemetry data=new Telemetry();EngineSound sound=new EngineSound(new Context(),data);
    sound.play(0);AudioTrack t=track();block(t);short[] pcm=next(t,50);
-   check(t.stream==12,"engine PCM uses STREAM_NAVI");
-   check(MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==SoundYield.NAVI,"continuous engine uses navigation, never alarm or MY_MUSIC");
-   check(audible(pcm),"own navigation callbacks do not silence engine, mode="+mode);
+   check(t.stream==5,"engine PCM uses notification mix");
+   check(MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x44,"continuous engine uses its private channel");
+   check(MicomAudioManager.state.priority==3&&!MicomAudioManager.state.muteMain&&MicomAudioManager.state.volumeGroup==0x26,"same-mix priority and V141 guidance volume are read back");
+   check(MicomAudioManager.state.position==-1,"firmware speaker position retained");
+   check(audible(pcm),"own channel callbacks do not silence engine, mode="+mode);
    next(t,50);check(MicomAudioManager.starts.size()==1,"does not repeatedly grab route");
-   closed(sound,t);check(MicomAudioManager.ends.size()==1&&MicomAudioManager.ends.get(0)==SoundYield.NAVI,"closes own route once");
+   closed(sound,t);check(MicomAudioManager.ends.size()==1&&MicomAudioManager.ends.get(0)==0x44,"closes own route once");
   }
  }
  static void foreignNavigation()throws Exception{
   for(int mode:new int[]{SoundYield.OFF,SoundYield.DUCK,SoundYield.STOP}){
    reset();EngineSound.yieldMode=mode;EngineSound sound=new EngineSound(new Context(),new Telemetry());
    sound.play(0);AudioTrack t=track();block(t);next(t,50);
-   SystemClock.now+=1500;MicomAudioManager.event(true,SoundYield.NAVI);
+   SystemClock.now+=1500;MicomAudioManager.event(true,0x44);
    next(t,200);closed(sound,t);
    check(MicomAudioManager.ends.isEmpty(),"stopping engine cannot close another navigation owner's route, mode="+mode);
   }
  }
  static void refused(boolean listener)throws Exception{
   reset();EngineSound.yieldMode=SoundYield.OFF;ServiceManager.available=listener;MicomAudioManager.allow=false;
-  EngineSound sound=new EngineSound(new Context(),new Telemetry());sound.play(0);AudioTrack t=track();block(t);next(t,50);
-  closed(sound,t);
-  check(MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==SoundYield.NAVI,"no fallback to muting alarm on refusal");
+  EngineSound sound=new EngineSound(new Context(),new Telemetry());sound.play(0);
+  if(listener){AudioTrack t=track();block(t);next(t,50);closed(sound,t);}
+  else stopped(sound);
+  check(MicomAudioManager.starts.size()==(listener?1:0),"no fallback or open without an ownership listener");
   check(MicomAudioManager.ends.isEmpty(),"refused start has no matching end, listener="+listener);
  }
  static void idleAndReverse()throws Exception{
@@ -146,8 +191,43 @@ public class EngineSoundRuntime {
   check(!off.yielding(500)&&off.gain(500)==1,"OFF keeps optional prompt yielding off");
   cases++;
  }
+ static void navigationAlongside()throws Exception{
+  for(int mode:new int[]{SoundYield.OFF,SoundYield.DUCK,SoundYield.STOP}){
+   reset();EngineSound.yieldMode=mode;EngineSound sound=new EngineSound(new Context(),new Telemetry());
+   sound.play(0);AudioTrack t=track();block(t);next(t,50);
+   SystemClock.now+=1600;MicomAudioManager.event(true,SoundYield.NAVI);next(t,200);
+   closed(sound,t);check(MicomAudioManager.ends.size()==1&&MicomAudioManager.ends.get(0)==0x44,"only private stream closes during real navigation");
+  }
+ }
+ static void configurationFailures()throws Exception{
+  for(int fault=0;fault<5;fault++){
+   reset();EngineSound.yieldMode=SoundYield.OFF;
+   if(fault==0)MicomAudioManager.allocated=3;
+   if(fault==1)MicomAudioManager.allocated=-1;
+   if(fault==2)MicomAudioManager.dropSettings=true;
+   if(fault==3)MicomAudioManager.denyGroup=true;
+   if(fault==4)MicomAudioManager.badIdentity=true;
+   EngineSound sound=new EngineSound(new Context(),new Telemetry());sound.play(0);stopped(sound);
+   check(MicomAudioManager.starts.isEmpty()&&MicomAudioManager.ends.isEmpty(),"bad configuration never opens or closes anything, fault="+fault);
+   if(fault<2)check(MicomAudioManager.configured==0,"invalid allocation never configures a built-in source");
+  }
+ }
+ static void changedDuringStart()throws Exception{
+  reset();EngineSound.yieldMode=SoundYield.OFF;MicomAudioManager.resetOnStart=true;
+  EngineSound sound=new EngineSound(new Context(),new Telemetry());sound.play(0);AudioTrack t=track();block(t);next(t,50);
+  check(MicomAudioManager.ends.size()==1,"bad post-start settings close a confirmed own start");
+  closed(sound,t);check(MicomAudioManager.ends.size()==1,"failed post-start verification is not closed twice");
+ }
+ static void lostIdentity()throws Exception{
+  reset();EngineAudioRoute r=EngineAudioRoute.prepare(new Context());check(r!=null&&r.start(),"route opened");
+  MicomAudioManager.badIdentity=true;r.close();
+  check(MicomAudioManager.ends.isEmpty(),"changed owner is never closed");music();cases++;
+ }
  public static void main(String[] args)throws Exception{
-  defaultRoute();foreignNavigation();refused(true);refused(false);idleAndReverse();optionalYield();
+  try{
+   defaultRoute();foreignNavigation();refused(true);refused(false);idleAndReverse();optionalYield();
+   navigationAlongside();configurationFailures();changedDuringStart();lostIdentity();
+  }catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine audio lifecycle cases");
  }
 }'''
@@ -167,13 +247,13 @@ class EngineSoundTests(unittest.TestCase):
             harness = root / 'EngineSoundRuntime.java'
             harness.write_text(HARNESS)
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'EngineSynth', 'SoundYield')]
+                                    for name in ('EngineSound', 'EngineSynth', 'SoundYield', 'EngineAudioRoute')]
             result = subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(root), *map(str, sources)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineSoundRuntime'],
                                     capture_output=True, text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 10 engine audio lifecycle cases', result.stdout)
+            self.assertIn('PASS 20 engine audio lifecycle cases', result.stdout)
 
 
 if __name__ == '__main__':

@@ -9,15 +9,15 @@ import android.os.SystemClock;
 /**
  * Plays EngineSynth from the shared Telemetry. On this head unit an app's PCM reaches the amplifier only after the
  * micom opens a path for it (MicomAudioService.startAudio; AudioService never asks), which is why the first version,
- * a plain media-stream AudioTrack, was silent in the car. The default uses STREAM_NAVI and the navigation mix path;
- * holding SYSTEM_ALARM for continuous engine audio suppresses the music on the head unit. The alternative routes
- * are retained for compatibility. Silent in reverse and without fresh rpm. Physical mixing needs a vehicle check.
+ * a plain media-stream AudioTrack, was silent in the car. The default uses an app-owned alert channel with equal
+ * mixing priority so continuous engine audio does not request navigation/alarm priority over the music source.
+ * Silent in reverse and without fresh rpm. Physical mixing needs a vehicle check.
  */
 final class EngineSound implements Runnable {
     /** Android stream and micom stream type per route (SettingsLayout.SOUND_ROUTES names them). */
     private static final int STREAM_NAVI=12;   // android.media.AudioSystem.STREAM_NAVI on this firmware
-    private static final int[] ROUTE_STREAM={STREAM_NAVI,STREAM_NAVI,AudioManager.STREAM_MUSIC,AudioManager.STREAM_MUSIC};
-    private static final int[] ROUTE_MICOM={SoundYield.NAVI,SoundYield.NAVI_SOUNDEFFECT,0x31,-1};
+    private static final int[] ROUTE_STREAM={EngineAudioRoute.PCM_STREAM,STREAM_NAVI,AudioManager.STREAM_MUSIC,AudioManager.STREAM_MUSIC};
+    private static final int[] ROUTE_MICOM={-1,SoundYield.NAVI_SOUNDEFFECT,0x31,-1};
     private static final int BLOCK=512;   // about 46 ms at 11.025 kHz on top of the 40..80 ms hscan rate
     /** 소리 반응 속도 "빠름": blocks of 256 (23 ms) and a buffer of 2 blocks instead of 512 and 4, so the sound is written about
      *  70 ms instead of 139 ms ahead. The risk is a gap when the UI thread stalls (the draw takes 40..130 ms here), which is why
@@ -65,9 +65,13 @@ final class EngineSound implements Runnable {
         // drawing and the whole UI stuttered. The stream buffer below is large enough to ride out the lower priority.
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
         int r=route,micom=ROUTE_MICOM[r],mode=yieldMode;
-        Object router=null;AudioTrack track=null;
+        Object router=null;AudioTrack track=null;EngineAudioRoute mix=null;
         SoundYield yield=new SoundYield(mode);MicomListener ears=null;boolean open=false;double lastGain=0;
         try{
+            if(r==0){
+                mix=EngineAudioRoute.prepare(context);if(mix==null)return;
+                router=mix.router();micom=mix.type();
+            }
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
             final int blk=fast?BLOCK/2:BLOCK;
             int bytes=Math.max(min,blk*2*(fast?2:4));long aheadMs=(bytes/2+blk)*1000L/EngineSynth.RATE;   // write blocks on a full buffer: this far ahead
@@ -75,8 +79,11 @@ final class EngineSound implements Runnable {
                 bytes,AudioTrack.MODE_STREAM);
             if(track.getState()!=AudioTrack.STATE_INITIALIZED){android.util.Log.w("VehicleDash","Engine sound: AudioTrack not initialised, stream "+ROUTE_STREAM[r]);return;}
             ears=MicomListener.register(yield,micom);if(ears==null)yield=null;
-            if(yield==null){if(micom>=0)router=startMicom(context,micom);}
-            else{router=micom>=0?newRouter(context):null;if(router==null)open=true;}   // no path to manage: only the gain follows the voices
+            if(mix!=null&&yield==null)return; // do not open the private route without ownership events
+            if(mix==null){
+                if(yield==null){if(micom>=0)router=startMicom(context,micom);}
+                else{router=micom>=0?newRouter(context):null;if(router==null)open=true;}
+            }
             track.play();
             android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+ROUTE_STREAM[r]+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B ahead "+aheadMs+" ms");
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);float[] f=new float[blk];short[] pcm=new short[blk];int flames=0;
@@ -99,11 +106,11 @@ final class EngineSound implements Runnable {
                 if(yield!=null){   // the path follows the head unit's voices (SoundYield): open, closed, taken back
                     long up=SystemClock.uptimeMillis();
                     if(router!=null){int act=yield.tick(up,live&&volume>0||beepMix!=null,lastGain);
-                        if(act==SoundYield.ACT_OPEN||act==SoundYield.ACT_REGRAB){yield.ownStartCalled(up);boolean ok=micomStart(router,micom);
+                        if(act==SoundYield.ACT_OPEN||act==SoundYield.ACT_REGRAB){yield.ownStartCalled(up);boolean ok=mix!=null?mix.start():micomStart(router,micom);
                             if(act==SoundYield.ACT_OPEN)yield.openResult(ok,up);else yield.regrabResult(ok,up);open=ok;
                             android.util.Log.i("VehicleDash","Engine sound: "+(act==SoundYield.ACT_OPEN?"open":"regrab")+" "+ok);}
                         else if(act==SoundYield.ACT_CLOSE){
-                            if(open&&!yield.skipEnd(up)){yield.ownEndCalled(up);endMicom(router,micom);}
+                            if(open&&!yield.skipEnd(up)){yield.ownEndCalled(up);if(mix!=null)mix.close();else endMicom(router,micom);}
                             if(open)android.util.Log.i("VehicleDash","Engine sound: closed, voices "+yield.activeSources(up));
                             open=false;}}
                     double g=open?yield.gain(up):0,g0=lastGain;lastGain=g;   // closed: silent, so nothing leaks into a voice's channel
@@ -127,7 +134,9 @@ final class EngineSound implements Runnable {
             EngineSynth.voiced=false;
             if(track!=null){try{track.stop();}catch(IllegalStateException ignored){/* never started */}track.release();}
             if(ears!=null)ears.unregister();
-            if(router!=null&&(yield==null||open&&!yield.skipEnd(SystemClock.uptimeMillis())))endMicom(router,micom);
+            if(router!=null&&(yield==null||open&&!yield.skipEnd(SystemClock.uptimeMillis()))){
+                if(mix!=null){if(open)mix.close();}else endMicom(router,micom);
+            }
         }
     }
 
