@@ -36,12 +36,6 @@ public final class UiText {
         EN.put("3D 모델을 불러오지 못했습니다","Could not load the 3D model");
         EN.put("3D 화면을 그릴 수 없습니다","Cannot draw the 3D view");
         EN.put("4 × 3 보기","4 x 3 grid");
-        EN.put("4기통 · 2.0 터보 핫해치","Four · 2.0 turbo hot hatch");
-        EN.put("4기통 · 경량 자연흡기","Four · light NA");
-        EN.put("4기통 · 고회전 캠 전환","Four · high-rev cam changeover");
-        EN.put("4기통 · 디젤 터보","Four · turbo diesel");
-        EN.put("4기통 · 랠리 안티랙","Four · rally anti-lag");
-        EN.put("4기통 · 수평대향 터보","Four · flat-four turbo");
         EN.put("5도 위로","Up a fifth");
         EN.put("5분","5 min");
         EN.put("80년대","80s");
@@ -91,6 +85,8 @@ public final class UiText {
         EN.put("N 스타일","N style");
         EN.put("N 에이펙스","N APEX");
         EN.put("N 퍼포먼스 화면","N Performance screen");
+        EN.put("NEMESIS 녹음 음원 6종","Six NEMESIS recording profiles");
+        EN.put("NEMESIS 음원팩을 설치해야 합니다","Install the NEMESIS recording pack");
         EN.put("OFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.","OFF: returns to normal USB mode and can drop the PC connection.");
         EN.put("OFF는 PC 연결을 끊을 수 있습니다 · 시동을 껐다 켜면 저절로 꺼집니다","OFF can drop the PC connection · it switches off by itself when the engine restarts");
         EN.put("R · 부스트","R · boost");
@@ -106,9 +102,6 @@ public final class UiText {
         EN.put("USB 업데이트 파일을 쓸 수 없습니다.","The USB update files cannot be used.");
         EN.put("USB에 든 버전","Version on the stick");
         EN.put("USB에서 vn-update 폴더를 찾지 못했습니다","No vn-update folder found on the USB stick");
-        EN.put("V6 트윈터보","V6 twin-turbo");
-        EN.put("V8 크로스플레인","V8 cross-plane");
-        EN.put("V8 플랫플레인","V8 flat-plane");
         EN.put("VFD 등 9종 · 좌우 터치","9 incl. VFD · tap left/right");
         EN.put("Wi-Fi 끄기 실패/시간 초과. 백업을 보존했습니다. 원상복구하세요.","Wi-Fi shutdown failed or timed out. Backup retained; restore the original settings.");
         EN.put("Wi-Fi/AP 상태가 안정된 꺼짐/켜짐 상태가 아닙니다. 변경하지 않았습니다.","Wi-Fi/AP is not in a stable on/off state. No changes were made.");
@@ -139,6 +132,7 @@ public final class UiText {
         EN.put("가속 측정·최고값","Acceleration runs and peaks");
         EN.put("가속 측정마다 상위 5개를 날짜와 함께 보관합니다 (앱을 지워도 백업 파일에 남음)","The best five of each run are kept with their date (they stay in the backup file after removal)");
         EN.put("가속 페달","Accelerator");
+        EN.put("가속·감속 녹음은 페달에 맞춰 전환합니다","Throttle blends acceleration and coast recordings");
         EN.put("가속해 들어가면 측정","Accelerate through to log a run");
         EN.put("가장자리 버튼 + 알림","Floating + notification");
         EN.put("가장자리 버튼 + 알림 / Floating + notification","Floating + notification");
@@ -548,7 +542,6 @@ public final class UiText {
         EN.put("스로틀 개도","Throttle position");
         EN.put("스타일","Style");
         EN.put("스튜디오","Studio");
-        EN.put("스포츠 머플러","Sport muffler");
         EN.put("승차","Pick-up");
         EN.put("시간 그래프","Values over time");
         EN.put("시간 초과 · 취소됨","Timed out · disarmed");
@@ -562,6 +555,7 @@ public final class UiText {
         EN.put("신호 단속","Red light camera");
         EN.put("신호 없음","No signal");
         EN.put("실시간","Live");
+        EN.put("실제 RPM에 맞춰 녹음 음원을 재생합니다","Recordings follow the measured engine RPM");
         EN.put("실행 가능한 기본 앱이 더 없습니다.","No other system apps are available to open.");
         EN.put("실행 가능한 액티비티가 없습니다: ","No launchable activity: ");
         EN.put("실행 바로가기 / Quick entry","Quick entry");
@@ -702,6 +696,7 @@ public final class UiText {
         EN.put("음악 띠","Music strip");
         EN.put("음악 위에 섞여 들리고, 소리를 낼 때","It mixes over the music; while it plays");
         EN.put("음악 제어 요청을 보낼 수 없습니다","Could not send the playback command");
+        EN.put("음악과 엔진음이 함께 재생됩니다","Music and engine audio play together");
         EN.put("음악만","Music only");
         EN.put("음악이 잠깐 작아질 수 있습니다","the music may dip briefly");
         EN.put("이 USB 업데이트는 쓸 수 없습니다","This USB update cannot be used");
@@ -814,7 +809,6 @@ public final class UiText {
         EN.put("주행거리","Odometer");
         EN.put("줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 즐겨찾기 줄 위 화면이 상단 바에 나옵니다","Tap a row to show or hide it, ▲▼ to reorder · the screens above the favourites line are on the top bar");
         EN.put("중 (+6 dB)","Medium (+6 dB)");
-        EN.put("중통 제거","Resonator delete");
         EN.put("즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기","Favourites = the top bar · choose them with the favourites line in Settings → Screens");
         EN.put("지금","Now");
         EN.put("지금 모드","Mode now");
@@ -827,8 +821,6 @@ public final class UiText {
         EN.put("지불","Pay");
         EN.put("지우기","Clear");
         EN.put("지하차도 진입","Enter underpass");
-        EN.put("직렬 4기통 터보","Inline-4 turbo");
-        EN.put("직렬 6기통 터보","Inline-6 turbo");
         EN.put("직전 코너 최대 횡가속","Last corner's peak lateral G");
         EN.put("직전 코너 최저 속도","Last corner's lowest speed");
         EN.put("직접 고르기","Pick myself");
@@ -950,7 +942,6 @@ public final class UiText {
         EN.put("포천 레이스웨이","Pocheon Raceway");
         EN.put("표시 항목","Readings");
         EN.put("표시할 설치 앱이 없습니다. 앱 설치 뒤 다시 열거나 목록 편집에서 선택하세요.","No installed apps to show. Reopen after installing an app or select one in Edit app list.");
-        EN.put("풀 배기 · 팝앤뱅","Straight pipe · pops");
         EN.put("풀림","LOST");
         EN.put("프리텐다드 (Pretendard)","Pretendard");
         EN.put("플로팅","Floating");

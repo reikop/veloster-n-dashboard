@@ -101,7 +101,7 @@ final class ShiftBeep implements Runnable {
     static synchronized short[] dragPcm(int cue,boolean mix){
         int slot=(cue-1)*2+(mix?1:0);
         if(DRAG_PCM[slot]==null)
-            DRAG_PCM[slot]=build(DRAG_NOTES[cue-1],mix?EngineSynth.RATE:RATE,mix?0:60);
+            DRAG_PCM[slot]=build(DRAG_NOTES[cue-1],mix?RecordedEngine.RATE:RATE,mix?0:60);
         return DRAG_PCM[slot];
     }
     boolean playDrag(EngineSound onPath,int cue,float volume){
@@ -128,7 +128,7 @@ final class ShiftBeep implements Runnable {
     private static final short[][] CHIME_PCM=new short[CHIMES.length*2][];
     static synchronized short[] chimePcm(int sound,boolean mix){
         int slot=sound*2+(mix?1:0);if(CHIME_PCM[slot]!=null)return CHIME_PCM[slot];
-        int rate=mix?EngineSynth.RATE:RATE,lead=mix?0:Math.round(rate*0.06f),n=lead+rate*CHIME_MS[sound]/1000;double[] w=new double[n];
+        int rate=mix?RecordedEngine.RATE:RATE,lead=mix?0:Math.round(rate*0.06f),n=lead+rate*CHIME_MS[sound]/1000;double[] w=new double[n];
         java.util.Random r=new java.util.Random(7);
         for(double[] h:CHIMES[sound]){int start=lead+(int)Math.round(rate*h[0]/1000);
             for(int i=start;i<n;i++){double tm=(i-start)/(double)rate,ms=tm*1000,v=0;
@@ -159,7 +159,7 @@ final class ShiftBeep implements Runnable {
     private static final short[][] COIN_PCM=new short[6][];
     static synchronized short[] coinPcm(int k,boolean mix){
         int slot=k*2+(mix?1:0);if(COIN_PCM[slot]!=null)return COIN_PCM[slot];
-        int rate=mix?EngineSynth.RATE:RATE,lead=mix?0:Math.round(rate*0.06f),n=lead+rate*COIN_MS[k]/1000;double[] w=new double[n];
+        int rate=mix?RecordedEngine.RATE:RATE,lead=mix?0:Math.round(rate*0.06f),n=lead+rate*COIN_MS[k]/1000;double[] w=new double[n];
         double[][] parts=COIN[k];java.util.Random r=new java.util.Random(k);
         for(int hit=0;hit<1;hit++){int start=lead;double g=1;   // one strike; the screen's bounce asks for a second, softer one
             for(int i=start;i<n;i++){double tm=(i-start)/(double)rate,ms=tm*1000,v=0;
@@ -173,7 +173,7 @@ final class ShiftBeep implements Runnable {
     /** 60 ms of silence (the amplifier path opens), then the sound's notes, each with 5 ms fades; built once per sound. */
     static synchronized short[] pcm(int sound){return PCM[sound]!=null?PCM[sound]:(PCM[sound]=build(sound,RATE,60));}
     /** The same notes at the engine stream's rate with no lead, for mixing into an already-open EngineSound stream. */
-    static synchronized short[] pcmMix(int sound){return PCM_MIX[sound]!=null?PCM_MIX[sound]:(PCM_MIX[sound]=build(sound,EngineSynth.RATE,0));}
+    static synchronized short[] pcmMix(int sound){return PCM_MIX[sound]!=null?PCM_MIX[sound]:(PCM_MIX[sound]=build(sound,RecordedEngine.RATE,0));}
     private static short[] build(int sound,int rate,int leadMs){
         return build(SOUNDS[sound],rate,leadMs);
     }
