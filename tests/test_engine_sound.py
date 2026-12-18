@@ -11,7 +11,7 @@ from test_quick_entry_runtime import java_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
-    'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}}',
+    'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}public java.io.File getFilesDir(){return new java.io.File(System.getProperty("vn.test.root"),"files");}}',
     'android/media/AudioFormat.java': 'package android.media; public class AudioFormat {public static final int CHANNEL_OUT_MONO=4,ENCODING_PCM_16BIT=2;}',
     'android/media/AudioManager.java': 'package android.media; public class AudioManager {public static final int STREAM_MUSIC=3;}',
     'android/media/AudioTrack.java': '''package android.media;
@@ -60,8 +60,8 @@ public class AudioTrack {
  public static void event(int code,int type){IBinder l=listener;if(l!=null){Parcel p=Parcel.obtain();p.writeInt(type);l.transact(code,p,null,1);}}
 }''',
     'android/util/Log.java': '''package android.util; public class Log {
- public static volatile String engineStart="";
- public static int i(String a,String b){if(b.startsWith("Engine sound on:"))engineStart=b;return 0;}public static int w(String a,String b){return 0;}
+ public static volatile String engineStart="",recording="";
+ public static int i(String a,String b){if(b.startsWith("Engine sound on:"))engineStart=b;if(b.startsWith("Engine recording:"))recording=b;return 0;}public static int w(String a,String b){return 0;}
  public static int w(String a,String b,Throwable t){return 0;}public static int e(String a,String b,Throwable t){return 0;}
 }''',
     'com/hkmc/media/MicomAudioManager.java': '''package com.hkmc.media;
@@ -127,7 +127,17 @@ import com.hkmc.media.MicomAudioManager;import java.util.concurrent.TimeUnit;
 public class EngineSoundRuntime {
  static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
  static int cases;
- static void reset(){
+ static void fixture()throws Exception{
+  java.io.File dir=EngineSamplePack.folder(new Context().getFilesDir());dir.mkdirs();
+  byte[] bytes=new byte[4410];for(int i=0;i<2205;i++){short v=(short)(12000*Math.sin(2*Math.PI*100*i/RecordedEngine.RATE));bytes[2*i]=(byte)v;bytes[2*i+1]=(byte)(v>>8);}
+  java.io.FileOutputStream f=new java.io.FileOutputStream(new java.io.File(dir,"fixture.pcm"));f.write(bytes);f.close();
+  byte[] hash=java.security.MessageDigest.getInstance("SHA-256").digest(bytes);StringBuilder hex=new StringBuilder();for(byte b:hash)hex.append(String.format("%02x",b&255));
+  java.util.Properties p=new java.util.Properties();p.setProperty("version","1");p.setProperty("rate","11025");p.setProperty("fixture.pcm.sha256",hex.toString());
+  for(String id:RecordedEngine.IDS){p.setProperty(id+".on","fixture.pcm:1000:1000");p.setProperty(id+".off","fixture.pcm:1000:1000");}
+  f=new java.io.FileOutputStream(new java.io.File(dir,"bank.properties"));p.store(f,null);f.close();
+ }
+ static void reset()throws Exception{
+  fixture();
   check(ServiceManager.listener==null,"listener released");AudioTrack.current=null;
   AudioTrack.tracks.clear();AudioTrack.nativeFloor=512;AudioTrack.refuseSmall=false;android.util.Log.engineStart="";
   MicomAudioManager.starts.clear();MicomAudioManager.ends.clear();MicomAudioManager.allow=true;
@@ -245,10 +255,24 @@ public class EngineSoundRuntime {
    closed(sound,t);check(MicomAudioManager.starts.size()==1&&MicomAudioManager.ends.size()==1,"buffer selection opens and closes only its own channel once");
   }
  }
+ static void recordings()throws Exception{
+  for(int profile=0;profile<RecordedEngine.IDS.length;profile++){
+   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound sound=new EngineSound(new Context(),new Telemetry());sound.voice(profile);sound.play(0);
+   AudioTrack t=track();block(t);check(audible(next(t,50)),"recorded profile produces PCM");
+   check(android.util.Log.recording.endsWith(RecordedEngine.NAMES[profile]),"selected recording is used, no generated fallback");closed(sound,t);
+  }
+  for(boolean missing:new boolean[]{false,true}){
+   reset();java.io.File folder=EngineSamplePack.folder(new Context().getFilesDir());
+   if(missing)new java.io.File(folder,"bank.properties").delete();
+   else{java.io.FileOutputStream f=new java.io.FileOutputStream(new java.io.File(folder,"fixture.pcm"));f.write(new byte[4410]);f.close();}
+   EngineSound sound=new EngineSound(new Context(),new Telemetry());sound.play(0);stopped(sound);
+   check(AudioTrack.current==null&&MicomAudioManager.starts.isEmpty(),"missing/corrupt recordings never open a route or fallback");
+  }
+ }
  public static void main(String[] args)throws Exception{
   try{
    defaultRoute();foreignNavigation();refused(true);refused(false);idleAndReverse();optionalYield();
-   navigationAlongside();configurationFailures();changedDuringStart();lostIdentity();bufferCompatibility();
+   navigationAlongside();configurationFailures();changedDuringStart();lostIdentity();bufferCompatibility();recordings();
   }catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine audio lifecycle cases");
  }
@@ -269,13 +293,13 @@ class EngineSoundTests(unittest.TestCase):
             harness = root / 'EngineSoundRuntime.java'
             harness.write_text(HARNESS)
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'EngineSynth', 'SoundYield', 'EngineAudioRoute')]
+                                    for name in ('EngineSound', 'RecordedEngine', 'EngineSamplePack', 'SoundYield', 'EngineAudioRoute')]
             result = subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(root), *map(str, sources)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineSoundRuntime'],
+            result = subprocess.run([java, '-Dvn.test.root='+str(root), '-cp', str(root), 'com.veloster.vehicle.EngineSoundRuntime'],
                                     capture_output=True, text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 22 engine audio lifecycle cases', result.stdout)
+            self.assertIn('PASS 30 engine audio lifecycle cases', result.stdout)
 
 
 if __name__ == '__main__':
