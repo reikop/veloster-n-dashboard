@@ -415,7 +415,6 @@ public final class UiText {
         EN.put("부산단디명조","Busan Dandi Myeongjo");
         EN.put("부산단디손글씨","Busan Dandi Script");
         EN.put("부스트","Boost");
-        EN.put("부스트 (계산)","Boost (calc.)");
         EN.put("부정 출발","Red light");
         EN.put("부하","Load");
         EN.put("불러오는 중…","Loading…");
@@ -863,7 +862,7 @@ public final class UiText {
         EN.put("최대 부스트","Max boost");
         EN.put("최대 횡G","Max lat G");
         EN.put("추천","Presets");
-        EN.put("출력 (계산)","Power (calc.)");
+        EN.put("출력","Power");
         EN.put("출력 곡선·부스트·G 원","Powerband · boost · G circle");
         EN.put("출발 후 12초 기록","First 12 seconds after launch");
         EN.put("출발선 위치는 추정","Start / finish line estimated");
@@ -923,7 +922,7 @@ public final class UiText {
         EN.put("터보·연료","Turbo · fuel");
         EN.put("터보는 계산된 양압만 표시합니다","Boost shows calculated positive pressure only");
         EN.put("테마","Theme");
-        EN.put("토크 (계산)","Torque (calc.)");
+        EN.put("토크","Torque");
         EN.put("통과 속도","Trap speed");
         EN.put("투명도","Opacity");
         EN.put("트랙·서킷 전용 · 속도 곡선 0~12초","Track use only · speed 0-12 s");

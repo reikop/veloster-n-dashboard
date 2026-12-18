@@ -265,7 +265,7 @@ final class ApexCluster {
     private void engine(Canvas c,Telemetry model){
         DialArt.plate(c,415,121,787,255,16,PLATE,EDGE);
         box(c,568,130,780,249,9,INK);
-        label(c,"부스트 (계산)",431,147,136);
+        label(c,"부스트",431,147,136);
         number(c,fmt("%+.2f",v(Telemetry.BOOST)),539,211,39,113,ICE);
         number(c,"bar",539,236,15,74,MUTED);
         line(c,560,138,560,238,1,EDGE);
