@@ -18,13 +18,17 @@ STUBS = {
 import java.util.concurrent.*;
 public class AudioTrack {
  public static final int MODE_STREAM=1,STATE_INITIALIZED=1;
- public static volatile AudioTrack current;public final int stream;
+ public static volatile AudioTrack current;public final int stream,requested,frames;
+ public static int nativeFloor=512;public static boolean refuseSmall;
+ public static final java.util.List<AudioTrack> tracks=new CopyOnWriteArrayList<AudioTrack>();
+ private final boolean initialized;
  public volatile boolean stopped,released;
  public final BlockingQueue<short[]> blocks=new LinkedBlockingQueue<short[]>();
  public final Semaphore next=new Semaphore(0);
- public AudioTrack(int s,int r,int c,int e,int b,int mode){stream=s;current=this;}
- public static int getMinBufferSize(int r,int c,int e){return 1024;}
- public int getState(){return STATE_INITIALIZED;}public void play(){}
+ public AudioTrack(int s,int r,int c,int e,int b,int mode){stream=s;requested=b;frames=Math.max(nativeFloor,b/2);initialized=!refuseSmall||b>=4096;tracks.add(this);current=this;}
+ public static int getMinBufferSize(int r,int c,int e){return 4096;}
+ protected int getNativeFrameCount(){return frames;}
+ public int getState(){return initialized?STATE_INITIALIZED:0;}public void play(){}
  public int write(short[] pcm,int off,int n){
   blocks.add(java.util.Arrays.copyOfRange(pcm,off,off+n));
   try{next.acquire();return n;}catch(InterruptedException stopped){Thread.currentThread().interrupt();return -1;}
@@ -56,7 +60,8 @@ public class AudioTrack {
  public static void event(int code,int type){IBinder l=listener;if(l!=null){Parcel p=Parcel.obtain();p.writeInt(type);l.transact(code,p,null,1);}}
 }''',
     'android/util/Log.java': '''package android.util; public class Log {
- public static int i(String a,String b){return 0;}public static int w(String a,String b){return 0;}
+ public static volatile String engineStart="";
+ public static int i(String a,String b){if(b.startsWith("Engine sound on:"))engineStart=b;return 0;}public static int w(String a,String b){return 0;}
  public static int w(String a,String b,Throwable t){return 0;}public static int e(String a,String b,Throwable t){return 0;}
 }''',
     'com/hkmc/media/MicomAudioManager.java': '''package com.hkmc.media;
@@ -124,6 +129,7 @@ public class EngineSoundRuntime {
  static int cases;
  static void reset(){
   check(ServiceManager.listener==null,"listener released");AudioTrack.current=null;
+  AudioTrack.tracks.clear();AudioTrack.nativeFloor=512;AudioTrack.refuseSmall=false;android.util.Log.engineStart="";
   MicomAudioManager.starts.clear();MicomAudioManager.ends.clear();MicomAudioManager.allow=true;
   MicomAudioManager.dropSettings=MicomAudioManager.denyGroup=MicomAudioManager.resetOnStart=MicomAudioManager.badIdentity=false;
   MicomAudioManager.allocated=0x44;MicomAudioManager.created=MicomAudioManager.configured=0;MicomAudioManager.state=null;
@@ -151,6 +157,8 @@ public class EngineSoundRuntime {
    reset();EngineSound.yieldMode=mode;Telemetry data=new Telemetry();EngineSound sound=new EngineSound(new Context(),data);
    sound.play(0);AudioTrack t=track();block(t);short[] pcm=next(t,50);
    check(t.stream==5,"engine PCM uses notification mix");
+   check(t.requested==1024&&t.frames==512&&pcm.length==256,"private output avoids the unrelated music minimum and uses short blocks");
+   check(android.util.Log.engineStart.contains("ahead 69 ms"),"queue estimate uses the actual notification buffer");
    check(MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x44,"continuous engine uses its private channel");
    check(MicomAudioManager.state.priority==3&&!MicomAudioManager.state.muteMain&&MicomAudioManager.state.volumeGroup==0x26,"same-mix priority and V141 guidance volume are read back");
    check(MicomAudioManager.state.position==-1,"firmware speaker position retained");
@@ -223,10 +231,24 @@ public class EngineSoundRuntime {
   MicomAudioManager.badIdentity=true;r.close();
   check(MicomAudioManager.ends.isEmpty(),"changed owner is never closed");music();cases++;
  }
+ static void bufferCompatibility()throws Exception{
+  for(boolean refuse:new boolean[]{false,true}){
+   reset();EngineSound.yieldMode=SoundYield.OFF;AudioTrack.nativeFloor=1024;AudioTrack.refuseSmall=refuse;
+   EngineSound sound=new EngineSound(new Context(),new Telemetry());sound.play(0);
+   long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(2);
+   while(AudioTrack.tracks.size()<(refuse?2:1)&&System.nanoTime()<until)Thread.sleep(1);
+   AudioTrack t=track();block(t);check(audible(next(t,50)),"PCM survives native enlargement or small-buffer refusal");
+   if(refuse){
+    check(AudioTrack.tracks.size()==2&&AudioTrack.tracks.get(0).released,"refused small track is released");
+    check(t.requested==4096&&android.util.Log.engineStart.contains("ahead 208 ms"),"refusal falls back once to the advertised minimum");
+   }else check(t.requested==1024&&android.util.Log.engineStart.contains("ahead 116 ms"),"native enlargement is included in timing");
+   closed(sound,t);check(MicomAudioManager.starts.size()==1&&MicomAudioManager.ends.size()==1,"buffer selection opens and closes only its own channel once");
+  }
+ }
  public static void main(String[] args)throws Exception{
   try{
    defaultRoute();foreignNavigation();refused(true);refused(false);idleAndReverse();optionalYield();
-   navigationAlongside();configurationFailures();changedDuringStart();lostIdentity();
+   navigationAlongside();configurationFailures();changedDuringStart();lostIdentity();bufferCompatibility();
   }catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine audio lifecycle cases");
  }
@@ -253,7 +275,7 @@ class EngineSoundTests(unittest.TestCase):
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineSoundRuntime'],
                                     capture_output=True, text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 20 engine audio lifecycle cases', result.stdout)
+            self.assertIn('PASS 22 engine audio lifecycle cases', result.stdout)
 
 
 if __name__ == '__main__':

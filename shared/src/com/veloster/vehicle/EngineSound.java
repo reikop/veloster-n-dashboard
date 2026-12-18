@@ -11,17 +11,17 @@ import android.os.SystemClock;
  * micom opens a path for it (MicomAudioService.startAudio; AudioService never asks), which is why the first version,
  * a plain media-stream AudioTrack, was silent in the car. The default uses an app-owned alert channel with equal
  * mixing priority so continuous engine audio does not request navigation/alarm priority over the music source.
- * Silent in reverse and without fresh rpm. Physical mixing needs a vehicle check.
+ * Silent in reverse and without fresh rpm. Music mixing verified on JSN V141.
  */
 final class EngineSound implements Runnable {
     /** Android stream and micom stream type per route (SettingsLayout.SOUND_ROUTES names them). */
     private static final int STREAM_NAVI=12;   // android.media.AudioSystem.STREAM_NAVI on this firmware
     private static final int[] ROUTE_STREAM={EngineAudioRoute.PCM_STREAM,STREAM_NAVI,AudioManager.STREAM_MUSIC,AudioManager.STREAM_MUSIC};
     private static final int[] ROUTE_MICOM={-1,SoundYield.NAVI_SOUNDEFFECT,0x31,-1};
-    private static final int BLOCK=512;   // about 46 ms at 11.025 kHz on top of the 40..80 ms hscan rate
-    /** 소리 반응 속도 "빠름": blocks of 256 (23 ms) and a buffer of 2 blocks instead of 512 and 4, so the sound is written about
-     *  70 ms instead of 139 ms ahead. The risk is a gap when the UI thread stalls (the draw takes 40..130 ms here), which is why
-     *  it is a switch; read when the thread starts, so changing it restarts the thread. */
+    private static final int BLOCK=512;
+    /** Retained for the legacy routes. The verified private mix always uses 256-sample blocks and asks for two
+     *  blocks of PCM. V141's getMinBufferSize uses the music output (4096 B at 11.025 kHz), whereas this notification
+     *  output accepts 1024 B. AudioTrack raises the request to its own output's floor when necessary. */
     static volatile boolean fast;
     /** 안내·통화 양보 (SoundYield.OFF / DUCK / STOP) and 속도 따라 키우기 level (0..3). The mode is read when the thread
      *  starts, so changing it restarts the thread. Channel ownership is monitored even with yielding off. */
@@ -61,8 +61,7 @@ final class EngineSound implements Runnable {
     }
 
     public void run(){
-        // Default, not THREAD_PRIORITY_AUDIO: on this head unit the audio band (-16) preempted the cluster's own
-        // drawing and the whole UI stuttered. The stream buffer below is large enough to ride out the lower priority.
+        // Keep the drawing responsive; the private mix's smaller buffer is checked on the real head unit.
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
         int r=route,micom=ROUTE_MICOM[r],mode=yieldMode;
         Object router=null;AudioTrack track=null;EngineAudioRoute mix=null;
@@ -73,11 +72,18 @@ final class EngineSound implements Runnable {
                 router=mix.router();micom=mix.type();
             }
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
-            final int blk=fast?BLOCK/2:BLOCK;
-            int bytes=Math.max(min,blk*2*(fast?2:4));long aheadMs=(bytes/2+blk)*1000L/EngineSynth.RATE;   // write blocks on a full buffer: this far ahead
+            final int blk=r==0||fast?BLOCK/2:BLOCK;
+            int bytes=r==0?blk*2*2:Math.max(min,blk*2*(fast?2:4));
             track=new AudioTrack(ROUTE_STREAM[r],EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,
                 bytes,AudioTrack.MODE_STREAM);
+            if(track.getState()!=AudioTrack.STATE_INITIALIZED&&bytes<min){
+                track.release();bytes=min; // retain playback on firmware that refuses the smaller request
+                track=new AudioTrack(ROUTE_STREAM[r],EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,
+                    bytes,AudioTrack.MODE_STREAM);
+            }
             if(track.getState()!=AudioTrack.STATE_INITIALIZED){android.util.Log.w("VehicleDash","Engine sound: AudioTrack not initialised, stream "+ROUTE_STREAM[r]);return;}
+            int frames=bufferFrames(track,bytes/2);
+            long aheadMs=(frames+blk)*1000L/EngineSynth.RATE; // queue estimate; CAN, smoothing and HAL add latency
             ears=MicomListener.register(yield,micom);if(ears==null)yield=null;
             if(mix!=null&&yield==null)return; // do not open the private route without ownership events
             if(mix==null){
@@ -85,7 +91,7 @@ final class EngineSound implements Runnable {
                 else{router=micom>=0?newRouter(context):null;if(router==null)open=true;}
             }
             track.play();
-            android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+ROUTE_STREAM[r]+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B ahead "+aheadMs+" ms");
+            android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+ROUTE_STREAM[r]+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B frames "+frames+" ahead "+aheadMs+" ms");
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);float[] f=new float[blk];short[] pcm=new short[blk];int flames=0;
             long cost=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             while(thread==Thread.currentThread()){
@@ -138,6 +144,15 @@ final class EngineSound implements Runnable {
                 if(mix!=null){if(open)mix.close();}else endMicom(router,micom);
             }
         }
+    }
+
+    /** API17's protected query includes any native buffer enlargement; only used for logging and flame timing. */
+    private static int bufferFrames(AudioTrack track,int requested){
+        try{
+            java.lang.reflect.Method m=AudioTrack.class.getDeclaredMethod("getNativeFrameCount");m.setAccessible(true);
+            int n=((Integer)m.invoke(track)).intValue();if(n>0)return n;
+        }catch(Exception|LinkageError ignored){/* estimate on other firmware */}
+        return requested;
     }
 
     /** MicomAudioManager lives in the head unit's automotive library; anywhere else this logs and plays unrouted. */
