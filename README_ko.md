@@ -12,9 +12,9 @@
 
 N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
-## v1.19.5 · DF게이지 전체 화면과 길안내
+## v1.19.6 · 블루투스 패치와 내비 검색
 
-[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.5) · [v1.19.5 변경 내역](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.3](docs/releases/v1.19.3.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 23개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
+[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.19.6) · [v1.19.6 변경 내역](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 23개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
 
 **처음 설치할 때는 설치기를 사용하세요.** v1.18.1이나 v1.19.2에서 업데이트할 때는 설치기나 USB 업데이트로 계기판과 내 앱을 함께 올리세요. 이후 버전은 계기판이 백그라운드에서 받아 두고 **휴대폰 아이콘 → 앱 업데이트**에서 설치합니다. 자동 버전 확인과 다운로드에는 휴대폰 데이터 요금이 발생할 수 있습니다.
 
@@ -32,7 +32,7 @@ N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한�
 | --- | --- | --- |
 | ![전방 코스](docs/images/nweb-approach.png) | ![코너별 횡G 비교](docs/images/nweb-corner.png) | ![웹 계기판](docs/images/nweb-gauges.png) |
 
-[N CUSTOM 화면](docs/images/nweb-custom.png)에서 사양별 9개 항목을 확인하고 조합을 한 화면에서 편집하고 N Drive에서 차에 적용할 수 있습니다. [웹앱 사용법](webapp/README.md) · [브라우저 미리보기 다운로드](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.5/vn-web-preview.html)
+[N CUSTOM 화면](docs/images/nweb-custom.png)에서 사양별 9개 항목을 확인하고 조합을 한 화면에서 편집하고 N Drive에서 차에 적용할 수 있습니다. [웹앱 사용법](webapp/README.md) · [브라우저 미리보기 다운로드](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.6/vn-web-preview.html)
 
 한국형 택시 미터의 외관과 조작부를 다듬고 빈차·예약·휴무 표시등을 넣었습니다. 레트로 VFD의 기어 표시도 고쳤습니다.
 
@@ -76,7 +76,7 @@ N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한�
 
 ## 화면
 
-v1.19.5에는 화면 23개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
+v1.19.6에는 화면 23개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
 
 **전체 목록 → 스타일 → 23 DF게이지**를 열면 검은 배경에 [게이지만 전체 화면](docs/images/screens/ko/24-racer.png)으로 나옵니다. 화면을 한 번 누르면 **+**와 **×**로 1~3개를 배치하거나 왼쪽 아래에서 전체 화면을 끝낼 수 있습니다. 게이지를 누르면 [미리보기와 설정](docs/images/screens/ko/24-racer-editor.png)이 열립니다. **스타일**에서 제품·조명·세레모니를 함께 바꾸고 **표시 항목**에서 각 게이지의 눈금을 선택하세요. 조명은 기본으로 내비의 주야간 설정을 따릅니다. 터보는 차량에서 계산한 양압만 표시합니다.
 
