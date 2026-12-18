@@ -39,6 +39,10 @@
    case 'nset':
     if(typeof value!=='string'||!/^nset [0-8] [0-3] [01]$/.test(value))return;
     path='/settings';body=value;break;
+   case 'navsearch':
+    // 내비 검색: one keyword; the car checks it again and answers with the navigation's list.
+    if(typeof value!=='string'||!value||value.length>60||value!==value.trim()||/[\u0000-\u001f\u007f]/.test(value))return;
+    path='/navsearch';body=value;break;
    case 'destination':
     if(typeof value!=='string'||value.length>1200||!/^[a-f0-9]{24}\n(route|search)\n/.test(value))return;
     // The local destination handler validates the fields and deduplicates requests.

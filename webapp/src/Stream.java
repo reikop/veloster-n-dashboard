@@ -107,6 +107,10 @@ final class Stream implements Runnable {
         else if(op.equals("mileage")){
             if(value==null||!value.matches("mileage [0-9a-f]{32} [0-9a-f]{64}"))return null;
             result=a==null?"OFFLINE":a.call(value);
+        }else if(op.equals("navsearch")){
+            // 내비 검색: the stock navigation's own search, its list back to the selected phone
+            if(!(navigation instanceof NaviRows.Finder)||!NaviRows.keyword(value))return null;
+            result=((NaviRows.Finder)navigation).find(value);
         }else if(op.equals("destination")){
             if(value==null||value.length()>Destination.MAX||!value.matches("(?s)[0-9a-f]{24}\n(route|search)\n.*"))return null;
             byte[] bytes;
@@ -211,6 +215,9 @@ final class Stream implements Runnable {
                 }
                 Actions a=settings;
                 result=closed||a==null?"OFFLINE":a.call(cmd);
+            }else if(route.equals("POST /navsearch HTTP/1.1")){
+                String q=new String(bytes,"UTF-8");
+                result=closed?"CLOSED":!(navigation instanceof NaviRows.Finder)||!NaviRows.keyword(q)?"INVALID":((NaviRows.Finder)navigation).find(q);
             }else result=send(Destination.parse(bytes));
         }else if(route.equals("GET /odometer HTTP/1.1"))result=readKm();
         else if(route.equals("GET /circuit HTTP/1.1")){
@@ -219,7 +226,7 @@ final class Stream implements Runnable {
         }else result=navigation.status();
         lastNav=System.nanoTime();
         reply(out,200,"text/plain; charset=utf-8");
-        out.write(result.getBytes("US-ASCII"));
+        out.write(result.getBytes("UTF-8"));   // ASCII words, or 내비 검색 names
     }
     private void serve(Socket s) throws IOException {
         s.setSoTimeout(1200);s.setTcpNoDelay(true);
@@ -314,7 +321,7 @@ final class Stream implements Runnable {
             if(fixed)usedName=true;
             pageSeen=true;return;
         }
-        if("POST /settings HTTP/1.1".equals(lines[0])||"POST /destination HTTP/1.1".equals(lines[0])||"GET /status HTTP/1.1".equals(lines[0])||
+        if("POST /settings HTTP/1.1".equals(lines[0])||"POST /destination HTTP/1.1".equals(lines[0])||"POST /navsearch HTTP/1.1".equals(lines[0])||"GET /status HTTP/1.1".equals(lines[0])||
            "GET /circuit HTTP/1.1".equals(lines[0])||"GET /odometer HTTP/1.1".equals(lines[0])){
             handlePhone(lines[0],fields,in,out);return;
         }

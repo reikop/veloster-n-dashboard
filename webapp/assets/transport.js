@@ -1,5 +1,5 @@
 async function local(path,body,controller=new AbortController()){
- const timer=setTimeout(()=>controller.abort(),path==='/sample'||path==='/circuit'?1500:5000);
+ const timer=setTimeout(()=>controller.abort(),path==='/sample'||path==='/circuit'?1500:path==='/navsearch'?8000:5000);
  const headers={'X-N-Code':token};
  if(body)headers['Content-Type']='text/plain;charset=UTF-8';
  try{
