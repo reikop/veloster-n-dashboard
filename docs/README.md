@@ -1,6 +1,6 @@
 # Documentation / 문서 안내
 
-[English home](../README.md) · [한국어 홈](../README_ko.md)
+[한국어 홈](../README.md) · [English home](../README_en.md)
 
 Start with compatibility, connect ADB, install, then verify a visible shortcut. 개발·실험 내용은 아래 별도 항목에서 찾을 수 있습니다. 기존 문서 주소는 유지합니다.
 

@@ -4,7 +4,7 @@
 
 See [Language settings](LANGUAGES.md) for Korean/English selection. Button labels follow the chosen app language.
 
-**English** | [한국어](MY_APPS_ko.md) | [Project](../README.md)
+**English** | [한국어](MY_APPS_ko.md) | [Project](../README_en.md)
 
 **My Apps (내 앱)** is a separate companion app for opening N Dashboard, other installed apps, and selected head-unit settings. It is not required for telemetry decoding, and it does not replace the factory home screen. The current release is **`1.18.1`** (versionCode 28), package `com.veloster.carplayhub`. The historical package name does not mean that wireless CarPlay is implemented.
 

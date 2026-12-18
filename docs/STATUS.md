@@ -19,7 +19,7 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 ## Current release
 
-[N Dashboard 1.19.6 (49) and My Apps 1.19.6 (35)](releases/v1.19.6.md) add a Bluetooth PAN patch built on the car from its factory Bluetooth, NEMESIS recorded engine sound that plays with music (recording pack downloaded on request), redesigned phone connection screens and N Drive place search through the stock navigation. On the test car (250902 firmware) the patch was installed from the factory state, removed and installed again, kept across a reboot, and the phone tethering connected each time. The navigation search returned 50 places in about 2.6 s from the navigation intent; the full phone-to-car search path, the recording pack download from the release, the recordings through the car speakers, the OTA install of 1.19.6 and other firmware remain unchecked. My Apps receives a version bump only.
+[N Dashboard 1.19.6 (49) and My Apps 1.19.6 (35)](releases/v1.19.6.md) add a Bluetooth PAN patch built on the car from its factory Bluetooth, NEMESIS recorded engine sound that plays with music (recording pack downloaded on request), redesigned phone connection screens and N Drive place search through the stock navigation. On the test car (250902 firmware) the patch was installed from the factory state, removed and installed again, kept across a reboot, and the phone tethering connected each time. N Drive searched with the stock navigation from the phone (50 places in about 2.6 s), and the driver confirmed the recording pack download and the recorded engine sound playing with music. The OTA install of 1.19.6, long drives with calls and other firmware remain unchecked. My Apps receives a version bump only.
 
 [N Dashboard 1.19.5 (48) and My Apps 1.19.5 (34)](releases/v1.19.5.md) add DF Gauge and a compact navigation card to the dashboard. Drivers can check again from the update completion screen when connected. My Apps receives a version bump only. The new layouts were checked on an 800×480 emulator. In-car OTA installation, live DF Gauge readings and a comparison with factory guidance remain unverified.
 
@@ -63,7 +63,7 @@ The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module,
 
 **2026-12-19 · [1.19.6 변경 내역](releases/v1.19.6.md)**
 
-N 계기판 1.19.6(49)에 차 안에서 만드는 블루투스 패치, 음악과 함께 나오는 NEMESIS 녹음 엔진음(음원팩은 요청 시 받기), 새 휴대폰 연결 화면과 N Drive의 순정 내비 검색을 넣었습니다. 시험 차량(250902)에서 순정 상태에서 패치 설치·원래대로·재설치와 재부팅 후 유지, 휴대폰 테더링 연결을 확인했습니다. 내비 검색은 내비 요청으로 50건을 약 2.6초에 받았으며 휴대폰에서 시작하는 전체 경로, 릴리스에서 음원팩 받기, 녹음 음원의 스피커 출력, 1.19.6 OTA 설치와 다른 펌웨어는 확인 전입니다. 내 앱 1.19.6(35)은 버전만 변경했습니다.
+N 계기판 1.19.6(49)에 차 안에서 만드는 블루투스 패치, 음악과 함께 나오는 NEMESIS 녹음 엔진음(음원팩은 요청 시 받기), 새 휴대폰 연결 화면과 N Drive의 순정 내비 검색을 넣었습니다. 시험 차량(250902)에서 순정 상태에서 패치 설치·원래대로·재설치와 재부팅 후 유지, 휴대폰 테더링 연결을 확인했습니다. 휴대폰 N Drive에서 순정 내비 검색(50건, 약 2.6초)을 확인했고, 음원팩 받기와 음악과 함께 나오는 녹음 엔진음은 운전자가 확인했습니다. 1.19.6 OTA 설치, 통화를 포함한 장시간 주행과 다른 펌웨어는 확인 전입니다. 내 앱 1.19.6(35)은 버전만 변경했습니다.
 
 **2026-12-17 · [1.19.5 변경 내역](releases/v1.19.5.md)**
 
