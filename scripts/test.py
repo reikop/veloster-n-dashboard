@@ -37,7 +37,7 @@ def main():
     sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in
                 ("NaviTrip", "RacerGauges", "DashMotion", "DragTrace", "DeckMotion", "TapePalette", "GuideLayout", "MediaState", "FloatBounds", "OverviewLayout", "VehicleProfile", "ShiftGuide", "Theme", "Records", "SettingsBackup", "DriveStats", "GearRatios", "ShiftCoach", "RevMatch", "DayNight", "DayPhase", "Tiles", "TaxiTariff", "TaxiZones", "TaxiZoneData", "DriveModes", "SpeedChime")]
     # 설정 → 글꼴: the font reader and the system font change (FontManager runs it on the head unit).
-    sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in ("FontFile", "SystemFonts", "BundledFonts", "RecordedEngine", "EngineSamplePack", "SoundYield")]
+    sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in ("FontFile", "SystemFonts", "BundledFonts", "RecordedEngine", "EngineSamplePack", "EnginePackZip", "SoundYield")]
     # Circuit screen: the circuits (OpenStreetMap, ODbL), lap detection and the lap clock (i30 PD build v1.17.7).
     sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in ("Circuits", "CircuitData", "CircuitLap", "GpsFix", "CircuitSession", "CornerPeaks", "LapTimer", "TrackPath")]
     # 내 차 (3D car): the mesh reader and the lamp / steering state.

@@ -28,7 +28,7 @@ public final class SettingsPanel {
         F_SKIN_DAY=770,F_SKIN_NIGHT=771,F_CELLS=772,F_MUSIC=780,F_HIDE=781,R_LIST=800,R_CLEAR=801,B_SAVE=900,B_RESTORE=901,
         D_COLOR_ON=1000,D_COLOR_OFF=1001,D_SCREEN_ON=1002,D_SCREEN_OFF=1003,D_TARGET=1010,
         S_ENGINE_ON=1100,S_ENGINE_OFF=1101,S_ENGINE=1102,S_VOL=1110,S_BEEP_ON=1120,S_BEEP_OFF=1121,S_BEEP_SOUND=1122,S_BEEP_VOL=1130,
-        S_CHIME_KMH=1140,S_CHIME_SOUND=1141,S_FX_VOL=1150,S_FLOAT_ENGINE=1160,S_FLOAT_BEEP=1161,S_TEST_BEEP=1170,S_TEST_CHIME=1171,S_YIELD=1172,S_BOOST=1173,
+        S_CHIME_KMH=1140,S_CHIME_SOUND=1141,S_FX_VOL=1150,S_FLOAT_ENGINE=1160,S_FLOAT_BEEP=1161,S_TEST_BEEP=1170,S_TEST_CHIME=1171,S_YIELD=1172,S_BOOST=1173,S_PACK=1174,
         U_ON=1200,U_OFF=1201,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310,
         N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_MINI_ON=1404,N_MINI_OFF=1405,N_SAFE_ON=1430,N_SAFE_OFF=1431,N_NEON_ON=1432,N_NEON_OFF=1433,N_ALPHA=1410,N_PATCH_INSTALL=1420,N_PATCH_REMOVE=1421,LANGUAGE_PICK=1500;
     /** 내비 → 내비 패치 states (NaviPatchStatus order): no navigation, not installed, installed, older patch (still
@@ -63,7 +63,7 @@ public final class SettingsPanel {
     static final float F_ROW_T=62,F_ROW_H=36,F_ROW_STEP=41,F_LABEL_W=88,F_CTRL_L=PANE_L+F_LABEL_W,F_CTRL_R=560,PREVIEW_L=572,PREVIEW_T=62,PREVIEW_B=378;
     static final float TOGGLE_T1=386,TOGGLE_T2=430,TOGGLE_H=38;
     /** 사운드: the 양보 and 속도 buttons at the top of the right column. */
-    static final float YIELD_T=PREVIEW_T,BOOST_T=PREVIEW_T+F_ROW_STEP;
+    static final float YIELD_T=PREVIEW_T,BOOST_T=PREVIEW_T+F_ROW_STEP,PACK_T=BOOST_T+F_ROW_STEP+8;
     /** 정보: the USB debugging ON / OFF buttons (the same OEM request as My Apps → USB 디버깅). */
     static final float USB_T=402,USB_H=44,USB_W=170,USB_OFF_L=PANE_R-USB_W,USB_ON_L=USB_OFF_L-8-USB_W;
     /** 글꼴: the list (six rows a page) on the left, the preview and the state on the right, apply / reboot below. */
@@ -121,6 +121,7 @@ public final class SettingsPanel {
                 if((a=chips(x,y,8,2,S_FLOAT_ENGINE))!=NONE)return a;
                 if(in(x,y,PREVIEW_L,YIELD_T,PANE_R,YIELD_T+F_ROW_H))return S_YIELD;
                 if(in(x,y,PREVIEW_L,BOOST_T,PANE_R,BOOST_T+F_ROW_H))return S_BOOST;
+                if(in(x,y,PREVIEW_L+8,PACK_T,PANE_R-8,PACK_T+F_ROW_H))return S_PACK;   // shown only while the pack is missing (VehicleDash checks)
                 if(in(x,y,PREVIEW_L,TOGGLE_T1,PANE_R,TOGGLE_T1+TOGGLE_H))return S_TEST_BEEP;
                 if(in(x,y,PREVIEW_L,TOGGLE_T2,PANE_R,TOGGLE_T2+TOGGLE_H))return S_TEST_CHIME;
                 return NONE;}
@@ -209,7 +210,7 @@ public final class SettingsPanel {
         /** 주행 모드: accent follows the mode, the mode opens its screen, the screen per mode (-1 원래 화면), the mode now (-1 none). */
         public boolean modeColor,modeScreen;
         /** 사운드: switches, voices and volumes (percent). */
-        public boolean engineOn,beepOn,floatEngine,floatBeep,enginePack;public int engine,yield,boost,engineVol=70,beep,beepVol=70,chimeKmh,chime,fxVol=70;public int[] modeTargets=new int[DriveModes.NAMES.length];public int modeNow=-1;
+        public boolean engineOn,beepOn,floatEngine,floatBeep,enginePack;public String packState="",packSize="";public int packPercent=-1;public int engine,yield,boost,engineVol=70,beep,beepVol=70,chimeKmh,chime,fxVol=70;public int[] modeTargets=new int[DriveModes.NAMES.length];public int modeNow=-1;
         /** 글꼴: the last scan (null before the first one ends), the row picked, the first row shown, and work in progress. */
         public FontManager.Snapshot fonts;public int fontPick=-1,fontTop;public boolean fontBusy;
         /** 내비: the navigation's OSDs on the dashboard, and the turn card (both need the patched navigation). */
@@ -286,8 +287,16 @@ public final class SettingsPanel {
         button(c,UiText.t("속도")+" · "+UiText.t(SOUND_BOOSTS[s.boost])+"  ›",PREVIEW_L,BOOST_T,PANE_R-PREVIEW_L,F_ROW_H,false,13);
         float pt=BOOST_T+F_ROW_STEP;
         panel(c,PREVIEW_L,pt,PANE_R-PREVIEW_L,PREVIEW_B-pt-8,0xff0b0f12,LINE);
+        if(!s.enginePack){
+            boolean busy="BUSY".equals(s.packState);
+            String label=busy?UiText.t("음원팩 받는 중")+(s.packPercent>=0?"  "+s.packPercent+"%":""):
+                s.packState.isEmpty()||"DONE".equals(s.packState)?UiText.t("음원팩 받기")+" · "+s.packSize:
+                ("OFFLINE".equals(s.packState)?UiText.t("휴대폰 인터넷 연결 후 다시 받기"):UiText.t("받지 못했습니다 · 다시 받기"));
+            button(c,label,PREVIEW_L+8,PACK_T,PANE_R-PREVIEW_L-16,F_ROW_H,!busy,13);
+            pt+=F_ROW_H+6;
+        }
         String[] notes={UiText.t("NEMESIS 녹음 음원 6종"),
-            s.enginePack?UiText.t("실제 RPM에 맞춰 녹음 음원을 재생합니다"):UiText.t("NEMESIS 음원팩을 설치해야 합니다"),
+            s.enginePack?UiText.t("실제 RPM에 맞춰 녹음 음원을 재생합니다"):UiText.t("휴대폰 인터넷으로 음원팩(AGPL-3.0)을 받습니다"),
             UiText.t("가속·감속 녹음은 페달에 맞춰 전환합니다"),UiText.t("음악과 엔진음이 함께 재생됩니다"),
             UiText.t("후진 중이거나 RPM이 없으면 조용합니다"),
             UiText.t("양보: 내비 안내 때 줄이거나 멈춤, 통화 때 멈춤"),UiText.t("속도: 40~110 km/h에서 바람 소리만큼 키움")};

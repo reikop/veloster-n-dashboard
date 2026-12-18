@@ -36,7 +36,7 @@ final class Ota {
     static boolean verified(){return recentlyVerified(SystemClock.elapsedRealtime());}
     static String netError="";
     static final InternetRecovery recovery=new InternetRecovery();
-    static boolean keepLink(){return busy()||state==State.FETCH||current!=null||probing;}
+    static boolean keepLink(){return busy()||state==State.FETCH||current!=null||probing||EnginePackService.running;}
     private static volatile int pathEpoch;
     private static boolean probing;
     private static long probeAfter;
@@ -216,6 +216,12 @@ final class Ota {
     }
     static Intent handoff;
     private static void execute(Task task){current=task;worker.execute(task);}
+    /** The current phone link's release client (the engine pack download), or ROUTE without one. */
+    static ReleaseHttp linkClient()throws Exception{
+        PanAddress p=address;
+        need(p!=null&&context!=null,"ROUTE");
+        return client(p,usage);
+    }
     private static ReleaseHttp client(final PanAddress p,InternetUsage meter)throws Exception{
         final File exe=new File(context.getApplicationInfo().nativeLibraryDir,"libvnnet.so");
         need(exe.isFile()&&exe.canExecute()&&BINARY.equals(UsbBundle.sha256(exe)),"HELPER");

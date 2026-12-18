@@ -48,6 +48,8 @@ final class EngineSound implements Runnable {
         if(next!=profile){profile=next;play(-1);}
     }
     boolean packAvailable(){return EngineSamplePack.installed(EngineSamplePack.folder(context.getFilesDir()));}
+    /** A newly installed pack: the running route starts again so it opens the recordings. */
+    synchronized void reload(){int r=route;if(r<0)return;play(-1);play(r);}
 
     /** Idempotent. route -1 stops. A new route stops the old thread first, so its endAudio never closes the new path. */
     synchronized void play(int r){

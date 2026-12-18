@@ -982,7 +982,11 @@
   "도착": "Arrival",
   "NEMESIS 녹음 음원 6종": "Six NEMESIS recording profiles",
   "실제 RPM에 맞춰 녹음 음원을 재생합니다": "Recordings follow the measured engine RPM",
-  "NEMESIS 음원팩을 설치해야 합니다": "Install the NEMESIS recording pack",
+  "휴대폰 인터넷으로 음원팩(AGPL-3.0)을 받습니다": "Downloads the recording pack (AGPL-3.0) over the phone link",
+  "음원팩 받기": "Get recording pack",
+  "음원팩 받는 중": "Downloading recording pack",
+  "휴대폰 인터넷 연결 후 다시 받기": "Connect phone internet, then retry",
+  "받지 못했습니다 · 다시 받기": "Download failed · retry",
   "가속·감속 녹음은 페달에 맞춰 전환합니다": "Throttle blends acceleration and coast recordings",
   "음악과 엔진음이 함께 재생됩니다": "Music and engine audio play together"
 }

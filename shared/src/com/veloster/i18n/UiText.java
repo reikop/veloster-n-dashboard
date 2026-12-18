@@ -86,7 +86,6 @@ public final class UiText {
         EN.put("N 에이펙스","N APEX");
         EN.put("N 퍼포먼스 화면","N Performance screen");
         EN.put("NEMESIS 녹음 음원 6종","Six NEMESIS recording profiles");
-        EN.put("NEMESIS 음원팩을 설치해야 합니다","Install the NEMESIS recording pack");
         EN.put("OFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.","OFF: returns to normal USB mode and can drop the PC connection.");
         EN.put("OFF는 PC 연결을 끊을 수 있습니다 · 시동을 껐다 켜면 저절로 꺼집니다","OFF can drop the PC connection · it switches off by itself when the engine restarts");
         EN.put("R · 부스트","R · boost");
@@ -369,6 +368,7 @@ public final class UiText {
         EN.put("반응 시간","Reaction");
         EN.put("받은 RPM·페달·부스트로 만든 소리","Made from the received rpm, pedal and boost");
         EN.put("받지 못함","Not received");
+        EN.put("받지 못했습니다 · 다시 받기","Download failed · retry");
         EN.put("밤","Night");
         EN.put("밤용 최소 화면","Night minimal");
         EN.put("배경","Scene");
@@ -699,6 +699,8 @@ public final class UiText {
         EN.put("음악과 엔진음이 함께 재생됩니다","Music and engine audio play together");
         EN.put("음악만","Music only");
         EN.put("음악이 잠깐 작아질 수 있습니다","the music may dip briefly");
+        EN.put("음원팩 받기","Get recording pack");
+        EN.put("음원팩 받는 중","Downloading recording pack");
         EN.put("이 USB 업데이트는 쓸 수 없습니다","This USB update cannot be used");
         EN.put("이 글꼴은 적용할 수 없습니다","This font cannot be applied");
         EN.put("이 글꼴은 한글이 모자라 빠진 글자는 기존 대체 글꼴로 보입니다.","This font lacks some Korean characters; those show in the existing fallback font.");
@@ -994,6 +996,8 @@ public final class UiText {
         EN.put("후진","Reverse");
         EN.put("후진 중이거나 RPM이 없으면 조용합니다","Silent in reverse or without rpm");
         EN.put("휠 속도","Wheel speed");
+        EN.put("휴대폰 인터넷 연결 후 다시 받기","Connect phone internet, then retry");
+        EN.put("휴대폰 인터넷으로 음원팩(AGPL-3.0)을 받습니다","Downloads the recording pack (AGPL-3.0) over the phone link");
         EN.put("흡기","Intake");
         EN.put("흡기 온도","Intake temperature");
         EN.put("흰색","White");

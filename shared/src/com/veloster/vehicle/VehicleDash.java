@@ -93,6 +93,8 @@ public final class VehicleDash extends View implements Runnable {
     private static String modeKey(int k){return "mode_screen_"+DriveModes.NAMES[k].toLowerCase(java.util.Locale.US).replace(' ','_');}
     // ---- 사운드 (from the i30 PD build): engine sound, shift beep and speed chime on the car's alarm path (front speakers) ----
     private static EngineSound sound;private static ShiftBeep beep;
+    /** EnginePackService: a newly installed recording pack is used at once. */
+    public static void enginePackInstalled(){EngineSound s=sound;if(s!=null)s.reload();}
     private static boolean soundOn,beepOn,floatSound,floatBeep;private static int soundEngine,soundVol=70,beepSound,beepVol=70,fxVol=70;
     private static final ShiftGuide.Beep beepEdge=new ShiftGuide.Beep();private static final SpeedChime chime=new SpeedChime();
     private static int savedShift=ShiftGuide.DEFAULT;
@@ -796,8 +798,14 @@ public final class VehicleDash extends View implements Runnable {
     private void watchPatch(boolean on){
         if(activity==null)return;
         if(on&&patchReceiver==null){
-            patchReceiver=new android.content.BroadcastReceiver(){public void onReceive(android.content.Context c,android.content.Intent i){syncPatchState();invalidate();}};
-            activity.registerReceiver(patchReceiver,new android.content.IntentFilter(com.veloster.navipatch.NaviPatchService.ACTION_STATUS));
+            patchReceiver=new android.content.BroadcastReceiver(){public void onReceive(android.content.Context c,android.content.Intent i){
+                if(com.veloster.dashboard.EnginePackService.ACTION_STATUS.equals(i.getAction())){
+                    syncSoundState();
+                }else syncPatchState();
+                invalidate();}};
+            android.content.IntentFilter f=new android.content.IntentFilter(com.veloster.navipatch.NaviPatchService.ACTION_STATUS);
+            f.addAction(com.veloster.dashboard.EnginePackService.ACTION_STATUS);
+            activity.registerReceiver(patchReceiver,f);
         }else if(!on&&patchReceiver!=null){
             try{activity.unregisterReceiver(patchReceiver);}catch(RuntimeException ignored){}
             patchReceiver=null;
@@ -810,7 +818,7 @@ public final class VehicleDash extends View implements Runnable {
     private void syncModeState(){settingsState.modeColor=modeColor;settingsState.modeScreen=modeScreen;System.arraycopy(modeTargets,0,settingsState.modeTargets,0,modeTargets.length);
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());settingsState.modeNow=m.valid?(int)m.value:-1;}
     private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;
-        st.engine=soundEngine;st.enginePack=sound!=null&&sound.packAvailable();st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
+        st.engine=soundEngine;st.enginePack=sound!=null&&sound.packAvailable();st.packState=com.veloster.dashboard.EnginePackService.state();st.packPercent=com.veloster.dashboard.EnginePackService.percent();st.packSize=com.veloster.dashboard.EnginePackService.SIZE;st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
     private void openSettings(int cat){renderer.racer.dismiss();renderer.cancelEntry();syncModeState();syncSoundState();syncNaviState();syncPatchState();watchPatch(true);settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;settingsState.catScroll=SettingsPanel.revealCat(settingsState.cat,settingsState.catScroll);cellPicker.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
     private void closeSettings(){watchPatch(false);settings=false;cellPicker.dismiss();invalidate();}
     /** The back key: true when it closed the open settings. */
@@ -1008,6 +1016,7 @@ public final class VehicleDash extends View implements Runnable {
         else if(a==SettingsPanel.S_CHIME_KMH){String[] n=new String[SpeedChime.KMH.length];int at=0;for(int i=0;i<n.length;i++){n[i]=SpeedChime.KMH[i]<=0?UiText.t("끔"):SpeedChime.KMH[i]+" km/h";if(SpeedChime.KMH[i]==SpeedChime.kmh)at=i;}pickSound(UiText.t("과속 차임"),n,at,3);}
         else if(a==SettingsPanel.S_CHIME_SOUND)pickSound(UiText.t("차임 소리"),UiText.list(SpeedChime.NAMES),SpeedChime.sound,4);
         else if(a==SettingsPanel.S_YIELD)pickSound(UiText.t("안내·통화 양보"),UiText.list(SettingsPanel.SOUND_YIELDS),EngineSound.yieldMode,5);
+        else if(a==SettingsPanel.S_PACK){if(activity!=null&&sound!=null&&!sound.packAvailable()){com.veloster.dashboard.EnginePackService.start(activity);syncSoundState();}}
         else if(a==SettingsPanel.S_BOOST)pickSound(UiText.t("속도 따라 키우기"),UiText.list(SettingsPanel.SOUND_BOOSTS),EngineSound.boostLevel,6);
         else if(a==SettingsPanel.S_TEST_BEEP&&beep!=null)beep.play(mix(),beepSound,beepVol/100f);
         else if(a==SettingsPanel.S_TEST_CHIME&&beep!=null)beep.playChime(mix(),SpeedChime.sound,fxVol/100f);

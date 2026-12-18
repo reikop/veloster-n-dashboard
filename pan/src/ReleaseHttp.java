@@ -9,6 +9,8 @@ import static com.veloster.dashboard.ReleaseFile.*;
 final class ReleaseHttp implements Source {
     static final String BASE="https://github.com/reikop/veloster-n-dashboard/releases/";
     static final String ASSET="/vn-usb-update.zip";
+    /** The engine recording pack, its own license inside; fetched whole on request and pinned by its SHA-256. */
+    static final String PACK="/vn-engine-nemesis-v1.zip";
     interface Route {
         boolean valid();
         List<String> binding();
@@ -31,10 +33,11 @@ final class ReleaseHttp implements Source {
     ReleaseHttp(File exe,File pem,Route route,InternetUsage usage){
         curl=exe;ca=pem;this.route=route;this.usage=usage;
     }
-    static String version(String location)throws Exception{
+    static String version(String location)throws Exception{return version(location,ASSET);}
+    static String version(String location,String file)throws Exception{
         String prefix=BASE+"download/v";
-        need(location!=null&&location.startsWith(prefix)&&location.endsWith(ASSET),"HOST");
-        String tag=location.substring(prefix.length(),location.length()-ASSET.length());
+        need((ASSET.equals(file)||PACK.equals(file))&&location!=null&&location.startsWith(prefix)&&location.endsWith(file),"HOST");
+        String tag=location.substring(prefix.length(),location.length()-file.length());
         need(tag.matches("[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}"),"HOST");
         return tag;
     }
@@ -76,6 +79,15 @@ final class ReleaseHttp implements Source {
         String cdn=request(url,start,length,null,stop);
         asset(cdn);
         request(cdn,start,length,out,stop);
+    }
+    /** One whole fixed asset of a named release (the engine pack); the caller checks its length and SHA-256. */
+    void fetch(String release,String file,int length,OutputStream out,Stop stop)throws Exception{
+        need(PACK.equals(file)&&length>0&&length<=8*1024*1024,"RANGE");
+        String url=BASE+"download/v"+release+file;
+        need(version(url,file).equals(release),"HOST");
+        String cdn=request(url,0,length,null,stop);
+        asset(cdn);
+        request(cdn,0,length,out,stop);
     }
     private static String line(InputStream in,int[] budget)throws IOException{
         StringBuilder s=new StringBuilder();
