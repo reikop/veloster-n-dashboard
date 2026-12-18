@@ -25,13 +25,16 @@ public final class EnginePackZip {
         if(!temp.mkdir())throw new IOException("Cannot create the pack folder");
         try{
             int count=0;long total=0;HashSet<String> seen=new HashSet<String>();
+            String base=temp.getCanonicalPath()+File.separator;
             ZipInputStream in=new ZipInputStream(new ByteArrayInputStream(zip));
             try{
                 byte[] buffer=new byte[16384];
                 for(ZipEntry e;(e=in.getNextEntry())!=null;){
                     String n=e.getName();
                     if(e.isDirectory()||!name(n)||!seen.add(n)||++count>MAX_FILES)throw new IOException("Unexpected pack entry");
-                    OutputStream out=new FileOutputStream(new File(temp,n));
+                    File target=new File(temp,n);
+                    if(!target.getCanonicalPath().startsWith(base))throw new IOException("Pack entry outside the folder");
+                    OutputStream out=new FileOutputStream(target);
                     long size=0;
                     try{for(int r;(r=in.read(buffer))>0;){size+=r;total+=r;if(size>MAX_FILE||total>MAX_TOTAL)throw new IOException("Pack entry too large");out.write(buffer,0,r);}}
                     finally{out.close();}
