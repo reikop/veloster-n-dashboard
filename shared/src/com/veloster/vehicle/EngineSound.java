@@ -19,9 +19,10 @@ final class EngineSound implements Runnable {
     private static final int[] ROUTE_STREAM={EngineAudioRoute.PCM_STREAM,STREAM_NAVI,AudioManager.STREAM_MUSIC,AudioManager.STREAM_MUSIC};
     private static final int[] ROUTE_MICOM={-1,SoundYield.NAVI_SOUNDEFFECT,0x31,-1};
     private static final int BLOCK=512;
-    /** Retained for the legacy routes. The verified private mix always uses 256-sample blocks and asks for two
-     *  blocks of PCM. V141's getMinBufferSize uses the music output (4096 B at 11.025 kHz), whereas this notification
-     *  output accepts 1024 B. AudioTrack raises the request to its own output's floor when necessary. */
+    /** Retained for the legacy routes. The verified private mix always uses 256-sample blocks and asks for four
+     *  blocks of PCM. V141 accepts 1024 B but repeatedly starves at that size; four short blocks (2048 B)
+     *  retain more scheduling margin. getMinBufferSize advertises the music output's 4096 B instead. AudioTrack
+     *  raises the request to its own output's floor when necessary. */
     static volatile boolean fast;
     /** 안내·통화 양보 (SoundYield.OFF / DUCK / STOP) and 속도 따라 키우기 level (0..3). The mode is read when the thread
      *  starts, so changing it restarts the thread. Channel ownership is monitored even with yielding off. */
@@ -73,7 +74,7 @@ final class EngineSound implements Runnable {
             }
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
             final int blk=r==0||fast?BLOCK/2:BLOCK;
-            int bytes=r==0?blk*2*2:Math.max(min,blk*2*(fast?2:4));
+            int bytes=r==0?blk*2*4:Math.max(min,blk*2*(fast?2:4));
             track=new AudioTrack(ROUTE_STREAM[r],EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,
                 bytes,AudioTrack.MODE_STREAM);
             if(track.getState()!=AudioTrack.STATE_INITIALIZED&&bytes<min){

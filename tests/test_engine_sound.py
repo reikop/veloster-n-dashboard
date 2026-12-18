@@ -157,8 +157,8 @@ public class EngineSoundRuntime {
    reset();EngineSound.yieldMode=mode;Telemetry data=new Telemetry();EngineSound sound=new EngineSound(new Context(),data);
    sound.play(0);AudioTrack t=track();block(t);short[] pcm=next(t,50);
    check(t.stream==5,"engine PCM uses notification mix");
-   check(t.requested==1024&&t.frames==512&&pcm.length==256,"private output avoids the unrelated music minimum and uses short blocks");
-   check(android.util.Log.engineStart.contains("ahead 69 ms"),"queue estimate uses the actual notification buffer");
+   check(t.requested==2048&&t.frames==1024&&pcm.length==256,"private output avoids the unrelated music minimum and uses short blocks");
+   check(android.util.Log.engineStart.contains("ahead 116 ms"),"queue estimate uses the actual notification buffer");
    check(MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x44,"continuous engine uses its private channel");
    check(MicomAudioManager.state.priority==3&&!MicomAudioManager.state.muteMain&&MicomAudioManager.state.volumeGroup==0x26,"same-mix priority and V141 guidance volume are read back");
    check(MicomAudioManager.state.position==-1,"firmware speaker position retained");
@@ -233,7 +233,7 @@ public class EngineSoundRuntime {
  }
  static void bufferCompatibility()throws Exception{
   for(boolean refuse:new boolean[]{false,true}){
-   reset();EngineSound.yieldMode=SoundYield.OFF;AudioTrack.nativeFloor=1024;AudioTrack.refuseSmall=refuse;
+   reset();EngineSound.yieldMode=SoundYield.OFF;AudioTrack.nativeFloor=2048;AudioTrack.refuseSmall=refuse;
    EngineSound sound=new EngineSound(new Context(),new Telemetry());sound.play(0);
    long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(2);
    while(AudioTrack.tracks.size()<(refuse?2:1)&&System.nanoTime()<until)Thread.sleep(1);
@@ -241,7 +241,7 @@ public class EngineSoundRuntime {
    if(refuse){
     check(AudioTrack.tracks.size()==2&&AudioTrack.tracks.get(0).released,"refused small track is released");
     check(t.requested==4096&&android.util.Log.engineStart.contains("ahead 208 ms"),"refusal falls back once to the advertised minimum");
-   }else check(t.requested==1024&&android.util.Log.engineStart.contains("ahead 116 ms"),"native enlargement is included in timing");
+   }else check(t.requested==2048&&android.util.Log.engineStart.contains("ahead 208 ms"),"native enlargement is included in timing");
    closed(sound,t);check(MicomAudioManager.starts.size()==1&&MicomAudioManager.ends.size()==1,"buffer selection opens and closes only its own channel once");
   }
  }
