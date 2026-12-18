@@ -22,6 +22,9 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
     private Bundle data=new Bundle(),network=new Bundle();
     private final Handler ui=new Handler();
     private boolean visible;
+    private boolean initialCheckFinished;
+    private long initialCheckAt=-1;
+    private int connectionNotice;
     public void run(){
         if(!visible)return;
         update();ui.postDelayed(this,1000);
@@ -33,6 +36,7 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
         status=data.getString("stage","START");
         if(available)status=network.getString("stage","WAIT");
         else if(!online())status="CHOOSE";
+        updateIndicator(SystemClock.elapsedRealtime());
         refresh();
     }
     private boolean available;
@@ -68,6 +72,19 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
         if(online())return !available?(web()==3?GREEN:ICE):ok()?GREEN:checking()?ICE:AMBER;
         return waiting()?ICE:"RETRY".equals(status)||"LOST".equals(status)?RED:GREY;
     }
+    private boolean pending(){return online()?available&&checking():waiting();}
+    private void updateIndicator(long now){
+        int issue=0;
+        if("RETRY".equals(status)||"LOST".equals(status)||"RETRY".equals(data.getString("stage")))issue=RED;
+        else if(available&&(online()?!ok()&&!checking():"BT_WAIT".equals(status)||"BUSY".equals(status)
+            ||"BOND_WAIT".equals(status)||"PAN_DISABLED".equals(status)))issue=AMBER;
+        // Keep a reported problem visible during recovery; a routine recheck stays quiet.
+        if(issue!=0||!pending())connectionNotice=issue;
+        if(!initialCheckFinished){
+            if(initialCheckAt<0&&pending())initialCheckAt=now;
+            if(!pending()||issue!=0||now-initialCheckAt>=30000)initialCheckFinished=true;
+        }
+    }
     private void box(Canvas c,float l,float top,float r,float bottom,float radius,int color){
         rect.set(l,top,r,bottom);pen.setColor(color);pen.setStyle(Paint.Style.FILL);
         c.drawRoundRect(rect,radius,radius,pen);
@@ -76,20 +93,22 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
         pen.setStrokeWidth(width);pen.setColor(color);c.drawLine(x,y,x2,y2,pen);
     }
     public void icon(Canvas c,float x,float y,long now){
-        int color=accent();
+        int notice=connectionNotice!=0?connectionNotice:network.getBoolean("updateReady")?ICE:0;
+        int color=notice!=0?notice:Theme.current().map(0xff91a5ae);
         c.save();c.translate(x,y);
         box(c,-11,-13,6,13,3.5f,color);box(c,-9,-11,4,11,2,0xff14222c);
         line(c,-5,8,0,8,color,1.6f);
-        if(web()==3)for(int i=0;i<3;i++)line(c,-6+i*3,4,-6+i*3,-i*3,ICE,1.8f);
-        pen.setColor(0xff14222c);c.drawCircle(7,6,9,pen);pen.setColor(color);
-        if(online()?available&&checking():waiting()){
+        boolean loading=!initialCheckFinished&&pending()&&notice==0;
+        if(loading||notice!=0){
+            pen.setColor(0xff14222c);c.drawCircle(7,6,9,pen);pen.setColor(color);
+        }
+        if(loading){
             rect.set(0,-1,14,13);pen.setStrokeWidth(2.5f);pen.setStyle(Paint.Style.STROKE);
             c.drawArc(rect,(now%1100)*360f/1100,254,false,pen);pen.setStyle(Paint.Style.FILL);
-        }else{
+        }else if(notice!=0){
             c.drawCircle(7,6,7.6f,pen);
-            if(!online())line(c,3,6,11,6,INK,2);
-            else if(ok()||!available){line(c,3,6,6,9,INK,2);line(c,5.4f,9,11,3,INK,2);}
-            else{line(c,7,1,7,7,INK,2.3f);c.drawCircle(7,10,1.2f,pen);}
+            if(connectionNotice!=0){line(c,7,1,7,7,INK,2.3f);c.drawCircle(7,10,1.2f,pen);}
+            else{line(c,7,2,7,10,INK,2);line(c,4,5,7,2,INK,2);line(c,7,2,10,5,INK,2);}
         }
         c.restore();
     }

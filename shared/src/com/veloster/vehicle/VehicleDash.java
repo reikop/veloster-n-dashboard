@@ -118,7 +118,7 @@ public final class VehicleDash extends View implements Runnable {
          .putInt("shift_beep_sound",beepSound).putInt("shift_beep_vol",beepVol).putInt("fx_vol",fxVol).putInt("speed_chime_kmh",SpeedChime.kmh).putInt("speed_chime_sound",SpeedChime.sound)
          .putInt("engine_sound_yield",EngineSound.yieldMode).putInt("engine_sound_boost",EngineSound.boostLevel).apply();
     }
-    /** The engine sound stream when the beep should ride on it (the car's alarm path carries one AudioTrack), else null. */
+    /** The engine stream when the beep should be mixed into its navigation path, else null. */
     private static EngineSound mix(){return soundOn&&sound!=null?sound:null;}
     /** Every tick, dashboard or floating window: the engine sound on or off, the shift beep on the cue's edge, the speed chime. */
     private static void soundTick(boolean dashboardUp){
@@ -564,6 +564,7 @@ public final class VehicleDash extends View implements Runnable {
         if(introStart>0&&now-introStart<INTRO_MS)renderer.drawIntro(c,getWidth(),getHeight(),(now-introStart)/(float)INTRO_MS);
         if(settings){
             settingsState.page=page;if(settingsState.cat==SettingsPanel.DRIVE)syncModeState();
+            if(settingsState.cat==SettingsPanel.LANGUAGE)settingsState.language=LanguageSettings.selection(activity);
             int saved=c.save();c.scale(getWidth()/800f,getHeight()/480f);
             // The overlay service is stopped while settings are visible. Preview the current
             // track here rather than the previous session's (possibly released) album art.
@@ -767,7 +768,6 @@ public final class VehicleDash extends View implements Runnable {
         cellPicker.dismiss();
         int selected=DashboardPage.tap(downX,downY,x,y,tabScroll);
         if(selected>=0){if(settings)closeSettings();listOpen=false;setPage(selected,true);invalidate();}
-        else if(DashboardPage.language(x,y)&&DashboardPage.language(downX,downY)){LanguageSettings.show(activity,new Runnable(){public void run(){invalidate();}});}
         else if(DashboardPage.home(x,y)&&DashboardPage.home(downX,downY)){if(settings)closeSettings();listOpen=false;close();}
         return true;
     }
@@ -828,6 +828,11 @@ public final class VehicleDash extends View implements Runnable {
     }
     private void settingsAction(int a){
         if(a>=SettingsPanel.CAT&&a<SettingsPanel.CAT+SettingsPanel.CATS){settingsState.cat=a-SettingsPanel.CAT;cellPicker.dismiss();if(settingsState.cat==SettingsPanel.NAVI)syncPatchState();refreshBackupTime();refreshUsb();fontFirstScan();return;}
+        if(a>=SettingsPanel.LANGUAGE_PICK&&a<SettingsPanel.LANGUAGE_PICK+SettingsPanel.LANGUAGE_CODES.length){
+            if(LanguageSettings.save(activity,SettingsPanel.LANGUAGE_CODES[a-SettingsPanel.LANGUAGE_PICK]))settingsState.language=LanguageSettings.selection(activity);
+            else Toast.makeText(activity,UiText.t("언어 설정을 저장하지 못했습니다."),Toast.LENGTH_SHORT).show();
+            return;
+        }
         // 설정 → 화면 rows: the screens with the favourites line among them (DashboardPage.rows)
         if(a>=SettingsPanel.SCREEN_TOGGLE&&a<=SettingsPanel.SCREEN_TOGGLE+DashboardPage.COUNT){
             int pg=DashboardPage.rows()[a-SettingsPanel.SCREEN_TOGGLE];if(pg<0)return;   // the line has no 보이기·숨기기

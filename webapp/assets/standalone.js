@@ -192,7 +192,7 @@ const CarLink=(()=>{
  function request(op,value,signal){
   if(!port||signal?.aborted)return Promise.resolve(null);
   return new Promise(resolve=>{
-   const id=++next,limit=['sample','circuit','status'].includes(op)?2100:5600;
+   const id=++next,limit=['sample','circuit','status'].includes(op)?2100:op==='navsearch'?8000:5600;
    const expire=setTimeout(cancel,limit);
    function cancel(){port?.postMessage({id,op:'cancel'});done(null)}
    function done(result){

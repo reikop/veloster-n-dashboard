@@ -95,7 +95,7 @@ function pick(index,style){
 }
 tap(90,431);pick('배터리 전압');assert(text.includes('14.20 V'))
 face(2);$('gaugeCount').children[1].click()
-assert(text.includes('토크 (계산)'))
+assert(text.includes('토크'))
 tap(260,460);pick('앞 왼쪽 공기압',1);assert(text.includes('앞 왼쪽 공기압'))
 face(3);$('windowSize').children[1].click();tap(10,450);pick('횡가속')
 assert(text.includes('−5분')&&text.includes('횡가속'))

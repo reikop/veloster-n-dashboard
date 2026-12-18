@@ -60,6 +60,8 @@ def build(output):
     page = page[:page.index('async function local(')] + page[page.index('let checking='):]
     page = page.replace("result=preview?'DEMO':await local('/destination',body);", "result=await CarLink.send(body);")
     page = page.replace("await local('/status')", "'OFFLINE'")
+    page = page.replace("const reply=portable?await CarLink.request('navsearch',q,ctl.signal):await local('/navsearch',q,ctl);",
+                        "const reply=await CarLink.request('navsearch',q,ctl.signal);")
     if any(token in page for token in ('__PAN_SESSION__', '__LOCAL_URL__', 'X-N-Code',
                                        'new WebSocket(', "local('/", 'preview=true')):
         raise ValueError('Unexpected vehicle transport or demo data in installable app')

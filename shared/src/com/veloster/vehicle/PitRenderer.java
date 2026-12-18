@@ -9,7 +9,6 @@ import android.graphics.LinearGradient;
 import android.graphics.Shader;
 import android.graphics.Bitmap;
 import android.graphics.RectF;
-import java.util.Locale;
 
 /** Original N/PIT drawing geometry, with only received vehicle samples as values. */
 public final class PitRenderer {
@@ -195,7 +194,7 @@ public final class PitRenderer {
     public void setGaugeLayout(GaugeLayout value){gaugeLayout=value;}
     public void setGraphLayout(GraphLayout value){graphLayout=value;}
     public void setOverviewLayout(OverviewLayout value){if(value!=null)overviewLayout=value;}
-    private static final String[] PREFIX={"엔진 RPM","오일 온도","냉각수 온도","앞 왼쪽 휠","앞 오른쪽 휠","뒤 왼쪽 휠","뒤 오른쪽 휠","속도 km/h","현재 기어","스로틀 %","브레이크 압력 bar","횡가속","종가속","조향각","외기 온도","출력 (계산)","토크 (계산)","부스트 (계산)","앞 왼쪽 공기압","앞 오른쪽 공기압","뒤 왼쪽 공기압","뒤 오른쪽 공기압","TCS","ESC","ABS","배터리 SOC","배터리 전압","조향 속도","e-LSD 수치","흡기 온도"};
+    private static final String[] PREFIX={"엔진 RPM","오일 온도","냉각수 온도","앞 왼쪽 휠","앞 오른쪽 휠","뒤 왼쪽 휠","뒤 오른쪽 휠","속도 km/h","현재 기어","스로틀 %","브레이크 압력 bar","횡가속","종가속","조향각","외기 온도","출력","토크","부스트","앞 왼쪽 공기압","앞 오른쪽 공기압","뒤 왼쪽 공기압","뒤 오른쪽 공기압","TCS","ESC","ABS","배터리 SOC","배터리 전압","조향 속도","e-LSD 수치","흡기 온도"};
     private int index(String prefix){for(int i=0;i<PREFIX.length;i++)if(PREFIX[i].equals(prefix))return i;return -1;}
     private String value(String prefix){int i=index(prefix);if(i<0||i>=samples.length||!samples[i].valid||Float.isNaN(samples[i].value)||Float.isInfinite(samples[i].value))return "—";
         if(i==8)return Telemetry.gearLabel((int)samples[i].value);
@@ -249,8 +248,7 @@ public final class PitRenderer {
         if(tabScroll>0.5f)edgeHint(c,DashboardPage.STRIP_LEFT,true);
         if(tabScroll<DashboardPage.maxScroll()-0.5f)edgeHint(c,DashboardPage.STRIP_RIGHT,false);
         box(c,DashboardPage.STRIP_RIGHT+4,13,DashboardPage.STRIP_RIGHT+5,40,LINE);
-        for(int j=0;j<5;j++)soft(c,DashboardPage.LANG_LEFT+2+j*48,7,DashboardPage.LANG_LEFT+42+j*48,46,8,0xff14222c);
-        centered(c,UiText.language().toUpperCase(Locale.US),DashboardPage.LANG_LEFT+22,32,15,MUTED,true);
+        for(int j=0;j<4;j++)soft(c,DashboardPage.LIST_LEFT+2+j*48,7,DashboardPage.LIST_LEFT+42+j*48,46,8,0xff14222c);
         if(settingsOpen||listOpen){
             float l=settingsOpen?DashboardPage.GEAR_LEFT:DashboardPage.LIST_LEFT;
             soft(c,l+1,6,l+43,47,10,0xff1c303b);

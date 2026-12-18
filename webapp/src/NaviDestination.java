@@ -4,13 +4,15 @@ import android.content.*;
 import android.content.pm.*;
 
 /** JSN stock navigation receiver. SENT means the broadcast was issued, not that guidance started. */
-final class NaviDestination implements Destination.Sink {
+final class NaviDestination implements Destination.Sink,NaviRows.Finder {
     private static final String PACKAGE="com.mnsoft.navi";
     private static final ComponentName TARGET=new ComponentName(PACKAGE,PACKAGE+".message.NaviOpenAPIRecevier");
     private static final String EXTRA="com.hkmc.navi.EXTRA_";
     private final Context context;
     private final Readings readings;
-    NaviDestination(Context c,Readings readings){context=c;this.readings=readings;}
+    private final NaviSearch search;
+    NaviDestination(Context c,Readings readings){context=c;this.readings=readings;search=new NaviSearch(c);}
+    public String find(String keyword){return search.find(keyword);}
     public String status(){
         try{
             ActivityInfo r=context.getPackageManager().getReceiverInfo(TARGET,0);

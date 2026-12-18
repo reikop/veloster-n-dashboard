@@ -137,9 +137,9 @@ public final class NaviPatchService extends IntentService {
         progress(100);
     }
 
-    private static final String MANIFEST = "AndroidManifest.xml";
+    static final String MANIFEST = "AndroidManifest.xml";
 
-    private static LinkedHashMap<String, ApkV1Signer.Entry> entries(File apk) throws IOException {
+    static LinkedHashMap<String, ApkV1Signer.Entry> entries(File apk) throws IOException {
         LinkedHashMap<String, ApkV1Signer.Entry> entries = new LinkedHashMap<String, ApkV1Signer.Entry>();
         ZipFile z = new ZipFile(apk);
         try {
@@ -155,7 +155,7 @@ public final class NaviPatchService extends IntentService {
         return entries;
     }
 
-    private static void raise(LinkedHashMap<String, ApkV1Signer.Entry> entries, int code) throws IOException {
+    static void raise(LinkedHashMap<String, ApkV1Signer.Entry> entries, int code) throws IOException {
         ApkV1Signer.Entry e = entries.get(MANIFEST);
         entries.put(MANIFEST, new ApkV1Signer.Entry(ManifestVersion.with(e.data, code), e.method));
     }
@@ -329,7 +329,7 @@ public final class NaviPatchService extends IntentService {
         }
     }
 
-    private static String tail(String s) {
+    static String tail(String s) {
         s = s.trim();
         return s.length() > 160 ? "…" + s.substring(s.length() - 160) : s;
     }

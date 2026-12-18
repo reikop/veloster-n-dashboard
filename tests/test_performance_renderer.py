@@ -144,6 +144,11 @@ public class PerformancePreview {
     &&scale.texts.contains("1.6")&&scale.texts.contains("2.0")&&!scale.texts.contains("-20"),"meter units match vehicle data");
  }
  public static void main(String[] args)throws Exception{
+  for(String lang:new String[]{"ko","en"}){
+   UiText.configure(lang,lang);Canvas header=new Canvas(800,480);PitRenderer nav=new PitRenderer();
+   nav.draw(header,800,480,false,new Telemetry(),1000);
+   check(!header.texts.contains("KO")&&!header.texts.contains("EN"),"language choice lives in settings, not the header");
+  }
   TpmsCar.load(new android.content.Context());TpmsCar.load(new android.content.Context());
   check(android.graphics.BitmapFactory.reads==1,"car artwork shared across displays");
   TpmsCar.showSide(new android.content.Context(),true);TpmsCar.showSide(new android.content.Context(),true);

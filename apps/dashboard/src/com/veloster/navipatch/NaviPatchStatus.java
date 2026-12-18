@@ -56,11 +56,13 @@ public final class NaviPatchStatus {
         return version >= NaviPatcher.VERSION ? PATCHED : OUTDATED;
     }
 
-    static Properties marker(File apk) {
+    static Properties marker(File apk) { return marker(apk, MARKER); }
+
+    static Properties marker(File apk, String name) {
         ZipFile z = null;
         try {
             z = new ZipFile(apk);
-            ZipEntry e = z.getEntry(MARKER);
+            ZipEntry e = z.getEntry(name);
             if (e == null) return null;
             Properties p = new Properties();
             InputStream in = z.getInputStream(e);

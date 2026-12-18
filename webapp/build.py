@@ -14,7 +14,7 @@ PUBLIC = HERE.parent
 def check(dest, work):
     core = PUBLIC / 'shared/src/com/veloster/vehicle'
     common = [core / (s + '.java') for s in ['VehicleProfile', 'Telemetry', 'DriveModes', 'Fmt', 'ShiftGuide', 'DashboardPage']]
-    server = [p for p in sorted((HERE/'src').glob('*.java')) if p.stem not in ('WebSession', 'NaviDestination')]
+    server = [p for p in sorted((HERE/'src').glob('*.java')) if p.stem not in ('WebSession', 'NaviDestination', 'NaviSearch')]
     pan = PUBLIC / 'pan'
     transport = [pan / 'src' / (name + '.java') for name in (
         'DriveLoop', 'InstallOrder', 'InternetUsage', 'InternetRecovery', 'NetPlan', 'ReleaseFile', 'ReleaseHttp')]

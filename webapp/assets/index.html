@@ -720,8 +720,9 @@ function select(p){
  document.body.classList.add('detail');hint('');
  $('name').textContent=p.name;$('address').textContent=p.addr;$('address').hidden=!p.addr;
  $('heading').textContent=p.type==='route'?'목적지 확인':'검색어 확인';
- $('kind').textContent=p.kakaoQuery?'카카오맵 오픈 API · 목적지':p.type==='route'?'경로 탐색':'순정 내비 검색';
- if(Number.isFinite(p.distanceM))$('kind').textContent+=' · 직선 '+PlaceOrder.label(p.distanceM);
+ $('kind').textContent=p.navi?'순정 내비 검색 · 목적지':p.kakaoQuery?'카카오맵 오픈 API · 목적지':p.type==='route'?'경로 탐색':'순정 내비 검색';
+ if(Number.isFinite(p.distanceM))$('kind').textContent+=(p.navi?' · 차에서 ':' · 직선 ')+PlaceOrder.label(p.distanceM);
+ if(Number.isFinite(p.fuel))$('kind').textContent+=' · 유가 '+p.fuel.toLocaleString('ko-KR')+'원';
  $('coordinates').hidden=p.type!=='route';
  if(p.type==='route')$('coordinates').textContent=p.lat.toFixed(6)+'  /  '+p.lon.toFixed(6);
  $('send').lastElementChild.textContent=p.type==='route'?'내비로 전송':'검색어 전송';
@@ -961,6 +962,22 @@ async function requestPlaces(q,ctl,position=null){
   return PlaceOrder.rank(locations(await response.json(),q),q,position);
  }finally{clearTimeout(timeout)}
 }
+// 내비 검색: with the car connected, the stock navigation searches its own map data, nearest to the car first.
+function naviReady(){return !preview&&status==='READY'&&(!portable||CarLink.connected())}
+async function naviPlaces(q,ctl){
+ const reply=portable?await CarLink.request('navsearch',q,ctl.signal):await local('/navsearch',q,ctl);
+ if(typeof reply!=='string'||!reply.startsWith('OK'))return null;
+ const found=[],seen=new Set();
+ for(const line of reply.split('\n').slice(1)){
+  const [name,addr,dist,lat,lon,fuel]=line.split('\t');
+  const place={type:'route',name:text(name,100),addr:text(addr,160),lat:Number(lat),lon:Number(lon),navi:true};
+  if(/^\d{1,7}$/.test(dist||''))place.distanceM=Number(dist);
+  if(/^[1-9]\d{2,4}$/.test(fuel||''))place.fuel=Number(fuel);
+  if(!valid(place)||seen.has(identity(place)))continue;
+  seen.add(identity(place));found.push(place);
+ }
+ return found;
+}
 async function search(){
  if(ime||sending)return;
  const place=query();if(!place)return;
@@ -968,13 +985,20 @@ async function search(){
  const q=place.name;
  if(pending&&recents[0]?.name===q){show('results');return}
  cancelSearch();const ticket=attempt;pending=true;results=[];reason='';show('results');
- hint(Nearby.active()?'현재 위치 확인 중…':'카카오맵에서 검색 중…');
+ const viaNavi=naviReady()&&q.length<=60;
+ hint(viaNavi?'내비에서 검색 중…':Nearby.active()?'현재 위치 확인 중…':'카카오맵에서 검색 중…');
  remember(place);
  const ctl=new AbortController();lookup=ctl;
  let note='';
  try{
   let found;
-  if(Nearby.active()){
+  if(viaNavi){
+   try{found=await naviPlaces(q,ctl)}catch(e){found=null}
+   if(attempt!==ticket)return;
+   if(found?.length)note='차에서 가까운 순 · 순정 내비 검색';
+   else{found=null;hint(Nearby.active()?'현재 위치 확인 중…':'카카오맵에서 검색 중…')}
+  }
+  if(!found&&Nearby.active()){
    try{found=await Nearby.lookup(q,ctl)}
    catch(e){
     if(attempt!==ticket)return;

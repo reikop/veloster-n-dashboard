@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.dashboard" android:versionCode="48" android:versionName="1.19.5">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.dashboard" android:versionCode="49" android:versionName="1.19.6">
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.BLUETOOTH" />
@@ -23,6 +23,7 @@
         </activity>
         <activity android:name="com.veloster.dashboard.PanPanel" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" />
         <activity android:name="com.veloster.dashboard.OtaScreen" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" />
+        <activity android:name="com.veloster.dashboard.BtPatchScreen" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" />
         <service android:name="com.veloster.dashboard.AutoPan" android:exported="false" />
         <receiver android:name="com.veloster.dashboard.Wake" android:exported="false">
             <intent-filter>
@@ -35,6 +36,8 @@
         <service android:name="com.veloster.dashboard.FloatService" android:exported="false" />
         <!-- 설정 → 내비 → 내비 패치: rewrites the head unit's own navigation in its own process (framework odex files read whole) -->
         <service android:name="com.veloster.navipatch.NaviPatchService" android:exported="false" android:process=":navipatch" />
+        <!-- 휴대폰 연결 설정 → 블루투스 패치: PAN on in the head unit's own factory Bluetooth, made the same way -->
+        <service android:name="com.veloster.navipatch.BluetoothPatchService" android:exported="false" android:process=":navipatch" />
         <receiver android:name="com.veloster.dashboard.BootReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /><action android:name="com.veloster.dashboard.FLOAT_START" /></intent-filter>
         </receiver>

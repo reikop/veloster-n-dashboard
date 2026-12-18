@@ -17,6 +17,8 @@ start=html.index("async function local(")
 end=html.index("let checking=",start)
 html=html[:start]+html[end:]
 html=html.replace("preview?'DEMO':await local('/destination',body)","'DEMO'").replace("await local('/status')","'DEMO'")
+# 내비 검색 needs the car; the preview never reaches it (naviReady is false).
+html=html.replace("const reply=portable?await CarLink.request('navsearch',q,ctl.signal):await local('/navsearch',q,ctl);","const reply=null;")
 html=html.replace("// PREVIEW_CIRCUIT", """
     const period=98400,elapsed=performance.now()+40500,ms=Math.floor(elapsed%period);
     const lap=8+Math.floor(elapsed/period),g=tracks[selected].gates;

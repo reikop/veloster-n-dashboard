@@ -3,7 +3,7 @@ package com.veloster.vehicle;
 /**
  * Stable preference IDs, the screen list (which screens are shown and in what order) and the header in the dashboard's
  * 800x480 space. Header (i30 PD build v1.22, sung9155/i30-pd-dashboard, MIT): the clock at the left end (HeaderClock),
- * a horizontally scrollable strip of the favourite screens, then language, the list of every screen, the gear and home.
+ * a horizontally scrollable strip of the favourite screens, then the list of every screen, phone, gear and home.
  * The favourites are the shown screens above the line in 설정 → 화면 (fav entries of the order); the screen on show
  * rides at the end of the strip when it is not one of them. `scroll` is the strip offset in pixels (0 = first tab at the
  * left edge). No Android: host-tested.
@@ -17,12 +17,12 @@ public final class DashboardPage {
     /** Strip bounds and tab spacing. The strip's left edge is where the clock's cell ends: wider on the 12-hour clock
      *  (clockCell), so it is not a constant. */
     public static float STRIP_LEFT=92;
-    public static final float STRIP_RIGHT=538,GAP=6,TOP=8,BOTTOM=46;
+    public static final float STRIP_RIGHT=586,GAP=6,TOP=8,BOTTOM=46;
     /** The clock's cell runs from the bar's left end to the strip (HeaderClock.cell). */
     public static void clockCell(float width){STRIP_LEFT=width;}
-    /** Right of the strip, five buttons BTN_W wide: language, list, phone, settings and home (the
+    /** Right of the strip, four buttons BTN_W wide: list, phone, settings and home (the
      *  dashboard goes behind; it was the 돌아가기 text button). */
-    public static final float LANG_LEFT=546,LIST_LEFT=594,PHONE_LEFT=642,GEAR_LEFT=690,HOME_LEFT=738,BTN_W=44,GEAR_WIDTH=BTN_W;
+    public static final float LIST_LEFT=594,PHONE_LEFT=642,GEAR_LEFT=690,HOME_LEFT=738,BTN_W=44,GEAR_WIDTH=BTN_W;
     /** Favourites when none are saved: the first seven shown screens. */
     public static final int FAV_DEFAULT=7;
     /** The favourites line's row in 설정 → 화면 (rows). */
@@ -46,7 +46,6 @@ public final class DashboardPage {
     public static int number(int page){int p=normalize(page);return p<LEGACY_VFD?p+1:p;}
     public static int width(int page){return WIDTH[normalize(page)];}
     private static boolean btn(float l,float x,float y){return x>=l&&x<=l+BTN_W&&y>=TOP&&y<=BOTTOM;}
-    public static boolean language(float x,float y){return btn(LANG_LEFT,x,y);}
     public static boolean list(float x,float y){return btn(LIST_LEFT,x,y);}
     public static boolean phone(float x,float y){return btn(PHONE_LEFT,x,y);}
     public static boolean gear(float x,float y){return btn(GEAR_LEFT,x,y);}

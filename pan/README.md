@@ -16,7 +16,7 @@ v1.19.2부터 내비의 계기판 앱에 자동 연결과 앱 업데이트 화�
 - 자동 연결이 꺼져 있으면 **연결 설정**에서 연결을 끊거나 대기 중인 시도를 취소할 수 있습니다. **기기 선택 해제**는 계기판에 저장한 기기 주소를 지웁니다. 순정 블루투스 페어링은 유지됩니다.
 - **인터넷 사용량**은 이번 연결에서 계기판 앱이 보낸 양과 받은 양의 합계입니다. 인터넷 확인과 버전 조회, 다운로드, 이어받기 중 실제로 주고받은 HTTP 헤더와 본문을 기준으로 추정합니다. 응답이 없는 요청, 기기에 이미 저장된 파일, 웹 계기판 전송, DNS·암호화·통신망 부가 데이터, 다른 앱의 사용량은 제외합니다. 통신사 집계와 차이가 날 수 있습니다. 다시 연결하면 0부터 계산합니다.
 
-내비에 블루투스 인터넷 공유 기능이 있어야 합니다. 통화와 음악만 지원하는 순정 구성에는 별도 호환 작업이 필요합니다. 계기판 APK는 순정 Bluetooth 앱을 교체하지 않습니다. 기기 선택을 해제해도 N Drive는 사용 가능한 블루투스 공유 연결에서 대기합니다.
+내비에 블루투스 인터넷 공유 기능이 있어야 합니다. 순정 블루투스는 이 기능이 꺼져 있어서, **연결 설정**에 **블루투스 패치 설치**가 나타납니다. 계기판이 차에 있는 순정 블루투스로 패치를 만들어 설치합니다(`/system`은 바꾸지 않음). 설치하는 2~3분 동안 블루투스가 다시 시작되어 통화와 음악이 끊깁니다. 같은 화면의 **원래대로**로 되돌릴 수 있습니다. 기기 선택을 해제해도 N Drive는 사용 가능한 블루투스 공유 연결에서 대기합니다.
 
 ## 앱 업데이트
 
@@ -46,7 +46,7 @@ GitHub와 릴리스 CDN 모두에 연결할 수 없는 상태가 별도 검사�
 
 **Mobile data charges may apply to automatic version checks, downloads and resumed downloads.** Check the total or remaining size above the download button.
 
-Starting with v1.19.2, the dashboard integrates ignition-based reconnection, recovery and app updates. The head unit needs Bluetooth PAN support. Enable tethering on the phone and use the phone icon → 연결 설정 to select a bonded device once. The web page can stay closed.
+Starting with v1.19.2, the dashboard integrates ignition-based reconnection, recovery and app updates. The head unit needs Bluetooth PAN, which the factory Bluetooth has switched off: 연결 설정 then offers 블루투스 패치 설치, made on the car from its own factory Bluetooth (`/system` unchanged; takes two to three minutes; Bluetooth restarts, so calls and music stop). 원래대로 removes it. Enable tethering on the phone and use the phone icon → 연결 설정 to select a bonded device once. The web page can stay closed.
 
 Tap the phone icon to see estimated data usage and toggle automatic connection at ignition. Switching it off keeps the current link and remembers the selected phone. Use 지금 연결 for one drive or 기기 선택 해제 to forget the selection. The meter counts HTTP requests that receive a response, headers and downloaded bytes during this connection. Local web traffic, cached files, other apps and lower-layer overhead are excluded. Carrier totals may differ.
 

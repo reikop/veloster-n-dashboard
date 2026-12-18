@@ -4,19 +4,26 @@ import android.app.*;
 import android.bluetooth.*;
 import android.content.*;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.*;
-import android.text.TextUtils;
 import android.view.*;
 import android.widget.*;
 import java.util.*;
+import com.veloster.navipatch.BluetoothPatchService;
+import com.veloster.navipatch.BluetoothPatchStatus;
 
 /** Local opt-in only. Neither a broadcast nor a web request can nominate a phone. */
 public final class PanPanel extends Activity implements Runnable {
     private final Handler ui=new Handler();
-    private LinearLayout body;
-    private TextView stage,info,detail,retry,forget,toggle,usage;
-    private String last="";
-    private static final int DARK=0xff122334,SILVER=0xffabc3d7;
+    private PhoneFace face;
+    private LinearLayout actions;
+    private String last="",buttons="";
+    private final List<BluetoothDevice> devices=new ArrayList<BluetoothDevice>();
+    /** What a tap on each face row does. */
+    private final Runnable[] taps=new Runnable[4];
+    /** Our own next screen takes over: the floating window stays down meanwhile. */
+    private boolean handoff;
     public static String phoneName(Context c){return Wake.name(c);}
     public static Bundle summary(Context c,boolean details){
         Bundle b=AutoPan.summary(c,details);
@@ -33,116 +40,209 @@ public final class PanPanel extends Activity implements Runnable {
         if(!Wake.setAutomatic(c,on))Toast.makeText(c,"자동 연결 설정을 저장하지 못했습니다.",Toast.LENGTH_SHORT).show();
     }
     public static void refresh(Context c){WebSession.ensure(c);AutoPan.refresh(c);}
-    private TextView label(LinearLayout parent,String value,int size,int color,int width,int height){
-        TextView t=new TextView(this);
-        t.setText(value);t.setTextColor(color);
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,size);
-        t.setTypeface(size>=20?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
-        t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        parent.addView(t,new LinearLayout.LayoutParams(width,height,width==0?1:0));
-        return t;
-    }
-    private LinearLayout row(int h){
-        LinearLayout r=new LinearLayout(this);
-        body.addView(r,new LinearLayout.LayoutParams(-1,h));
-        return r;
-    }
-    private TextView button(LinearLayout r,String title,int width,int color,final Runnable click){
-        TextView b=label(r,title,19,color==DARK?OtaFace.WHITE:OtaFace.BG,width,-1);
-        LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)b.getLayoutParams();
-        if(r.getChildCount()>1)p.leftMargin=12;
-        p.setMargins(p.leftMargin,6,0,6);
-        b.setBackgroundDrawable(OtaScreen.shape(color));b.setGravity(Gravity.CENTER);
-        b.setFilterTouchesWhenObscured(true);b.setFocusable(true);
-        b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){click.run();}});
-        return b;
-    }
-    private void line(String value,int size,int color,int h){label(body,value,size,color,-1,h);}
+
     public void onCreate(Bundle state){
         super.onCreate(state);
-        ScrollView view=new ScrollView(this);view.setBackgroundColor(OtaFace.BG);
-        body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(28,14,28,14);
-        view.addView(body);setContentView(view);
+        FrameLayout root=new FrameLayout(this);root.setBackgroundColor(OtaFace.BG);
+        face=new PhoneFace(this);
+        face.tap=new PhoneFace.Tap(){public void row(int i){if(taps[i]!=null)taps[i].run();}};
+        root.addView(face,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout top=new LinearLayout(this);
+        FrameLayout.LayoutParams at=new FrameLayout.LayoutParams(320,46,Gravity.TOP|Gravity.RIGHT);
+        at.setMargins(0,13,24,0);root.addView(top,at);
+        small(top,"앱 업데이트",1.4f,new Runnable(){public void run(){handoff=true;startActivity(new Intent(PanPanel.this,OtaScreen.class));}});
+        small(top,"닫기",1,new Runnable(){public void run(){finish();}});
+        actions=new LinearLayout(this);
+        FrameLayout.LayoutParams bar=new FrameLayout.LayoutParams(-1,70,Gravity.BOTTOM);
+        bar.setMargins(24,0,24,20);root.addView(actions,bar);
+        setContentView(root);
     }
-    public void onResume(){super.onResume();Wake.ensure(this);draw();run();}
-    public void onPause(){ui.removeCallbacks(this);super.onPause();}
-    private void draw(){
-        body.removeAllViews();last=Wake.phone(this);
-        LinearLayout top=row(66);
-        label(top,"휴대폰 연결 설정",20,OtaFace.ICE,0,-1);
-        button(top,"앱 업데이트",166,DARK,new Runnable(){public void run(){
-            startActivity(new Intent(PanPanel.this,OtaScreen.class));
-        }});
-        button(top,"닫기",104,DARK,new Runnable(){public void run(){finish();}});
-        if(!last.isEmpty()){
-            String name=Wake.name(this);
-            LinearLayout choice=row(71);
-            label(choice,name.isEmpty()?"선택한 휴대폰":name,27,OtaFace.WHITE,0,-1);
-            toggle=button(choice,"",274,DARK,new Runnable(){public void run(){
-                setAutomatic(PanPanel.this,!Wake.automatic(PanPanel.this));showStatus();
-            }});
-            detail=label(body,"",16,SILVER,-1,34);
-            stage=label(body,"",21,OtaFace.ICE,-1,47);
-            info=label(body,"",17,OtaFace.WHITE,-1,36);
-            usage=label(body,"",18,OtaFace.ICE,-1,45);
-            line("이번 연결에서 계기판 앱이 사용한 추정치입니다. 웹 계기판 전송은 제외됩니다.",15,SILVER,37);
-            LinearLayout actions=row(76);
-            forget=button(actions,"기기 선택 해제",225,DARK,new Runnable(){public void run(){
-                if(!Ota.busy()&&Ota.state!=Ota.State.FETCH&&Wake.disable(PanPanel.this))draw();
-            }});
-            retry=button(actions,"",0,OtaFace.ICE,new Runnable(){public void run(){
-                if(!Wake.automatic(PanPanel.this)&&AutoPan.running()){
-                    if(!Ota.busy()&&Ota.state!=Ota.State.FETCH)stopService(new Intent(PanPanel.this,AutoPan.class));
-                }else refresh(PanPanel.this);
-            }});
-            showStatus();
-            return;
+    /** 블루투스 패치 progress, from its own process. */
+    private final BroadcastReceiver patch=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
+        if(!BluetoothPatchService.busy(PanPanel.this)&&BluetoothPatchStatus.pan(PanPanel.this))refresh(PanPanel.this);
+        draw();
+    }};
+    public void onResume(){
+        super.onResume();Wake.ensure(this);
+        handoff=false;FloatService.stop(this);   // the dashboard's own screen, as the dashboard itself
+        registerReceiver(patch,new IntentFilter(BluetoothPatchService.ACTION_STATUS));
+        last="";buttons="";run();
+    }
+    public void onPause(){
+        ui.removeCallbacks(this);unregisterReceiver(patch);
+        if(!handoff)FloatService.startIfOn(this);
+        super.onPause();
+    }
+    public void run(){draw();ui.postDelayed(this,750);}
+
+    private void openPatch(){handoff=true;startActivity(new Intent(this,BtPatchScreen.class));}
+    private static boolean on(BluetoothAdapter a){try{return a!=null&&a.isEnabled();}catch(RuntimeException e){return false;}}
+    /** The patch has this screen's attention while it runs and while internet sharing is off. */
+    private boolean patchNeeded(BluetoothAdapter adapter){
+        if(BluetoothPatchService.busy(this))return true;
+        try{return on(adapter)&&!AutoPan.supported(this);}catch(RuntimeException e){return false;}
+    }
+    /** The 블루투스 패치 row: its value and colour, and whether it opens the patch screen. */
+    private PhoneFace.Row patchRow(PhoneFace.Row r,BluetoothAdapter adapter){
+        BluetoothPatchStatus s=BluetoothPatchStatus.read(this);
+        if(BluetoothPatchService.busy(this)){
+            int p=BluetoothPatchService.percent(this);
+            return r.set("블루투스 패치","진행 중"+(p>=0?" · "+p+"%":""),OtaFace.ICE,1);
         }
-        line("자동 연결할 휴대폰",30,OtaFace.WHITE,62);
-        line("휴대폰을 선택하면 시동을 걸 때 블루투스로 인터넷에 연결하고 새 버전을 확인합니다.",17,SILVER,35);
-        line(OtaFace.DATA_NOTICE+" 다운로드와 설치는 내비에서 직접 선택하세요.",17,OtaFace.AMBER,35);
-        BluetoothAdapter adapter=BluetoothAdapter.getDefaultAdapter();
-        try{
-            if(adapter==null||!adapter.isEnabled())line("내비의 블루투스를 켠 뒤 다시 확인하세요.",19,OtaFace.AMBER,78);
-            else if(!AutoPan.supported(this))line("이 내비에서는 블루투스로 인터넷을 공유할 수 없습니다.",18,OtaFace.AMBER,78);
-            else{
-                Set<BluetoothDevice> paired=adapter.getBondedDevices();
-                if(paired==null||paired.isEmpty())line("순정 블루투스에서 휴대폰을 먼저 페어링하세요.",18,OtaFace.AMBER,78);
-                else for(final BluetoothDevice d:paired){
-                    String name=d.getName(),id=d.getAddress();
-                    button(row(74),(name==null?"Bluetooth":name)+"    ·    "+id.substring(id.length()-5),0,OtaFace.ICE,new Runnable(){
-                        public void run(){
-                            if(!last.isEmpty()){draw();return;}
+        if(!on(adapter))return r.set("내비 블루투스","꺼짐",OtaFace.AMBER,0);
+        if(patchNeeded(adapter)){
+            if(s.state==BluetoothPatchStatus.NO_BT||s.state==BluetoothPatchStatus.OTHER_UPDATE)return r.set("블루투스 패치","사용할 수 없음",OtaFace.AMBER,1);
+            return r.set("블루투스 패치",BluetoothPatchService.failed(this)?"설치 실패 · 다시 시도":"설치 필요",OtaFace.AMBER,1);
+        }
+        if(s.state==BluetoothPatchStatus.PATCHED)return r.set("블루투스 패치","v"+s.version+" 사용 중",OtaFace.WHITE,1);
+        if(s.state==BluetoothPatchStatus.OUTDATED||s.state==BluetoothPatchStatus.FACTORY_CHANGED)return r.set("블루투스 패치","업데이트 있음",OtaFace.AMBER,1);
+        return r.set("블루투스 인터넷 공유","사용 가능",OtaFace.WHITE,0);
+    }
+
+    private void draw(){
+        last=Wake.phone(this);
+        BluetoothAdapter adapter=null;
+        try{adapter=BluetoothAdapter.getDefaultAdapter();}catch(RuntimeException ignored){}
+        Arrays.fill(taps,null);
+        PhoneFace f=face;
+        boolean need=patchNeeded(adapter),busy=BluetoothPatchService.busy(this);
+        Runnable patch=new Runnable(){public void run(){openPatch();}};
+        String[] labels;
+        if(!last.isEmpty()){
+            Bundle b=summary(this,true);
+            final boolean auto=b.getBoolean("automatic"),running=b.getBoolean("running");
+            String stage=b.getString("stage","");
+            boolean verified=running&&"인터넷 연결됨".equals(AutoPan.health);
+            boolean trouble=need||"RETRY".equals(stage)||"BUSY".equals(stage)||"PAN_DISABLED".equals(stage)
+                ||(running&&("NETWORK".equals(Ota.netError)||"휴대폰 인터넷 확인 필요".equals(AutoPan.health)));
+            String name=Wake.name(this);
+            f.headline=name.isEmpty()?"선택한 휴대폰":name;
+            f.detail=need?"블루투스 인터넷 공유가 꺼져 있습니다":running?AutoPan.message:auto?"연결 준비 중":"수동 연결 대기";
+            f.warn=trouble;f.accent=verified?OtaFace.MINT:trouble?OtaFace.AMBER:OtaFace.ICE;
+            f.detailColor=need||trouble?OtaFace.AMBER:verified?OtaFace.MINT:OtaFace.ICE;
+            f.level=need?0:level(stage,verified);
+            f.busy=!need&&running&&!verified&&!trouble&&f.level<.86f;
+            if(verified){f.value="✓";f.sub=b.getString("total","연결됨");}
+            else{f.caption=need?"인터넷 공유":"휴대폰 인터넷";f.value=need?"OFF":word(stage,running);f.sub="PAN";}
+            String info=!running||AutoPan.health.isEmpty()?"휴대폰 연결 후 확인":"NETWORK".equals(Ota.netError)?AutoPan.recoveryHint():AutoPan.health;
+            f.rows[0].set("인터넷",info,verified?OtaFace.MINT:trouble&&running?OtaFace.AMBER:OtaFace.WHITE,0);
+            f.rows[1].set("계기판 앱 사용량",b.containsKey("total")?b.getString("total")+"  ·  받음 "+b.getString("received")+" · 보냄 "+b.getString("sent"):"—",OtaFace.WHITE,0);
+            f.rows[2].set("시동 시 자동 연결",auto?"켜짐":"꺼짐",auto?OtaFace.MINT:SOFT,2);f.rows[2].on=auto;
+            taps[2]=new Runnable(){public void run(){setAutomatic(PanPanel.this,!auto);draw();}};
+            if(patchRow(f.rows[3],adapter).kind==1)taps[3]=patch;
+            f.count=4;
+            f.note=need?"블루투스 패치를 설치하면 휴대폰 인터넷을 쓸 수 있습니다.":
+                auto?"휴대폰의 개인용 핫스팟 또는 블루투스 테더링을 켜 주세요. 사용량은 추정치입니다.":
+                running?"이번 연결은 유지됩니다. 다음 시동부터 직접 연결하세요.":"선택한 휴대폰을 기억합니다. 필요할 때 직접 연결하세요.";
+            boolean pause=Ota.busy()||Ota.state==Ota.State.FETCH;
+            String retry=auto?"연결 다시 확인":!running?"지금 연결":AutoPan.online?"연결 끊기":"연결 취소";
+            labels=new String[]{"기기 선택 해제"+(pause?"~":""),need?"*블루투스 패치":"*"+retry+(pause?"~":"")};
+        }else{
+            f.caption="휴대폰";f.value=need?"OFF":"선택";f.sub="PAN";f.level=0;f.busy=false;
+            f.accent=OtaFace.ICE;f.detailColor=SOFT;f.warn=true;
+            f.note=OtaFace.DATA_NOTICE+" 다운로드와 설치는 내비에서 직접 선택하세요.";
+            devices.clear();f.count=0;
+            if(need){
+                f.headline="블루투스 인터넷 공유가 꺼져 있습니다";
+                f.detail="순정 블루투스는 이 기능이 꺼져 있습니다. 패치로 켤 수 있습니다.";
+                patchRow(f.rows[0],adapter);taps[0]=patch;f.count=1;
+            }else if(!on(adapter)){
+                f.headline="내비의 블루투스를 켜 주세요";f.detail="블루투스가 켜지면 페어링된 휴대폰이 여기에 나옵니다.";
+            }else{
+                Set<BluetoothDevice> paired=null;
+                try{paired=adapter.getBondedDevices();}catch(RuntimeException ignored){}
+                if(paired!=null)devices.addAll(paired);
+                if(devices.isEmpty()){
+                    f.headline="페어링된 휴대폰이 없습니다";f.detail="순정 블루투스 설정에서 휴대폰을 먼저 페어링하세요.";
+                }else{
+                    f.headline="자동 연결할 휴대폰";
+                    f.detail="선택하면 시동 때 블루투스로 인터넷에 연결하고 새 버전을 확인합니다.";
+                    for(int i=0;i<devices.size()&&i<4;i++){
+                        final BluetoothDevice d=devices.get(i);
+                        String n=d.getName(),id=d.getAddress();
+                        f.rows[i].set(n==null?"Bluetooth":n,"··· "+id.substring(id.length()-5)+"   선택",OtaFace.ICE,1);
+                        taps[i]=new Runnable(){public void run(){
+                            if(!Wake.phone(PanPanel.this).isEmpty()){draw();return;}
                             try{if(Wake.enable(PanPanel.this,d)){draw();return;}}catch(RuntimeException ignored){}
                             Toast.makeText(PanPanel.this,"휴대폰 페어링 상태를 확인하세요.",Toast.LENGTH_SHORT).show();
-                        }
-                    });
+                        }};
+                    }
+                    f.count=Math.min(4,devices.size());
                 }
             }
-        }catch(RuntimeException e){line("블루투스 상태를 확인할 수 없습니다.",18,OtaFace.AMBER,62);}
-        button(row(66),"목록 다시 확인",0,DARK,new Runnable(){public void run(){draw();}});
+            labels=need?new String[]{"목록 다시 확인","*"+(busy?"진행 상황 보기":"블루투스 패치")}:new String[]{"*목록 다시 확인"};
+        }
+        f.refresh();
+        String key=Arrays.toString(labels);
+        if(!key.equals(buttons)){buttons=key;actions(labels);}
     }
-    private void showStatus(){
-        Bundle b=summary(this,true);
-        boolean auto=b.getBoolean("automatic"),running=b.getBoolean("running");
+    private static final int SOFT=PhoneFace.SOFT;
+    private static float level(String stage,boolean verified){
+        if(verified)return 1f;
+        if("PAN_IP".equals(stage))return .86f;
+        if("PAN_DHCP".equals(stage))return .72f;
+        if("PAN_DEVICE".equals(stage))return .6f;
+        if("PAN_CONNECT".equals(stage))return .45f;
+        if("PAN_BIND".equals(stage))return .25f;
+        if("RETRY".equals(stage)||"BUSY".equals(stage))return .3f;
+        return .08f;
+    }
+    private static String word(String stage,boolean running){
+        if(!running)return "대기";
+        if("PAN_IP".equals(stage))return "확인";
+        if("PAN_DHCP".equals(stage)||"PAN_DEVICE".equals(stage))return "주소";
+        if("PAN_CONNECT".equals(stage))return "연결";
+        if("PAN_BIND".equals(stage))return "준비";
+        if("RETRY".equals(stage))return "재시도";
+        if("BUSY".equals(stage))return "사용 중";
+        if("OFF".equals(stage))return "꺼짐";
+        if("PAN_DISABLED".equals(stage))return "OFF";
+        return "대기";
+    }
+
+    /** The bottom bar: "*" marks the main action, a trailing "~" one held while an update downloads or installs. */
+    private void actions(String[] labels){
+        actions.removeAllViews();
+        for(String raw:labels){
+            final boolean primary=raw.startsWith("*"),held=raw.endsWith("~");
+            final String label=raw.replace("*","").replace("~","");
+            TextView t=button(label,primary,22);
+            t.setEnabled(!held);t.setAlpha(held?.5f:1f);
+            t.setOnClickListener(new View.OnClickListener(){public void onClick(View v){act(label);}});
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,primary?1.85f:1);
+            if(actions.getChildCount()>0)p.leftMargin=14;
+            actions.addView(t,p);
+        }
+    }
+    private void act(String label){
         boolean pause=Ota.busy()||Ota.state==Ota.State.FETCH;
-        toggle.setText(auto?"시동 시 자동 연결    켜짐":"시동 시 자동 연결    꺼짐");
-        toggle.setTextColor(auto?OtaFace.MINT:SILVER);
-        detail.setText(auto?"휴대폰의 개인용 핫스팟 또는 블루투스 테더링을 켜 주세요.":
-            running?"이번 연결은 유지됩니다. 다음 시동부터 직접 연결하세요.":"선택한 휴대폰을 기억합니다. 필요할 때 직접 연결하세요.");
-        stage.setText(running?AutoPan.message:auto?"연결 준비 중":"수동 연결 대기");
-        info.setText(!running||AutoPan.health.isEmpty()?"휴대폰 연결 후 인터넷을 확인합니다.":
-            "NETWORK".equals(Ota.netError)?AutoPan.recoveryHint():AutoPan.health);
-        usage.setText("인터넷 사용량    "+b.getString("total","—")+(b.containsKey("total")?
-            "      받은 데이터  "+b.getString("received")+"     보낸 데이터  "+b.getString("sent"):""));
-        forget.setEnabled(!pause);forget.setAlpha(pause?.45f:1f);
-        retry.setText(auto?"연결 다시 확인":!running?"지금 연결":AutoPan.online?"연결 끊기":"연결 취소");
-        retry.setEnabled(!pause);retry.setAlpha(pause?.5f:1f);
+        if(label.equals("블루투스 패치")||label.equals("진행 상황 보기"))openPatch();
+        else if(label.equals("목록 다시 확인"))draw();
+        else if(label.equals("기기 선택 해제")){if(!pause&&Wake.disable(this))draw();}
+        else if(!pause){
+            if(!Wake.automatic(this)&&AutoPan.running())stopService(new Intent(this,AutoPan.class));
+            else refresh(this);
+            draw();
+        }
     }
-    public void run(){
-        if(!last.equals(Wake.phone(this)))draw();
-        else if(!last.isEmpty())showStatus();
-        ui.postDelayed(this,750);
+    private TextView button(String label,boolean primary,int size){
+        TextView t=new TextView(this);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,size);t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setText(label);t.setGravity(Gravity.CENTER);t.setSingleLine(true);
+        t.setTextColor(primary?OtaFace.BG:OtaFace.WHITE);
+        StateListDrawable states=new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_pressed},OtaScreen.shape(primary?0xff659bba:0xff32485a));
+        GradientDrawable idle=OtaScreen.shape(primary?OtaFace.ICE:0xff101d28);
+        if(!primary)idle.setStroke(1,0xff365166);
+        states.addState(new int[]{},idle);
+        t.setBackgroundDrawable(states);t.setFilterTouchesWhenObscured(true);t.setFocusable(true);
+        return t;
+    }
+    private void small(LinearLayout row,String label,float weight,final Runnable tap){
+        TextView t=button(label,false,18);
+        t.setOnClickListener(new View.OnClickListener(){public void onClick(View v){tap.run();}});
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,weight);
+        if(row.getChildCount()>0)p.leftMargin=10;
+        row.addView(t,p);
     }
 }

@@ -4,9 +4,9 @@ const Instruments=(()=>{
  const canvas=$('meters');
  const white='#e3eff6',ice='#a4d9ef',mint='#4de9c0',muted='#8fa9bb',line='#253d4c',red='#ff4552',gold='#ffb23e';
  // Signal order is pinned by the host checks in webapp/tests.
- const labels=['차량 속도','엔진 회전수','기어','부스트 (계산)','오일 온도','냉각수 온도','스로틀',
+ const labels=['차량 속도','엔진 회전수','기어','부스트','오일 온도','냉각수 온도','스로틀',
   '브레이크 압력','조향각','횡가속','종가속','외기 온도','흡기 온도','배터리 전압','배터리 SOC','조향 속도',
-  '출력 (계산)','토크 (계산)','앞 왼쪽 공기압','앞 오른쪽 공기압','뒤 왼쪽 공기압','뒤 오른쪽 공기압',
+  '출력','토크','앞 왼쪽 공기압','앞 오른쪽 공기압','뒤 왼쪽 공기압','뒤 오른쪽 공기압',
   'TCS','ESC','ABS','앞 왼쪽 휠','앞 오른쪽 휠','뒤 왼쪽 휠','뒤 오른쪽 휠'];
  const units=['km/h','rpm','','bar','°C','°C','%','bar','°','G','G','°C','°C','V','%','°/s',
   'PS','N·m','psi','psi','psi','psi','','','','km/h','km/h','km/h','km/h'];
@@ -281,7 +281,7 @@ const Instruments=(()=>{
   [4,5,12,11,8,16,17,3,9,10,13,14,15].forEach((i,k)=>{
    const x=3+k%5*69,y=333+Math.floor(k/5)*56;
    panel(x,y,64,52);
-   label(labels[i].replace(' (계산)',''),x+32,y+12,11,muted,'center',60);
+   label(labels[i],x+32,y+12,11,muted,'center',60);
    label(fmt(i),x+32,y+29,18,k>9?mint:white,'center',61);
    label(units[i],x+32,y+45,10,ice);
   });
@@ -449,7 +449,7 @@ const Instruments=(()=>{
    const a=wide?419+k%2*140:35+k%5*68,y=wide?36+Math.floor(k/2)*75:403+Math.floor(k/5)*54;
    if(wide){panel(a-66,y-23,131,70);label(labels[i],a,y-7,14,ice);label(fmt(i)+' '+units[i],a,y+15,22,white,'center',123);
     bars(a-54,y+32,108,5,18,fraction(i),ice);return}
-   label(labels[i].replace(' (계산)',''),a,y,11,muted,'center',63);
+   label(labels[i],a,y,11,muted,'center',63);
    label(fmt(i)+' '+units[i],a,y+20,15,white,'center',62);
    bars(a-28,y+35,57,4,12,fraction(i),ice);
   });

@@ -80,16 +80,16 @@ class SecurityPolicyTest(unittest.TestCase):
             if path.name != "VehicleDataClient.java":
                 self.assertNotIn("setIndividualDriveMode", text, path)
             if "webapp" in path.parts:
-                # The only datagram socket is the WebRTC listener on the PAN address next to the HTTP port.
-                text = text.replace('new DatagramSocket(new InetSocketAddress(local,listener.getLocalPort()))', '')
-                self.assertNotRegex(text, r'new (?:Socket|URL|DatagramSocket)\(|URLConnection|WebView|DexClassLoader')
+                self.assertNotRegex(text, r'new (?:Socket|URL)\(|URLConnection|WebView|DexClassLoader')
+                if path.name != "Stream.java":
+                    self.assertNotIn("new DatagramSocket(", text)
                 self.assertNotIn("ProcessBuilder", text)
                 self.assertNotIn("Runtime.getRuntime()", text)
         stream = (ROOT / "webapp/src/Stream.java").read_text()
         self.assertIn('new ServerSocket(port,MAX_PENDING,local)', stream)
+        self.assertEqual(stream.count("new DatagramSocket("), 1)
         self.assertIn('new DatagramSocket(new InetSocketAddress(local,listener.getLocalPort()))', stream)
-        # WebRTC peers: only the tethering gateway. No drive-mode or settings writes over the data channel.
-        self.assertIn('return !closed&&peer.equals(a);', stream)
+        self.assertIn('public boolean allow(InetAddress a){return !closed&&peer.equals(a);}', stream)
         rtc = stream[stream.index('private String rtcCall('):stream.index('private static byte[] gzip(')]
         self.assertNotRegex(rtc, r'"(?:backup|restore|custom|list|draft)')
         self.assertIn('value.matches("nset [0-8] [0-3] [01]")', rtc)
@@ -99,7 +99,7 @@ class SecurityPolicyTest(unittest.TestCase):
 
     def test_native_pan_and_update_boundary(self):
         manifest = (ROOT / "apps/dashboard/AndroidManifest.xml").read_text()
-        for component in ("AutoPan", "PanPanel", "OtaScreen", "Wake"):
+        for component in ("AutoPan", "PanPanel", "OtaScreen", "BtPatchScreen", "Wake"):
             self.assertIn('name="com.veloster.dashboard.' + component + '" android:exported="false"', manifest)
         native = list(java_files("pan/src"))
         self.assertEqual({p.name for p in native if "ProcessBuilder" in p.read_text()},
@@ -109,8 +109,13 @@ class SecurityPolicyTest(unittest.TestCase):
             src = p.read_text()
             self.assertNotRegex(src, r"Runtime.getRuntime|DexClassLoader|WebView|setIndividualDriveMode")
             self.assertNotIn('"http://', src)
-            self.assertLessEqual(set(re.findall(r'"https://([^/"]+)', src)),
-                                 {"github.com", "release-assets.githubusercontent.com", "reikop.io"})
+            hosts = {"github.com", "release-assets.githubusercontent.com"}
+            if p.name == "ReleaseHttp.java":
+                hosts.add("reikop.io")
+                self.assertIn('WHERE="https://reikop.io/n-web/where.php"', src)
+                self.assertIn('scope.begin("reikop.io")', src)
+                self.assertIn('command.add("--url");command.add(WHERE)', src)
+            self.assertLessEqual(set(re.findall(r'"https://([^/"]+)', src)), hosts)
             # reikop.io only for the tethering address notice (where.php).
             for url in re.findall(r'"https://reikop\.io[^"]*"', src):
                 self.assertEqual(url, '"https://reikop.io/n-web/where.php"', p)
