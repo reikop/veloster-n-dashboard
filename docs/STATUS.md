@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-19**. Both car apps and all installers use **1.19.6**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-19**. Both car apps and all installers use **1.19.7**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -19,7 +19,7 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 ## Current release
 
-[N Dashboard 1.19.6 (49) and My Apps 1.19.6 (35)](releases/v1.19.6.md) add a Bluetooth PAN patch built on the car from its factory Bluetooth, NEMESIS recorded engine sound that plays with music (recording pack downloaded on request), redesigned phone connection screens and N Drive place search through the stock navigation. On the test car (250902 firmware) the patch was installed from the factory state, removed and installed again, kept across a reboot, and the phone tethering connected each time. N Drive searched with the stock navigation from the phone (50 places in about 2.6 s), and the driver confirmed the recording pack download and the recorded engine sound playing with music. The OTA install of 1.19.6, long drives with calls and other firmware remain unchecked. My Apps receives a version bump only.
+[N Dashboard 1.19.7 (50) and My Apps 1.19.7 (36)](releases/v1.19.7.md) send the N Drive live gauges on their own unordered channel (a lost sample is skipped instead of holding back the newer ones), set up the PAN firewall rules on any firmware build that has the needed tools, and keep the Bluetooth patch screen from hanging when Bluetooth does not answer. Measured on a Mac with simulated loss; not yet checked in the car. [1.19.6](releases/v1.19.6.md) added the Bluetooth PAN patch, NEMESIS recorded engine sound and N Drive place search through the stock navigation.
 
 [N Dashboard 1.19.5 (48) and My Apps 1.19.5 (34)](releases/v1.19.5.md) add DF Gauge and a compact navigation card to the dashboard. Drivers can check again from the update completion screen when connected. My Apps receives a version bump only. The new layouts were checked on an 800×480 emulator. In-car OTA installation, live DF Gauge readings and a comparison with factory guidance remain unverified.
 
@@ -60,6 +60,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-19 · [1.19.7 변경 내역](releases/v1.19.7.md)**
+
+N 계기판 1.19.7(50)에서 N Drive 실시간 계기 값을 순서를 기다리지 않는 전용 채널로 보내 패킷 손실 때 바늘이 멈췄다 몰아서 움직이던 지연을 없앴습니다(맥 모의 시험, 10% 손실에서 최대 0.94초 → 0.035초). 휴대폰 인터넷의 방화벽 설정을 펌웨어 빌드 번호와 관계없이 순정 도구가 있으면 쓰고, 블루투스 패치가 블루투스 응답을 기다리다 멈추지 않게 했습니다. 진단 기록에 인터넷 연결과 패치 작업 기록을 넣었습니다. 실차 확인 전입니다. 내 앱 1.19.7(36)은 버전만 변경했습니다.
 
 **2026-12-19 · [1.19.6 변경 내역](releases/v1.19.6.md)**
 

@@ -45,7 +45,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "1.19.6";   // the release version (MAJOR.MINOR.PATCH), shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "1.19.7";   // the release version (MAJOR.MINOR.PATCH), shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/reikop/veloster-n-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/reikop/veloster-n-dashboard/";
     static final String APK_NAME = "vn-installer-android.apk";
@@ -60,7 +60,7 @@ final class Flow {
     static final String[] PROPS = {"ro.product.name", "ro.product.device", "ro.build.product", "ro.build.version.incremental",
             "ro.build.fingerprint", "sys.usb.config", "sys.usb.state", "persist.sys.usb.config", "persist.sys.dipo.state", "persist.sys.key.custom"};
     /** Our apps' tags, crashes and installs only: the whole log has phone names, numbers and contacts from Bluetooth. */
-    static final String LOG_TAGS = "VehicleDash:V VNCarPlayHub:V VNQuickEntry:V NDashboard:V AndroidRuntime:E PackageManager:I";
+    static final String LOG_TAGS = "VehicleDash:V VNCarPlayHub:V VNQuickEntry:V NDashboard:V N-PAN:V BtPatch:V AndroidRuntime:E PackageManager:I";
     /** The car's serial (ro.serialno), masked as <기기번호> like the desktop installers mask the adb serial. */
     static volatile String serial = "";
 

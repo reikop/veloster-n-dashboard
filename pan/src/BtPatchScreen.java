@@ -58,7 +58,7 @@ public final class BtPatchScreen extends Activity implements Runnable {
         boolean fresh=recent(since),seen=fresh&&(BluetoothPatchService.started(this)>=opened-2000||since>=opened);
         Mode m;
         if(busy)m=Mode.BUSY;
-        else if(BluetoothPatchService.failed(this)&&fresh)m=Mode.ERROR;
+        else if((BluetoothPatchService.failed(this)||BluetoothPatchService.stopped(this))&&fresh)m=Mode.ERROR;
         else if(BluetoothPatchService.DONE.equals(step)&&seen&&s.state==BluetoothPatchStatus.PATCHED)m=Mode.DONE;
         else if(BluetoothPatchService.REMOVED.equals(step)&&seen&&s.state==BluetoothPatchStatus.NOT_PATCHED)m=Mode.REMOVED;
         else if(s.state==BluetoothPatchStatus.NO_BT||s.state==BluetoothPatchStatus.OTHER_UPDATE)m=Mode.BLOCKED;
@@ -89,9 +89,17 @@ public final class BtPatchScreen extends Activity implements Runnable {
                 f.detail=removing?"순정 블루투스로 되돌리는 중입니다.":"이 내비의 순정 블루투스로 차 안에서 만듭니다.";
                 f.note=gone;break;
             case ERROR:
-                f.headline=BluetoothPatchService.step(this);
-                f.detail=BluetoothPatchService.detail(this);
-                f.note=removing?"패치는 그대로입니다. 잠시 뒤 다시 시도하세요.":"블루투스는 바뀌지 않았습니다. 데이터 백업은 /sdcard/vndashboard에 있습니다.";break;
+                if(BluetoothPatchService.stopped(this)){
+                    f.headline="작업이 중단되었습니다";
+                    f.detail="단계: "+BluetoothPatchService.step(this);
+                }else{
+                    f.headline=BluetoothPatchService.step(this);
+                    f.detail=BluetoothPatchService.detail(this);
+                }
+                // Say what the Bluetooth is now, read back, not what the step was meant to do.
+                f.note=s.state==BluetoothPatchStatus.NOT_PATCHED?"지금은 순정 블루투스입니다. 데이터 백업은 /sdcard/vndashboard에 있습니다.":
+                    s.state==BluetoothPatchStatus.PATCHED&&s.pan?"지금은 패치된 블루투스입니다. 잠시 뒤 다시 시도하세요.":
+                    "시동을 껐다 켠 뒤 다시 시도하세요. 데이터 백업은 /sdcard/vndashboard에 있습니다.";break;
             case DONE:
                 f.headline="설치했습니다";
                 f.detail="블루투스로 휴대폰 인터넷을 쓸 수 있습니다.";
@@ -104,7 +112,6 @@ public final class BtPatchScreen extends Activity implements Runnable {
                 f.headline=s.state==BluetoothPatchStatus.NOT_PATCHED?"인터넷 공유가 꺼져 있습니다":"패치를 다시 설치해야 합니다";
                 f.detail="순정 블루투스는 인터넷 공유(PAN)가 꺼져 있습니다. 패치로 켤 수 있습니다.";
                 f.note=bluetoothOn()?"설치 2~3분 동안 블루투스가 다시 시작되어 통화와 음악이 끊깁니다.":"내비의 블루투스를 켠 뒤 설치하세요.";
-                if(!NetGuard.supported())f.note="이 내비 소프트웨어("+Build.VERSION.INCREMENTAL+")에서는 시험하지 않았습니다. "+f.note;
                 break;
             case ACTIVE:
                 f.headline="블루투스 패치 v"+s.version+" 사용 중";

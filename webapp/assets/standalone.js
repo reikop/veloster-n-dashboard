@@ -7,7 +7,7 @@ const CarLink=(()=>{
  // Every navi shares these public values, so the page can build the answer
  // itself: no signaling server and no internet connection.
  const rtc={fp:'4A:12:E9:86:7B:9C:D8:06:5E:7F:B8:D6:6D:81:AB:C3:DD:41:42:EE:0F:91:FE:4D:67:41:DF:9E:A1:2B:6D:B8',
-  pwd:'n-drive-vehicle-link-v1-public',prefix:'nd',port:8787,label:'n-link-v1',key:'n-drive-navi-ip',where:'n-drive-navi-key'};
+  pwd:'n-drive-vehicle-link-v1-public',prefix:'nd',port:8787,label:'n-link-v1',live:'n-live-v1',key:'n-drive-navi-ip',where:'n-drive-navi-key'};
  const calls=new Map();
  let enabled=false,connected=false,frame,port,nonce,stream,next=0,timer,deadline,attempt=0,tries=0,rtcOnly=false;
  let initial=true,phase='idle',cacheLabel='',active=false,reserved,permission,apple=false,installed=false;
@@ -134,7 +134,10 @@ const CarLink=(()=>{
  // Resolves to an object shaped like the frame's MessagePort.
  function rtcPort(hosts,peers){
   if(!window.RTCPeerConnection)return Promise.reject(Error('rtc'));
-  const pc=new RTCPeerConnection(),dc=pc.createDataChannel(rtc.label);
+  // Gauge samples use their own channel: a lost one is skipped, never waited for.
+  const pc=new RTCPeerConnection(),dc=pc.createDataChannel(rtc.label),
+   live=pc.createDataChannel(rtc.live,{ordered:false,maxRetransmits:0});
+  let liveId=0,liveSeq=0;
   peers.add(pc);
   const adapter={pc,onmessage:null,onclose:null,
    postMessage({id,op,value}){if(dc.readyState==='open')dc.send(id+' '+op+(typeof value==='string'?'\n'+value:''))},
@@ -144,7 +147,17 @@ const CarLink=(()=>{
    const m=typeof data==='string'&&/^([1-9][0-9]{0,15}) (result|sample|ended)(?:\n([\s\S]*))?$/.exec(data);
    if(!m)return;
    const id=+m[1];
+   if(m[2]==='sample'&&id<=liveId)return;
    adapter.onmessage?.({data:m[2]==='result'?{id,result:m[3]??''}:m[2]==='sample'?{id,sample:m[3]??''}:{id,ended:true}});
+  };
+  live.onmessage=({data})=>{
+   const m=typeof data==='string'&&/^([1-9][0-9]{0,15}) sample ([1-9][0-9]{0,9})\n([\s\S]*)$/.exec(data);
+   if(!m||+m[1]<liveId)return;
+   const id=+m[1],seq=+m[2];
+   if(id>liveId){liveId=id;liveSeq=0}
+   if(seq<=liveSeq)return; // an older sample arriving late
+   liveSeq=seq;
+   adapter.onmessage?.({data:{id,sample:m[3]}});
   };
   dc.onclose=ended;
   return new Promise((resolve,reject)=>{

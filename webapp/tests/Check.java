@@ -8,7 +8,7 @@ import java.nio.file.*;
 public final class Check {
     private static final String EMPTY="["+String.join(",",java.util.Collections.nCopies(29,"null"))+",0,0,6000]\n";
     public static void main(String[] args)throws Exception{
-        if(args.length==1){RtcCryptoCheck.main(new String[0]);NameCheck.run();PanNameCheck.run();DestinationCheck.run();NaviRowsCheck.run();OdometerCheck.run();VaultPairCheck.run();NCustomCheck.run();}
+        if(args.length==1){RtcCryptoCheck.main(new String[0]);NameCheck.run();PanNameCheck.run();DestinationCheck.run();NaviRowsCheck.run();SctpCheck.run();OdometerCheck.run();VaultPairCheck.run();NCustomCheck.run();}
         assert ModeFeedback.read(0,4,new byte[9]).equals(ModeFeedback.UNKNOWN);
         assert ModeFeedback.read(1,4,new byte[8]).equals(ModeFeedback.UNKNOWN);
         assert ModeFeedback.read(1,4,new byte[]{3,2,0,0,0,0,0,1,0}).equals("MODE 21-0000-- N CUSTOM");

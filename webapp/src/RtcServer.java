@@ -86,6 +86,8 @@ final class RtcServer implements Runnable {
         void send(int stream,String text)throws IOException{sctp.send(stream,text.getBytes("UTF-8"),true);}
         void send(int stream,byte[] data)throws IOException{sctp.send(stream,data,false);}
         int buffered(){return sctp.buffered();}
+        int unsent(){return sctp.unsent();}
+        boolean lossy(int stream){return sctp.lossy(stream);}
         boolean open(){return !ended&&sctp.established();}
         void close(){dtls.close();end();}
         private void post(Runnable r){if(!ended)try{events.execute(r);}catch(RuntimeException ignored){}}

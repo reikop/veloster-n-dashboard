@@ -1,13 +1,12 @@
 package com.veloster.dashboard;
 
-import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 import java.io.*;
 import java.util.concurrent.*;
 import java.util.UUID;
 
-/** Serialize withdrawals and activations. Never run the JSN helper on a different build. */
+/** Serialize withdrawals and activations. Any firmware build: the tools are checked, not the build number. */
 final class NetGuard {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile Session session;
@@ -15,9 +14,9 @@ final class NetGuard {
     private long retry;
     private boolean routed;
     void retry(){retry=0;}
-    static final String BUILD="eng.vmadmin.20250902.081552";
     static boolean supported(){
-        return Build.VERSION.SDK_INT==17&&BUILD.equals(Build.VERSION.INCREMENTAL)&&new File("/system/bin/amossu").canExecute();
+        return new File("/system/bin/amossu").canExecute()&&new File("/system/bin/busybox").canExecute()
+            &&(new File("/system/bin/iptables").canExecute()||new File("/system/xbin/iptables").canExecute());
     }
     static Process startShell(String script)throws IOException{
         // The system mksh R40 lacks read -t. This build's BusyBox ash supports it.
