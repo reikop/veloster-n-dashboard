@@ -149,6 +149,8 @@ public final class BtPatchScreen extends Activity implements Runnable {
             return;
         }
         Runnable close=new Runnable(){public void run(){finish();}};
+        // 진단 보내기 in every state but the work itself: a Bluetooth problem shows up after the patch as well as before
+        button("진단 보내기",false,new Runnable(){public void run(){startActivity(new android.content.Intent(BtPatchScreen.this,DiagScreen.class));}});
         Runnable install=new Runnable(){public void run(){start(true);}};
         Runnable remove=new Runnable(){public void run(){
             // two taps: the first one asks, the second within four seconds removes

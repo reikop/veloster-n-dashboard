@@ -169,6 +169,33 @@ final class ReleaseHttp implements Source {
             }finally{child.destroy();}
         }finally{if(scope!=null)scope.end();}
     }
+    static final String DIAG="https://reikop.io/n-web/diag.php";
+    /** 블루투스 진단: the deflated report (DiagReport), on the owner's request only; the server's reply names it. */
+    void diag(File body,String id,Stop stop)throws Exception{
+        need(id.matches("[a-hj-km-np-z2-9]{8}")&&body.isFile()&&body.length()>0&&body.length()<=(2<<20),"PROTOCOL");
+        Scoped scope=route instanceof Scoped?(Scoped)route:null;
+        try{
+            if(scope!=null)scope.begin("reikop.io");
+            active(stop);need(route.valid(),"ROUTE");
+            List<String> command=new ArrayList<String>(Arrays.asList(curl.getPath(),"-q","--silent","--globoff",
+                "--ipv4","--http1.1","--proto","=https","--tlsv1.2","--cacert",ca.getPath(),"--proxy","","--noproxy","*",
+                "--connect-timeout","5","--max-time","120","--max-filesize","4096","--fail","--user-agent",AGENT,
+                "--header","Content-Type: application/octet-stream","--header","X-N-Diag: v1 "+id,
+                "--data-binary","@"+body.getPath()));
+            command.addAll(route.binding());
+            command.add("--url");command.add(DIAG);
+            Process child=new ProcessBuilder(command).start();
+            try{
+                child.getOutputStream().close();
+                InputStream in=usage.count(child.getInputStream(),(int)body.length()+DIAG.length()+240);
+                ByteArrayOutputStream reply=new ByteArrayOutputStream();
+                byte[] buffer=new byte[512];
+                for(int n;(n=in.read(buffer))!=-1;){active(stop);reply.write(buffer,0,n);}
+                need(child.waitFor()==0,"NETWORK");
+                need(reply.toString("UTF-8").contains("\"ok\":true"),"PROTOCOL");
+            }finally{child.destroy();}
+        }finally{if(scope!=null)scope.end();}
+    }
     private static class Watch {volatile boolean done,lost;}
     private String request(String url,long at,int size,OutputStream out,final Stop stop)throws Exception{
         active(stop);

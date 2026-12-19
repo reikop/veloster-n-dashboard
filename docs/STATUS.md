@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-19**. Both car apps and all installers use **1.19.8**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-20**. Both car apps and all installers use **1.19.9**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -18,6 +18,8 @@ Reviewed **2026-12-19**. Both car apps and all installers use **1.19.8**. The la
 The installer checks the live product, SDK and incremental build. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.19.9 (52) and My Apps 1.19.9 (38)](releases/v1.19.9.md) keep the drive mode until the car sends another one, bring the floating window back after an update, put a time limit on the Bluetooth patch backup, clear a navigation patch marked busy by a process that went away, and add Bluetooth diagnostics: sent whole over the phone's internet, or as at most four QR pages. Checked with host tests, a QR decoder and a local server; not yet in the car. My Apps receives a version bump only.
 
 [N Dashboard 1.19.8 (51) and My Apps 1.19.8 (37)](releases/v1.19.8.md) show the signed release notes on the update screen before the download, put the head unit's tethering address into the N Drive QR so a phone on any tethering range finds it, guide Android phones through tethering, Chrome and local network access, and keep the Bluetooth patch going when its data backup fails or stalls. Checked with host tests, an emulator and a QR decoder; not yet in the car. My Apps receives a version bump only.
 
@@ -62,6 +64,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-20 · [1.19.9 변경 내역](releases/v1.19.9.md)**
+
+N 계기판 1.19.9(52)는 주행 모드를 다음 값이 올 때까지 유지하고, 업데이트 뒤 플로팅 창을 다시 띄웁니다. 블루투스 패치 백업에 시간 제한을 두고, 끊긴 내비 패치가 남긴 "작업 중" 표시를 풀었습니다. 블루투스 진단 보내기를 더했습니다. 휴대폰 인터넷으로 전체를 보내거나 QR 최대 4장으로 보냅니다. 호스트 시험·QR 판독기·로컬 서버로 확인했고 실차 확인 전입니다. 내 앱 1.19.9(38)은 버전만 변경했습니다.
 
 **2026-12-19 · [1.19.8 변경 내역](releases/v1.19.8.md)**
 

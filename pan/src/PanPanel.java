@@ -138,7 +138,7 @@ public final class PanPanel extends Activity implements Runnable {
                 running?"이번 연결은 유지됩니다. 다음 시동부터 직접 연결하세요.":"선택한 휴대폰을 기억합니다. 필요할 때 직접 연결하세요.";
             boolean pause=Ota.busy()||Ota.state==Ota.State.FETCH;
             String retry=auto?"연결 다시 확인":!running?"지금 연결":AutoPan.online?"연결 끊기":"연결 취소";
-            labels=new String[]{"기기 선택 해제"+(pause?"~":""),need?"*블루투스 패치":"*"+retry+(pause?"~":"")};
+            labels=new String[]{DIAG,"기기 선택 해제"+(pause?"~":""),need?"*블루투스 패치":"*"+retry+(pause?"~":"")};
         }else{
             f.caption="휴대폰";f.value=need?"OFF":"선택";f.sub="PAN";f.level=0;f.busy=false;
             f.accent=OtaFace.ICE;f.detailColor=SOFT;f.warn=true;
@@ -172,13 +172,15 @@ public final class PanPanel extends Activity implements Runnable {
                     f.count=Math.min(4,devices.size());
                 }
             }
-            labels=need?new String[]{"목록 다시 확인","*"+(busy?"진행 상황 보기":"블루투스 패치")}:new String[]{"*목록 다시 확인"};
+            labels=need?new String[]{DIAG,"목록 다시 확인","*"+(busy?"진행 상황 보기":"블루투스 패치")}:new String[]{DIAG,"*목록 다시 확인"};
         }
         f.refresh();
         String key=Arrays.toString(labels);
         if(!key.equals(buttons)){buttons=key;actions(labels);}
     }
     private static final int SOFT=PhoneFace.SOFT;
+    /** Always in the bar: a call, music or internet problem can be reported from here in every state. */
+    private static final String DIAG="진단 보내기";
     private static float level(String stage,boolean verified){
         if(verified)return 1f;
         if("PAN_IP".equals(stage))return .86f;
@@ -218,7 +220,8 @@ public final class PanPanel extends Activity implements Runnable {
     }
     private void act(String label){
         boolean pause=Ota.busy()||Ota.state==Ota.State.FETCH;
-        if(label.equals("블루투스 패치")||label.equals("진행 상황 보기"))openPatch();
+        if(label.equals(DIAG)){handoff=true;startActivity(new Intent(this,DiagScreen.class));}
+        else if(label.equals("블루투스 패치")||label.equals("진행 상황 보기"))openPatch();
         else if(label.equals("목록 다시 확인"))draw();
         else if(label.equals("기기 선택 해제")){if(!pause&&Wake.disable(this))draw();}
         else if(!pause){

@@ -45,7 +45,8 @@ def main():
     # USB 업데이트: the signed bundle manifest and the APK checks My Apps runs before installing.
     sources += [ROOT / "apps/hub/src/com/veloster/carplayhub/usb/UsbBundle.java"]
     # 내비 패치: the patch maker and the V1 signer, with dexlib2 (third_party/dexlib2)
-    sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "ApkV1Signer", "ManifestVersion", "BluetoothPatcher", "ArscBools")]
+    sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "ApkV1Signer", "ManifestVersion", "BluetoothPatcher", "ArscBools", "QrCode", "DiagReport")]
+    sources += [ROOT / "webapp/src/LocalQr.java"]   # DiagReportTest compares the two QR encoders
     sources += [ROOT / "apps/dashboard/src/com/veloster/dashboard/NaviRecord.java"]
     libs = os.pathsep.join(str(ROOT / "third_party/dexlib2" / n) for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar"))
     sources += [ROOT / "apps/dashboard/src/com/veloster/dashboard/WebVault.java"]

@@ -60,7 +60,16 @@ public final class NaviPatchService extends IntentService {
     @SuppressWarnings("deprecation")
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_MULTI_PROCESS); }
 
-    public static boolean busy(Context c) { return prefs(c).getBoolean(KEY_BUSY, false); }
+    /**
+     * Working right now: the flag and a fresh heartbeat. The flag alone stayed set when the process went away in the
+     * middle (an update, a power cut), and the Bluetooth patch then refused to start for good.
+     */
+    public static boolean busy(Context c) {
+        SharedPreferences p = prefs(c);
+        return p.getBoolean(KEY_BUSY, false) && Math.abs(System.currentTimeMillis() - p.getLong(KEY_BEAT, 0)) < ALIVE;
+    }
+    static final String KEY_BEAT = "beat";
+    private static final long ALIVE = 20000, BEAT = 3000;
     public static String step(Context c) { return prefs(c).getString(KEY_STEP, ""); }
     public static String detail(Context c) { return prefs(c).getString(KEY_DETAIL, ""); }
     /** 0..100 of the whole install while busy (-1 unknown). */
@@ -86,7 +95,16 @@ public final class NaviPatchService extends IntentService {
     @Override protected void onHandleIntent(Intent intent) {
         boolean install = intent != null && ACTION_INSTALL.equals(intent.getAction());
         percent = -1;
-        prefs(this).edit().putInt(KEY_PERCENT, 0).commit();
+        prefs(this).edit().putInt(KEY_PERCENT, 0).putLong(KEY_BEAT, System.currentTimeMillis()).commit();
+        final boolean[] working = {true};
+        Thread heart = new Thread(new Runnable() { public void run() {
+            while (working[0]) {
+                prefs(NaviPatchService.this).edit().putLong(KEY_BEAT, System.currentTimeMillis()).commit();
+                try { Thread.sleep(BEAT); } catch (InterruptedException e) { return; }
+            }
+        } }, "navipatch-beat");
+        heart.setDaemon(true);
+        heart.start();
         try {
             report("시작합니다", true, false);
             if (install) install(); else remove();
@@ -95,6 +113,9 @@ public final class NaviPatchService extends IntentService {
             android.util.Log.e("NaviPatch", "failed", t);
             String m = t.getMessage();
             report(install ? "설치하지 못했습니다" : "되돌리지 못했습니다", m == null ? t.getClass().getSimpleName() : m, false, true);
+        } finally {
+            working[0] = false;
+            heart.interrupt();
         }
     }
 
