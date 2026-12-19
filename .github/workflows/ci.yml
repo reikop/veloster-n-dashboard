@@ -48,6 +48,7 @@ jobs:
           node webapp/tests/offline.cjs
           node webapp/tests/launch.cjs
           node webapp/tests/standalone.cjs
+          node webapp/tests/qr-address.cjs
           node webapp/tests/trip.cjs
           node webapp/tests/nav-quick.cjs
           node webapp/tests/place-order.cjs

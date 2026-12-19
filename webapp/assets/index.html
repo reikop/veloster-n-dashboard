@@ -17,6 +17,17 @@
 if(navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches){
  document.documentElement.classList.add('homeApp');
 }
+// The navi's QR: #n + its tethering IPv4 in 6 base64url characters. A fragment never leaves the phone: the address
+// is kept for CarLink to try first (any tethering range), then the page goes on as a plain visit.
+(()=>{
+ const m=/^#n([A-Za-z0-9_-]{6})$/.exec(location.hash);
+ if(!m)return;
+ try{
+  const ip=[...atob(m[1].replace(/-/g,'+').replace(/_/g,'/')+'==')].map(c=>c.charCodeAt(0)),[a,b]=ip;
+  if(ip.length===4&&(a===10||a===172&&b>=16&&b<=31||a===192&&b===168))localStorage.setItem('n-drive-navi-ip',ip.join('.'));
+ }catch{}
+ history.replaceState(null,'',location.pathname+location.search);
+})();
 </script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none}
@@ -144,6 +155,8 @@ nav button[aria-current] .i{stroke-width:2;fill:#85d6ff28}
 #linkCard .mark{background:#9addff18;color:var(--blue)}
 #linkTitle{font-size:20px;letter-spacing:-.04em}
 #linkNote{font-size:14px;line-height:1.55;margin-top:12px;color:#c1d0e0}
+#linkSteps{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.5;color:#c1d0e0}#linkSteps li+li{margin-top:4px}
+#linkSteps a{color:var(--blue);font-weight:700;margin-left:4px}
 #linkHost{display:block;font:14px ui-monospace,monospace;color:var(--blue);overflow-wrap:anywhere}
 #linkHostLabel{display:block;border-top:1px solid #354b61;padding:16px 0 6px;margin-top:18px;font-size:12px;color:var(--muted)}
 #fixed{display:flex;align-items:center;min-height:42px;gap:4px;font-size:14px}
@@ -189,7 +202,7 @@ body.detail .tools,body.detail #form{display:none}
  #selected h2{font-size:18px}
  .action{font-size:13px}h1{font-size:26px}
  #linkCard{padding:12px 14px}#linkInfo{gap:8px;margin:auto 0}
- #linkNote{margin-top:6px;font-size:12px}#linkTitle{font-size:16px}
+ #linkNote{margin-top:6px;font-size:12px}#linkTitle{font-size:16px}#linkSteps{margin-top:4px;font-size:12px}
  #linkHostLabel{display:none}#linkHost{margin-top:8px;font-size:12px}#fixed{min-height:32px;font-size:12px}
  #linkCard .mark{height:26px;width:26px}
 }
@@ -343,6 +356,7 @@ body.keyboard #hint{font-size:13px}
  <div id="linkCard">
   <div class="row"><span class="mark"><svg class="i"><use href="#s-link"/></svg></span><h2 id="linkTitle" role="status">연결 확인 중</h2></div>
   <p id="linkNote"></p>
+  <ol id="linkSteps" hidden></ol>
   <span id="linkHostLabel">접속 주소</span><span id="linkHost"></span>
   <a id="fixed" hidden>고정 주소로 열기<svg class="i"><use href="#s-next"/></svg></a>
  </div>

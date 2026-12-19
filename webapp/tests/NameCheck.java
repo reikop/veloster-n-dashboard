@@ -47,7 +47,13 @@ final class NameCheck {
         assert LocalQr.encode("http://172.20.10.2:8787").length==625;
         assert LocalQr.encode("http://veloster.local:8787").length==625;
         assert LocalQr.encode(LocalQr.APP).length==625;
-        for(String bad:new String[]{"https://reikop.io/n-web","https://reikop.io/","http://veloster.local:8788","https://other.example/"}){
+        // the navi's address rides in the fragment, as Python's urlsafe base64 without padding
+        assert LocalQr.app(java.net.InetAddress.getByName("192.168.44.2")).equals("https://reikop.io/n-web/#nwKgsAg");
+        assert LocalQr.app(java.net.InetAddress.getByName("10.255.55.254")).equals("https://reikop.io/n-web/#nCv83_g");
+        assert LocalQr.app(java.net.InetAddress.getByName("::1")).equals(LocalQr.APP);
+        assert LocalQr.app(java.net.InetAddress.getByName("192.168.44.2")).length()==32;
+        assert LocalQr.encode(LocalQr.app(java.net.InetAddress.getByName("172.31.255.255"))).length==625;
+        for(String bad:new String[]{"https://reikop.io/n-web","https://reikop.io/","https://reikop.io/n-web/#nwKgsA","https://reikop.io/n-web/#nwKgs+g","https://reikop.io/n-web/#xwKgsAg","http://veloster.local:8788","https://other.example/"}){
             try{LocalQr.encode(bad);throw new AssertionError();}catch(IllegalArgumentException expected){}
         }
         System.out.println("OK: veloster.local, A/AAAA/ANY, compressed questions, QU, known answers, conflicts, lease change, goodbye, IP and N Drive QR");

@@ -12,9 +12,22 @@ final class LocalQr {
     private int cursor;
     private final int[] words=new int[44]; // one RS block: 34 data, 10 parity
     static byte[] encode(String url){
-        if(url.length()>32||(!FIXED.equals(url)&&!APP.equals(url)&&!url.matches("http://[0-9.]{7,15}:[0-9]{1,5}")))
+        if(url.length()>32||(!FIXED.equals(url)&&!APP.equals(url)&&!url.matches("http://[0-9.]{7,15}:[0-9]{1,5}")
+                &&!url.matches("https://reikop\\.io/n-web/#n[A-Za-z0-9_-]{6}")))
             throw new IllegalArgumentException();
         return new LocalQr().make(url);
+    }
+    /** N Drive with this navi's tethering IPv4 in the fragment (#n + 6 base64url characters, exactly 32 in all): the
+     *  phone that scans it keeps the address and tries it first, whatever range its tethering uses. Not an IPv4
+     *  address: the plain app link. */
+    static String app(java.net.InetAddress local){
+        if(!(local instanceof java.net.Inet4Address))return APP;
+        byte[] b=local.getAddress();
+        String abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        long v=((b[0]&255L)<<24|(b[1]&255L)<<16|(b[2]&255L)<<8|(b[3]&255L))<<4;   // 32 bits, padded to 36
+        StringBuilder s=new StringBuilder(APP).append("#n");
+        for(int shift=30;shift>=0;shift-=6)s.append(abc.charAt((int)(v>>>shift)&63));
+        return s.toString();
     }
     private void append(int value,int bits){
         while(--bits>=0){

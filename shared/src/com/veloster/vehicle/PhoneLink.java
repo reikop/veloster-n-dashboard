@@ -235,7 +235,7 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
             usage(c);
             row(c,t("인터넷","Internet"),internet(),267,online()?accent():GREY);
             row(c,"N Drive",webState(),307,web()==3?GREEN:WHITE);
-            label(c,share()?t("휴대폰 카메라로 QR을 스캔하세요.","Scan the QR code with your phone."):
+            label(c,share()?t("QR을 스캔해 Chrome으로 여세요.","Scan the QR and open it in Chrome."):
                 t("연결 후 QR 코드를 스캔하세요.","Scan the QR code once connected."),67,344,17,380,ICE,true,false);
             preview(c);
             box(c,692,42,746,92,11,0xff1b3144);
