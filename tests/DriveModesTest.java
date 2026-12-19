@@ -11,7 +11,11 @@ public class DriveModesTest {
         check(DriveModes.fromOem(15)<0&&DriveModes.fromOem(3)<0,"15 invalid, unknown codes ignored");
         check(Telemetry.driveModeLabel(DriveModes.ECO).equals("ECO")&&Telemetry.driveModeLabel(DriveModes.N).equals("N"),"labels");
         Telemetry t=new Telemetry();t.driveMode(6,1000);check(t.sample(Telemetry.DRIVE_MODE,1000).valid&&t.sample(Telemetry.DRIVE_MODE,1000).value==DriveModes.N,"stored as N");
-        t.driveMode(15,1100);check(!t.sample(Telemetry.DRIVE_MODE,1100).valid,"invalid clears it");
+        // a mode set and left alone: no notice for minutes (seen in a car: NORMAL became 받지 못함 after 30-60 s)
+        check(t.sample(Telemetry.DRIVE_MODE,1000+10*Telemetry.STALE_MS).valid&&!t.sample(Telemetry.DRIVE_MODE,1000+10*Telemetry.STALE_MS).stale,"held without new notices");
+        t.driveMode(1,1000+10*Telemetry.STALE_MS);check(t.sample(Telemetry.DRIVE_MODE,1000+10*Telemetry.STALE_MS).changed,"a later change still counts as a change");
+        t.driveMode(15,1100+10*Telemetry.STALE_MS);check(!t.sample(Telemetry.DRIVE_MODE,1100+10*Telemetry.STALE_MS).valid,"invalid clears it");
+        t.clear();check(!t.sample(Telemetry.DRIVE_MODE,0).valid,"a reset clears it");
         DashboardPage.configure(null,0);
         check(DriveModes.validTarget(12)==DashboardPage.RETRO&&DriveModes.validTarget(22)==DashboardPage.APEX,"VFD saved target follows Retro, Apex keeps its ID");
         int[] tg={DashboardPage.LAMBDA,-1,-1,DashboardPage.TACHO,-1};   // SPORT -> 람다, N -> 타코

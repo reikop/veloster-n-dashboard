@@ -103,7 +103,7 @@ public final class Telemetry {
         }
     }
     private void put(int i, float v, boolean ok, long now) {
-        changed[i] = ok && valid[i] && seen[i] && now-times[i] <= STALE_MS && values[i] != v;
+        changed[i] = ok && valid[i] && seen[i] && (now-times[i] <= STALE_MS || onChange(i)) && values[i] != v;
         counts[i]++; values[i]=v; valid[i]=ok; seen[i]=true; times[i]=now;
         if(history[i]==null)history[i]=new History();
         history[i].add(v,ok,now);
@@ -125,8 +125,10 @@ public final class Telemetry {
     private float carValue(int id,long now,long lifetime){
         return seen[id]&&valid[id]&&now-times[id]<lifetime?displayValue(id,values[id]):Float.NaN;
     }
+    /** Sent only when it changes (the N-mode service's notice): it holds until the next notice or a reset, not an age. */
+    private static boolean onChange(int i){return i==DRIVE_MODE;}
     public synchronized Sample sample(int i, long now) {
-        boolean stale=seen[i] && now-times[i]>=STALE_MS;
+        boolean stale=seen[i] && now-times[i]>=STALE_MS && !onChange(i);
         return new Sample(values[i], valid[i] && !stale, changed[i] && !stale, seen[i], stale,seen[i]?Math.max(0,now-times[i]):Long.MAX_VALUE);
     }
     public synchronized Sample[] snapshot(long now) {
