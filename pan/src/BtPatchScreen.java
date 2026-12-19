@@ -52,7 +52,9 @@ public final class BtPatchScreen extends Activity implements Runnable {
 
     public void run(){
         boolean busy=BluetoothPatchService.busy(this);
-        BluetoothPatchStatus s=BluetoothPatchStatus.read(this);
+        BluetoothPatchStatus s;
+        // The package manager can be gone for a moment (DeadObjectException, seen in a car's error record): ask again.
+        try{s=BluetoothPatchStatus.read(this);}catch(RuntimeException e){ui.postDelayed(this,1000);return;}
         String step=BluetoothPatchService.step(this);
         long since=BluetoothPatchService.since(this);
         boolean fresh=recent(since),seen=fresh&&(BluetoothPatchService.started(this)>=opened-2000||since>=opened);
@@ -86,7 +88,8 @@ public final class BtPatchScreen extends Activity implements Runnable {
         switch(m){
             case BUSY:
                 f.headline=BluetoothPatchService.step(this);
-                f.detail=removing?"순정 블루투스로 되돌리는 중입니다.":"이 내비의 순정 블루투스로 차 안에서 만듭니다.";
+                String said=BluetoothPatchService.detail(this);   // e.g. the backup's megabytes
+                f.detail=said.length()>0?said:removing?"순정 블루투스로 되돌리는 중입니다.":"이 내비의 순정 블루투스로 차 안에서 만듭니다.";
                 f.note=gone;break;
             case ERROR:
                 if(BluetoothPatchService.stopped(this)){
