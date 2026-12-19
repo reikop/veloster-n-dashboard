@@ -135,7 +135,7 @@ button{font:inherit;padding:.6rem 1rem;border-radius:.5rem;border:0;background:#
   try{if(Date.now()-JSON.parse(localStorage.getItem(k)).at>86400000)localStorage.removeItem(k)}catch(e){localStorage.removeItem(k)}
  }
  let saved=null;try{saved=id&&JSON.parse(localStorage.getItem(PREFIX+id))}catch(e){}
- if(!saved){say('내비의 진단 QR을 휴대폰 카메라로 찍어 주세요.','내비: 휴대폰 연결 → 블루투스 패치 → 진단 보내기');return}
+ if(!saved){say('내비의 진단 QR을 휴대폰 카메라로 찍어 주세요.','내비: 휴대폰 아이콘 → 연결 설정 → 진단 보내기');return}
  const dots=$('dots'),missing=[];
  for(let i=1;i<=saved.pages;i++){
   const d=document.createElement('span');d.textContent=i;
