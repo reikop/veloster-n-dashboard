@@ -279,7 +279,7 @@ public final class BluetoothPatchService extends IntentService {
         File dir = new File(Environment.getExternalStorageDirectory(), "vndashboard");
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("백업 폴더를 만들지 못했습니다: " + dir);
         String data = "/data/data/" + BluetoothPatchStatus.PACKAGE;
-        String listed = NaviPatchService.root("busybox ls -A " + data + " && echo VN_OK");
+        String listed = rootWithin("busybox ls -A " + data + " && echo VN_OK", 20000, "ls");
         if (!listed.contains("VN_OK")) throw new IOException("블루투스 데이터 폴더를 읽지 못했습니다: " + NaviPatchService.tail(listed));
         StringBuilder names = new StringBuilder();
         for (String n : listed.split("\n")) {
@@ -290,7 +290,7 @@ public final class BluetoothPatchService extends IntentService {
         }
         if (names.length() == 0) { android.util.Log.i("BtPatch", "backup: nothing to keep"); return; }
         long kb = 0;
-        for (String line : NaviPatchService.root("cd " + data + " && busybox du -sk" + names).split("\n")) {
+        for (String line : rootWithin("cd " + data + " && busybox du -sk" + names, 30000, "du").split("\n")) {
             android.util.Log.i("BtPatch", "backup " + line.trim());
             String[] f = line.trim().split("\\s+");
             try { kb += Long.parseLong(f[0]); } catch (RuntimeException ignored) {}
@@ -327,7 +327,7 @@ public final class BluetoothPatchService extends IntentService {
                 if (len > 2 * size + (16L << 20)) stuck = "예상보다 커졌습니다";
             } else if (now - moved > STALL) stuck = "1분 동안 진행이 없습니다";
             if (stuck != null) {
-                NaviPatchService.root("kill -9 $(cat " + pid.getPath() + ")");
+                try { rootWithin("kill -9 $(cat " + pid.getPath() + ")", 10000, "kill"); } catch (IOException e) { android.util.Log.w("BtPatch", "backup kill: " + e.getMessage()); }
                 tar.join(10000);
                 break;
             }
@@ -345,6 +345,24 @@ public final class BluetoothPatchService extends IntentService {
         for (String n : files) if (n.matches("bt-data-\\d{8}-\\d{6}\\.tar")) ours.add(n);
         Collections.sort(ours);
         for (String old : ours.subList(0, Math.max(0, ours.size() - 2))) new File(dir, old).delete();
+    }
+
+    /**
+     * A root command that must answer within ms, else IOException (the backup is then skipped). A 1.19.8 car still
+     * stopped at 블루투스 데이터 백업: the listing and the size check had no limit of their own. Also BluetoothDiag's.
+     */
+    static String rootWithin(final String command, long ms, String what) throws IOException {
+        final String[] out = {null};
+        final Exception[] failed = {null};
+        Thread t = new Thread(new Runnable() { public void run() {
+            try { out[0] = NaviPatchService.root(command); } catch (Exception e) { failed[0] = e; }
+        } }, "btpatch-root");
+        t.setDaemon(true);
+        t.start();
+        try { t.join(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        if (t.isAlive()) { android.util.Log.w("BtPatch", "root " + what + ": no answer in " + ms / 1000 + " s"); throw new IOException("응답 없음 (" + what + ")"); }
+        if (failed[0] != null) throw new IOException(what + ": " + failed[0].getClass().getSimpleName());
+        return out[0] == null ? "" : out[0];
     }
 
     private static String mb(long bytes) { return String.format(Locale.US, "%.1f", bytes / 1048576.0); }
