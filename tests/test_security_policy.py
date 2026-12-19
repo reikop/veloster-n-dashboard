@@ -99,7 +99,7 @@ class SecurityPolicyTest(unittest.TestCase):
 
     def test_native_pan_and_update_boundary(self):
         manifest = (ROOT / "apps/dashboard/AndroidManifest.xml").read_text()
-        for component in ("AutoPan", "PanPanel", "OtaScreen", "BtPatchScreen", "Wake"):
+        for component in ("AutoPan", "PanPanel", "OtaScreen", "BtPatchScreen", "DiagScreen", "Wake"):
             self.assertIn('name="com.veloster.dashboard.' + component + '" android:exported="false"', manifest)
         native = list(java_files("pan/src"))
         self.assertEqual({p.name for p in native if "ProcessBuilder" in p.read_text()},
@@ -113,12 +113,14 @@ class SecurityPolicyTest(unittest.TestCase):
             if p.name == "ReleaseHttp.java":
                 hosts.add("reikop.io")
                 self.assertIn('WHERE="https://reikop.io/n-web/where.php"', src)
+                self.assertIn('DIAG="https://reikop.io/n-web/diag.php"', src)
+                self.assertEqual(src.count('command.add("--url");command.add(DIAG)'), 1)
                 self.assertIn('scope.begin("reikop.io")', src)
                 self.assertIn('command.add("--url");command.add(WHERE)', src)
             self.assertLessEqual(set(re.findall(r'"https://([^/"]+)', src)), hosts)
-            # reikop.io only for the tethering address notice (where.php).
+            # reikop.io only for the tethering address notice (where.php) and the owner's Bluetooth report (diag.php).
             for url in re.findall(r'"https://reikop\.io[^"]*"', src):
-                self.assertEqual(url, '"https://reikop.io/n-web/where.php"', p)
+                self.assertIn(url, ('"https://reikop.io/n-web/where.php"', '"https://reikop.io/n-web/diag.php"'), p)
         for p in java_files("webapp/src"):
             self.assertNotRegex(p.read_text(), r"Ota[.]|OtaScreen|UsbInstaller|AutoPan[.](?:retry|refresh)")
         self.assertIn('getBondState()!=BluetoothDevice.BOND_BONDED', (ROOT / "pan/src/Wake.java").read_text())

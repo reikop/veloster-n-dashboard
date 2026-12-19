@@ -20,3 +20,7 @@
 ## 영수증 인식 파일 (`ocr.php`)
 
 차량 화면(`http://veloster.local:8787`과 사설 IPv4 `:8787`)이 블루투스 대신 인터넷으로 인식기를 받도록 같은 폴더의 `paddle-1.bin`~`paddle-9.bin`만 CORS 헤더와 함께 내려준다. 다른 경로는 404다. 정적 파일은 `scripts/deploy_n_web.py`가 올리고, `ocr.php`는 별도로 한 번 올린다. 차량 화면은 첫 접속 후 한 번만 받아 APK에 내장된 해시로 검증한 뒤 저장하고 이후 다시 받지 않는다.
+
+## 블루투스 진단 (`diag.php`)
+
+내비가 휴대폰 인터넷으로 직접 보낸 진단(`X-N-Diag: v1 <번호>`, raw deflate, 최대 2 MB, Origin 없음)이나, QR 최대 4장을 휴대폰이 모아 보낸 진단(`https://reikop.io` 출처만)을 저장한다. GET은 휴대폰이 여는 안내 페이지다. `where.php`와 같은 `NWEB_SEARCH_DIR`의 `diag/`에 `<UTC 시각>-<진단 번호>.txt.gz`(0600)로 저장하며 `gzip -dc`로 읽는다. 60일·최대 500건 보관, 분당 20건 제한이며 접속 주소는 남기지 않는다. `ocr.php`처럼 한 번 따로 올린다. 시험: `python3 webapp/tests/diag.py`

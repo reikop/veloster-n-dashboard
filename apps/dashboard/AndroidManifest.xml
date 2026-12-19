@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.dashboard" android:versionCode="51" android:versionName="1.19.8">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.dashboard" android:versionCode="52" android:versionName="1.19.9">
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.BLUETOOTH" />
@@ -25,6 +25,7 @@
         <activity android:name="com.veloster.dashboard.OtaScreen" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" />
         <service android:name="com.veloster.dashboard.EnginePackService" android:exported="false" />
         <activity android:name="com.veloster.dashboard.BtPatchScreen" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" />
+        <activity android:name="com.veloster.dashboard.DiagScreen" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" />
         <service android:name="com.veloster.dashboard.AutoPan" android:exported="false" />
         <receiver android:name="com.veloster.dashboard.Wake" android:exported="false">
             <intent-filter>
