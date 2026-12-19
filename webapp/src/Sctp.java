@@ -13,7 +13,9 @@ import java.util.TreeMap;
 
 /**
  * Passive SCTP association over DTLS (RFC 8261) with WebRTC data channels
- * (RFC 8831/8832). Reliable channels only; the browser initiates.
+ * (RFC 8831/8832); the browser initiates. Channels are reliable and ordered,
+ * except an unordered channel opened without retransmissions: its messages are
+ * never resent and are skipped with FORWARD-TSN (RFC 3758) once overdue.
  */
 final class Sctp {
     interface Out { void send(byte[] packet)throws IOException; }
@@ -40,6 +42,7 @@ final class Sctp {
     private long nextTsn;
     private long peerWindow=WINDOW;
     private final Map<Integer,Integer> ssn=new HashMap<Integer,Integer>();
+    private final java.util.Set<Integer> lossy=new java.util.HashSet<Integer>();
     private final LinkedList<Chunk> waiting=new LinkedList<Chunk>();
     private final TreeMap<Long,Chunk> flight=new TreeMap<Long,Chunk>();
     private int inFlight;
@@ -48,8 +51,8 @@ final class Sctp {
     private long reconfigSeq;
 
     private static final class Chunk {
-        final byte[] bytes;final long tsn;long sent;int misses;
-        Chunk(byte[] bytes,long tsn){this.bytes=bytes;this.tsn=tsn;}
+        final byte[] bytes;final long tsn;final boolean lossy;long sent;int misses;boolean abandoned;
+        Chunk(byte[] bytes,long tsn,boolean lossy){this.bytes=bytes;this.tsn=tsn;this.lossy=lossy;}
     }
 
     Sctp(Out out,Channels channels,SecureRandom random){
@@ -139,6 +142,8 @@ final class Sctp {
             if(msg.length>=12&&msg[0]==3){
                 int labelLen=Dtls.u16(msg,8);
                 String label=new String(msg,12,Math.min(labelLen,msg.length-12),"UTF-8");
+                // Unordered with zero retransmissions (DATA_CHANNEL_PARTIAL_RELIABLE_REXMIT_UNORDERED)
+                if((msg[1]&255)==0x81&&u32(msg,4)==0)lossy.add(stream);else lossy.remove(stream);
                 queue(stream,new byte[]{2},DCEP,true);
                 channels.open(stream,label);
             }
@@ -168,7 +173,7 @@ final class Sctp {
                 ByteArrayOutputStream b=new ByteArrayOutputStream();
                 put16(b,16);put16(b,12);put32(b,(int)req);put32(b,1);
                 send(chunk(130,0,b.toByteArray()));
-                for(int s:streams){ssn.remove(s);channels.closed(s);}
+                for(int s:streams){ssn.remove(s);lossy.remove(s);channels.closed(s);}
             }
             q+=(plen+3)&~3;
         }
@@ -195,20 +200,25 @@ final class Sctp {
             }
             highest=end;
         }
+        long now=System.nanoTime();
+        boolean dropped=false;
         if(gaps>0){
-            long now=System.nanoTime();
             ByteArrayOutputStream again=new ByteArrayOutputStream();
             for(Chunk c:flight.values()){
                 if(((highest-c.tsn)&0xffffffffL)>0x7fffffffL)break;
+                if(c.abandoned)continue;
                 // Missing in three reports, and not just resent: send it again now.
                 if(++c.misses>=3&&now-c.sent>FAST_AGAIN){
                     c.misses=0;c.sent=now;
+                    if(c.lossy){c.abandoned=dropped=true;continue;}
                     if(again.size()+c.bytes.length>PACKET){send(again.toByteArray());again.reset();}
                     again.write(c.bytes);
                 }
             }
             if(again.size()>0)send(again.toByteArray());
         }
+        // The peer's cumulative TSN can move past dropped chunks now.
+        if(dropped||progress&&!flight.isEmpty()&&flight.firstEntry().getValue().abandoned)skip(now);
         if(progress){strikes=0;rto=400_000_000L;}
         pump();
     }
@@ -224,15 +234,24 @@ final class Sctp {
         int n=inFlight;for(Chunk c:waiting)n+=c.bytes.length;return n;
     }
 
-    private void queue(int stream,byte[] data,int ppid,boolean now)throws IOException{
-        Integer s=ssn.get(stream);int seq=s==null?0:s;ssn.put(stream,(seq+1)&0xffff);
+    /** Bytes accepted but not yet sent once. */
+    synchronized int unsent(){
+        int n=0;for(Chunk c:waiting)n+=c.bytes.length;return n;
+    }
+
+    synchronized boolean lossy(int stream){return lossy.contains(stream);}
+
+    private void queue(int stream,byte[] data,int ppid,boolean dcep)throws IOException{
+        boolean unordered=!dcep&&lossy.contains(stream);
+        int seq=0;
+        if(!unordered){Integer s=ssn.get(stream);seq=s==null?0:s;ssn.put(stream,(seq+1)&0xffff);}
         for(int off=0;off<data.length||off==0;off+=FRAGMENT){
             int n=Math.min(FRAGMENT,data.length-off);
-            int flags=(off==0?2:0)|(off+n>=data.length?1:0);
+            int flags=(unordered?4:0)|(off==0?2:0)|(off+n>=data.length?1:0);
             ByteArrayOutputStream b=new ByteArrayOutputStream();
             long tsn=nextTsn;nextTsn=(nextTsn+1)&0xffffffffL;
             put32(b,(int)tsn);put16(b,stream);put16(b,seq);put32(b,ppid);b.write(data,off,n);
-            waiting.add(new Chunk(chunk(0,flags,b.toByteArray()),tsn));
+            waiting.add(new Chunk(chunk(0,flags,b.toByteArray()),tsn,unordered));
             if(off+n>=data.length)break;
         }
         pump();
@@ -261,14 +280,32 @@ final class Sctp {
         long limit=rto;
         rto=Math.min(rto*2,3_000_000_000L);
         // Resend every chunk whose timer expired, up to a burst limit per tick.
+        // Overdue lossy chunks are dropped instead; skip() tells the peer.
         ByteArrayOutputStream packet=new ByteArrayOutputStream();
         int packets=0;
         for(Chunk c:flight.values()){
-            if(now-c.sent<limit)continue;
+            if(now-c.sent<limit||c.abandoned)continue;
+            if(c.lossy){c.abandoned=true;continue;}
             if(packet.size()+c.bytes.length>PACKET){send(packet.toByteArray());packet.reset();if(++packets>=32)break;}
             c.sent=now;c.misses=0;packet.write(c.bytes);
         }
         if(packet.size()>0)send(packet.toByteArray());
+        skip(now);
+    }
+
+    /**
+     * Moves the peer's cumulative TSN past the dropped chunks at the front of
+     * the flight. Unordered streams need no stream/SSN entries. Repeated by
+     * tick() with the usual backoff until a SACK covers them.
+     */
+    private void skip(long now)throws IOException{
+        long to=-1;
+        for(Chunk c:flight.values()){if(!c.abandoned)break;to=c.tsn;}
+        if(to<0)return;
+        for(Chunk c:flight.values()){if(!c.abandoned)break;c.sent=now;}
+        ByteArrayOutputStream b=new ByteArrayOutputStream();
+        put32(b,(int)to);
+        send(chunk(192,0,b.toByteArray()));
     }
 
     private byte[] sackChunk(){

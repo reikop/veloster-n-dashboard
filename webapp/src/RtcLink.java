@@ -9,9 +9,12 @@ import java.util.Map;
  * message each:
  *   phone: "<id> <op>\n<value>"
  *   navi:  "<id> result\n<text>" | "<id> sample\n<json>" | "<id> ended"
+ * Live samples go to the "n-live-v1" channel instead when the phone opened it
+ * unordered without retransmissions: "<id> sample <seq>\n<json>" at 20 Hz. A
+ * lost sample is skipped, so it never holds back the newer ones.
  */
 final class RtcLink implements RtcServer.Peer {
-    static final String LABEL="n-link-v1";
+    static final String LABEL="n-link-v1",LIVE="n-live-v1";
     private static final int PENDING=8;
 
     interface Calls {
@@ -25,7 +28,7 @@ final class RtcLink implements RtcServer.Peer {
     private final Map<RtcServer.Link,State> states=new HashMap<RtcServer.Link,State>();
 
     private static final class State {
-        int stream=-1,pending;
+        int stream=-1,live=-1,pending;
         long liveId;
     }
 
@@ -39,6 +42,7 @@ final class RtcLink implements RtcServer.Peer {
 
     public void open(RtcServer.Link link,int stream,String label){
         if(LABEL.equals(label))synchronized(this){state(link).stream=stream;}
+        else if(LIVE.equals(label)&&link.lossy(stream))synchronized(this){state(link).live=stream;}
     }
 
     public void closed(RtcServer.Link link){
@@ -81,14 +85,21 @@ final class RtcLink implements RtcServer.Peer {
             s.liveId=id;
         }
         new Thread(new Runnable(){public void run(){
-            int count=0;
+            long end=System.nanoTime()+3600_000_000_000L; // one hour, then the page restarts it
+            int seq=0;
             try{
-                while(link.open()){
-                    synchronized(RtcLink.this){if(s.liveId!=id)return;}
-                    // Skip a sample rather than queue behind a stalled link.
-                    if(link.buffered()<32*1024)link.send(stream,id+" sample\n"+calls.sample());
-                    if(++count>36000)break; // one hour, then the page restarts it
-                    Thread.sleep(100);
+                while(link.open()&&System.nanoTime()-end<0){
+                    int live;
+                    synchronized(RtcLink.this){if(s.liveId!=id)return;live=s.live;}
+                    if(live>=0&&link.lossy(live)){
+                        // Only the newest sample: none waits behind an unsent one.
+                        if(link.unsent()==0)link.send(live,id+" sample "+(++seq)+"\n"+calls.sample());
+                        Thread.sleep(50);
+                    }else{
+                        // Skip a sample rather than queue behind a stalled link.
+                        if(link.buffered()<32*1024)link.send(stream,id+" sample\n"+calls.sample());
+                        Thread.sleep(100);
+                    }
                 }
             }catch(IOException|InterruptedException|RuntimeException ignored){}
             boolean mine;
