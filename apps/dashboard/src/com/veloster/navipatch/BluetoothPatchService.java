@@ -46,11 +46,14 @@ public final class BluetoothPatchService extends IntentService {
 
     @SuppressWarnings("deprecation")
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_MULTI_PROCESS); }
-    /** Busy, unless the work stopped without a word (the process went away) more than ten minutes ago. */
+    /** Busy while the work's heartbeat is fresh: a process that went away shows as stopped within seconds. */
     public static boolean busy(Context c) {
         SharedPreferences p = prefs(c);
-        return p.getBoolean("busy", false) && Math.abs(System.currentTimeMillis() - p.getLong("since", 0)) < 10 * 60 * 1000L;
+        long last = Math.max(p.getLong("beat", 0), p.getLong("since", 0));
+        return p.getBoolean("busy", false) && Math.abs(System.currentTimeMillis() - last) < ALIVE;
     }
+    /** Marked busy, but the heartbeat stopped: the process went away in the middle of the work. */
+    public static boolean stopped(Context c) { return prefs(c).getBoolean("busy", false) && !busy(c); }
     public static boolean failed(Context c) { return prefs(c).getBoolean("error", false); }
     public static String step(Context c) { return prefs(c).getString("step", ""); }
     public static String detail(Context c) { return prefs(c).getString("detail", ""); }
@@ -63,14 +66,23 @@ public final class BluetoothPatchService extends IntentService {
     /** The last word from the service (wall clock): an old result is not shown again. */
     public static long since(Context c) { return prefs(c).getLong("since", 0); }
 
+    private static final long ALIVE = 20000, BEAT = 3000;
     private int percent = -1, phase;
     private long lastSent;
+    /** Watchdog: when the current step must be over (elapsedRealtime), 0 when idle. */
+    private volatile long deadline;
+    private volatile boolean working, gaveUp;
+    private volatile String current = "";
 
     @Override protected void onHandleIntent(Intent intent) {
         boolean install = intent != null && ACTION_INSTALL.equals(intent.getAction());
         percent = -1;
         phase = 0;
         prefs(this).edit().putBoolean("removing", !install).putLong("started", System.currentTimeMillis()).putInt("percent", -1).commit();
+        working = true;
+        gaveUp = false;
+        Thread heart = new Thread(new Runnable() { public void run() { heartbeat(); } }, "btpatch-beat");
+        heart.start();
         try {
             if (NaviPatchService.busy(this)) throw new IOException("내비 패치 작업이 끝난 뒤 다시 시도하세요");
             report("시작합니다", "", true, false);
@@ -82,6 +94,24 @@ public final class BluetoothPatchService extends IntentService {
             android.util.Log.e("BtPatch", "failed", t);
             String m = t.getMessage();
             report(install ? "설치하지 못했습니다" : "되돌리지 못했습니다", m == null ? t.getClass().getSimpleName() : m, false, true);
+        } finally {
+            working = false;
+            heart.interrupt();
+        }
+    }
+
+    /** Every few seconds while working: the heartbeat the screen reads, and the step's time limit. */
+    private void heartbeat() {
+        while (working) {
+            long d = deadline;
+            if (d > 0 && SystemClock.elapsedRealtime() > d) {
+                android.util.Log.e("BtPatch", "no answer: " + current);
+                report("응답이 없어 멈췄습니다", "단계: " + current, false, true);
+                gaveUp = true;
+                return;
+            }
+            prefs(this).edit().putLong("beat", System.currentTimeMillis()).commit();
+            try { Thread.sleep(BEAT); } catch (InterruptedException e) { return; }
         }
     }
 
@@ -200,18 +230,29 @@ public final class BluetoothPatchService extends IntentService {
         if (!wasOn) return;
         phase = 4;
         report("블루투스 다시 켜는 중", "", true, false);
-        BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
+        final BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
         if (a == null) return;
-        long end = SystemClock.elapsedRealtime() + 30000;
-        boolean asked = false;
-        SystemClock.sleep(1500);   // the old process goes first
-        while (SystemClock.elapsedRealtime() < end) {
-            int state = a.getState();
-            if (state == BluetoothAdapter.STATE_ON) return;
-            if (state == BluetoothAdapter.STATE_OFF && !asked) asked = a.enable();
-            SystemClock.sleep(500);
-        }
-        android.util.Log.w("BtPatch", "Bluetooth did not come back on");
+        final boolean[] on = {false};
+        // A Bluetooth process that is starting can leave these calls unanswered: wait on another thread, at most 35 s.
+        Thread wait = new Thread(new Runnable() { public void run() {
+            long end = SystemClock.elapsedRealtime() + 30000;
+            boolean asked = false;
+            SystemClock.sleep(1500);   // the old process goes first
+            try {
+                while (SystemClock.elapsedRealtime() < end) {
+                    int state = a.getState();
+                    if (state == BluetoothAdapter.STATE_ON) { on[0] = true; return; }
+                    if (state == BluetoothAdapter.STATE_OFF && !asked) asked = a.enable();
+                    SystemClock.sleep(500);
+                }
+            } catch (RuntimeException e) {
+                android.util.Log.w("BtPatch", "Bluetooth state", e);
+            }
+        } }, "btpatch-bt-on");
+        wait.setDaemon(true);
+        wait.start();
+        try { wait.join(35000); } catch (InterruptedException ignored) {}
+        if (!on[0]) android.util.Log.w("BtPatch", "Bluetooth did not come back on");
     }
 
     /** The Bluetooth app's data to the USB-visible storage (the pairings live elsewhere and are not touched). */
@@ -283,6 +324,12 @@ public final class BluetoothPatchService extends IntentService {
     }
 
     private void report(String step, String detail, boolean busy, boolean error) {
+        if (gaveUp && busy) return;   // the watchdog already told the screen; only the final word follows
+        if (busy) {
+            current = step;
+            // Making the patch takes about 3 minutes on the head unit; every other step is short.
+            deadline = SystemClock.elapsedRealtime() + (phase == 2 && !prefs(this).getBoolean("removing", false) ? 12 : 3) * 60000L;
+        } else deadline = 0;
         prefs(this).edit().putString("step", step).putString("detail", detail).putBoolean("busy", busy).putBoolean("error", error)
                 .putInt("percent", percent).putInt("phase", phase).putLong("since", System.currentTimeMillis()).commit();
         notifyPanel();
