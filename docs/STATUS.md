@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-19**. Both car apps and all installers use **1.19.7**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-19**. Both car apps and all installers use **1.19.8**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -18,6 +18,8 @@ Reviewed **2026-12-19**. Both car apps and all installers use **1.19.7**. The la
 The installer checks the live product, SDK and incremental build. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.19.8 (51) and My Apps 1.19.8 (37)](releases/v1.19.8.md) show the signed release notes on the update screen before the download, put the head unit's tethering address into the N Drive QR so a phone on any tethering range finds it, guide Android phones through tethering, Chrome and local network access, and keep the Bluetooth patch going when its data backup fails or stalls. Checked with host tests, an emulator and a QR decoder; not yet in the car. My Apps receives a version bump only.
 
 [N Dashboard 1.19.7 (50) and My Apps 1.19.7 (36)](releases/v1.19.7.md) send the N Drive live gauges on their own unordered channel (a lost sample is skipped instead of holding back the newer ones), set up the PAN firewall rules on any firmware build that has the needed tools, and keep the Bluetooth patch screen from hanging when Bluetooth does not answer. Measured on a Mac with simulated loss; not yet checked in the car. [1.19.6](releases/v1.19.6.md) added the Bluetooth PAN patch, NEMESIS recorded engine sound and N Drive place search through the stock navigation.
 
@@ -60,6 +62,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-19 · [1.19.8 변경 내역](releases/v1.19.8.md)**
+
+N 계기판 1.19.8(51)은 앱 업데이트 화면에서 받기 전에 서명된 업데이트 내용을 보여 주고, N Drive QR에 내비의 테더링 주소를 넣어 어느 대역의 휴대폰도 QR 한 번으로 내비를 찾게 했습니다. 안드로이드에서 테더링·Chrome·로컬 네트워크 허용 순서를 안내하고, 블루투스 패치는 데이터 백업이 실패하거나 멈춰도 계속합니다. 호스트 시험·에뮬레이터·QR 판독기로 확인했고 실차 확인 전입니다. 내 앱 1.19.8(37)은 버전만 변경했습니다.
 
 **2026-12-19 · [1.19.7 변경 내역](releases/v1.19.7.md)**
 
