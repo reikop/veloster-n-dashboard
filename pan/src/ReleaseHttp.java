@@ -11,6 +11,8 @@ final class ReleaseHttp implements Source {
     static final String ASSET="/vn-usb-update.zip";
     /** The engine recording pack, its own license inside; fetched whole on request and pinned by its SHA-256. */
     static final String PACK="/vn-engine-nemesis-v1.zip";
+    /** A release's notes, signed with the update key (ReleaseNotes); read before the download. */
+    static final String NOTES="/vn-release-notes.bin";
     interface Route {
         boolean valid();
         List<String> binding();
@@ -36,7 +38,7 @@ final class ReleaseHttp implements Source {
     static String version(String location)throws Exception{return version(location,ASSET);}
     static String version(String location,String file)throws Exception{
         String prefix=BASE+"download/v";
-        need((ASSET.equals(file)||PACK.equals(file))&&location!=null&&location.startsWith(prefix)&&location.endsWith(file),"HOST");
+        need((ASSET.equals(file)||PACK.equals(file)||NOTES.equals(file))&&location!=null&&location.startsWith(prefix)&&location.endsWith(file),"HOST");
         String tag=location.substring(prefix.length(),location.length()-file.length());
         need(tag.matches("[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}"),"HOST");
         return tag;
@@ -83,11 +85,21 @@ final class ReleaseHttp implements Source {
     /** One whole fixed asset of a named release (the engine pack); the caller checks its length and SHA-256. */
     void fetch(String release,String file,int length,OutputStream out,Stop stop)throws Exception{
         need(PACK.equals(file)&&length>0&&length<=8*1024*1024,"RANGE");
+        range(release,file,0,length,out,stop);
+    }
+    /** The notes asset of a named release, unverified: its 264-byte head, then the text length it names. */
+    byte[] notes(String release,Stop stop)throws Exception{
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        range(release,NOTES,0,ReleaseNotes.HEAD,out,stop);
+        range(release,NOTES,ReleaseNotes.HEAD,ReleaseNotes.length(out.toByteArray()),out,stop);
+        return out.toByteArray();
+    }
+    private void range(String release,String file,long start,int length,OutputStream out,Stop stop)throws Exception{
         String url=BASE+"download/v"+release+file;
         need(version(url,file).equals(release),"HOST");
-        String cdn=request(url,0,length,null,stop);
+        String cdn=request(url,start,length,null,stop);
         asset(cdn);
-        request(cdn,0,length,out,stop);
+        request(cdn,start,length,out,stop);
     }
     private static String line(InputStream in,int[] budget)throws IOException{
         StringBuilder s=new StringBuilder();

@@ -24,6 +24,8 @@ final class Ota {
     static boolean resume;
     static UsbInstaller.Offer offer;
     static ReleaseFile file;
+    /** The found release's notes: the signed notes asset, or else the verified dashboard APK's. */
+    static String notes;
     static PanAddress address;
     private static InternetUsage usage;
     private static Context context;
@@ -139,7 +141,11 @@ final class Ota {
                     if(info.versionCode!=record.getInt(name+".version",0)||
                         !UsbBundle.sha256(new File(info.applicationInfo.sourceDir)).equals(record.getString(name,"")))ok=false;
                 }
-                if(ok)clean(new File(app.getFilesDir(),"ota"),null);
+                if(ok){
+                    clean(new File(app.getFilesDir(),"ota"),null);
+                    // the next 앱 업데이트 screen opens on this version's notes
+                    app.getSharedPreferences("ota_settings",Context.MODE_PRIVATE).edit().putString("notes",release).commit();
+                }
                 UsbInstaller.clean(app);
                 UsbInstaller.takePendingSelf(app);
             }catch(Exception e){ok=false;}
@@ -149,7 +155,7 @@ final class Ota {
                 ((NotificationManager)app.getSystemService(Context.NOTIFICATION_SERVICE)).notify(905,
                     new Notification.Builder(app).setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle("N  ·  v"+release)
-                    .setContentText(ok?"업데이트 완료 · 설치 파일 확인됨":"업데이트가 완료되지 않았습니다. 다시 확인하세요.")
+                    .setContentText(ok?"업데이트 완료 · 눌러서 바뀐 내용 보기":"업데이트가 완료되지 않았습니다. 다시 확인하세요.")
                     .setContentIntent(show).setAutoCancel(true).build());
             }catch(RuntimeException ignored){}
         }});
@@ -183,12 +189,12 @@ final class Ota {
         recovery.pathLost();address=null;next=verifiedUntil=0;netError="";probing=false;pathEpoch++;probeAfter=probeFailures=0;
         if(busy()||state==State.READY)return;
         if(current!=null)current.cancelled=true;
-        current=null;offer=null;file=null;
+        current=null;offer=null;file=null;notes=null;
         report(State.WAIT,"인터넷 연결 후 자동으로 버전을 확인합니다.");
     }
     static void check(){
         if(address==null||busy()||state==State.FETCH||state==State.CHECK)return;
-        offer=null;file=null;bytes=0;percent=0;resume=false;
+        offer=null;file=null;notes=null;bytes=0;percent=0;resume=false;
         netError="";verifiedUntil=0;
         report(State.CHECK,"GitHub에서 정식 버전 확인 중…");
         execute(new Task(State.CHECK));
@@ -283,6 +289,7 @@ final class Ota {
         int last=-1;
         boolean cached,installed;
         String[] names;
+        String found;
         long cachedBytes;
         Task(State action){this.action=action;}
         public boolean stopped(){return cancelled;}
@@ -294,7 +301,8 @@ final class Ota {
         }
         void checkIndex(UsbInstaller installer)throws Exception{
             need(PRODUCT.equals(Build.PRODUCT)&&SDK==Build.VERSION.SDK_INT,"DEVICE");
-            release=client(pan,meter).check(this);
+            ReleaseHttp http=client(pan,meter);
+            release=http.check(this);
             active(this);
             File folder=release.prepare(root());
             plan=ordered(installer,folder);
@@ -313,6 +321,15 @@ final class Ota {
             }
             clean(root(),plan.apps.isEmpty()?null:folder);
             UsbInstaller.clean(context);
+            // A few KB so the driver can read what changed before choosing to download. Missing notes never block.
+            if(!plan.apps.isEmpty()){
+                String result="OK";
+                try{found=ReleaseNotes.verify(release.bundle.release,http.notes(release.bundle.release,this));}
+                catch(Failure e){result=e.code;}
+                catch(Exception e){result="NETWORK";}
+                Log.i("N-PAN","notes="+result);
+                active(this);
+            }
         }
         void getFiles()throws Exception{
             ReleaseHttp source=client(pan,meter);
@@ -337,6 +354,7 @@ final class Ota {
                 progress(last,label(app)+" 서명 확인 중");
                 File apk=new File(plan.folder,app.file);
                 release.bundle.checkApk(apk,app);
+                if(UsbBundle.DASHBOARD.equals(app.packageName))found=ReleaseNotes.fromApk(apk);
                 PackageInfo info=context.getPackageManager().getPackageArchiveInfo(apk.getPath(),0);
                 need(info!=null&&app.packageName.equals(info.packageName)&&info.versionCode==app.version
                     &&release.bundle.release.equals(info.versionName),"INTEGRITY");
@@ -417,7 +435,7 @@ final class Ota {
                 report(State.ERROR,error(code));return;
             }
             if(action==State.CHECK){
-                file=release;offer=plan;bytes=0;
+                file=release;offer=plan;bytes=0;notes=found;
                 recovery.reset();netError="";probeAfter=probeFailures=0;verifiedUntil=SystemClock.elapsedRealtime()+65000;
                 next=SystemClock.elapsedRealtime()+6L*3600000;
                 for(UsbBundle.App app:plan.apps)bytes+=app.bytes;
@@ -429,7 +447,7 @@ final class Ota {
                     if(auto())download();
                 }
             }else if(action==State.FETCH){
-                received=bytes;report(State.READY,"다운로드 완료 · 설치할 수 있습니다.");
+                received=bytes;if(found!=null)notes=found;report(State.READY,"다운로드 완료 · 설치할 수 있습니다.");
             }else if(fallback!=null){
                 handoff=fallback;report(State.SYSTEM,"내비 설치 화면에서 설치를 확인하세요.");
             }else{

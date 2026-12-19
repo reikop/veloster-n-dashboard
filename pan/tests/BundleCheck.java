@@ -30,6 +30,12 @@ public final class BundleCheck {
                 ReleaseFile.need(app.sha256.equals(UsbBundle.hex(hash.digest())),"RANGE");
             }
             System.out.println("Verified signed USB/OTA release "+args[1]+" and both APK ranges");
+            if(args.length>4){
+                // the notes asset: the update key, this release, and the same text the new dashboard APK carries
+                String text=ReleaseNotes.verify(args[1],java.nio.file.Files.readAllBytes(new File(args[4]).toPath()));
+                ReleaseFile.need(text.equals(ReleaseNotes.fromApk(new File(args[2]))),"NOTES");
+                System.out.println("Verified signed release notes "+args[1]);
+            }
         }
     }
 }

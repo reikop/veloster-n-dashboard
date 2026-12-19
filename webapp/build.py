@@ -17,7 +17,8 @@ def check(dest, work):
     server = [p for p in sorted((HERE/'src').glob('*.java')) if p.stem not in ('WebSession', 'NaviDestination', 'NaviSearch')]
     pan = PUBLIC / 'pan'
     transport = [pan / 'src' / (name + '.java') for name in (
-        'DriveLoop', 'InstallOrder', 'InternetUsage', 'InternetRecovery', 'NetPlan', 'ReleaseFile', 'ReleaseHttp')]
+        'DriveLoop', 'InstallOrder', 'InternetUsage', 'InternetRecovery', 'NetPlan', 'ReleaseFile', 'ReleaseHttp',
+        'ReleaseNotes')]
     verifier = PUBLIC / 'apps/hub/src/com/veloster/carplayhub/usb'
     transport += [verifier / 'UsbBundle.java', verifier / 'UsbUpdateKey.java']
     transport += sorted((pan / 'tests').glob('*.java'))
@@ -29,6 +30,7 @@ def check(dest, work):
     subprocess.run(['java', '-ea', '-cp', work, 'com.veloster.dashboard.AutoCheck'], check=True)
     subprocess.run(['java', '-ea', '-cp', work, 'com.veloster.dashboard.OtaCheck',
                     pan / 'tests/release-1.18.1-prefix.b64'], check=True)
+    subprocess.run(['java', '-ea', '-cp', work, 'com.veloster.dashboard.NotesCheck'], check=True)
     if os.name == 'posix':
         subprocess.run([sys.executable, pan / 'tests/net_test.py', work], check=True)
     subprocess.run([sys.executable, HERE/'tests/loopback.py', work, work, page],check=True)
