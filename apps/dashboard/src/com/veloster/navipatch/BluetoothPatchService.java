@@ -127,7 +127,7 @@ public final class BluetoothPatchService extends IntentService {
         progress(3);
         phase = 1;
         report("블루투스 데이터 백업", "", true, false);
-        backup();
+        backupOrSkip();
         progress(10);
 
         phase = 2;
@@ -170,7 +170,7 @@ public final class BluetoothPatchService extends IntentService {
             throw new IOException("이 계기판이 설치한 블루투스 패치가 아닙니다");
         phase = 1;
         report("블루투스 데이터 백업", "", true, false);
-        backup();
+        backupOrSkip();
         progress(20);
         // as the navigation: `pm uninstall` of an update newer than the factory copy wipes the app's data, of one with
         // the same versionCode keeps it. So the factory number first (-d), and no uninstall unless that took.
@@ -255,23 +255,99 @@ public final class BluetoothPatchService extends IntentService {
         if (!on[0]) android.util.Log.w("BtPatch", "Bluetooth did not come back on");
     }
 
-    /** The Bluetooth app's data to the USB-visible storage (the pairings live elsewhere and are not touched). */
+    /**
+     * A backup that fails or stalls does not stop the patch (the owner's choice, 2026-12-19): the pairings live
+     * elsewhere and removal keeps the data (the factory versionCode first). The log says why it was skipped.
+     */
+    private void backupOrSkip() {
+        try {
+            backup();
+        } catch (Exception e) {
+            android.util.Log.w("BtPatch", "backup skipped: " + e.getMessage());
+            report("백업 없이 계속합니다", e.getMessage() == null ? "" : e.getMessage(), true, false);
+        }
+    }
+
+    /** A backup whose file has not grown for this long is ended (seen: a car stuck in this step for minutes). */
+    private static final long STALL = 60000;
+
+    /**
+     * The Bluetooth app's data, its cache left out, to the USB-visible storage (the pairings live elsewhere and are not
+     * touched). The sizes go to the log, the screen shows the megabytes, and a tar that stops writing is killed.
+     */
     private void backup() throws Exception {
         File dir = new File(Environment.getExternalStorageDirectory(), "vndashboard");
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("백업 폴더를 만들지 못했습니다: " + dir);
-        File backup = new File(dir, "bt-data-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".tar");
-        String out = NaviPatchService.root("busybox tar -cf " + backup.getPath() + " -C /data/data " + BluetoothPatchStatus.PACKAGE + " && echo VN_OK");
-        if (!out.contains("VN_OK") || backup.length() < 64) {
-            backup.delete();
-            throw new IOException("블루투스 데이터를 백업하지 못했습니다");
+        String data = "/data/data/" + BluetoothPatchStatus.PACKAGE;
+        String listed = NaviPatchService.root("busybox ls -A " + data + " && echo VN_OK");
+        if (!listed.contains("VN_OK")) throw new IOException("블루투스 데이터 폴더를 읽지 못했습니다: " + NaviPatchService.tail(listed));
+        StringBuilder names = new StringBuilder();
+        for (String n : listed.split("\n")) {
+            n = n.trim();
+            if (n.length() == 0 || n.equals("VN_OK") || n.equals("cache") || n.equals("lib")) continue;
+            if (n.indexOf('\'') >= 0 || n.indexOf('/') >= 0) throw new IOException("블루투스 데이터 이름을 읽지 못했습니다: " + n);
+            names.append(" '").append(n).append('\'');
         }
-        String[] names = dir.list();
-        if (names == null) return;
+        if (names.length() == 0) { android.util.Log.i("BtPatch", "backup: nothing to keep"); return; }
+        long kb = 0;
+        for (String line : NaviPatchService.root("cd " + data + " && busybox du -sk" + names).split("\n")) {
+            android.util.Log.i("BtPatch", "backup " + line.trim());
+            String[] f = line.trim().split("\\s+");
+            try { kb += Long.parseLong(f[0]); } catch (RuntimeException ignored) {}
+        }
+        final long size = Math.max(1, kb * 1024);
+        if (dir.getUsableSpace() < size + (16L << 20))
+            throw new IOException("저장 공간이 부족해 블루투스 데이터를 백업하지 못했습니다 (" + mb(size) + " MB 필요)");
+
+        final File backup = new File(dir, "bt-data-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".tar");
+        final File pid = new File(getCacheDir(), "btpatch-tar.pid");
+        pid.delete();
+        // tar in the background of the root shell, its pid kept, so a stalled one can be ended from here
+        final String command = "busybox tar -cf " + backup.getPath() + " -C " + data + names + " 2>&1 & echo $! > " + pid.getPath()
+                + "; wait $!; echo VN_RC=$?";
+        final String[] out = {""};
+        Thread tar = new Thread(new Runnable() { public void run() {
+            try { out[0] = NaviPatchService.root(command); } catch (Exception e) { out[0] = String.valueOf(e); }
+        } }, "btpatch-tar");
+        tar.setDaemon(true);
+        tar.start();
+        long moved = SystemClock.elapsedRealtime(), shown = 0, last = -1;
+        String stuck = null;
+        while (tar.isAlive()) {
+            tar.join(1000);
+            long now = SystemClock.elapsedRealtime(), len = backup.length();
+            if (len != last) {
+                last = len;
+                moved = now;
+                progress(3 + (int) Math.min(7, 7 * len / size));
+                if (now - shown > 2000) {   // also renews the step's watchdog while the file grows
+                    shown = now;
+                    report("블루투스 데이터 백업", "백업 " + mb(len) + " / " + mb(size) + " MB", true, false);
+                }
+                if (len > 2 * size + (16L << 20)) stuck = "예상보다 커졌습니다";
+            } else if (now - moved > STALL) stuck = "1분 동안 진행이 없습니다";
+            if (stuck != null) {
+                NaviPatchService.root("kill -9 $(cat " + pid.getPath() + ")");
+                tar.join(10000);
+                break;
+            }
+        }
+        pid.delete();
+        android.util.Log.i("BtPatch", "backup tar " + backup.length() + " of " + size + ": " + NaviPatchService.tail(out[0]));
+        if (stuck != null || !out[0].contains("VN_RC=0") || backup.length() < 64) {
+            long len = backup.length();
+            backup.delete();
+            throw new IOException("블루투스 데이터를 백업하지 못했습니다 (" + (stuck != null ? stuck + ", " : "") + mb(len) + " / " + mb(size) + " MB)");
+        }
+        String[] files = dir.list();
+        if (files == null) return;
         java.util.List<String> ours = new java.util.ArrayList<String>();
-        for (String n : names) if (n.matches("bt-data-\\d{8}-\\d{6}\\.tar")) ours.add(n);
+        for (String n : files) if (n.matches("bt-data-\\d{8}-\\d{6}\\.tar")) ours.add(n);
         Collections.sort(ours);
         for (String old : ours.subList(0, Math.max(0, ours.size() - 2))) new File(dir, old).delete();
     }
+
+    private static String mb(long bytes) { return String.format(Locale.US, "%.1f", bytes / 1048576.0); }
 
     /** BluetoothPatchMain in a dalvikvm with roomy heap options (as root, as the navigation patch); null when it cannot run. */
     private byte[] inDalvikvm(File code) {

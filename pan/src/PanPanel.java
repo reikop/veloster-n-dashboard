@@ -59,7 +59,8 @@ public final class PanPanel extends Activity implements Runnable {
     }
     /** 블루투스 패치 progress, from its own process. */
     private final BroadcastReceiver patch=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
-        if(!BluetoothPatchService.busy(PanPanel.this)&&BluetoothPatchStatus.pan(PanPanel.this))refresh(PanPanel.this);
+        try{if(!BluetoothPatchService.busy(PanPanel.this)&&BluetoothPatchStatus.pan(PanPanel.this))refresh(PanPanel.this);}
+        catch(RuntimeException systemGone){/* the package manager restarting: the next broadcast or draw asks again */}
         draw();
     }};
     public void onResume(){
@@ -84,7 +85,8 @@ public final class PanPanel extends Activity implements Runnable {
     }
     /** The 블루투스 패치 row: its value and colour, and whether it opens the patch screen. */
     private PhoneFace.Row patchRow(PhoneFace.Row r,BluetoothAdapter adapter){
-        BluetoothPatchStatus s=BluetoothPatchStatus.read(this);
+        BluetoothPatchStatus s;
+        try{s=BluetoothPatchStatus.read(this);}catch(RuntimeException systemGone){return r.set("블루투스 패치","확인 중",OtaFace.ICE,0);}
         if(BluetoothPatchService.busy(this)){
             int p=BluetoothPatchService.percent(this);
             return r.set("블루투스 패치","진행 중"+(p>=0?" · "+p+"%":""),OtaFace.ICE,1);

@@ -38,6 +38,7 @@ const CarLink=(()=>{
    return;
   }
   if(!enabled)return;
+  steps(!connected);
   document.body.classList.toggle('connected',connected);
   const trying=phase==='checking',denied=phase==='denied';
   const name=connected?'차량 연결됨':trying?'차량 연결 중':denied?'연결 권한 필요':'차량 미연결';
@@ -48,16 +49,31 @@ const CarLink=(()=>{
   $('linkNote').textContent=connected?'게이지와 서킷에서 실시간 정보를 확인하세요.':
    denied?'휴대폰의 앱 또는 사이트 설정에서 로컬 네트워크 접근을 허용하고 다시 시도하세요.':
    trying?'블루투스 테더링으로 연결된 내비를 찾고 있어요.':
-   '테더링과 내비 계기판을 확인하세요. 자동 연결을 지원하지 않는 기기는 직접 연결할 수 있어요.';
+   '아래 순서대로 확인한 뒤 다시 시도하세요.';
   $('linkHostLabel').textContent='휴대폰 저장 상태';
   $('linkHost').textContent=cacheLabel;
   $('recheck').hidden=phase!=='offline'&&!denied;
-  $('openVehicle').hidden=$('recheck').hidden;
+  // Android browsers do not resolve veloster.local, so the direct page only showed an error there: the steps instead.
+  $('openVehicle').hidden=$('recheck').hidden||/Android/.test(navigator.userAgent);
   $('recheck').lastElementChild.textContent='다시 시도';
   $('direct').lastChild.textContent=connected?'내비에서 검색':'검색어 확인';
   $('direct').setAttribute('aria-label',connected?'순정 내비 검색어 확인':'검색어 즐겨찾기 확인');
   $('snapshots').hidden=true;
   if(!connected)$('signal').textContent=trying?'차량을 찾고 있어요.':'차량 미연결 · 설정에서 다시 시도할 수 있어요.';
+ }
+ // Android: what most often keeps the link down, Samsung Internet included (the camera's QR opens it by default)
+ function steps(show){
+  const list=$('linkSteps');list.hidden=!show;if(!show)return;
+  const samsung=/SamsungBrowser/.test(navigator.userAgent);
+  const chrome=node('li','',samsung?'지금은 삼성 인터넷이에요. 삼성 인터넷 말고 Chrome으로 여세요.':'삼성 인터넷 말고 Chrome으로 여세요.');
+  if(samsung){
+   const open=node('a','','Chrome으로 열기');
+   open.href='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end';
+   chrome.append(open);
+  }
+  list.replaceChildren(node('li','','휴대폰 블루투스를 켜고 내비와 연결하세요.'),
+   node('li','','휴대폰 설정 → 테더링에서 블루투스 테더링을 켜세요.'),chrome,
+   node('li','','Chrome이 로컬 네트워크 기기 접근을 물으면 허용을 누르세요.'));
  }
  function update(){
   render();Trip.render();statusInfo();

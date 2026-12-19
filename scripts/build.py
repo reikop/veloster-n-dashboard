@@ -4,11 +4,14 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import zipfile
+
+from release_notes import for_version
 
 FIXED_ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 
@@ -100,6 +103,12 @@ def main():
             if hashlib.sha256(data).hexdigest() != digest:
                 raise ValueError("Check OTA transport input " + name)
             native_assets[dest] = data
+        # 앱 업데이트 shows the new version's notes from the verified APK before installing (ReleaseNotes).
+        version = re.search(r'android:versionName="([^"]+)"', (app / "AndroidManifest.xml").read_text()).group(1)
+        notes = for_version(version)
+        if notes:
+            tracked.append(notes[0])
+            native_assets["assets/updates/notes.txt"] = notes[1]
         tracked += sorted((ROOT / "third_party/receipt").glob("*"))
         tracked += sorted((ROOT / "webapp/assets").glob("*"))
         tracked += [ROOT / "webapp/webapp.py", ROOT / "webapp/ocr/pack.json", app / "art/n-performance.png", ROOT / "third_party/chakra-petch/OFL.txt"]
@@ -185,7 +194,7 @@ def main():
                 if ("Lcom/veloster/dashboard/" + component + ";").encode() not in classes_dex:
                     raise SystemExit("Missing dashboard component: " + component)
             for name in ("lib/armeabi-v7a/libvnnet.so", "assets/updates/ca.pem",
-                         "assets/updates/THIRD_PARTY_NOTICES.txt",
+                         "assets/updates/THIRD_PARTY_NOTICES.txt", *(["assets/updates/notes.txt"] if notes else []),
                          *("assets/nweb/" + key for key in car_assets)):
                 if apk.read(name) != native_assets[name]:
                     raise SystemExit("Missing or different dashboard asset: " + name)

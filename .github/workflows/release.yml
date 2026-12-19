@@ -76,6 +76,7 @@ jobs:
           V="$(python3 scripts/check_versions.py)"; A=build/release/assets
           FILES=("$A"/vn-installer-windows.zip "$A"/vn-installer-mac.zip "$A"/vn-installer-linux.zip "$A"/vn-installer-android.apk "$A"/vn-usb-tool-windows.zip "$A"/vn-usb-tool-mac.zip "$A"/vn-web-preview.html "$A"/vn-receipt-ko.html "$A"/SHA256SUMS.txt)
           [ -f "$A/vn-usb-update.zip" ] && FILES+=("$A/vn-usb-update.zip")
+          [ -f "$A/vn-release-notes.bin" ] && FILES+=("$A/vn-release-notes.bin")
           NOTES="docs/releases/v$V.md"; [ -f "$NOTES" ] || { printf 'N 계기판 %s\n\n설치: [설치 방법](https://github.com/%s/blob/main/docs/INSTALL.md)\n' "$V" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/notes.md"; NOTES="$RUNNER_TEMP/notes.md"; }
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             gh release create "$GITHUB_REF_NAME" "${FILES[@]}" --title "v$V" --notes-file "$NOTES" --latest

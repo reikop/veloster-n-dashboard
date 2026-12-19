@@ -37,10 +37,16 @@ python3 webapp/pwa.py --out "$OUT/pwa"
 if [ -n "${UPDATE_KEY:-}" ]; then
   python3 scripts/usb_update.py --dashboard "$OUT/apks/N-Dashboard-API17.apk" --hub "$OUT/apks/My-Apps-API17.apk" \
     --key "$UPDATE_KEY" --cert "$TOOLS/platform.x509.pem" --out "$OUT/assets/vn-usb-update.zip"
+  # 앱 업데이트 shows these before the download: docs/releases/v$VERSION.md, signed with the same key.
+  NOTES=()
+  if [ -f "docs/releases/v$VERSION.md" ]; then
+    python3 scripts/release_notes.py --version "$VERSION" --key "$UPDATE_KEY" --out "$OUT/assets/vn-release-notes.bin"
+    NOTES=("$OUT/assets/vn-release-notes.bin")
+  fi
   mkdir -p "$OUT/check-ota"
   "${JAVA_HOME:+$JAVA_HOME/bin/}javac" -cp "$OUT/build-dashboard/classes" -d "$OUT/check-ota" pan/tests/BundleCheck.java
   "$JAVA" -cp "$OUT/build-dashboard/classes:$OUT/check-ota" com.veloster.dashboard.BundleCheck \
-    "$OUT/assets/vn-usb-update.zip" "$VERSION" "$OUT/apks/N-Dashboard-API17.apk" "$OUT/apks/My-Apps-API17.apk"
-  (cd "$OUT/assets" && shasum -a 256 vn-usb-update.zip >> SHA256SUMS.txt)
+    "$OUT/assets/vn-usb-update.zip" "$VERSION" "$OUT/apks/N-Dashboard-API17.apk" "$OUT/apks/My-Apps-API17.apk" ${NOTES[@]+"${NOTES[@]}"}
+  (cd "$OUT/assets" && shasum -a 256 vn-usb-update.zip ${NOTES[@]+vn-release-notes.bin} >> SHA256SUMS.txt)
 fi
 echo "release $VERSION:"; cat "$OUT/assets/SHA256SUMS.txt"

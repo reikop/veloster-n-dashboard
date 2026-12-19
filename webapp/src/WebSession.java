@@ -151,7 +151,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
         stream.assets=new Stream.WebAssets(){
             public InputStream open(String name)throws IOException{return getAssets().open("nweb/"+name);}
         };
-        lease=p;peer=selected;qr=LocalQr.encode(LocalQr.APP);
+        lease=p;peer=selected;qr=LocalQr.encode(LocalQr.app(p.local));
         final Stream source=stream;
         stream.settings=new Stream.Actions(){
             public String call(String cmd){return WebSession.this.call(source,selected,cmd);}
@@ -183,7 +183,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
                 next.putBoolean("online",true);
                 next.putInt("web",viewer?3:2);
                 next.putBoolean("signal",readings.fresh(SystemClock.elapsedRealtime()));
-                // The QR opens the installed N Drive, which connects over WebRTC.
+                // The QR opens the installed N Drive with this navi's address, which it then reaches over WebRTC.
                 next.putByteArray("qr",qr);
             }else{
                 next.putString("stage",PanAddress.iface==null?"WAIT":"PAN_DHCP");
