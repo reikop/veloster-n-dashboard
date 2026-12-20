@@ -668,6 +668,15 @@ public class PerformancePreview {
      if(i==1)check(road.texts.contains("S3 / 5")&&road.texts.contains("4.36 km"),"middle of road "+road.texts);
      if(i>1)check(road.texts.toString().contains("— / "),"clear sector outside road");
      road.write(args[0]+"/drive-"+language+"-"+i+".png");
+     check(road.texts.contains(UiText.t("전방 200 m")),"overview control");
+     check(background.screenTap(DashboardPage.CIRCUIT,220,204),"zoom open road");
+     Canvas zoom=new Canvas(800,480);background.draw(zoom,800,480,false,data,12011);
+     check(zoom.texts.contains(UiText.t("전체 보기")),"tap again for overview");
+     if(i==0)check(java.util.Collections.frequency(zoom.texts,"0 m")==3,"no wrap at A");
+     if(i==1)check(zoom.texts.contains("200 m")&&zoom.texts.contains("4.36 km"),"zoom does not change remaining distance");
+     if(i>1)check(zoom.texts.contains(UiText.t("미리보기")+"  200 m"),"off-route preview");
+     zoom.write(args[0]+"/ahead-"+language+"-"+i+".png");
+     check(background.screenTap(DashboardPage.CIRCUIT,413,310),"return to open road overview");
      if(i==1){
       check(background.screenTap(DashboardPage.CIRCUIT,636,85),"open rankings");
       check("hangye_ab".equals(DriveBoard.LIVE.requested()),"rank direction");
@@ -686,13 +695,23 @@ public class PerformancePreview {
       check(rank.texts.contains("23"+UiText.t("회"))&&rank.texts.contains("BlueN"),"S3 standings "+rank.texts);
       rank.write(args[0]+"/rank-"+language+".png");
       check(background.screenTap(DashboardPage.CIRCUIT,300,85)&&"hangye_ba".equals(DriveBoard.LIVE.requested()),"reverse ranks");
+      check(background.screenTap(DashboardPage.CIRCUIT,198,249),"zoom with ranking");
+      Canvas backwards=new Canvas(800,480);background.draw(backwards,800,480,false,data,12014);
+      check(backwards.texts.contains("200 m")&&backwards.texts.contains("700 m")&&backwards.texts.contains("S3 / 5"),"reverse zoom");
+      backwards.write(args[0]+"/ahead-rank-"+language+".png");
       check(background.screenTap(DashboardPage.CIRCUIT,636,85),"return to roads");
      }
     }
+    check(background.screenTap(DashboardPage.CIRCUIT,610,132+61*3),"select Malti");
+    GpsFix.set(36.49741,127.78305,5);
+    check(background.screenTap(DashboardPage.CIRCUIT,190,200),"preview upcoming S2");
+    Canvas bend=new Canvas(800,480);background.draw(bend,800,480,false,data,12018);
+    check(bend.texts.contains("S2")&&bend.texts.contains("58 m"),"forward gate "+bend.texts);
+    bend.write(args[0]+"/ahead-gate-"+language+".png");
    }
    GpsFix.at-=6000;
    Canvas expiredRoad=new Canvas(800,425);background.draw(expiredRoad,800,425,false,data,12020);
-   check(expiredRoad.texts.contains(UiText.t("GPS 끊김")),"no stale road marker");
+   check(expiredRoad.texts.contains(UiText.t("GPS 끊김"))&&expiredRoad.texts.contains(UiText.t("미리보기")+"  200 m"),"no stale road marker");
    check(background.screenTap(DashboardPage.CIRCUIT,410,85),"back to circuit");
    Canvas restored=new Canvas(800,480);background.draw(restored,800,480,false,data,12030);
    check(restored.texts.contains("LAP —"),"restore circuit");

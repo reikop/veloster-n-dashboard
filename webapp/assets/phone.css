@@ -286,7 +286,7 @@ body[data-tab=circuit] :is(main,#race,#trackBox,#trackPlot,#timing,#gList){
 .trackLength strong{font:700 clamp(22px,2.2vw,36px) Chakra,sans-serif}
 #trackPlot{position:relative;flex:1;min-height:0;margin:4px 12px;overflow:hidden;border-radius:10px}
 #trackPlot:active:not(:disabled){transform:none}
-#viewHint{position:absolute;bottom:3px;right:4px;background:#071723df;border:1px solid #43667c;border-radius:14px;font:600 clamp(10px,1.1vw,14px) system-ui;color:#bae5ff;padding:4px 9px}
+#viewHint,#roadHint{position:absolute;bottom:3px;right:4px;background:#071723df;border:1px solid #43667c;border-radius:14px;font:600 clamp(10px,1.1vw,14px) system-ui;color:#bae5ff;padding:4px 9px}
 #ahead{position:absolute;inset:0;width:100%;height:100%}
 #trackPlot[aria-pressed=true] #course{visibility:hidden}
 #trackPlot[aria-pressed=true] #viewHint{background:#123448ea;color:#91f7fa}
@@ -1166,7 +1166,15 @@ body[data-tab=gauges].racerFace.racerNight{background:linear-gradient(#09131f,#0
 .driveHeading strong{font-size:clamp(17px,2vw,29px)}
 .driveHeading small{display:block;font-size:clamp(11px,1.4vw,16px);color:#9bbacc}
 #driveLength{white-space:nowrap;font:700 clamp(19px,2.7vw,30px) Chakra,sans-serif;color:#ade6ff}
-#drivePlot{position:relative;flex:1;min-height:0}
+#drivePlot{position:relative;flex:1;min-height:0;padding:0;overflow:hidden;touch-action:manipulation}
+#drivePlot:active:not(:disabled){transform:none}
+#drivePlot[aria-pressed=true] #driveLine{visibility:hidden}
+#drivePlot[aria-pressed=true] #roadHint{background:#123448ea;color:#91f7fa}
+#roadAhead{position:absolute;inset:0;width:100%;height:100%}
+#roadRange{position:absolute;top:2px;left:2px;color:#b7e7ff;background:#102b40e8;padding:3px 6px;font-size:12px;font-weight:700;border-radius:7px}
+@container(max-height:250px){
+ #roadRange,#roadHint{font-size:10px;padding:2px 4px}
+}
 #driveLine{position:absolute;inset:0;width:100%;height:100%}
 #roadNorth{margin-left:auto;color:#9fc1d1;font:600 12px Chakra,sans-serif}
 #roadNorth b{font:700 16px system-ui,sans-serif;display:inline-block}

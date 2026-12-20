@@ -817,6 +817,7 @@ public final class UiText {
         EN.put("전기차","Electric car");
         EN.put("전남","Jeonnam");
         EN.put("전면 추적","Front tracking");
+        EN.put("전방 200 m","200 m ahead");
         EN.put("전북","Jeonbuk");
         EN.put("전북 남원","Namwon, Jeonbuk");
         EN.put("전압","Volts");
@@ -824,6 +825,7 @@ public final class UiText {
         EN.put("전자 부저","Electronic buzzer");
         EN.put("전조등","Headlamps");
         EN.put("전체 기본 배치로 복원","Reset all gauges");
+        EN.put("전체 보기","Overview");
         EN.put("전체 조망","Overview");
         EN.put("전체 화면","Full screen");
         EN.put("전체 화면 종료","Exit full screen");

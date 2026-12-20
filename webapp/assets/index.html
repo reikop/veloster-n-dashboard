@@ -404,7 +404,11 @@ body.keyboard #hint{font-size:13px}
     <button id="openDriveRank" class="roadSwitch" aria-haspopup="dialog">순위</button>
     <button id="toTrack" class="roadSwitch" aria-controls="trackBox">서킷</button>
    </div>
-   <div id="drivePlot"><svg id="driveLine" role="img"></svg></div>
+   <button id="drivePlot" aria-pressed="false" aria-label="전방 200 m 보기">
+     <svg id="driveLine" role="img"></svg>
+     <canvas id="roadAhead" hidden aria-hidden="true"></canvas>
+     <span id="roadRange" hidden></span><span id="roadHint">전방 200 m</span>
+    </button>
    <div id="roadStats">
     <div>현재 섹터<strong id="roadSector">—</strong></div>
     <div>섹터 끝까지<strong id="sectorLeft">—</strong></div>

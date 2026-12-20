@@ -208,7 +208,12 @@ final class CircuitCluster extends ClusterKit {
     private int roadIndex,roadFix=-1;
     private final DriveRoad.Position car=new DriveRoad.Position();
     private Path[] sectorLines;
-    private boolean reverseRoad,ranking;
+    private boolean reverseRoad,ranking,roadAhead;
+    private final DriveRoad.Ahead ahead=new DriveRoad.Ahead();
+    private final Path ribbon=new Path();
+    private DriveRoad projected;
+    private double projectedAt;
+    private boolean projectedReverse;
     private int rankTab;
 
     private void fitLabel(Canvas c,String label,float x,float y,float size,float max,int ink){
@@ -229,36 +234,22 @@ final class CircuitCluster extends ClusterKit {
         fitLabel(c,t(road.name),28,86,21,219,TX);
         fitLabel(c,t(road.region)+"  ·  "+t(road.road),28,105,14,219,MU);
         switchMode(c);
-        if(trackBmp==null||bmpFor!=-2-roadIndex||bmpTheme!=Theme.current())drawRoad(road);
         round(c,256,68,346,106,9,0xff18334a);
         bold(c,reverseRoad?"B":"A",276,93,16,ACC,Paint.Align.CENTER);
         line(c,291,87,311,87,2,ACC);line(c,305,81,311,87,2,ACC);line(c,305,93,311,87,2,ACC);
         bold(c,reverseRoad?"A":"B",326,93,16,ACC,Paint.Align.CENTER);
-        blit(c,trackBmp,0,0,(int)(MR-ML),(int)(MB-MT),ML,MT,MR,MB);
         boolean fresh=GpsFix.fresh();
         if(fresh&&roadFix!=GpsFix.seq){
             roadFix=GpsFix.seq;
             onRoad=road.locate(GpsFix.lat,GpsFix.lon,GpsFix.accuracy,car);
         }
         int sector=fresh&&onRoad?road.sector(car.metres,reverseRoad):-1;
-        if(sector>=0){
-            p.setColor(col(SEA));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);
-            c.drawPath(sectorLines[sector],p);p.setStyle(Paint.Style.FILL);
-        }
-        for(int k=1;k<road.boundaries.length-1;k++){
-            int index=road.boundaries[k];
-            float x=sx(road.x[index]),y=sy(road.y[index]);
-            dot(c,x,y,6,0xff081420);dot(c,x,y,4,TX);
-        }
-        int last=road.x.length-1;
-        endpoint(c,sx(0),sy(0),"A",SEA);
-        endpoint(c,sx(road.x[last]),sy(road.y[last]),"B",AMBER);
-        if(sector>=0){
-            float x=sx(car.x),y=sy(car.y);
-            dot(c,x,y,10,TX);dot(c,x,y,7,BAD);
-        }
-        bold(c,"N",35,143,13,ACC,Paint.Align.CENTER);
-        line(c,35,149,35,165,2,ACC);line(c,30,155,35,149,2,ACC);line(c,40,155,35,149,2,ACC);
+        if(roadAhead)forwardRoad(c,road,sector>=0);
+        else overviewRoad(c,road,sector);
+        String hint=t(roadAhead?"전체 보기":"전방 200 m");
+        float left=448-width(hint,14,Typeface.DEFAULT_BOLD)-18;
+        round(c,left,302,453,331,8,roadAhead?0xff18443f:0xee15334a);
+        bold(c,hint,(left+453)/2,322,14,roadAhead?SEA:ACC,Paint.Align.CENTER);
         roadProgress(c,road,sector);
         round(c,24,402,460,462,10,0xff0b202e);
         bold(c,"A",35,425,16,SEA,Paint.Align.LEFT);
@@ -283,6 +274,73 @@ final class CircuitCluster extends ClusterKit {
             fitLabel(c,t(roads[i].region),498,y+44,13,263,MU);
             bold(c,Fmt.f("%.1f km",roads[i].metres/1000f),775,y+32,16,selected?SEA:ACC,Paint.Align.RIGHT);
         }
+    }
+    private void overviewRoad(Canvas c,DriveRoad road,int sector){
+        if(trackBmp==null||bmpFor!=-2-roadIndex||bmpTheme!=Theme.current())drawRoad(road);
+        blit(c,trackBmp,0,0,(int)(MR-ML),(int)(MB-MT),ML,MT,MR,MB);
+        if(sector>=0){
+            p.setColor(col(SEA));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);
+            c.drawPath(sectorLines[sector],p);p.setStyle(Paint.Style.FILL);
+        }
+        for(int k=1;k<road.boundaries.length-1;k++){
+            int index=road.boundaries[k];
+            float x=sx(road.x[index]),y=sy(road.y[index]);
+            dot(c,x,y,6,0xff081420);dot(c,x,y,4,TX);
+        }
+        int last=road.x.length-1;
+        endpoint(c,sx(0),sy(0),"A",SEA);
+        endpoint(c,sx(road.x[last]),sy(road.y[last]),"B",AMBER);
+        if(sector>=0){
+            float x=sx(car.x),y=sy(car.y);
+            dot(c,x,y,10,TX);dot(c,x,y,7,BAD);
+        }
+        bold(c,"N",35,143,13,ACC,Paint.Align.CENTER);
+        line(c,35,149,35,165,2,ACC);line(c,30,155,35,149,2,ACC);line(c,40,155,35,149,2,ACC);
+    }
+    private void band(Canvas c,float half,int ink){
+        ribbon.reset();
+        for(int i=0;i<ahead.size;i++){
+            float x=ahead.x[i]+half*ahead.nx[i],y=ahead.y[i]+half*ahead.ny[i];
+            if(i==0)ribbon.moveTo(x,y);else ribbon.lineTo(x,y);
+        }
+        for(int i=ahead.size-1;i>=0;i--)
+            ribbon.lineTo(ahead.x[i]-half*ahead.nx[i],ahead.y[i]-half*ahead.ny[i]);
+        ribbon.close();p.setStyle(Paint.Style.FILL);p.setColor(col(ink));c.drawPath(ribbon,p);
+    }
+    private void forwardRoad(Canvas c,DriveRoad road,boolean live){
+        double at=live?car.metres:reverseRoad?road.metres:0;
+        if(projected!=road||at!=projectedAt||reverseRoad!=projectedReverse){
+            ahead.project(road,at,reverseRoad);
+            projected=road;projectedAt=at;projectedReverse=reverseRoad;
+        }
+        c.save();c.clipRect(ML+7,114,MR-7,334);
+        fill(c,ML+7,114,MR-7,334,0xff081b29);
+        for(int x=22;x<464;x+=44)line(c,x,114,x,334,1,0xff123044);
+        for(int y=114;y<335;y+=44)line(c,22,y,463,y,1,0xff123044);
+        band(c,1.25f,0xff224b64);band(c,1,0xffc8f2ff);band(c,.68f,0xff12617b);
+        int o=ahead.origin,last=ahead.size-1;
+        double left=road.courseLeft(at,reverseRoad);
+        for(int j=1;j<road.boundaries.length-1;j++){
+            double d=(road.along[road.boundaries[j]]-at)*(reverseRoad?-1:1);
+            if(d<14||d>DriveRoad.Ahead.RANGE)continue;
+            int k=Math.min(last,o+(int)Math.round(d/DriveRoad.Ahead.STEP));
+            float x=ahead.x[k],y=ahead.y[k],nx=ahead.nx[k]*1.5f,ny=ahead.ny[k]*1.5f;
+            line(c,x-nx,y-ny,x+nx,y+ny,4,AMBER);
+            endpoint(c,x+(x>242?-28:28),y,"S"+(reverseRoad?j:j+1),AMBER);
+        }
+        if(left<=DriveRoad.Ahead.RANGE)
+            endpoint(c,ahead.x[last]+(left<25?33:0),ahead.y[last],reverseRoad?"A":"B",reverseRoad?SEA:AMBER);
+        if(live){
+            float x=ahead.x[o],y=ahead.y[o];
+            dot(c,x,y,18,0xff0a2536);dot(c,x,y,15,0xff19c4d3);
+            ribbon.reset();ribbon.moveTo(x,y-10);ribbon.lineTo(x+9,y+8);
+            ribbon.lineTo(x,y+4);ribbon.lineTo(x-9,y+8);ribbon.close();
+            p.setColor(col(0xffffffff));p.setStyle(Paint.Style.FILL);c.drawPath(ribbon,p);
+        }
+        String label=(live?"":t("미리보기")+"  ")+Math.round(Math.min(DriveRoad.Ahead.RANGE,left))+" m";
+        round(c,26,121,45+width(label,14,Typeface.DEFAULT_BOLD),147,7,0xee112e43);
+        bold(c,label,35,139,14,ACC,Paint.Align.LEFT);
+        c.restore();
     }
     private void driveRank(Canvas c,DriveRoad road){
         String id=DriveBoard.key(road,reverseRoad);
@@ -356,7 +414,7 @@ final class CircuitCluster extends ClusterKit {
     @Override boolean tap(float x,float y){
         if(x>=350&&x<=MR&&y>=MT&&y<MT+52){
             if(ranking){ranking=false;DriveBoard.LIVE.request(null);}
-            winding=!winding;listing=false;resetAsk=0;roadFix=-1;
+            winding=!winding;roadAhead=false;listing=false;resetAsk=0;roadFix=-1;
             trim();return true;
         }
         if(winding){
@@ -365,6 +423,9 @@ final class CircuitCluster extends ClusterKit {
                 reverseRoad=!reverseRoad;
                 if(ranking)DriveBoard.LIVE.request(DriveBoard.key(road,reverseRoad));
                 return true;
+            }
+            if(x>=ML&&x<=MR&&y>=114&&y<335){
+                roadAhead=!roadAhead;return true;
             }
             if(x>=595&&x<=681&&y>=MT&&y<104){
                 ranking=!ranking;rankTab=0;
@@ -377,7 +438,7 @@ final class CircuitCluster extends ClusterKit {
             }
             if(x<480||x>790||y<104||y>=104+61*DriveRoad.ALL.length)return false;
             int next=(int)((y-104)/61);
-            if(next!=roadIndex)reverseRoad=false;
+            if(next!=roadIndex){reverseRoad=false;roadAhead=false;}
             roadIndex=next;roadFix=-1;
             return true;
         }
