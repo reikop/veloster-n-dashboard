@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-20**. Both car apps and all installers use **1.19.9**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-20**. Both car apps and all installers use **1.20.0**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -18,6 +18,8 @@ Reviewed **2026-12-20**. Both car apps and all installers use **1.19.9**. The la
 The installer checks the live product, SDK and incremental build. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.20.0 (53) and My Apps 1.20.0 (39)](releases/v1.20.0.md) rebuild an app update from the installed APK and fetch only the changed entries over the phone (1.19.8 to 1.19.9 would have been 1.1 MB instead of 32 MB), checked against the signed SHA-256 with a whole download as the fallback. A drag now moves the navigation alert copied to the dashboard instead of closing it, and the place is kept per page. Checked with host tests and the real 1.18.1, 1.19.8 and 1.19.9 APKs; not yet in the car. My Apps receives a version bump only.
 
 [N Dashboard 1.19.9 (52) and My Apps 1.19.9 (38)](releases/v1.19.9.md) keep the drive mode until the car sends another one, bring the floating window back after an update, put a time limit on the Bluetooth patch backup, clear a navigation patch marked busy by a process that went away, and add Bluetooth diagnostics: sent whole over the phone's internet, or as at most four QR pages. Checked with host tests, a QR decoder and a local server; not yet in the car. My Apps receives a version bump only.
 
@@ -64,6 +66,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-20 · [1.20.0 변경 내역](releases/v1.20.0.md)**
+
+N 계기판 1.20.0(53)은 앱 업데이트를 받을 때 설치된 APK에서 바뀌지 않은 부분을 복사하고 바뀐 부분만 휴대폰으로 받습니다(1.19.8→1.19.9 기준 32 MB 대신 1.1 MB). 조립한 파일은 서명된 SHA-256으로 확인하고, 다르면 전체를 받습니다. 계기판에 뜨는 내비 알림을 끌면 닫히지 않고 옮겨지며 화면별로 위치를 기억합니다. 호스트 시험과 실제 1.18.1·1.19.8·1.19.9 APK로 확인했고 실차 확인 전입니다. 내 앱 1.20.0(39)은 버전만 변경했습니다.
 
 **2026-12-20 · [1.19.9 변경 내역](releases/v1.19.9.md)**
 
