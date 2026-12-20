@@ -183,6 +183,89 @@ public final class LapBoard {
         Matcher m=Pattern.compile("\""+key+"\":\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
         return m.find()?m.group(1).replaceAll("\\\\(.)","$1"):null;
     }
+    /** The ranking panel opened on this track: the next sync fetches its board again. */
+    public synchronized void refresh(String track){boardAt.remove(track);viewing=track;}
+
+    /** A board for the ranking panel. Tab 0 is the lap, tab n the sector Sn of the layout the board was asked with.
+     *  Ranks share a place on equal times. myRank is 0 and myMs -1 where this car has no time (or no token was sent). */
+    public static final class Table {
+        public String[][] names;public long[][] ms;public int[][] ranks;public int[] myRank;public long[] myMs;
+        public int tabs(){return names.length;}
+    }
+    /** The server's board JSON as a Table, or null when it is not one. */
+    public static Table table(String board){
+        if(board==null)return null;
+        String laps=value(board,0,"laps",'['),sectors=value(board,0,"sectors",'[');
+        if(laps==null||sectors==null)return null;
+        java.util.List<String> lists=new java.util.ArrayList<String>();
+        lists.add(laps);
+        for(int i=1;i<sectors.length()-1;i++){   // each inner list; between them only commas
+            if(sectors.charAt(i)!='[')continue;
+            int close=match(sectors,i);
+            if(close<0)return null;
+            lists.add(sectors.substring(i,close+1));i=close;
+        }
+        Table t=new Table();int n=lists.size();
+        t.names=new String[n][];t.ms=new long[n][];t.ranks=new int[n][];t.myRank=new int[n];t.myMs=new long[n];
+        Pattern row=Pattern.compile("\\{\"nick\":\"((?:[^\"\\\\]|\\\\.)*)\",\"ms\":(\\d+)");
+        for(int i=0;i<n;i++){
+            java.util.List<String> who=new java.util.ArrayList<String>();java.util.List<Long> time=new java.util.ArrayList<Long>();
+            Matcher m=row.matcher(lists.get(i));
+            while(m.find()){who.add(unicode(m.group(1)));time.add(Long.parseLong(m.group(2)));}
+            t.names[i]=who.toArray(new String[0]);t.ms[i]=new long[who.size()];t.ranks[i]=new int[who.size()];
+            for(int j=0;j<who.size();j++){
+                t.ms[i][j]=time.get(j);
+                t.ranks[i][j]=j>0&&t.ms[i][j]==t.ms[i][j-1]?t.ranks[i][j-1]:j+1;
+            }
+            t.myMs[i]=-1;
+        }
+        String me=value(board,0,"me",'{');
+        if(me!=null){
+            Pattern mine=Pattern.compile("\\{\"ms\":(\\d+),\"rank\":(\\d+)\\}");
+            String lap=value(me,0,"lap",'{');
+            Matcher m=lap==null?null:mine.matcher(lap);
+            if(m!=null&&m.find()){t.myMs[0]=Long.parseLong(m.group(1));t.myRank[0]=Integer.parseInt(m.group(2));}
+            String mySectors=value(me,0,"sectors",'[');
+            if(mySectors!=null){
+                String[] items=mySectors.substring(1,mySectors.length()-1).split(",(?=\\{|null)");
+                for(int i=0;i<items.length&&i+1<n;i++){
+                    m=mine.matcher(items[i]);
+                    if(m.find()){t.myMs[i+1]=Long.parseLong(m.group(1));t.myRank[i+1]=Integer.parseInt(m.group(2));}
+                }
+            }
+        }
+        return t;
+    }
+    /** The array or object after "key": at the top level of json from index at, brackets included; null if absent. */
+    private static String value(String json,int at,String key,char open){
+        int depth=0;boolean quoted=false;
+        for(int i=at;i<json.length();i++){
+            char c=json.charAt(i);
+            if(quoted){if(c=='\\')i++;else if(c=='"')quoted=false;continue;}
+            if(c=='"'){
+                if(depth==1&&json.startsWith("\""+key+"\":"+open,i)){
+                    int start=i+key.length()+3,end=match(json,start);
+                    return end<0?null:json.substring(start,end+1);
+                }
+                quoted=true;
+            }
+            else if(c=='{'||c=='[')depth++;
+            else if(c=='}'||c==']')depth--;
+        }
+        return null;
+    }
+    /** The index of the bracket closing the one at open, skipping strings; -1 if unbalanced. */
+    private static int match(String json,int open){
+        int depth=0;boolean quoted=false;
+        for(int i=open;i<json.length();i++){
+            char c=json.charAt(i);
+            if(quoted){if(c=='\\')i++;else if(c=='"')quoted=false;continue;}
+            if(c=='"')quoted=true;
+            else if(c=='{'||c=='[')depth++;
+            else if(c=='}'||c==']'){if(--depth==0)return i;}
+        }
+        return -1;
+    }
     /** From a board: the first place {nick, ms} and this car's {rank, ms}; null where missing. */
     public static String[] summary(String board){
         if(board==null)return null;

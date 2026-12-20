@@ -552,6 +552,30 @@ public class PerformancePreview {
    Canvas missing=new Canvas(800,480);tyreView.draw(missing,800,480,false,new Telemetry(),80000);
    check(missing.texts.contains("—")&&!missing.texts.contains("24")&&!missing.texts.contains("29"),"no invented tyre data");
   }
+  // circuit and winding share the header and the ranking panel
+  final java.util.Map<String,String> prefs=new java.util.HashMap<String,String>();
+  prefs.put("token","0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+  LapBoard.LIVE.attach(new LapBoard.Store(){public String get(String k){return prefs.get(k);}public void put(String k,String v){if(v==null)prefs.remove(k);else prefs.put(k,v);}});
+  final String track=Circuits.id(0);
+  LapBoard.LIVE.viewing(track);
+  LapBoard.LIVE.sync(new LapBoard.Net(){
+   public String[] post(String json){return new String[]{"500","{}"};}
+   public String[] get(String q,String token){return new String[]{"200",("{'track':'"+track+"','laps':[{'nick':'벨로스터N','ms':98234,'at':1},{'nick':'trigger','ms':99010,'at':2},{'nick':'레이','ms':101500,'at':3}],"
+    +"'sectors':[[{'nick':'trigger','ms':31002}],[{'nick':'레이','ms':36120}],[]],'layout':'est:33333,66667','me':{'nick':'레이','lap':{'ms':101500,'rank':3},'sectors':[null,{'ms':36120,'rank':1},null]}}").replace((char)39,(char)34)};}
+  },null,1);
+  PitRenderer cir=new PitRenderer();cir.setPage(DashboardPage.CIRCUIT);
+  check(cir.screenTap(DashboardPage.CIRCUIT,100,80)&&cir.screenTap(DashboardPage.CIRCUIT,100,182),"pick the first circuit from the list");
+  Canvas timer=new Canvas(800,480);cir.draw(timer,800,480,false,fixture(),1000);timer.write(args[0]+"/circuit-timer.png");
+  check(timer.texts.contains("LAP —")&&timer.texts.contains(UiText.t("순위")),"circuit header: lap and the ranking button");
+  check(cir.screenTap(DashboardPage.CIRCUIT,638,80),"circuit ranking opens");
+  Canvas board=new Canvas(800,480);cir.draw(board,800,480,false,fixture(),1000);board.write(args[0]+"/circuit-rank.png");
+  check(board.texts.contains("#3")&&board.texts.contains("trigger")&&board.texts.contains(UiText.t("랩"))&&board.texts.contains("S3"),"circuit ranking panel");
+  check(cir.screenTap(DashboardPage.CIRCUIT,620,125),"circuit sector tab");
+  Canvas sector=new Canvas(800,480);cir.draw(sector,800,480,false,fixture(),1000);sector.write(args[0]+"/circuit-rank-s1.png");
+  check(cir.screenTap(DashboardPage.CIRCUIT,407,85),"switch to winding");
+  check(cir.screenTap(DashboardPage.CIRCUIT,638,80),"winding ranking opens");
+  Canvas roads=new Canvas(800,480);cir.draw(roads,800,480,false,fixture(),1000);roads.write(args[0]+"/winding-rank.png");
+  check(roads.texts.contains(UiText.t("완주"))&&roads.texts.contains(UiText.t("코스")),"winding ranking panel");
   cassette(args[0]);
   PitRenderer race=new PitRenderer();race.setRecords(new DriveStats());
   race.setPage(DashboardPage.RACE);

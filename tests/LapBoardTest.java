@@ -59,6 +59,16 @@ public final class LapBoardTest {
         assert gets.size()==1&&gets.get(0).equals("?track=inje&layout=est:33333,66667 "+token):gets;
         String[] s=LapBoard.summary(b.board("inje"));
         assert s[0].equals("레이")&&s[1].equals("91000")&&s[2].equals("3")&&s[3].equals("95000"):java.util.Arrays.toString(s);
+        // the ranking panel: the lap and each sector, shared places on equal times, this car's rank and time
+        LapBoard.Table t=LapBoard.table("{\"track\":\"inje\",\"laps\":[{\"nick\":\"A\",\"ms\":91000,\"at\":1},{\"nick\":\"B [x]\",\"ms\":91000,\"at\":2},"
+            +"{\"nick\":\"\\uB808\\uC774\",\"ms\":95000,\"at\":3}],\"sectors\":[[{\"nick\":\"A\",\"ms\":30000}],[],[{\"nick\":\"C [1]\",\"ms\":20000},{\"nick\":\"A\",\"ms\":21000}]],"
+            +"\"layout\":\"est:33333,66667\",\"me\":{\"nick\":\"\\uB808\\uC774\",\"lap\":{\"ms\":95000,\"rank\":3},\"sectors\":[null,null,{\"ms\":21000,\"rank\":2}]}}");
+        assert t.tabs()==4&&t.names[0].length==3&&t.names[1].length==1&&t.names[2].length==0&&t.names[3].length==2;
+        assert t.names[0][1].equals("B [x]")&&t.names[0][2].equals("레이")&&t.ranks[0][0]==1&&t.ranks[0][1]==1&&t.ranks[0][2]==3;
+        assert t.myRank[0]==3&&t.myMs[0]==95000&&t.myRank[1]==0&&t.myMs[1]==-1&&t.myRank[3]==2&&t.myMs[3]==21000&&t.names[3][0].equals("C [1]");
+        t=LapBoard.table("{\"track\":\"kic\",\"laps\":[],\"sectors\":[]}");
+        assert t.tabs()==1&&t.names[0].length==0&&t.myRank[0]==0;
+        assert LapBoard.table(null)==null&&LapBoard.table("{\"error\":\"track\"}")==null;
         // a token the server no longer knows is dropped
         b.lap("inje","est:33333,66667",93000,new long[]{-1,-1,-1});
         next=new String[]{"403","{\"error\":\"token\"}"};b.sync(NET,vin,200000);

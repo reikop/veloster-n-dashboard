@@ -30,7 +30,6 @@ public final class UiText {
         EN.put("+ 내 코스 만들기 · 지금 위치가 출발선","+ New course · start line here");
         EN.put(". 백업이 남아 있으면 원상복구하세요.",". Restore the original settings if a backup remains.");
         EN.put("1분","1 min");
-        EN.put("1위 %s %s","Top %s %s");
         EN.put("201 m (1/8마일)","201 m (1/8 mile)");
         EN.put("2초 궤적","2 s trail");
         EN.put("3 × 2 보기","3 x 2 grid");
@@ -260,7 +259,6 @@ public final class UiText {
         EN.put("내 구성","Custom");
         EN.put("내 구성 편집","Edit custom readings");
         EN.put("내 모양","My layout");
-        EN.put("내 순위 %s위","My rank #%s");
         EN.put("내 앱","My Apps");
         EN.put("내 앱 / My Apps","My Apps");
         EN.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","Open My Apps; drag to move");
@@ -339,6 +337,8 @@ public final class UiText {
         EN.put("딩","Ding");
         EN.put("람다","Lambda");
         EN.put("람보","Lambo");
+        EN.put("랩","Lap");
+        EN.put("랩 타이머","Lap timer");
         EN.put("랭킹 참여는 웹앱에서","Join the leaderboard in the web app");
         EN.put("레드","Red");
         EN.put("레드 링","Red ring");
