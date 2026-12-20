@@ -34,7 +34,11 @@
    case 'odometer':path='/odometer';break;
    case 'mode':path='/settings';body='vehicle';break;
    case 'driverank':
-    if(typeof value!=='string'||!/^(driveinfo [a-z]{4,12}_(ab|ba)|draginfo|(drive|drag)off|(drive|drag)join [가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ -]{2,16})$/.test(value))return;
+    if(typeof value!=='string'||!/^(driveinfo [a-z]{4,12}_(ab|ba)|draginfo|lapinfo [a-z][a-z0-9_]{1,19}|(drive|drag|lap)off|(drive|drag|lap)join [가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ -]{2,16})$/.test(value))return;
+    path='/settings';body=value;break;
+   case 'laps':path='/settings';body='laps';break;
+   case 'trace':
+    if(typeof value!=='string'||!/^trace [0-9]{10,16}-[a-z_]{2,20}-L[0-9]{1,4}$/.test(value))return;
     path='/settings';body=value;break;
    case 'mileage':
     if(typeof value!=='string'||!/^mileage [a-f0-9]{32} [a-f0-9]{64}$/.test(value))return;

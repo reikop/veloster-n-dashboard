@@ -1083,8 +1083,6 @@
   "받지 못했습니다 · 다시 받기": "Download failed · retry",
   "가속·감속 녹음은 페달에 맞춰 전환합니다": "Throttle blends acceleration and coast recordings",
   "음악과 엔진음이 함께 재생됩니다": "Music and engine audio play together",
-  "1위 %s %s": "Top %s %s",
-  "내 순위 %s위": "My rank #%s",
   "옵티멀": "Optimal",
   "+ 내 코스 만들기 · 지금 위치가 출발선": "+ New course · start line here",
   "여기서 끝 · 구간 코스로 저장 (%d m)": "End here · save as point-to-point (%d m)",
@@ -1097,5 +1095,7 @@
   "연결 중": "Connecting",
   "연결됨": "Connected",
   "다시 연결 중": "Reconnecting",
-  "블루투스 꺼짐": "Bluetooth off"
+  "블루투스 꺼짐": "Bluetooth off",
+  "랩 타이머": "Lap timer",
+  "랩": "Lap"
 }

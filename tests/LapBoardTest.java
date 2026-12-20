@@ -59,6 +59,38 @@ public final class LapBoardTest {
         assert gets.size()==1&&gets.get(0).equals("?track=inje&layout=est:33333,66667 "+token):gets;
         String[] s=LapBoard.summary(b.board("inje"));
         assert s[0].equals("레이")&&s[1].equals("91000")&&s[2].equals("3")&&s[3].equals("95000"):java.util.Arrays.toString(s);
+        // one consent for every ranking: a car registered before 1.20.2 (an old per-ranking key) is asked once more;
+        // joining from the winding or drag dialog (SHARE) publishes laps too; 공유 중지 anywhere stops them
+        final java.util.Map<String,String> kept=new java.util.HashMap<String,String>();
+        kept.put("token",token);kept.put("nick","레이 N");kept.put("lap.share","1");kept.put("drive.share","true");
+        LapBoard other=new LapBoard();
+        other.attach(new LapBoard.Store(){public String get(String k){return kept.get(k);}public void put(String k,String v){if(v==null)kept.remove(k);else kept.put(k,v);}});
+        other.lap("inje","est:33333,66667",97000,new long[]{31000,-1,33000});
+        posts.clear();gets.clear();other.viewing("inje");other.sync(NET,vin,500000);
+        assert posts.isEmpty()&&!other.shared()&&other.status().equals(LapBoard.NONE);
+        assert gets.size()==1&&gets.get(0).endsWith(" null"):"a public board without the token";
+        assert other.info("inje","est:33333,66667").equals("{\"nick\":\"레이 N\",\"shared\":false,\"status\":\"NONE\",\"layout\":\"est:33333,66667\",\"best\":[97000,31000,-1,33000]}")
+            :other.info("inje","est:33333,66667");
+        kept.put("drag.want","레이 N");
+        assert other.status().equals(LapBoard.WAIT):"a nickname waiting in another ranking";
+        kept.remove("drag.want");kept.put(LapBoard.SHARE,"1");
+        assert other.shared()&&other.status().equals(LapBoard.OK);
+        next=new String[]{"200","{}"};other.sync(NET,vin,600000);
+        assert posts.size()==1&&posts.get(0).contains("\"lap\":97000")&&!posts.get(0).contains("claim");
+        kept.put("drive.want","Ray");
+        other.off();other.lap("inje","est:33333,66667",96000,new long[]{-1,-1,-1});other.sync(NET,vin,700000);
+        assert posts.size()==1&&!other.shared()&&kept.get("token")!=null&&!kept.containsKey("drive.want"):"공유 중지 keeps the token, drops every pending nickname";
+        assert other.want("레이 N").equals(LapBoard.OK)&&other.shared():"joining again under the same nickname needs no claim";
+        // the ranking panel: the lap and each sector, shared places on equal times, this car's rank and time
+        LapBoard.Table t=LapBoard.table("{\"track\":\"inje\",\"laps\":[{\"nick\":\"A\",\"ms\":91000,\"at\":1},{\"nick\":\"B [x]\",\"ms\":91000,\"at\":2},"
+            +"{\"nick\":\"\\uB808\\uC774\",\"ms\":95000,\"at\":3}],\"sectors\":[[{\"nick\":\"A\",\"ms\":30000}],[],[{\"nick\":\"C [1]\",\"ms\":20000},{\"nick\":\"A\",\"ms\":21000}]],"
+            +"\"layout\":\"est:33333,66667\",\"me\":{\"nick\":\"\\uB808\\uC774\",\"lap\":{\"ms\":95000,\"rank\":3},\"sectors\":[null,null,{\"ms\":21000,\"rank\":2}]}}");
+        assert t.tabs()==4&&t.names[0].length==3&&t.names[1].length==1&&t.names[2].length==0&&t.names[3].length==2;
+        assert t.names[0][1].equals("B [x]")&&t.names[0][2].equals("레이")&&t.ranks[0][0]==1&&t.ranks[0][1]==1&&t.ranks[0][2]==3;
+        assert t.myRank[0]==3&&t.myMs[0]==95000&&t.myRank[1]==0&&t.myMs[1]==-1&&t.myRank[3]==2&&t.myMs[3]==21000&&t.names[3][0].equals("C [1]");
+        t=LapBoard.table("{\"track\":\"kic\",\"laps\":[],\"sectors\":[]}");
+        assert t.tabs()==1&&t.names[0].length==0&&t.myRank[0]==0;
+        assert LapBoard.table(null)==null&&LapBoard.table("{\"error\":\"track\"}")==null;
         // a token the server no longer knows is dropped
         b.lap("inje","est:33333,66667",93000,new long[]{-1,-1,-1});
         next=new String[]{"403","{\"error\":\"token\"}"};b.sync(NET,vin,200000);

@@ -1,25 +1,8 @@
 'use strict';
-// 서킷 순위: the boards on reikop.io (laps.php: nicknames and times only) and this car's nickname, which the head
-// unit claims with its VIN through the phone. The phone never sees the VIN or the car's token. Shown in place of the
-// lap table on the circuit page (the 순위 / 내 랩 switch), not in a popup.
+// 서킷 내 랩 · 기록: the lap table, or every lap the head unit saved with its trace for a comparison. The circuit's
+// standings open in the same ranking dialog as the winding roads and drag (DriveRank), from 순위 in the heading.
 const Ranking=(()=>{
- const api=location.origin==='https://reikop.io'?'laps.php':'https://reikop.io/n-web/laps.php';
- // The head unit's sector layouts (CircuitSession.layout); it sends its own when connected.
- const layouts={kic:'map:33130,77110',inje:'ac1:52840,81410',taebaek:'map:43000,64000',kic_permanent:'map:27000,60000'},fallback='est:33333,66667';
- const words={WAIT:'휴대폰 인터넷으로 등록하는 중이에요 (1분 안팎).',TAKEN:'이미 쓰는 닉네임이에요. 다른 이름을 정해 주세요.',
-  OWNED:'이 차는 다른 설치본에서 등록됐어요. 설정 백업을 되돌리면 이어서 쓸 수 있어요.',NO_VIN:'차대번호를 읽지 못해 등록하지 못했어요.',
-  OFFLINE:'내비가 휴대폰 인터넷에 연결되면 등록해요.',NONE:'닉네임을 정하면 이 차의 최고 기록이 순위에 올라가요.',
-  BAD:'2~16자 한글·영문·숫자·공백·_·-만 쓸 수 있어요.',PHONE:'계기판에서 선택한 휴대폰에서만 바꿀 수 있어요.'};
  const timing=$('timing'),table=$('lapTable');
- const panel=node('section','');panel.id='rankPanel';panel.hidden=true;panel.setAttribute('aria-label','서킷 순위');
- const tabs=node('div','rankTabs'),list=node('ol','rankList'),note=node('p','rankNote');note.setAttribute('role','status');
- const nickRow=node('div','rankNick'),nickName=node('b',''),edit=node('button','','변경');
- const form=node('form','rankForm'),input=node('input',''),save=node('button','','저장');
- input.maxLength=16;input.autocomplete='off';input.enterKeyHint='done';input.placeholder='닉네임 2~16자';
- input.setAttribute('aria-label','닉네임');save.type='submit';form.hidden=true;form.append(input,save);
- nickRow.append(node('span','','닉네임'),nickName,edit);
- panel.append(tabs,list,note,nickRow,form);
- table.after(panel);
  // 기록: every lap the head unit saved (vndashboard/laps.csv), by day and circuit, and the file as CSV
  const history=node('section','');history.id='lapHistory';history.hidden=true;history.setAttribute('aria-label','랩 기록');
  const days=node('div','historyDays'),csv=node('button','','CSV 저장');
@@ -28,13 +11,12 @@ const Ranking=(()=>{
  const studyHead=node('div','studyHead'),back=node('button','','‹ 기록'),studyTitle=node('b','');
  const plot=node('canvas','studyPlot'),studyNote=node('p','rankNote');
  studyHead.append(back,studyTitle);study.append(studyHead,plot,studyNote);
- history.append(days,csv,study);panel.after(history);
+ history.append(days,csv,study);table.after(history);
  const views=node('div','lapViews');
- const buttons=['내 랩','순위','기록'].map((label,i)=>{const b=node('button','',label);b.setAttribute('aria-pressed',String(!i));b.onclick=()=>view(i);return b});
+ const buttons=['내 랩','기록'].map((label,i)=>{const b=node('button','',label);b.setAttribute('aria-pressed',String(!i));b.onclick=()=>view(i);return b});
  views.append(...buttons);
  timing.querySelector('.lapHeading>div')?.append(views);
  let saved='';
- let tab=0,board=null,boardOf='',nick='',status='',poll=0,asked=0;
 
  function navi(op,value){
   if(typeof CarLink!=='undefined'&&CarLink.enabled())return CarLink.connected()?CarLink.request(op,value):Promise.resolve(null);
@@ -46,66 +28,16 @@ const Ranking=(()=>{
   const m=Math.floor(ms/60000),s=(ms%60000)/1000;
   return (m?m+':'+(s<10?'0':''):'')+s.toFixed(3);
  }
- function track(){return Circuit.track()}
- function layout(){return layouts[track().id]||fallback}
- function sectors(){return layout().split(':')[1].split(',').length+1}
- function showTabs(){
-  const names=['전체',...Array.from({length:sectors()},(_,i)=>'S'+(i+1))];
-  if(tab>=names.length)tab=0;
-  tabs.replaceChildren(...names.map((n,i)=>{
-   const b=node('button','',n);b.setAttribute('aria-pressed',String(i===tab));
-   b.onclick=()=>{tab=i;showTabs();showList()};return b;
-  }));
- }
- function showList(){
-  const rows=!board?null:tab===0?board.laps:board.sectors?.[tab-1];
-  if(!rows)return;
-  if(!rows.length){list.replaceChildren(node('li','empty','아직 기록이 없어요.'));return}
-  list.replaceChildren(...rows.map((r,i)=>{
-   const li=node('li',r.nick===nick?'mine':'');
-   li.append(node('span','place',String(i+1)),node('span','who',r.nick),node('b','',clock(r.ms)));
-   return li;
-  }));
- }
- function showNick(){
-  nickName.textContent=nick||'없음';
-  note.textContent=words[status]||'';
-  note.hidden=!note.textContent;
- }
- async function load(){
-  const t=track();showTabs();
-  if(/^my\d+$/.test(t.id)){board=null;list.replaceChildren(node('li','empty','내 코스는 순위 없이 내 기록만 남겨요.'));return}
-  if(boardOf!==t.id){board=null;list.replaceChildren(node('li','empty','불러오는 중…'))}
-  try{
-   const r=await fetch(api+'?track='+encodeURIComponent(t.id)+'&layout='+encodeURIComponent(layout()),{cache:'no-store',credentials:'omit'});
-   if(!r.ok)throw Error();
-   const data=await r.json();
-   if(track().id!==t.id||panel.hidden)return;
-   board=data;boardOf=t.id;showList();
-  }catch{if(!board)list.replaceChildren(node('li','empty','순위를 불러오지 못했어요. 인터넷 연결을 확인하세요.'))}
- }
- async function ask(){
-  const at=++asked,reply=await navi('rank');
-  if(at!==asked)return;
-  if(reply)try{
-   const r=JSON.parse(reply);
-   if(typeof r.nick==='string')nick=r.nick;
-   if(typeof r.status==='string')status=r.status;
-   if(r.layouts&&typeof r.layouts==='object')for(const [k,v] of Object.entries(r.layouts))
-    if(/^(ac1|est|map):[0-9,]{1,60}$/.test(v))layouts[k]=v;
-  }catch{}
-  showNick();
-  clearTimeout(poll);
-  if(status==='WAIT'&&!panel.hidden)poll=setTimeout(ask,4000);
- }
  function view(i){
-  table.hidden=i!==0;panel.hidden=i!==1;history.hidden=i!==2;
-  if(i!==2)closeStudy();
+  table.hidden=i!==0;history.hidden=i!==1;
+  if(i!==1)closeStudy();
   buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
-  clearTimeout(poll);
-  if(i===1){showNick();ask().then(load)}
-  if(i===2)laps();
+  if(i===1)laps();
  }
+ // 순위: the circuit's board in the shared ranking dialog. Recorded courses (my1, ...) have no ranking.
+ const open=$('openLapRank');
+ function rankButton(){const t=Circuit.track();open.hidden=!t||/^my\d+$/.test(t.id)}
+ open.onclick=()=>{const t=Circuit.track();if(t&&!/^my\d+$/.test(t.id))DriveRank.open(null,false,{id:t.id,name:t.name})};
  // lines: time,circuit,lap,lap_ms,s1,s2,s3,top,layout (LapLog)
  async function laps(){
   const text=await navi('laps');
@@ -226,18 +158,7 @@ const Ranking=(()=>{
   document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),10000);
  };
- edit.onclick=()=>{form.hidden=!form.hidden;if(!form.hidden){input.value=nick;input.focus()}};
- form.onsubmit=async e=>{
-  e.preventDefault();
-  const name=input.value.trim().replace(/ +/g,' ');
-  save.disabled=true;
-  const r=await navi('nick','nick '+name);
-  save.disabled=false;
-  if(!r){note.hidden=false;note.textContent='차량에 연결된 뒤 바꿀 수 있어요.';return}
-  if(r==='BAD'||r==='PHONE'){note.hidden=false;note.textContent=words[r];return}
-  form.hidden=true;status=r;showNick();ask();
- };
- // a new track: its board, if the panel is open
- new MutationObserver(()=>{if(!panel.hidden)load()}).observe($('trackName'),{childList:true,characterData:true,subtree:true});
+ new MutationObserver(rankButton).observe($('trackName'),{childList:true,characterData:true,subtree:true});
+ rankButton();
  return {view};
 })();

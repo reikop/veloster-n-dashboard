@@ -8,7 +8,9 @@ import java.util.regex.Pattern;
 /**
  * Circuit rankings on reikop.io (webapp/search/laps.php). Keeps the nickname this car claimed, the token the server
  * gave for it, and the personal bests not yet sent; sync() runs on the phone-internet worker. The VIN is read only
- * for a claim and goes only to the server, which keeps a keyed hash of it. No Android: host-tested.
+ * for a claim and goes only to the server, which keeps a keyed hash of it. The winding and drag rankings (DriveSync)
+ * share the nickname, the token and one consent (SHARE): 랭킹 참여 in any of the three publishes all three, and
+ * 공유 중지 stops all three. Laps go out only while it holds. No Android: host-tested.
  */
 public final class LapBoard {
     /** Preferences (one file, so the settings backup keeps the token across a reinstall). */
@@ -20,6 +22,10 @@ public final class LapBoard {
     }
     public static final LapBoard LIVE=new LapBoard();
     public static final String PREFS="circuit_ranking";
+    /** The one consent for the circuit, winding and drag rankings ("1" while given). Before 1.20.2 each ranking had its
+     *  own key (OLD_SHARES); those covered one ranking each, so they are dropped rather than widened to all three. */
+    public static final String SHARE="rank.share";
+    public static final String[] OLD_SHARES={"drive.share","drag.share","lap.share"},WANTS={"want","drive.want","drag.want"};
     /** Status words for the screens and N Drive. */
     public static final String OK="OK",WAIT="WAIT",TAKEN="TAKEN",OWNED="OWNED",NO_VIN="NO_VIN",OFFLINE="OFFLINE",NONE="NONE";
     private static final long BOARD_MS=120000;
@@ -47,19 +53,37 @@ public final class LapBoard {
 
     // ---- what the driver sees ---------------------------------------------------------------------------------
     public synchronized String nick(){String n=store.get("nick");return n==null?"":n;}
-    /** NONE before a nickname, WAIT while one waits for the phone's internet, else the last answer. */
+    /** The driver agreed to publish this car's circuit bests (and has not stopped). */
+    public synchronized boolean shared(){return "1".equals(store.get(SHARE));}
+    /** NONE until the driver joins, WAIT while a nickname (from any ranking) waits for the phone's internet, else the
+     *  last answer. */
     public synchronized String status(){
-        if(store.get("want")!=null)return WAIT;
+        for(String w:WANTS)if(store.get(w)!=null)return WAIT;
         if(!status.isEmpty())return status;
-        return store.get("token")!=null?OK:NONE;
+        return shared()&&store.get("token")!=null?OK:NONE;
     }
-    /** N Drive asks for a nickname: kept until the next sync claims it. Returns the status, or "BAD" for a bad name. */
+    /** N Drive joins the circuit rankings with a nickname (or renames): kept until the next sync claims it. Joining
+     *  under the nickname this car already holds needs no claim. Returns the status, or "BAD" for a bad name. */
     public synchronized String want(String name){
         String n=clean(name);
         if(n==null)return "BAD";
-        if(n.equals(nick())&&store.get("token")!=null){store.put("want",null);status=OK;return OK;}
+        if(n.equals(nick())&&store.get("token")!=null){store.put("want",null);store.put(SHARE,"1");status="";return OK;}
         store.put("want",n);status="";
         return WAIT;
+    }
+    /** 공유 중지 (from any ranking): nothing more is sent to any board. What the server already shows stays. */
+    public synchronized void off(){for(String w:WANTS)store.put(w,null);store.put(SHARE,null);status="";}
+    /** For N Drive's ranking dialog: the nickname, consent, status, the layout the board is asked with and this car's
+     *  bests on the track (lap, then each sector; -1 where none), as JSON. */
+    public synchronized String info(String track,String layout){
+        StringBuilder b=new StringBuilder("{\"nick\":\"").append(esc(nick())).append("\",\"shared\":").append(shared())
+            .append(",\"status\":\"").append(status()).append("\",\"layout\":\"").append(layout).append("\",\"best\":[");
+        String lap=store.get("lap."+track);
+        b.append(lap==null?"-1":lap);
+        int n=layout.indexOf(':')<0?0:layout.substring(layout.indexOf(':')+1).split(",").length+1;
+        String[] sec=split(store.get("sec."+track+"."+layout),n);
+        for(String v:sec)b.append(',').append(v==null?"-1":v);
+        return b.append("]}").toString();
     }
     /** The circuit screen shows this track: the next sync fetches its board. */
     public synchronized void viewing(String track){viewing=track;}
@@ -110,7 +134,7 @@ public final class LapBoard {
                     String nick=text(r[1],"nick"),t=text(r[1],"token");
                     if(nick!=null)store.put("nick",nick);
                     if(t!=null&&t.matches("[0-9a-f]{64}"))store.put("token",t);
-                    store.put("want",null);status=OK;
+                    store.put("want",null);store.put(SHARE,"1");status=OK;
                 }else if(r[0].equals("409")){store.put("want",null);status=TAKEN;}
                 else if(r[0].equals("403")){store.put("want",null);status=OWNED;}
                 else if(r[0].equals("400")){store.put("want",null);status=NO_VIN;}
@@ -118,8 +142,9 @@ public final class LapBoard {
                 token=store.get("token");
             }
         }
-        if(token==null)return;
-        for(String track:Circuits.ids()){
+        boolean shared;
+        synchronized(this){shared=shared();}
+        if(token!=null&&shared)for(String track:Circuits.ids()){
             String body;
             synchronized(this){body=pending(track,token);}
             if(body==null)continue;
@@ -138,7 +163,7 @@ public final class LapBoard {
             layout=lastLayout(track);
         }
         try{
-            String[] r=net.get("?track="+track+(layout==null?"":"&layout="+layout),token);
+            String[] r=net.get("?track="+track+(layout==null?"":"&layout="+layout),shared?token:null);
             synchronized(this){if(r[0].equals("200")){boards.put(track,r[1]);boardAt.put(track,now);}}
         }catch(Exception e){synchronized(this){status=OFFLINE;}}
     }
@@ -182,6 +207,89 @@ public final class LapBoard {
     static String text(String json,String key){
         Matcher m=Pattern.compile("\""+key+"\":\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
         return m.find()?m.group(1).replaceAll("\\\\(.)","$1"):null;
+    }
+    /** The ranking panel opened on this track: the next sync fetches its board again. */
+    public synchronized void refresh(String track){boardAt.remove(track);viewing=track;}
+
+    /** A board for the ranking panel. Tab 0 is the lap, tab n the sector Sn of the layout the board was asked with.
+     *  Ranks share a place on equal times. myRank is 0 and myMs -1 where this car has no time (or no token was sent). */
+    public static final class Table {
+        public String[][] names;public long[][] ms;public int[][] ranks;public int[] myRank;public long[] myMs;
+        public int tabs(){return names.length;}
+    }
+    /** The server's board JSON as a Table, or null when it is not one. */
+    public static Table table(String board){
+        if(board==null)return null;
+        String laps=value(board,0,"laps",'['),sectors=value(board,0,"sectors",'[');
+        if(laps==null||sectors==null)return null;
+        java.util.List<String> lists=new java.util.ArrayList<String>();
+        lists.add(laps);
+        for(int i=1;i<sectors.length()-1;i++){   // each inner list; between them only commas
+            if(sectors.charAt(i)!='[')continue;
+            int close=match(sectors,i);
+            if(close<0)return null;
+            lists.add(sectors.substring(i,close+1));i=close;
+        }
+        Table t=new Table();int n=lists.size();
+        t.names=new String[n][];t.ms=new long[n][];t.ranks=new int[n][];t.myRank=new int[n];t.myMs=new long[n];
+        Pattern row=Pattern.compile("\\{\"nick\":\"((?:[^\"\\\\]|\\\\.)*)\",\"ms\":(\\d+)");
+        for(int i=0;i<n;i++){
+            java.util.List<String> who=new java.util.ArrayList<String>();java.util.List<Long> time=new java.util.ArrayList<Long>();
+            Matcher m=row.matcher(lists.get(i));
+            while(m.find()){who.add(unicode(m.group(1)));time.add(Long.parseLong(m.group(2)));}
+            t.names[i]=who.toArray(new String[0]);t.ms[i]=new long[who.size()];t.ranks[i]=new int[who.size()];
+            for(int j=0;j<who.size();j++){
+                t.ms[i][j]=time.get(j);
+                t.ranks[i][j]=j>0&&t.ms[i][j]==t.ms[i][j-1]?t.ranks[i][j-1]:j+1;
+            }
+            t.myMs[i]=-1;
+        }
+        String me=value(board,0,"me",'{');
+        if(me!=null){
+            Pattern mine=Pattern.compile("\\{\"ms\":(\\d+),\"rank\":(\\d+)\\}");
+            String lap=value(me,0,"lap",'{');
+            Matcher m=lap==null?null:mine.matcher(lap);
+            if(m!=null&&m.find()){t.myMs[0]=Long.parseLong(m.group(1));t.myRank[0]=Integer.parseInt(m.group(2));}
+            String mySectors=value(me,0,"sectors",'[');
+            if(mySectors!=null){
+                String[] items=mySectors.substring(1,mySectors.length()-1).split(",(?=\\{|null)");
+                for(int i=0;i<items.length&&i+1<n;i++){
+                    m=mine.matcher(items[i]);
+                    if(m.find()){t.myMs[i+1]=Long.parseLong(m.group(1));t.myRank[i+1]=Integer.parseInt(m.group(2));}
+                }
+            }
+        }
+        return t;
+    }
+    /** The array or object after "key": at the top level of json from index at, brackets included; null if absent. */
+    private static String value(String json,int at,String key,char open){
+        int depth=0;boolean quoted=false;
+        for(int i=at;i<json.length();i++){
+            char c=json.charAt(i);
+            if(quoted){if(c=='\\')i++;else if(c=='"')quoted=false;continue;}
+            if(c=='"'){
+                if(depth==1&&json.startsWith("\""+key+"\":"+open,i)){
+                    int start=i+key.length()+3,end=match(json,start);
+                    return end<0?null:json.substring(start,end+1);
+                }
+                quoted=true;
+            }
+            else if(c=='{'||c=='[')depth++;
+            else if(c=='}'||c==']')depth--;
+        }
+        return null;
+    }
+    /** The index of the bracket closing the one at open, skipping strings; -1 if unbalanced. */
+    private static int match(String json,int open){
+        int depth=0;boolean quoted=false;
+        for(int i=open;i<json.length();i++){
+            char c=json.charAt(i);
+            if(quoted){if(c=='\\')i++;else if(c=='"')quoted=false;continue;}
+            if(c=='"')quoted=true;
+            else if(c=='{'||c=='[')depth++;
+            else if(c=='}'||c==']'){if(--depth==0)return i;}
+        }
+        return -1;
     }
     /** From a board: the first place {nick, ms} and this car's {rank, ms}; null where missing. */
     public static String[] summary(String board){

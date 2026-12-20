@@ -59,24 +59,6 @@ final class CircuitCluster extends ClusterKit {
         int[] r=new int[o.length];for(int i=0;i<r.length;i++)r[i]=o[i];return r;
     }
     private String km(double m){return m<1000?Fmt.f("%.0f m",m):Fmt.f("%.0f km",m/1000);}
-    private String rankBoard,rankText="";
-    /** 서킷 순위 (reikop.io, through the phone): this car's place and the first place on this track, when known. */
-    private String rank(){
-        if(session.circuit<0)return "";
-        String id=Circuits.id(session.circuit);
-        LapBoard.LIVE.viewing(id);
-        String board=LapBoard.LIVE.board(id);
-        if(board!=rankBoard){
-            rankBoard=board;
-            String[] s=LapBoard.summary(board);
-            rankText="";
-            try{
-                if(s!=null&&s[0]!=null)rankText=String.format(Locale.US,t("1위 %s %s"),s[0],LapTimer.format(Long.parseLong(s[1])));
-                if(s!=null&&s[2]!=null)rankText=String.format(Locale.US,t("내 순위 %s위"),s[2])+(rankText.isEmpty()?"":" · "+rankText);
-            }catch(NumberFormatException ignored){rankText="";}
-        }
-        return rankText;
-    }
     private long current(){return lap.state()==CircuitLap.TIMING?session.fixT+(System.nanoTime()/1000000-session.fixNano)-lap.startAt:-1;}
 
     @Override protected void draw(Canvas c){
@@ -87,19 +69,15 @@ final class CircuitCluster extends ClusterKit {
         fill(c,ML+9,MT+53,MR-9,MT+55,0xff2a5971);
         if(winding){drive(c);return;}
         switchMode(c);
-        DialArt.plate(c,L-7,MT,R+4,143,15,col(0xff132c3c),col(EDGE));
-        // the name is the button for the list
+        // the name is the button for the list; the same header as the winding roads
         String name=session.circuit>=0?t(Circuits.name(session.circuit)):t("서킷 선택");
-        fitLabel(c,name,ML+14,MT+24,15,227,TX);
-        float tx=ML+14+Math.min(227,width(name,15,Typeface.DEFAULT_BOLD))+8;   // a drawn ▾: the head unit's font has no such glyph
-        path.reset();path.moveTo(tx,MT+14);path.lineTo(tx+10,MT+14);path.lineTo(tx+5,MT+20);path.close();poly(c,TX);
-        if(session.circuit>=0)text(c,Fmt.f("%.2f km",Circuits.lengthM(session.circuit)/1000f),346,MT+24,13,MU,Paint.Align.RIGHT,Typeface.DEFAULT);
+        fitLabel(c,name,28,86,21,290,TX);
+        float tx=28+Math.min(290,width(name,21,Typeface.DEFAULT_BOLD))+8;   // a drawn ▾: the head unit's font has no such glyph
+        path.reset();path.moveTo(tx,76);path.lineTo(tx+11,76);path.lineTo(tx+5.5f,83);path.close();poly(c,TX);
         String sub=session.chosen<0?t("자동 · 가장 가까운 서킷"):t("직접 선택");
-        if(session.circuit>=0&&Circuits.lineEstimated(session.circuit))sub+=" · "+t("출발선 위치는 추정");
-        String rank=rank();
-        float room=rank.isEmpty()?318:318-width(rank,12,Typeface.DEFAULT_BOLD)-10;
-        fitLabel(c,sub,ML+14,MT+44,12,room,MU);
-        if(!rank.isEmpty())text(c,rank,MR-14,MT+44,12,ACC,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
+        if(session.circuit>=0)sub+="  ·  "+Fmt.f("%.2f km",Circuits.lengthM(session.circuit)/1000f);
+        if(session.circuit>=0&&Circuits.lineEstimated(session.circuit))sub+="  ·  "+t("출발선 위치는 추정");
+        fitLabel(c,sub,28,105,14,320,MU);
         if(listing)list(c);
         else if(session.circuit>=0){
             map(c);
@@ -120,16 +98,17 @@ final class CircuitCluster extends ClusterKit {
             dot(c,x,y,5,ACC);
             hint(c,t("GPS 신호를 기다리는 중"),421);
         }
-        side(c);
+        boolean timing=lap.state()==CircuitLap.TIMING;
+        rightHeader(c,circuitRanking?t("순위"):timing?"LAP "+(lap.laps+1):"LAP —",t(circuitRanking?"랩 타이머":"순위"),null);
+        // where the winding roads show the speed: the GPS the lap timer depends on
+        String gps=!GpsFix.any()?t("GPS 없음"):!GpsFix.fresh()?t("GPS 끊김"):GpsFix.external&&GpsFix.externalActive()?Fmt.f(t("외부 GPS %.0f Hz"),GpsFix.externalHz):
+            Float.isNaN(GpsFix.accuracy)?"GPS":Fmt.f("GPS ±%.0f m",GpsFix.accuracy);
+        text(c,gps,778,88,13,GpsFix.fresh()?MU:BAD,Paint.Align.RIGHT,Typeface.DEFAULT);
+        if(circuitRanking)circuitRank(c);else side(c);
     }
     /** The right column: lap clock, live gap, laps, speed / gear / rpm, top speeds, temperatures, 초기화. */
     private void side(Canvas c){
         boolean timing=lap.state()==CircuitLap.TIMING;
-        for(int i=0;i<6;i++)for(int j=0;j<3;j++)if((i+j)%2==0)fill(c,L+95+i*7,68+j*7,L+102+i*7,75+j*7,0xff7997a5);
-        bold(c,timing?"LAP "+(lap.laps+1):"LAP —",L,84,16,ACC,Paint.Align.LEFT);
-        String gps=!GpsFix.any()?t("GPS 없음"):!GpsFix.fresh()?t("GPS 끊김"):GpsFix.external&&GpsFix.externalActive()?Fmt.f(t("외부 GPS %.0f Hz"),GpsFix.externalHz):
-            Float.isNaN(GpsFix.accuracy)?"GPS":Fmt.f("GPS ±%.0f m",GpsFix.accuracy);
-        text(c,gps,R,84,12,GpsFix.fresh()?MU:BAD,Paint.Align.RIGHT,Typeface.DEFAULT);
         bold(c,LapTimer.format(current()),L,136,44,timing?TX:MU,Paint.Align.LEFT);
         // live gap to the best lap: the number, and a bar from the middle (a full side = 2 s), green ahead / red behind
         long g=timing?lap.gap:Long.MIN_VALUE;boolean has=g!=Long.MIN_VALUE;int gc=!has?MU:g<=0?GOOD:BAD;
@@ -260,6 +239,7 @@ final class CircuitCluster extends ClusterKit {
     private double projectedAt;
     private boolean projectedReverse;
     private int rankTab;
+    private boolean circuitRanking;
 
     private void fitLabel(Canvas c,String label,float x,float y,float size,float max,int ink){
         float w=width(label,size,Typeface.DEFAULT_BOLD);
@@ -305,10 +285,7 @@ final class CircuitCluster extends ClusterKit {
             GpsFix.accuracy>50?"GPS 정확도 낮음":onRoad?"구간 내 위치":"구간 밖";
         fitLabel(c,t(status),35,450,14,185,fresh&&onRoad?SEA:MU);
         bold(c,"© OpenStreetMap · ODbL",447,450,12,MU,Paint.Align.RIGHT);
-        fitLabel(c,t(ranking?"순위":"와인딩"),490,89,20,103,TX);
-        round(c,598,65,678,99,8,0xff18443f);
-        bold(c,t(ranking?"코스":"순위"),638,88,16,SEA,Paint.Align.CENTER);
-        bold(c,fmt("%.0f",v(7))+" km/h",778,89,17,ACC,Paint.Align.RIGHT);
+        rightHeader(c,t(ranking?"순위":"와인딩"),t(ranking?"코스":"순위"),fmt("%.0f",v(7))+" km/h");
         if(ranking){driveRank(c,road);return;}
         for(int i=0;i<roads.length;i++){
             float y=104+61*i;
@@ -390,23 +367,58 @@ final class CircuitCluster extends ClusterKit {
     private void driveRank(Canvas c,DriveRoad road){
         String id=DriveBoard.key(road,reverseRoad);
         DriveBoard.Board board=DriveBoard.LIVE.board(id);
-        float step=310f/road.boundaries.length;
-        for(int i=0;i<road.boundaries.length;i++){
+        String[] tabs=new String[road.boundaries.length];
+        for(int i=0;i<tabs.length;i++)tabs[i]=i==0?t("완주"):"S"+i;
+        int n=board==null?0:board.names[rankTab].length;
+        String[] values=new String[n];
+        for(int j=0;j<n;j++)values[j]=board.values[rankTab][j]+t("회");
+        rankPanel(c,tabs,board==null?0:board.mine[rankTab],DriveBoard.LIVE.count(id,rankTab)+t("회"),
+            board==null?null:board.names[rankTab],board==null?null:board.ranks[rankTab],values);
+    }
+    /** 서킷 순위 (reikop.io, through the phone): the lap and each sector of the layout this car timed last. */
+    private void circuitRank(Canvas c){
+        String id=session.circuit>=0?Circuits.id(session.circuit):null;
+        LapBoard.LIVE.viewing(id);   // fetched through the phone only while this panel is open
+        LapBoard.Table board=id==null?null:LapBoard.table(LapBoard.LIVE.board(id));
+        int count=board==null?1:board.tabs();
+        if(rankTab>=count)rankTab=0;
+        String[] tabs=new String[count];
+        for(int i=0;i<count;i++)tabs[i]=i==0?t("랩"):"S"+i;
+        String[] values=null;
+        if(board!=null){values=new String[board.names[rankTab].length];for(int j=0;j<values.length;j++)values[j]=LapTimer.format(board.ms[rankTab][j]);}
+        rankPanel(c,tabs,board==null?0:board.myRank[rankTab],board==null||board.myMs[rankTab]<0?"—":LapTimer.format(board.myMs[rankTab]),
+            board==null?null:board.names[rankTab],board==null?null:board.ranks[rankTab],values);
+    }
+    /** The right column's header on both screens: what it shows and the button that swaps it. */
+    private void rightHeader(Canvas c,String title,String button,String status){
+        fitLabel(c,title,490,89,20,103,TX);
+        round(c,598,65,678,99,8,0xff18443f);
+        fitCenter(c,button,638,88,16,74,SEA);
+        if(status!=null)bold(c,status,778,89,17,ACC,Paint.Align.RIGHT);
+    }
+    private void fitCenter(Canvas c,String label,float x,float y,float size,float max,int ink){
+        float w=width(label,size,Typeface.DEFAULT_BOLD);
+        bold(c,label,x,y,w>max?size*max/w:size,ink,Paint.Align.CENTER);
+    }
+    /** One ranking list for the winding roads and the circuits: tabs, this car's row, then the first six. names is null
+     *  until a board arrived through the phone. */
+    private void rankPanel(Canvas c,String[] tabs,int myRank,String myValue,String[] names,int[] ranks,String[] values){
+        float step=310f/tabs.length;
+        for(int i=0;i<tabs.length;i++){
             float x=480+i*step;
             round(c,x,106,x+step-3,146,7,i==rankTab?0xff18443f:0xff10212f);
-            bold(c,i==0?t("완주"):"S"+i,x+(step-3)/2,132,15,i==rankTab?SEA:TX,Paint.Align.CENTER);
+            fitCenter(c,tabs[i],x+(step-3)/2,132,15,step-9,i==rankTab?SEA:TX);
         }
         round(c,480,152,790,194,7,0xff102a38);
-        int rank=board==null?0:board.mine[rankTab];
-        bold(c,t("내 차량")+(rank>0?"  #"+rank:""),494,179,17,SEA,Paint.Align.LEFT);
-        bold(c,DriveBoard.LIVE.count(id,rankTab)+t("회"),775,179,18,SEA,Paint.Align.RIGHT);
-        if(board==null||board.names[rankTab].length==0){
-            fitLabel(c,t(board==null?"인터넷 연결 시 갱신":"아직 등록된 기록이 없습니다"),494,242,16,280,MU);
-        }else for(int j=0;j<Math.min(6,board.names[rankTab].length);j++){
+        bold(c,t("내 차량")+(myRank>0?"  #"+myRank:""),494,179,17,SEA,Paint.Align.LEFT);
+        bold(c,myValue,775,179,18,SEA,Paint.Align.RIGHT);
+        if(names==null||names.length==0){
+            fitLabel(c,t(names==null?"인터넷 연결 시 갱신":"아직 등록된 기록이 없습니다"),494,242,16,280,MU);
+        }else for(int j=0;j<Math.min(6,names.length);j++){
             float y=225+j*37;
-            bold(c,"#"+board.ranks[rankTab][j],494,y,16,ACC,Paint.Align.LEFT);
-            fitLabel(c,board.names[rankTab][j],537,y,16,153,TX);
-            bold(c,board.values[rankTab][j]+t("회"),775,y,16,TX,Paint.Align.RIGHT);
+            bold(c,"#"+ranks[j],494,y,16,ACC,Paint.Align.LEFT);
+            fitLabel(c,names[j],537,y,16,153,TX);
+            bold(c,values[j],775,y,16,TX,Paint.Align.RIGHT);
             line(c,494,y+10,775,y+10,1,EDGE);
         }
         fitLabel(c,t("랭킹 참여는 웹앱에서"),494,458,14,280,MU);
@@ -459,6 +471,8 @@ final class CircuitCluster extends ClusterKit {
     @Override boolean tap(float x,float y){
         if(x>=350&&x<=MR&&y>=MT&&y<MT+52){
             if(ranking){ranking=false;DriveBoard.LIVE.request(null);}
+            if(circuitRanking){circuitRanking=false;LapBoard.LIVE.viewing(null);}
+            rankTab=0;
             winding=!winding;roadAhead=false;listing=false;resetAsk=0;roadFix=-1;
             trim();return true;
         }
@@ -487,7 +501,20 @@ final class CircuitCluster extends ClusterKit {
             roadIndex=next;roadFix=-1;
             return true;
         }
-        if(x>=ML&&x<=MR&&y>=MT&&y<MT+48){listing=!listing;return true;}   // the name: open / close the list
+        if(x>=595&&x<=681&&y>=MT&&y<104){   // 순위 / 랩 타이머
+            circuitRanking=!circuitRanking;rankTab=0;
+            if(circuitRanking&&session.circuit>=0)LapBoard.LIVE.refresh(Circuits.id(session.circuit));
+            else LapBoard.LIVE.viewing(null);
+            return true;
+        }
+        if(circuitRanking&&x>=480&&x<790&&y>=104&&y<150){
+            String id=session.circuit>=0?Circuits.id(session.circuit):null;
+            LapBoard.Table board=id==null?null:LapBoard.table(LapBoard.LIVE.board(id));
+            int count=board==null?1:board.tabs();
+            rankTab=Math.min(count-1,(int)((x-480)*count/310));
+            return true;
+        }
+        if(x>=ML&&x<=MR&&y>=MT&&y<MT+52){listing=!listing;return true;}   // the name: open / close the list
         if(listing){
             int[] o=order();float h=rowH(o);
             int r=(int)((y-LIST_T)/h);
@@ -508,7 +535,7 @@ final class CircuitCluster extends ClusterKit {
             session.choose(r==0?-1:o[r-1]);
             return true;
         }
-        if(x<R-104||y<448)return false;
+        if(circuitRanking||x<R-104||y<448)return false;
         if(now-resetAsk<3000&&resetAsk>0){resetAsk=0;session.reset();}   // the next tick takes the last fix again
         else resetAsk=now;
         return true;
