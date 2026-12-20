@@ -195,7 +195,14 @@ public final class VehicleDash extends View implements Runnable {
             Theme.select(p.getString("theme","n"));
             {int[] o=DashboardPage.parse(p.getString("dashboard_order",null));int h=p.getInt("dashboard_hidden",0);
              // The favourites line (i30 PD build v1.22): none saved = under the 7th shown screen of the order as it is now
-             DashboardPage.configureSaved(o,h,p.getInt("dashboard_fav",-1));}
+             // A screen added by an update joins the end of the favourites once, so it has a tab.
+             int known=p.getInt("dashboard_known",DashboardPage.KNOWN_BEFORE_ECO);
+             boolean added=DashboardPage.configureSaved(o,h,p.getInt("dashboard_fav",-1),known);
+             if(known!=DashboardPage.KNOWN){
+                 android.content.SharedPreferences.Editor e=p.edit().putInt("dashboard_known",DashboardPage.KNOWN);
+                 if(added)e.putString("dashboard_order",DashboardPage.csv(DashboardPage.order())).putInt("dashboard_fav",DashboardPage.fav());
+                 e.apply();
+             }}
             clock12=p.getBoolean("clock_12h",false);
             loadFloat(p);loadSound(a,p);
             modeColor=p.getBoolean("mode_color",false);modeScreen=p.getBoolean("mode_screen",false);
