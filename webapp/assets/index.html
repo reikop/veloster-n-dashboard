@@ -390,6 +390,7 @@ body.keyboard #hint{font-size:13px}
     <button id="selectTrack" aria-controls="trackChoices" aria-expanded="false">
      <span class="kicker">CIRCUIT</span><strong id="trackName"></strong> <span class="caret">▾</span>
     </button>
+    <button id="openLapRank" class="roadSwitch" aria-haspopup="dialog">순위</button>
     <button id="toDrives" class="roadSwitch" aria-controls="driveMap">와인딩</button>
     <button id="followTrack" hidden>현재 코스로</button>
     <div class="trackLength"><span id="lapPosition" hidden></span><strong id="trackLength"></strong> km</div>
@@ -1156,8 +1157,8 @@ for(const event of ['gesturestart','gesturechange','gestureend','dblclick','cont
  document.addEventListener(event,e=>{if(event!=='contextmenu'||!e.target.matches?.('input'))e.preventDefault()},{passive:false});
 }
 document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
-document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.target!==field&&!e.target.closest('.ocrSettings,#homeGuide,#placeEditor,#rankPanel,#lapHistory,#matches,#fieldPicker .meterScroll,#book[data-view=welcome]')))e.preventDefault()},{passive:false});
-document.addEventListener('wheel',e=>{if(!e.target.closest('#homeGuide,.ocrSettings,#placeEditor,#rankPanel,#lapHistory,#matches,#fieldPicker .meterScroll,#book[data-view=welcome]'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.target!==field&&!e.target.closest('.ocrSettings,#homeGuide,#placeEditor,#lapHistory,#matches,#fieldPicker .meterScroll,#book[data-view=welcome]')))e.preventDefault()},{passive:false});
+document.addEventListener('wheel',e=>{if(!e.target.closest('#homeGuide,.ocrSettings,#placeEditor,#lapHistory,#matches,#fieldPicker .meterScroll,#book[data-view=welcome]'))e.preventDefault()},{passive:false});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});
 if(fixed.startsWith('http://veloster.local:')){$('fixed').href=fixed;$('fixed').hidden=false}
 $('linkHostLabel').textContent=preview?'차량에서 접속할 주소':'접속 주소';

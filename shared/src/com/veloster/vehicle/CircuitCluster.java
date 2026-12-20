@@ -78,7 +78,6 @@ final class CircuitCluster extends ClusterKit {
         if(session.circuit>=0)sub+="  ·  "+Fmt.f("%.2f km",Circuits.lengthM(session.circuit)/1000f);
         if(session.circuit>=0&&Circuits.lineEstimated(session.circuit))sub+="  ·  "+t("출발선 위치는 추정");
         fitLabel(c,sub,28,105,14,320,MU);
-        if(session.circuit>=0)LapBoard.LIVE.viewing(Circuits.id(session.circuit));
         if(listing)list(c);
         else if(session.circuit>=0){
             map(c);
@@ -379,6 +378,7 @@ final class CircuitCluster extends ClusterKit {
     /** 서킷 순위 (reikop.io, through the phone): the lap and each sector of the layout this car timed last. */
     private void circuitRank(Canvas c){
         String id=session.circuit>=0?Circuits.id(session.circuit):null;
+        LapBoard.LIVE.viewing(id);   // fetched through the phone only while this panel is open
         LapBoard.Table board=id==null?null:LapBoard.table(LapBoard.LIVE.board(id));
         int count=board==null?1:board.tabs();
         if(rankTab>=count)rankTab=0;
@@ -471,7 +471,8 @@ final class CircuitCluster extends ClusterKit {
     @Override boolean tap(float x,float y){
         if(x>=350&&x<=MR&&y>=MT&&y<MT+52){
             if(ranking){ranking=false;DriveBoard.LIVE.request(null);}
-            circuitRanking=false;rankTab=0;
+            if(circuitRanking){circuitRanking=false;LapBoard.LIVE.viewing(null);}
+            rankTab=0;
             winding=!winding;roadAhead=false;listing=false;resetAsk=0;roadFix=-1;
             trim();return true;
         }
@@ -503,6 +504,7 @@ final class CircuitCluster extends ClusterKit {
         if(x>=595&&x<=681&&y>=MT&&y<104){   // 순위 / 랩 타이머
             circuitRanking=!circuitRanking;rankTab=0;
             if(circuitRanking&&session.circuit>=0)LapBoard.LIVE.refresh(Circuits.id(session.circuit));
+            else LapBoard.LIVE.viewing(null);
             return true;
         }
         if(circuitRanking&&x>=480&&x<790&&y>=104&&y<150){

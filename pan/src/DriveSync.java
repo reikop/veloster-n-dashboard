@@ -34,6 +34,8 @@ final class DriveSync {
             return drag.local();
         }
     }
+    /** A winding or drag nickname waits for its claim. */
+    static synchronized boolean claiming(Context c){attach(c);return prefs.contains("drive.want")||prefs.contains("drag.want");}
     /** Only WebSession's trusted phone can reach this call. No credential, VIN or GPS is returned. */
     static synchronized String command(Context c,String cmd){
         attach(c);
@@ -48,7 +50,7 @@ final class DriveSync {
         if(cmd.startsWith(prefix+"join ")){
             String nick=cmd.substring(prefix.length()+5).trim().replaceAll(" +"," ");
             if(!nick.matches("[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ -]{2,16}"))return "BAD";
-            if(prefs.contains(racing?"drive.want":"drag.want"))return "BUSY";
+            if(prefs.contains(racing?"drive.want":"drag.want")||prefs.contains("want"))return "BUSY";   // "want": the circuit's claim (LapBoard)
             boolean owned=prefs.contains("token")&&nick.equals(prefs.getString("nick",""));
             prefs.edit().putBoolean(share,owned).putString(want,owned?null:nick).apply();
             status(racing,"");

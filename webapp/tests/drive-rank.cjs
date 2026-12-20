@@ -7,18 +7,23 @@ const elements={},node=(tag,className,textContent)=>({
 });
 const $=id=>elements[id]??=node(id);
 const commands=[],fetches=[];
-let shared=false,dragShare=false;
+let shared=false,dragShare=false,lapShare=false;
 const context={$,node,preview:false,location:{origin:'https://reikop.io'},AbortController,setTimeout,clearTimeout,
  CarLink:{enabled:()=>true,connected:()=>true,async request(op,cmd){
   assert.equal(op,'driverank');commands.push(cmd);
   if(cmd==='draginfo')return JSON.stringify({shared:dragShare,nick:'달빛',best:[0,3120,5900,-1,-1]});
   if(cmd==='dragoff'||cmd==='dragjoin 달빛'){dragShare=cmd!=='dragoff';return 'OK'}
+  if(cmd.startsWith('lapinfo ')){const id=cmd.slice(8);return JSON.stringify({shared:lapShare,nick:'달빛',status:lapShare?'OK':'NONE',
+   layout:id==='amg'?'est:40000,70000':'ac1:52840,81410',best:[101500,-1,36120,-1]})}
+  if(cmd==='lapoff'||cmd==='lapjoin 달빛'){lapShare=cmd!=='lapoff';return 'OK'}
   if(cmd.startsWith('driveinfo '))return JSON.stringify({shared,nick:shared?'달빛':'',counts:[3,5,4,3]});
   shared=cmd==='drivejoin 달빛';return 'OK';
  }},
  fetch(url,opts){
   assert.equal(opts.credentials,'omit');assert.equal(opts.body,undefined);
   return new Promise(resolve=>fetches.push({url,answer(nick){
+   if(url.includes('?track='))return resolve({ok:true,json:async()=>({track:url.split('track=')[1].split('&')[0],
+    laps:[{nick:'바람',ms:98234,at:1},{nick,ms:98234,at:2},{nick:'구름',ms:101500,at:3}],sectors:[[{nick,ms:31002}],[],[]]})});
    if(url.endsWith('?drag=1'))return resolve({ok:true,json:async()=>({event:'drag',lists:[0,3120,5900,9123,133].map(value=>[{nick,rank:1,value,run:value===0?'0,3180,-1,-1,-1,-1,-1,61':'0,3120,5900,9123,133,1900,6500,139,1,2,3000,61,6500,4300,2,3,6020,105,-1,4200'}])})});
    resolve({ok:true,json:async()=>({road:url.split('=')[1],lists:[0,1,2,3].map(i=>[{nick,rank:1,count:3+i}])})});
   },fail:()=>resolve({ok:false})}));
@@ -82,8 +87,41 @@ const tick=()=>new Promise(r=>setImmediate(r));
  fetches[5].answer('달빛');await tick();
  $('rbOff').onclick();await tick();
  assert.ok(!dragShare&&commands.includes('dragoff'));
+ $('rbClose').onclick();
+ // a circuit: the same dialog, its own consent, times by lap and sector, places shared on equal times
+ let n=fetches.length;
+ rank.open(null,false,{id:'inje',name:'인제 스피디움'});
+ assert.equal(fetches[n].url,'laps.php?track=inje&layout=ac1%3A52840%2C81410');
+ assert.equal($('rbTabs').children.length,4);assert.equal($('rbDirection').hidden,true);
+ assert.equal($('roadBoardTitle').textContent,'인제 스피디움 순위');
+ await tick();assert.ok(commands.includes('lapinfo inje'));
+ fetches[n].answer('달빛');await tick();
+ assert.equal($('rbRows').children[0].children[2].textContent,'1:38.234');
+ assert.equal($('rbRows').children[1].children[0].textContent,'1위');
+ assert.equal($('rbRows').children[2].children[0].textContent,'3위');
+ assert.match($('rbMe').textContent,/1:41.500/);
+ assert.match($('rbNote').textContent,/서킷별 최고 랩/);
+ assert.match($('rbConsent').textContent,/주행 기록은 전송하지 않습니다/);
+ $('rbTabs').children[1].onclick();
+ assert.equal($('rbRows').children[0].children[2].textContent,'31.002');
+ $('rbTabs').children[2].onclick();
+ assert.match($('rbMe').textContent,/36.120/);assert.match($('rbRows').children[0].textContent,/아직/);
+ $('rbEdit').onclick();$('rbNick').value='달빛';$('rbForm').onsubmit({preventDefault(){}});await tick();
+ assert.ok(lapShare&&commands.includes('lapjoin 달빛'));
+ fetches[n+1].answer('달빛');await tick();
+ $('rbTabs').children[0].onclick();
+ assert.equal($('rbRows').children[1].className,'rbMine');
+ $('rbOff').onclick();await tick();
+ assert.ok(!lapShare&&commands.includes('lapoff'));
+ $('rbClose').onclick();
+ // the head unit's own sector layout replaces the default one
+ n=fetches.length;
+ rank.open(null,false,{id:'amg',name:'AMG'});await tick();await tick();
+ assert.equal(fetches[n].url,'laps.php?track=amg&layout=est%3A33333%2C66667');
+ assert.equal(fetches[n+1].url,'laps.php?track=amg&layout=est%3A40000%2C70000');
  $('rbClose').onclick();context.preview=true;
+ n=fetches.length;
  rank.open(road,true);await tick();
- assert.equal(fetches.length,7);assert.match($('rbNote').textContent,/미리보기/);
- console.log('OK: drag times, speed, separate consent, winding directions, stale responses, sector counts, nickname consent, opt-out, offline and preview');
+ assert.equal(fetches.length,n);assert.match($('rbNote').textContent,/미리보기/);
+ console.log('OK: circuit laps and sectors, drag times, speed, separate consent, winding directions, stale responses, sector counts, nickname consent, opt-out, offline and preview');
 })().catch(e=>{console.error(e);process.exitCode=1});

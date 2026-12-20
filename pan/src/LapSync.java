@@ -23,6 +23,24 @@ final class LapSync {
         attached=true;
     }
 
+    /** 서킷 순위 from WebSession's trusted phone: lapinfo, lapjoin (nickname), lapoff. No VIN or token is returned. */
+    static String command(Context c,String cmd){
+        attach(c);
+        LapBoard b=LapBoard.LIVE;
+        if(cmd.startsWith("lapinfo ")){
+            String id=cmd.substring(8);
+            for(String known:com.veloster.vehicle.Circuits.ids())
+                if(known.equals(id))return b.info(id,com.veloster.vehicle.CircuitSession.layout(id));
+            return "BAD";
+        }
+        if(cmd.equals("lapoff")){b.off();return "OK";}
+        if(cmd.startsWith("lapjoin ")){
+            if(DriveSync.claiming(c))return "BUSY";   // one nickname claim at a time
+            return b.want(cmd.substring(8));
+        }
+        return "BAD";
+    }
+
     // ---- 기록: every lap in vndashboard/laps.csv on the storage (kept after 삭제, readable over USB) ------------
     private static final java.util.concurrent.ExecutorService WRITER=java.util.concurrent.Executors.newSingleThreadExecutor();
     private static final long ROTATE=2L<<20;

@@ -85,7 +85,7 @@ final class Stream implements Runnable {
         }catch(IOException unavailable){rtc=null;}
     }
     private static boolean driveCommand(String cmd){
-        return cmd!=null&&cmd.matches("driveinfo [a-z]{4,12}_(ab|ba)|draginfo|(drive|drag)off|(drive|drag)join [가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ -]{2,16}");
+        return cmd!=null&&cmd.matches("driveinfo [a-z]{4,12}_(ab|ba)|draginfo|lapinfo [a-z][a-z0-9_]{1,19}|(drive|drag|lap)off|(drive|drag|lap)join [가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ -]{2,16}");
     }
     private String rtcCall(String op,String value){
         if(closed)return "OFFLINE";
@@ -101,16 +101,10 @@ final class Stream implements Runnable {
             result=a==null?"OFFLINE":a.call(value);
         }
         else if(op.equals("where"))result=a==null?"OFFLINE":a.call("where");
-        else if(op.equals("rank"))result=a==null?"OFFLINE":a.call("rank");
         else if(op.equals("laps"))result=a==null?"OFFLINE":a.call("laps");
         else if(op.equals("trace")){
             // 기록 → 분석: one kept lap trace (LapSync names: time-circuit-Lnumber)
             if(value==null||!value.matches("trace [0-9]{10,16}-[a-z_]{2,20}-L[0-9]{1,4}"))return null;
-            result=a==null?"OFFLINE":a.call(value);
-        }
-        else if(op.equals("nick")){
-            // 서킷 순위: the nickname this car claims on reikop.io (LapBoard checks the characters)
-            if(value==null||value.length()>40||!value.startsWith("nick ")||value.indexOf('\n')>=0)return null;
             result=a==null?"OFFLINE":a.call(value);
         }
         else if(op.equals("pair")){
@@ -229,7 +223,7 @@ final class Stream implements Runnable {
             }
             if(route.equals("POST /settings HTTP/1.1")){
                 String cmd=new String(bytes,"UTF-8");
-                if(!driveCommand(cmd)&&!cmd.matches("list|rank|laps|trace [0-9]{10,16}-[a-z_]{2,20}-L[0-9]{1,4}|nick [^\\n]{1,34}|backup|restore [0-9]{13}|custom [012]{5}[01][012][0123][012][01]|draft|vehicle|pair [89a-f][0-9a-f]{510}[13579bdf]|mileage [0-9a-f]{32} [0-9a-f]{64}")){
+                if(!driveCommand(cmd)&&!cmd.matches("list|laps|trace [0-9]{10,16}-[a-z_]{2,20}-L[0-9]{1,4}|backup|restore [0-9]{13}|custom [012]{5}[01][012][0123][012][01]|draft|vehicle|pair [89a-f][0-9a-f]{510}[13579bdf]|mileage [0-9a-f]{32} [0-9a-f]{64}")){
                     reply(out,400,"text/plain");return;
                 }
                 Actions a=settings;

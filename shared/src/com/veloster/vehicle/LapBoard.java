@@ -8,7 +8,9 @@ import java.util.regex.Pattern;
 /**
  * Circuit rankings on reikop.io (webapp/search/laps.php). Keeps the nickname this car claimed, the token the server
  * gave for it, and the personal bests not yet sent; sync() runs on the phone-internet worker. The VIN is read only
- * for a claim and goes only to the server, which keeps a keyed hash of it. No Android: host-tested.
+ * for a claim and goes only to the server, which keeps a keyed hash of it. The winding and drag rankings (DriveSync)
+ * share the nickname and token, but each ranking has its own consent: laps go out only after 서킷 순위 참여
+ * ("lap.share"), never because another ranking claimed the car. No Android: host-tested.
  */
 public final class LapBoard {
     /** Preferences (one file, so the settings backup keeps the token across a reinstall). */
@@ -47,19 +49,36 @@ public final class LapBoard {
 
     // ---- what the driver sees ---------------------------------------------------------------------------------
     public synchronized String nick(){String n=store.get("nick");return n==null?"":n;}
-    /** NONE before a nickname, WAIT while one waits for the phone's internet, else the last answer. */
+    /** The driver agreed to publish this car's circuit bests (and has not stopped). */
+    public synchronized boolean shared(){return "1".equals(store.get("lap.share"));}
+    /** NONE until the driver joins, WAIT while a nickname waits for the phone's internet, else the last answer. */
     public synchronized String status(){
         if(store.get("want")!=null)return WAIT;
         if(!status.isEmpty())return status;
-        return store.get("token")!=null?OK:NONE;
+        return shared()&&store.get("token")!=null?OK:NONE;
     }
-    /** N Drive asks for a nickname: kept until the next sync claims it. Returns the status, or "BAD" for a bad name. */
+    /** N Drive joins the circuit rankings with a nickname (or renames): kept until the next sync claims it. Joining
+     *  under the nickname this car already holds needs no claim. Returns the status, or "BAD" for a bad name. */
     public synchronized String want(String name){
         String n=clean(name);
         if(n==null)return "BAD";
-        if(n.equals(nick())&&store.get("token")!=null){store.put("want",null);status=OK;return OK;}
+        if(n.equals(nick())&&store.get("token")!=null){store.put("want",null);store.put("lap.share","1");status="";return OK;}
         store.put("want",n);status="";
         return WAIT;
+    }
+    /** 공유 중지: nothing more is sent. What the server already shows stays, as on the winding and drag boards. */
+    public synchronized void off(){store.put("want",null);store.put("lap.share",null);status="";}
+    /** For N Drive's ranking dialog: the nickname, consent, status, the layout the board is asked with and this car's
+     *  bests on the track (lap, then each sector; -1 where none), as JSON. */
+    public synchronized String info(String track,String layout){
+        StringBuilder b=new StringBuilder("{\"nick\":\"").append(esc(nick())).append("\",\"shared\":").append(shared())
+            .append(",\"status\":\"").append(status()).append("\",\"layout\":\"").append(layout).append("\",\"best\":[");
+        String lap=store.get("lap."+track);
+        b.append(lap==null?"-1":lap);
+        int n=layout.indexOf(':')<0?0:layout.substring(layout.indexOf(':')+1).split(",").length+1;
+        String[] sec=split(store.get("sec."+track+"."+layout),n);
+        for(String v:sec)b.append(',').append(v==null?"-1":v);
+        return b.append("]}").toString();
     }
     /** The circuit screen shows this track: the next sync fetches its board. */
     public synchronized void viewing(String track){viewing=track;}
@@ -110,7 +129,7 @@ public final class LapBoard {
                     String nick=text(r[1],"nick"),t=text(r[1],"token");
                     if(nick!=null)store.put("nick",nick);
                     if(t!=null&&t.matches("[0-9a-f]{64}"))store.put("token",t);
-                    store.put("want",null);status=OK;
+                    store.put("want",null);store.put("lap.share","1");status=OK;
                 }else if(r[0].equals("409")){store.put("want",null);status=TAKEN;}
                 else if(r[0].equals("403")){store.put("want",null);status=OWNED;}
                 else if(r[0].equals("400")){store.put("want",null);status=NO_VIN;}
@@ -118,8 +137,9 @@ public final class LapBoard {
                 token=store.get("token");
             }
         }
-        if(token==null)return;
-        for(String track:Circuits.ids()){
+        boolean shared;
+        synchronized(this){shared=shared();}
+        if(token!=null&&shared)for(String track:Circuits.ids()){
             String body;
             synchronized(this){body=pending(track,token);}
             if(body==null)continue;
@@ -138,7 +158,7 @@ public final class LapBoard {
             layout=lastLayout(track);
         }
         try{
-            String[] r=net.get("?track="+track+(layout==null?"":"&layout="+layout),token);
+            String[] r=net.get("?track="+track+(layout==null?"":"&layout="+layout),shared?token:null);
             synchronized(this){if(r[0].equals("200")){boards.put(track,r[1]);boardAt.put(track,now);}}
         }catch(Exception e){synchronized(this){status=OFFLINE;}}
     }
