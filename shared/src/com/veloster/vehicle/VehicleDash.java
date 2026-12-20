@@ -156,6 +156,7 @@ public final class VehicleDash extends View implements Runnable {
     private boolean catDrag;private float catDownScroll;
     /** Taxi meter: process-wide so a ride survives the view being recreated; advanced from received speed. */
     private static final TaxiMeter TAXI=new TaxiMeter();
+    private static boolean dashboardStarted;
     private long taxiTick=-1;
     /** Paper receipt shown after paying, until tapped. */
     private boolean taxiReceipt;
@@ -230,6 +231,8 @@ public final class VehicleDash extends View implements Runnable {
         try{TAXI.setArea(a.getSharedPreferences("pit_vehicle_ui",0).getString("taxi_area","서울"));}catch(ClassCastException ignored){}   // the last area until the GPS places the car
         try{if(TAXI.region()!=a.getSharedPreferences("pit_vehicle_ui",0).getInt("taxi_region",TaxiMeter.KOREA))TAXI.setRegion(a.getSharedPreferences("pit_vehicle_ui",0).getInt("taxi_region",TaxiMeter.KOREA));}catch(ClassCastException ignored){}
         try{renderer.tyreView(ui().getInt("apex_tyre_view",0));}catch(ClassCastException ignored){}
+        try{renderer.eco.goal(ui().getInt("eco_goal_tenths",0));}catch(ClassCastException ignored){}
+        try{renderer.eco.price(ui().getInt("eco_won_litre",EcoCluster.DEFAULT_PRICE));}catch(ClassCastException ignored){}
         try{renderer.apexPanel(ui().getInt("apex_panel",0));}catch(ClassCastException ignored){}
         shiftTarget=ShiftGuide.clamp(a.getSharedPreferences("pit_vehicle_ui",0).getInt("shift_target",ShiftGuide.DEFAULT)); setVisibility(GONE); }
     // ---- 네온 드라이브 (apps/neondrive) as a page: its own view over the dashboard, back button returns ----
@@ -300,6 +303,7 @@ public final class VehicleDash extends View implements Runnable {
         if(d.settings){d.closeSettings();return true;}
         if(d.page==DashboardPage.RACER&&d.listOpen){d.closeList();return true;}
         if(d.page==DashboardPage.RACER&&d.renderer.racer.back()){d.touching=false;d.invalidate();return true;}
+        if(d.page==DashboardPage.ECO&&!d.listOpen&&d.renderer.eco.back()){d.touching=false;d.invalidate();return true;}
         if(d.renderer.dismissDragNotice()||d.renderer.formula.dismiss()){d.touching=false;d.invalidate();return true;}
         return false;
     }
@@ -354,6 +358,15 @@ public final class VehicleDash extends View implements Runnable {
     public static void attachStandalone(Activity a){
         FrameLayout parent=(FrameLayout)a.findViewById(android.R.id.content);
         VehicleDash dash=new VehicleDash(a);dash.standalone=true;dash.blocked=false;
+        // Start on the first dashboard launch after restoring region, independent of the selected tab.
+        if(!dashboardStarted){
+            dashboardStarted=true;
+            DATA.beginEcoSession();
+            dash.taxiPlace();
+            dash.taxiPlaceAt=dash.taxiTick=SystemClock.elapsedRealtime();
+            java.util.Calendar launch=java.util.Calendar.getInstance();
+            TAXI.startOnLaunch(launch.get(java.util.Calendar.HOUR_OF_DAY),launch.getTimeInMillis());
+        }
         a.getWindow().setBackgroundDrawable(null);   // the dashboard and its pages cover the window: no full-screen fill under them each frame
         current=new WeakReference<VehicleDash>(dash);
         parent.addView(dash,new FrameLayout.LayoutParams(-1,-1));dash.setVisibility(VISIBLE);
@@ -477,7 +490,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void regulation(boolean blocked){
         VehicleDash d=current.get();if(d!=null)regulation(d.activity,blocked);
     }
-    public static void resetSamples(){DATA.clear();}
+    public static void resetSamples(){DATA.restartSamples();}
     /** Only actual BCM transitions drive the animation. A subscription reset is not ignition off. */
     public static void ignition(final boolean on){
         resetSamples();
@@ -693,12 +706,18 @@ public final class VehicleDash extends View implements Runnable {
         }
         boolean wasAudible=renderer.dragAudio();
         int oldPanel=renderer.apexPanel();
+        int oldGoal=renderer.eco.goal();
         if(tap&&!blocked&&y>=DashboardPage.BOTTOM+6&&renderer.screenTap(page,x,y,downX,downY)){
             if(page==DashboardPage.DRAG&&wasAudible!=renderer.dragAudio())
                 ui().edit().putBoolean("drag_audio",renderer.dragAudio()).apply();
             if(page==DashboardPage.RETRO||page==DashboardPage.APEX&&renderer.apexPanel()!=oldPanel)
                 renderer.enter(page);
             int kc=CassetteCluster.consumeKeyCmd();if(kc==-1||kc==1)requestMedia(kc);else if(kc!=0)requestMedia(0);   // ▶ / ■ / ❚❚: play-pause (no stop or mute here)
+            if(page==DashboardPage.ECO){
+                playSoundEffect(android.view.SoundEffectConstants.CLICK);
+                if(renderer.eco.goal()!=oldGoal)ui().edit().putInt("eco_goal_tenths",renderer.eco.goal()).apply();
+                if(renderer.eco.priceChanged())ui().edit().putInt("eco_won_litre",renderer.eco.price()).apply();
+            }
             if(page==DashboardPage.APEX){playSoundEffect(android.view.SoundEffectConstants.CLICK);ui().edit().putInt("apex_panel",renderer.apexPanel())
                     .putInt("apex_tyre_view",renderer.tyreView()).apply();}
             if(page==DashboardPage.RETRO){playSoundEffect(android.view.SoundEffectConstants.CLICK);ui().edit().putInt("retro_style",RetroCluster.style).apply();}   // 레트로: a tap moved to the next style

@@ -38,7 +38,7 @@ final class PageCeremony {
         }
     }
 
-    void finish(Canvas c,int page,float t,boolean media,GaugeLayout gauges,int retro,int apex,FormulaSkin wheel){
+    void finish(Canvas c,int page,float t,boolean media,GaugeLayout gauges,int retro,int apex,FormulaSkin wheel,float aspect){
         accent=Theme.current().accent;
         fade=clamp((1-t)*5);
         // Low ambient light rises as the face seats. Do not blank out the live instruments.
@@ -146,6 +146,11 @@ final class PageCeremony {
             case RETRO:
                 RetroFascia.align(c,retro);
                 retro(c,retro,t);
+                break;
+            case ECO:
+                c.save();EcoCluster.alignDial(c,aspect);
+                rim(c,0,0,124,126,288,t,WHITE);
+                c.restore();
                 break;
             case APEX:
                 rim(c,207,260,197,135,270,t,accent);

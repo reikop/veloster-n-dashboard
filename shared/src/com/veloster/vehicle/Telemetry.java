@@ -108,7 +108,18 @@ public final class Telemetry {
         if(history[i]==null)history[i]=new History();
         history[i].add(v,ok,now);
     }
+    private final EcoReadings eco=new EcoReadings();
+    synchronized void beginEcoSession(){eco.clear();}
+    synchronized void ecoFrame(EcoReadings.Frame frame,long now){eco.copy(frame,now);}
     public synchronized void clear() {
+        eco.clear();
+        clearSignals();
+    }
+    synchronized void restartSamples(){
+        eco.restartSamples();
+        clearSignals();
+    }
+    private void clearSignals(){
         speedUnit=-1; rearView=0; rawSpeed=0;
         epoch++;ptValid=false;gfValid=false;stdSeen=false;lastComputedPt=-1;lastComputedGf=-1;
         calculation.remove();
@@ -252,6 +263,7 @@ public final class Telemetry {
     /** Only new IL frames from the verified JSN HSCAN bridge. No cached getter polling. */
     public synchronized void hscanJsn(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||(funcLow&0x80)!=0||b==null)return;
+        eco.accept(funcLow,b,now);
         if(funcLow==0x07&&b.length==8){
             int soc=b[2]&255,voltage=((b[4]&63)<<8)|(b[3]&255);
             boolean sensorOk=(b[6]&0x80)==0&&(b[7]&0x80)==0;

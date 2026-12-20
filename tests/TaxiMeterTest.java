@@ -9,6 +9,23 @@ public final class TaxiMeterTest {
     }
 
     public static void main(String[] args) {
+        TaxiMeter launch = new TaxiMeter();
+        check(launch.startOnLaunch(23,1000L) && launch.state()==TaxiMeter.HIRED
+            && launch.startWall()==1000 && launch.baseCharged()==6700,"launch starts night ride before movement");
+        launch.update(Float.NaN,100,23);
+        check(launch.elapsedMs()==0,"no time charged for missing speed");
+        drive(launch,0,10,23);
+        check(launch.slowMs()==10000 && launch.elapsedMs()==10000 && launch.distanceKm()==0,
+            "standstill from launch counts without visiting the meter");
+        check(!launch.startOnLaunch(12,12000L) && launch.elapsedMs()==10000 && launch.startWall()==1000,
+            "recreating the dashboard does not restart the ride");
+        launch.stop(13000L);
+        check(!launch.startOnLaunch(12,14000L) && launch.state()==TaxiMeter.PAID,"keep receipt");
+        launch.reset();
+        check(!launch.startOnLaunch(12,15000L) && launch.state()==TaxiMeter.VACANT,"manual reset sticks");
+        TaxiMeter off = new TaxiMeter();
+        off.cycleAvailability();off.cycleAvailability();
+        check(!off.startOnLaunch(12,1000L)&&off.state()==TaxiMeter.OFF_DUTY,"keep off duty");
         TaxiMeter m = new TaxiMeter();
         check(m.state() == TaxiMeter.VACANT && m.fare() == 0, "vacant shows no fare");
         m.update(60, 100, 12);

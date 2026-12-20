@@ -15,8 +15,8 @@ import com.veloster.i18n.UiText;
 
 /**
  * Drag start tree. Each run requires confirmation of the safety notice.
- * Once armed, staying stopped for 1.5 s stages the tree, three ambers count down, green waits up to 10 s for the launch.
- * Times run from the launch (speed > 0.5 km/h): reaction from green (a launch before green lights red), 0-60,
+ * Once armed, holding the brake at rest stages the tree, three ambers count down, green waits up to 10 s for the launch.
+ * Times run from the accelerator packet after brake release: reaction from green (a launch before green lights red), 0-60,
  * 0-100 km/h, 201 m (1/8 mile, integrated speed) and the speed there. Best of the session alongside. One run per arm:
  * the run's end, the green timeout, the 취소 key or leaving the tab disarms.
  */
@@ -57,6 +57,8 @@ final class DragCluster extends ClusterKit {
     void clearCue(){pending=0;}
     boolean showingNotice(){return notice;}
     boolean dismissNotice(){
+        if(selectedRun!=null){selectedRun=null;return true;}
+        if(ranking){ranking=false;DragBoard.LIVE.request(false);return true;}
         if(!notice)return false;
         notice=false;
         return true;
@@ -73,10 +75,19 @@ final class DragCluster extends ClusterKit {
     @Override void trim(){
         super.trim();
         tree=recycle(tree);
+        selectedRun=null;dismissNotice();
         notice=armed=false;stoppedAt=treeAt=launchAt=-1;lastAt=0;light=-1;pending=0;
     }
     private long stoppedAt=-1,treeAt=-1,launchAt=-1,lastAt;
-    private boolean foul,armed,notice;
+    private boolean foul,armed,notice,ranking,continuous,moved,pedalReady;
+    private long speedAt;
+    private float lastSpeed;
+    private static final int FRESH=500;
+    private int rankTab=2;
+    private int[] selectedRun;
+    private int shiftPage;
+    private String runOwner;
+    private static final String[] TABS={"반응","0–60","0–100","201 m","통과 속도"};
     /** Why the last arm ended, shown until the next one: 0 none, 1 run complete, 2 green timed out. */
     private int outcome;
     private static final long GREEN_WAIT=10000;
@@ -88,27 +99,56 @@ final class DragCluster extends ClusterKit {
     @Override protected void draw(Canvas c){
         float v=v(7);long gap=lastAt==0?0:now-lastAt;lastAt=now;
         if(gap>2000){launchAt=-1;treeAt=-1;stoppedAt=-1;armed=false;}   // a hidden tab is no run
-        boolean stopped=!Float.isNaN(v)&&v<0.5f;
-        if(stopped){if(stoppedAt<0)stoppedAt=now;if(launchAt>=0)finish();if(armed&&treeAt<0&&now-stoppedAt>1500){treeAt=now;foul=false;}}
-        else stoppedAt=-1;
+        boolean speedFresh=!Float.isNaN(v)&&s[7].ageMs<=FRESH;
+        boolean stopped=speedFresh&&v<0.5f;
+        float gas=v(9),bar=v(10);
+        float sw=s[Telemetry.BRAKE_SWITCH].ageMs<=FRESH?v(Telemetry.BRAKE_SWITCH):Float.NaN;
+        boolean pedals=s[9].ageMs<=FRESH&&!Float.isNaN(gas)
+            &&(!Float.isNaN(sw)||(s[10].ageMs<=FRESH&&!Float.isNaN(bar)));
+        boolean brake=pedals&&Telemetry.braking(sw,bar);
+        boolean released=pedals&&(!Float.isNaN(sw)?sw==0:bar<=1);
+        // Require a stopped brake hold with the accelerator at rest. Speed never starts the timer.
+        if(stopped&&brake&&gas<=1){
+            if(stoppedAt<0)stoppedAt=now;
+            if(armed&&treeAt<0&&now-stoppedAt>1500){
+                treeAt=now;foul=false;pedalReady=true;
+            }
+        }else stoppedAt=-1;
         long green=treeAt<0?-1:treeAt+2000;
-        if(launchAt<0&&green>=0&&now-green>GREEN_WAIT){treeAt=-1;armed=false;outcome=2;}
-        if(!stopped&&!Float.isNaN(v)&&treeAt>=0&&launchAt<0){
-            launchAt=now;foul=now<green;dist=0;trace.reset();java.util.Arrays.fill(cur,Float.NaN);cur[0]=(now-green)/1000f;
+        if(launchAt<0&&treeAt>=0){
+            long pressedAt=now-s[9].ageMs;
+            if(!pedals||!speedFresh)pedalReady=false;
+            else if(gas<=1)pedalReady=true;
+            if(pedalReady&&released&&gas>=3&&pressedAt>=treeAt&&pressedAt<=green+GREEN_WAIT){
+                launchAt=pressedAt;foul=launchAt<green;continuous=gap<=FRESH;
+                moved=false;dist=0;speedAt=launchAt;lastSpeed=0;
+                trace.reset();java.util.Arrays.fill(cur,Float.NaN);cur[0]=(launchAt-green)/1000f;
+            }else if(now-green>GREEN_WAIT||(speedFresh&&v>3)){
+                treeAt=-1;armed=false;outcome=2;
+            }else if(pedals&&gas>=3)pedalReady=false; // Never launch by releasing the brake onto held throttle.
         }
+        if(launchAt>=0&&(gap>FRESH||!speedFresh))continuous=false;
+        if(launchAt>=0&&stopped&&moved)finish();
+        if(launchAt>=0&&!moved&&now-launchAt>5000){launchAt=treeAt=-1;armed=false;outcome=2;}
         float e=launchAt<0?Float.NaN:(now-launchAt)/1000f;
-        if(launchAt>=0&&!Float.isNaN(v)){
-            dist+=v/3.6f*gap/1000f;
-            if(Float.isNaN(cur[1])&&v>=60)cur[1]=e;
-            if(Float.isNaN(cur[2])&&v>=100)cur[2]=e;
-            if(Float.isNaN(cur[3])&&dist>=201){cur[3]=e;cur[4]=v;}
-            trace.record(now-launchAt,v,revs(),s[8]);
-            if(e>20)finish();
+        if(launchAt>=0&&speedFresh){
+            long at=now-s[7].ageMs;
+            if(at>=speedAt){
+                moved|=v>=0.5f;
+                float split=(at-launchAt)/1000f;
+                dist+=(lastSpeed+v)*(at-speedAt)/7200f;
+                lastSpeed=v;speedAt=at;
+                if(Float.isNaN(cur[1])&&v>=60)cur[1]=split;
+                if(Float.isNaN(cur[2])&&v>=100)cur[2]=split;
+                if(Float.isNaN(cur[3])&&dist>=201){cur[3]=split;cur[4]=v;}
+            }
+            trace.record(now-launchAt,v,revs(),s[8],s[0].ageMs);
         }
+        if(launchAt>=0&&e>20)finish();
         boolean staged=treeAt>=0&&launchAt<0;
         float since=treeAt<0?-1:(now-treeAt)/1000f;
         boolean greenOn=(staged&&since>=2)||(launchAt>=0&&!foul&&now-launchAt<1200);
-        String state=launchAt>=0?(foul?t("부정 출발"):"GO"):staged?(since<2?t("곧 출발"):Fmt.f(t("출발하세요 · %d초"),(int)Math.ceil((green+GREEN_WAIT-now)/1000f))):armed?(stopped?t("정지 유지 · 곧 트리 시작"):t("정차하면 트리가 켜집니다"))
+        String state=launchAt>=0?(foul?t("부정 출발"):"GO"):staged?(since<2?t("곧 출발"):Fmt.f(t("출발하세요 · %d초"),(int)Math.ceil((green+GREEN_WAIT-now)/1000f))):armed?(!pedals?t("페달 신호 대기"):stopped&&brake&&gas<=1?t("정지 유지 · 곧 트리 시작"):t("브레이크 밟고 정차"))
             :outcome==1?t("측정 완료"):outcome==2?t("시간 초과 · 취소됨"):t("측정 준비를 누르세요");
         int ink=launchAt>=0?(foul?RD:GR):greenOn?GR:armed?AM:outcome==1?GR:ACC;
         fill(c,0,52,800,480,0xff070e18);
@@ -121,6 +161,8 @@ final class DragCluster extends ClusterKit {
         lamps(c,armed&&stopped||staged,staged);
         shaded(c,0,363,268,480,foot);
         fill(c,267,52,269,480,0xff2a4762);
+        if(selectedRun!=null){runDetails(c);return;}
+        if(ranking){standings(c);return;}
         action(c);
         header(c,state,ink,v,e);
         times(c);
@@ -193,6 +235,10 @@ final class DragCluster extends ClusterKit {
         StartupBadge.mark(c,288,66,48);
         bold(c,"DRAG",345,85,21,TX,L);
         speaker(c);
+        if(!armed){
+            round(c,480,59,558,94,8,0xff214663);
+            bold(c,t("순위"),519,83,16,ACC,C);
+        }
         bold(c,state,780,85,17,ink,R);
         shiftLights(c);
         String kmh=fmt("%.0f",speed);
@@ -258,7 +304,10 @@ final class DragCluster extends ClusterKit {
 
     private void times(Canvas c){
         bold(c,t("기록"),295,214,14,MU,L);
-        bold(c,t("이번"),615,214,14,TX,R);
+        if(outcome==1&&!armed){
+            round(c,478,199,622,218,6,0xff214663);
+            bold(c,t("이번 기록 상세") + "  ›",550,214,14,ACC,C);
+        }else bold(c,t("이번"),615,214,14,TX,R);
         bold(c,t("최고"),779,214,14,AM,R);
         for(int i=0;i<5;i++){
             int y=237+24*i;
@@ -275,14 +324,160 @@ final class DragCluster extends ClusterKit {
         }
     }
 
+    private String rankValue(int value){
+        return value<0?"—":rankTab==4?value+" km/h":Fmt.f("%.3f s",value/1000.0);
+    }
+    private void standings(Canvas c){
+        round(c,KL,KT,KR,KB,12,0xff193651);
+        outline(c,KL,KT,KR,KB,12,1.5f,ACC);
+        bold(c,t("측정 화면"),134,442,22,TX,C);
+        shaded(c,269,52,800,207,face);
+        StartupBadge.mark(c,288,66,48);
+        bold(c,"DRAG  /  "+t("순위"),346,86,21,TX,L);
+        bold(c,t(LABEL[rankTab]),775,85,17,ACC,R);
+        for(int i=0;i<DragBoard.SIZE;i++){
+            float x=284+100*i;
+            round(c,x,107,x+96,150,8,i==rankTab?0xff97dbff:0xff20354a);
+            bold(c,t(TABS[i]),x+48,135,16,i==rankTab?0xff061827:TX,C);
+        }
+        DriveBoard.Board board=DragBoard.LIVE.board();
+        int mine=board==null?0:board.mine[rankTab];
+        round(c,284,160,780,205,8,0xff123837);
+        bold(c,mine==0?"—":"#"+mine,300,189,18,GR,L);
+        bold(c,t("내 차량"),380,189,18,GR,L);
+        bold(c,rankValue(DragBoard.LIVE.best(rankTab)),747,189,20,GR,R);
+        if(DragBoard.LIVE.run(rankTab)!=null)bold(c,"›",767,190,22,GR,C);
+        if(board==null||board.names[rankTab].length==0){
+            bold(c,t(board==null?"인터넷 연결 시 갱신":"아직 등록된 기록이 없습니다"),532,309,19,MU,C);
+        }else for(int j=0;j<Math.min(6,board.names[rankTab].length);j++){
+            int y=236+j*36;
+            String name=board.names[rankTab][j];
+            float w=width(name,18,Typeface.DEFAULT_BOLD);
+            bold(c,"#"+board.ranks[rankTab][j],300,y,17,j==0?AM:ACC,L);
+            bold(c,name,380,y,w>240?18*240/w:18,TX,L);
+            bold(c,rankValue(board.values[rankTab][j]),747,y,18,j==0?AM:TX,R);
+            if(board.runs[rankTab]!=null&&board.runs[rankTab][j]!=null)bold(c,"›",767,y,22,ACC,C);
+            fill(c,290,y+10,775,y+11,0xff21374c);
+        }
+        bold(c,t("웹앱 설정에서 드래그 랭킹 참여"),532,457,15,MU,C);
+    }
+
+    private void selectRun(String owner,String data){
+        if(data==null)return;
+        String[] raw=data.split(",");
+        if(raw.length<8||raw.length>56||(raw.length-8)%6!=0)return;
+        int[] parsed=new int[raw.length];
+        try{for(int i=0;i<raw.length;i++)parsed[i]=Integer.parseInt(raw[i]);}
+        catch(NumberFormatException bad){return;}
+        selectedRun=parsed;runOwner=owner;shiftPage=0;
+    }
+    private String number(int n){return n<0?"—":Integer.toString(n);}
+    private void runDetails(Canvas c){
+        int[] r=selectedRun;
+        fill(c,0,52,800,480,0xff091522);
+        bold(c,t("주행 상세"),24,86,21,TX,L);
+        bold(c,runOwner,170,85,Math.min(17,17*250/Math.max(1,width(runOwner,17,Typeface.DEFAULT_BOLD))),ACC,L);
+        round(c,675,61,782,99,9,0xff214663);
+        bold(c,t("닫기"),728,86,17,TX,C);
+        if(r[2]>=r[1]&&r[1]>=0)
+            bold(c,"60–100 km/h    "+Fmt.f("%.3f s",(r[2]-r[1])/1000.0),644,86,17,GR,R);
+
+        round(c,16,108,464,385,12,0xff102234);
+        round(c,476,108,784,385,12,0xff102234);
+        bold(c,t("최고 속도"),92,131,14,MU,C);
+        bold(c,number(r[7])+" km/h",92,158,22,SPEED,C);
+        bold(c,t("출발 RPM"),240,131,14,MU,C);
+        bold(c,number(r[5]),240,158,22,AM,C);
+        bold(c,t("최고 RPM"),388,131,14,MU,C);
+        bold(c,number(r[6]),388,158,22,AM,C);
+        fill(c,165,122,166,159,0xff2b4258);fill(c,314,122,315,159,0xff2b4258);
+        // The live trace only belongs to the latest launch. Saved runs contain measured splits.
+        if(!ranking)detailTrace(c,r);else splitBars(c,r);
+        shiftBars(c,r);
+        for(int i=0;i<5;i++){
+            int x=16+i*155;
+            boolean chosen=ranking&&i==rankTab;
+            round(c,x,396,x+148,468,9,chosen?0xff1f425a:0xff142a40);
+            if(chosen)round(c,x+12,396,x+136,399,1,SPEED);
+            bold(c,t(TABS[i]),x+74,420,16,chosen?SPEED:MU,C);
+            String value=r[i]<0?"—":i==4?r[i]+" km/h":Fmt.f("%.3f s",r[i]/1000.0);
+            bold(c,value,x+74,453,22,chosen?SPEED:TX,C);
+        }
+    }
+    private static final String[] SPLITS={"0–60","0–100","60–100","201 m"};
+    private void splitBars(Canvas c,int[] r){
+        int scale=Math.max(1,Math.max(r[1],Math.max(r[2],r[3])));
+        for(int i=0;i<4;i++){
+            int ms=i==0?r[1]:i==1?r[2]:i==2?(r[1]>=0&&r[2]>=r[1]?r[2]-r[1]:-1):r[3];
+            int y=199+i*49;
+            bold(c,SPLITS[i],32,y+6,17,TX,L);
+            round(c,110,y-7,344,y+7,5,0xff263d52);
+            if(ms>0)round(c,110,y-7,110+234f*ms/scale,y+7,5,i==2?GR:SPEED);
+            bold(c,ms<0?"—":Fmt.f("%.3f s",ms/1000.0),449,y+6,17,ms<0?MU:TX,R);
+        }
+    }
+    private void detailTrace(Canvas c,int[] r){
+        int kmhMax=Math.max(80,40*((r[7]+39)/40)),rpmMax=Math.max(8000,4000*((r[6]+3999)/4000));
+        final int x0=61,x1=420,y0=202,y1=346;
+        for(int i=0;i<=4;i++){
+            float y=y1-(y1-y0)*i/4f,x=x0+(x1-x0)*i/4f;
+            line(c,x0,y,x1,y,1,0xff30465a);line(c,x,y0,x,y1,1,0xff243c51);
+            bold(c,Integer.toString(kmhMax*i/4),53,y+5,13,SPEED,R);
+            bold(c,i==0?"0":(rpmMax*i/4000)+"k",428,y+5,13,AM,L);
+            bold(c,SECONDS[i],x,371,14,MU,C);
+        }
+        bold(c,"km/h",30,188,14,SPEED,L);
+        bold(c,"RPM",449,188,14,AM,R);
+        float last=-100;
+        for(int j=8+shiftPage*12;j<Math.min(r.length,20+shiftPage*12);j+=6){
+            if(r[j+2]>DragTrace.WINDOW_MS)continue;
+            float x=x0+(x1-x0)*r[j+2]/(float)DragTrace.WINDOW_MS;
+            line(c,x,y0,x,y1,1.6f,0xff87a4bc);
+            float tx=clamp(x,x0+32,x1-32);
+            if(tx-last>=48){
+                bold(c,r[j]+"→"+r[j+1],tx,191,15,TX,C);last=tx;
+            }
+        }
+        plot(c,trace.speed,kmhMax,SPEED,x0,x1-x0,y1,y1-y0,3.5f);
+        plot(c,trace.rpm,rpmMax,AM,x0,x1-x0,y1,y1-y0,3.5f);
+    }
+    private void shiftBars(Canvas c,int[] r){
+        int pages=(r.length-8+11)/12;
+        bold(c,t("변속 RPM"),492,138,18,TX,L);
+        if(pages>1){
+            round(c,644,114,685,151,7,0xff244360);
+            round(c,734,114,775,151,7,0xff244360);
+            bold(c,"‹",664,140,25,TX,C);bold(c,"›",754,140,25,TX,C);
+            bold(c,(shiftPage+1)+"/"+pages,709,138,15,TX,C);
+        }
+        if(pages==0)bold(c,t("확인된 변속 없음"),630,265,17,MU,C);
+        int scale=Math.max(8000,4000*((r[6]+3999)/4000));
+        for(int k=0;k<2;k++){
+            int j=8+12*shiftPage+6*k;
+            if(j>=r.length)break;
+            int y=181+114*k;
+            fill(c,491,y-26,769,y-25,0xff30465a);
+            bold(c,r[j]+"→"+r[j+1],492,y,21,TX,L);
+            bold(c,Fmt.f("%.3f s",r[j+2]/1000.0),618,y,16,MU,C);
+            bold(c,number(r[j+3])+" km/h",769,y,16,SPEED,R);
+            for(int i=0;i<2;i++){
+                int rpm=r[j+4+i],ink=i==0?AM:GR,base=y+27+31*i;
+                bold(c,t(i==0?"변속 전":"변속 후"),492,base+6,14,ink,L);
+                round(c,551,base-7,698,base+7,4,0xff283f53);
+                if(rpm>0)round(c,551,base-7,551+147f*rpm/scale,base+7,4,ink);
+                bold(c,number(rpm),769,base+7,21,rpm<0?MU:ink,R);
+            }
+        }
+    }
+
     private static float graphX(float ms){return GRAPH_X+GRAPH_W*ms/DragTrace.WINDOW_MS;}
 
     private void graph(Canvas c){
         fill(c,269,343,800,480,0xff0d1b2a);
         bold(c,"km/h",315,362,14,SPEED,R);
         bold(c,"RPM",750,362,14,AM,L);
-        if(trace.changes==0)
-            bold(c,t(armed||notice||trace.size>0?"출발 후 12초 기록":"안전한 곳에서 측정해 주세요."),532,362,13,MU,C);
+        if((armed&&launchAt<0)||trace.changes==0)
+            bold(c,t(armed&&launchAt<0?"녹색 신호 후 브레이크를 놓고 가속":notice||trace.size>0?"출발 후 12초 기록":"안전한 곳에서 측정해 주세요."),532,362,13,MU,C);
         for(int speed:SCALE){
             float y=BASE-speed/trace.top*HEIGHT;
             fill(c,GRAPH_X,y,741,y+1,0xff25394d);
@@ -312,17 +507,20 @@ final class DragCluster extends ClusterKit {
     }
 
     private void plot(Canvas c,float[] data,float max,int ink){
+        plot(c,data,max,ink,GRAPH_X,GRAPH_W,BASE,HEIGHT,2.5f);
+    }
+    private void plot(Canvas c,float[] data,float max,int ink,float left,float w,float base,float height,float stroke){
         int n=0;
         float lastX=0,lastY=Float.NaN;
         for(int i=0;i<trace.size;i++){
-            float x=graphX(trace.time[i]),y=BASE-clamp(data[i]/max,0,1)*HEIGHT;
+            float x=left+w*trace.time[i]/DragTrace.WINDOW_MS,y=base-clamp(data[i]/max,0,1)*height;
             if(i>0&&!Float.isNaN(lastY)&&!Float.isNaN(y)&&trace.time[i]-trace.time[i-1]<=500){
                 segments[n++]=lastX;segments[n++]=lastY;segments[n++]=x;segments[n++]=y;
             }
             lastX=x;lastY=y;
         }
         if(n>0){
-            p.setColor(col(ink));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.5f);
+            p.setColor(col(ink));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(stroke);
             p.setStrokeCap(Paint.Cap.ROUND);
             c.drawLines(segments,0,n,p);
             p.setStrokeCap(Paint.Cap.BUTT);
@@ -353,12 +551,42 @@ final class DragCluster extends ClusterKit {
 
     private void finish(){
         if(launchAt<0)return;
+        DragBoard.LIVE.finish(cur,foul,continuous,trace);
         if(!foul&&!Float.isNaN(cur[0])&&(Float.isNaN(best[0])||cur[0]<best[0]))best[0]=cur[0];
         for(int i=1;i<4;i++)if(!Float.isNaN(cur[i])&&(Float.isNaN(best[i])||cur[i]<best[i]))best[i]=cur[i];
         if(!Float.isNaN(cur[4])&&(Float.isNaN(best[4])||cur[4]>best[4]))best[4]=cur[4];
         launchAt=-1;treeAt=-1;armed=false;outcome=1;
     }
     @Override boolean tap(float x,float y){
+        if(selectedRun!=null){
+            int pages=(selectedRun.length-8+11)/12;
+            if(x>=667&&y<106)dismissNotice();
+            else if(pages>1&&y>=108&&y<=154){
+                if(x>=635&&x<690)shiftPage=(shiftPage+pages-1)%pages;
+                if(x>=729&&x<=784)shiftPage=(shiftPage+1)%pages;
+            }
+            return true;
+        }
+        if(ranking){
+            if(x>=KL&&x<=KR&&y>=KT&&y<=KB)dismissNotice();
+            else if(x>=284&&x<784&&y>=106&&y<153)rankTab=(int)((x-284)/100);
+            else if(x>=284&&x<784&&y>=159&&y<205)
+                selectRun(t("내 차량"),DragBoard.LIVE.run(rankTab));
+            else if(x>=284&&x<784&&y>=210&&y<426){
+                int j=(int)((y-210)/36);
+                DriveBoard.Board board=DragBoard.LIVE.board();
+                if(board!=null&&board.runs[rankTab]!=null&&j<board.names[rankTab].length)
+                    selectRun(board.names[rankTab][j],board.runs[rankTab][j]);
+            }
+            return true;
+        }
+        if(!armed&&outcome==1&&x>=280&&y>=196&&y<=480){
+            selectRun(t(foul?"부정 출발":"이번 주행"),trace.summary(DragBoard.scores(cur)));
+            return true;
+        }
+        if(!armed&&!notice&&x>=477&&x<563&&y>=56&&y<98){
+            ranking=true;pending=0;DragBoard.LIVE.request(true);return true;
+        }
         if(x>=419&&x<475&&y>=58&&y<99){
             soundEnabled=!soundEnabled;pending=0;return true;
         }

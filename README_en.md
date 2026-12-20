@@ -124,6 +124,12 @@ The graph records the first 12 seconds after launch. Read speed in blue on the l
 
 Tap **Arm** in **Drag** to see a safety reminder before each run. Check your surroundings, tap **Confirm and arm** and stay stopped. **Cancel** or Back closes the reminder without arming the timer. Each of the three amber lights gives a short beep. Green gives a longer, higher tone. Two low notes signal a false start. Tap the speaker next to **DRAG** to mute just the start tones. The app remembers your choice. Adjust the level in **Settings → Sound → Effects volume**.
 
+Hold the brake at rest with the accelerator released for 1.5 seconds to stage. After green, release the brake and press the accelerator. The accelerator input starts the timer, including while the speed reading is still zero. Reaction time runs from green to that input. If both pedals were pressed, release the accelerator and press again.
+
+After stopping, tap **Run details** or the lower graph to enlarge the 12-second speed and RPM plot. Vertical lines mark shifts. The bars compare RPM before each shift (amber) and after it (mint) on the same scale. Use the arrows to page through up to eight shifts in pairs. Saved leaderboard runs show bars for the measured splits. Missing readings appear as a dash.
+
+**Ranks** compares reaction, 0–60, 0–100 and 201 m by shortest time, and trap speed by highest speed. A clean start, a continuous speed signal and reaching 60 km/h qualify a run for the milestones reached. Tap a result marked **›** to inspect that particular run. Opt in separately under **설정 → 드래그 랭킹** in the web app.
+
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/green-en.png" alt="Green start lights" width="100%"><br>Green start lights</td><td width="50%" valign="top"><img src="docs/images/trace-en.png" alt="Speed, rpm and shifts over 12 seconds" width="100%"><br>Speed, rpm and shifts over 12 seconds</td></tr>
 </table>

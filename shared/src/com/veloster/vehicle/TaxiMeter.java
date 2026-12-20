@@ -5,7 +5,7 @@ package com.veloster.vehicle;
  * (Tokyo) tariff. Both fares run on the same trip, regardless of which meter is displayed.
  * In Korea the trip keeps the table of the area where it started (place(): the GPS business area, else
  * the last known one); entering another area adds that table's out-of-area surcharge after 3 agreeing seconds, and the
- * meter starts on its own when the car moves off (autoStart). Regional rules from the i30 PD build
+ * first ride starts at dashboard launch, then on departure after payment or reset. Regional rules from the i30 PD build
  * (sung9155/i30-pd-dashboard, MIT).
  * Pure Java so the fare rules are tested on the host. An informational display, not a certified meter.
  *
@@ -213,6 +213,14 @@ public final class TaxiMeter {
     /** Base fare if departing now, including current surcharges and the meter's rounding. Does not start a trip. */
     public synchronized int startingFare(int hour) {
         return selected.rounded(selected.tariff.baseFare * (1 + selected.rate(hour)));
+    }
+
+    /** Start the first ride even at rest. The process-wide meter survives page changes,
+     * Activity recreation and returning from a floating window. Never undo a user action. */
+    public synchronized boolean startOnLaunch(int hour, long wallMs) {
+        if (state != VACANT || waitStop) return false;
+        start(hour, wallMs);
+        return true;
     }
 
     /** Both meters take the same departure time and apply their own starting surcharges. */

@@ -286,7 +286,7 @@ body[data-tab=circuit] :is(main,#race,#trackBox,#trackPlot,#timing,#gList){
 .trackLength strong{font:700 clamp(22px,2.2vw,36px) Chakra,sans-serif}
 #trackPlot{position:relative;flex:1;min-height:0;margin:4px 12px;overflow:hidden;border-radius:10px}
 #trackPlot:active:not(:disabled){transform:none}
-#viewHint{position:absolute;bottom:3px;right:4px;background:#071723df;border:1px solid #43667c;border-radius:14px;font:600 clamp(10px,1.1vw,14px) system-ui;color:#bae5ff;padding:4px 9px}
+#viewHint,#roadHint{position:absolute;bottom:3px;right:4px;background:#071723df;border:1px solid #43667c;border-radius:14px;font:600 clamp(10px,1.1vw,14px) system-ui;color:#bae5ff;padding:4px 9px}
 #ahead{position:absolute;inset:0;width:100%;height:100%}
 #trackPlot[aria-pressed=true] #course{visibility:hidden}
 #trackPlot[aria-pressed=true] #viewHint{background:#123448ea;color:#91f7fa}
@@ -320,10 +320,12 @@ body[data-tab=circuit] :is(main,#race,#trackBox,#trackPlot,#timing,#gList){
 #customPanel #slots button{min-width:37px;height:32px}
 #customStatus{margin-right:auto}
 #storage{display:grid;grid-template-columns:1.35fr 1fr;gap:7px}
-html:not([data-installable]) #storage{grid-template-columns:1.14fr 1.14fr .92fr;gap:5px}
+html:not([data-installable]) #storage{grid-template-columns:1fr 1fr;gap:5px}
 html:not([data-installable]) #storage button{padding:0 6px;justify-content:center;white-space:nowrap}
 html:not([data-installable]) #storage span{display:none}
-html[data-installable] #storage{grid-template-columns:1fr 1.35fr}
+html[data-installable] #storage{grid-template-columns:repeat(3,1fr)}
+html[data-installable] #storage button{padding:0 3px;justify-content:center;white-space:nowrap}
+html[data-installable] #storage span{display:none}
 #myData{color:var(--blue)!important}
 @media(max-width:360px),(max-height:490px){
  html:not([data-installable]) #storage button{font-size:11px;padding:0 2px}
@@ -1152,4 +1154,160 @@ body[data-tab=gauges].racerFace.racerNight{background:linear-gradient(#09131f,#0
  #autoSweep:has(+ [hidden]) small{display:block}
  #sweepModes{flex:1;gap:5px;padding:0}
  #sweepModes button{height:41px;font-size:clamp(11px,1.48vw,14px);padding:0 3px;white-space:nowrap}
+}
+
+/* Open roads share the circuit tab's map / timing grid and its live vehicle strip. */
+.roadSwitch,#driveLocate{background:#143c3b;border:1px solid #2b615b;color:#6ce8ca;font-size:14px;padding:0 13px;border-radius:10px;min-height:38px;white-space:nowrap;font-weight:700}
+#toDrives{order:3}
+#trackHeading .trackLength{margin-left:auto}
+#driveMap,#drivePanel{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;border-radius:16px;border:1px solid #294259;overflow:hidden}
+#driveMap{grid-area:map;padding:12px;background:linear-gradient(#8bdefb0c 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,#8bdefb0c 1px,transparent 1px) 0 0/32px 32px,radial-gradient(ellipse,#0d344a,#081726 78%)}
+.driveHeading,.driveFooter{display:flex;align-items:center;gap:8px}
+.driveHeading strong{font-size:clamp(17px,2vw,29px)}
+.driveHeading small{display:block;font-size:clamp(11px,1.4vw,16px);color:#9bbacc}
+#driveLength{white-space:nowrap;font:700 clamp(19px,2.7vw,30px) Chakra,sans-serif;color:#ade6ff}
+#drivePlot{position:relative;flex:1;min-height:0;padding:0;overflow:hidden;touch-action:manipulation}
+#drivePlot:active:not(:disabled){transform:none}
+#drivePlot[aria-pressed=true] #driveLine{visibility:hidden}
+#drivePlot[aria-pressed=true] #roadHint{background:#123448ea;color:#91f7fa}
+#roadAhead{position:absolute;inset:0;width:100%;height:100%}
+#roadRange{position:absolute;top:2px;left:2px;color:#b7e7ff;background:#102b40e8;padding:3px 6px;font-size:12px;font-weight:700;border-radius:7px}
+@container(max-height:250px){
+ #roadRange,#roadHint{font-size:10px;padding:2px 4px}
+}
+#driveLine{position:absolute;inset:0;width:100%;height:100%}
+#roadNorth{margin-left:auto;color:#9fc1d1;font:600 12px Chakra,sans-serif}
+#roadNorth b{font:700 16px system-ui,sans-serif;display:inline-block}
+.driveFooter{font-size:12px;color:#abd3e3}
+.driveFooter a{margin-left:auto;font-size:10px;color:#94acbc}
+#driveLocate{min-height:32px;background:#112a3c;border-color:#345368;color:#aad9fa;font-size:13px}
+#driveLocate[aria-pressed=true]{background:#7de1ff;color:#081726}
+#drivePanel{grid-area:laps;background:#0b1827;padding:9px;container-type:size}
+#driveChoices,#driveEnds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#driveChoices{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr))}
+#driveChoices button,#driveEnds button{min-height:0;background:#112539;border:1px solid #263f56;border-radius:10px;display:grid;align-items:center;grid-template-columns:1fr auto;text-align:left;padding:0 10px;line-height:1.2}
+#driveChoices button[aria-pressed=true]{border-color:#52ceba;background:#103a38;color:#74f2d4}
+#driveChoices strong{align-self:end;font-size:clamp(13px,4.4cqw,20px);white-space:nowrap}
+#driveChoices small{align-self:start;font-size:clamp(10px,3.4cqw,14px);color:#9fbacc;margin-top:2px}
+#driveChoices b{grid-column:2;grid-row:1/3;font:600 clamp(11px,3.6cqw,17px) Chakra,sans-serif;color:#aee0fa}
+#driveEnds button{min-height:clamp(36px,16cqh,56px);display:flex;gap:6px;background:#17364b;justify-content:space-between;font-size:clamp(12px,4cqw,18px);color:#b9e8ff;font-weight:700}
+#driveEnds b{color:#60edc7;font-family:Chakra,sans-serif}
+#driveB b{color:#ffc067}
+#drivePanel>small{color:#a7bdcc;font-size:clamp(10px,3.05cqw,14px);text-align:center;line-height:1.2}
+@container (max-height:205px) {
+ #driveChoices,#driveEnds{gap:3px}
+ #driveChoices button{padding:0 6px}
+ #driveChoices small{display:none}
+ #driveChoices strong{align-self:center;font-size:13px}
+ #driveChoices b{grid-row:1;font-size:12px}
+ #driveEnds button{min-height:31px;font-size:12px}
+ #drivePanel>small{font-size:10px}
+}
+@container (max-width:325px){
+ #driveChoices button,#driveEnds button{padding:0 4px;gap:2px}
+ #driveChoices strong{font-size:12px}
+ #driveChoices b{font-size:10px}
+ #driveEnds button{font-size:11px}
+}
+@media(max-width:600px),(max-height:600px){
+ #driveMap,#drivePanel{gap:4px;padding:6px}
+ .roadSwitch,#driveLocate{min-height:32px;padding:0 8px;font-size:13px}
+ #trackHeading,.driveHeading,.driveFooter{gap:4px}
+ .driveFooter a{font-size:9px}
+ #selectTrack{min-width:0}
+ #selectTrack strong{font-size:clamp(13px,4vw,17px)}
+}
+#roadGpsStatus{color:#7ae3ce;font-size:11px}
+@container (max-width:245px){
+ #driveChoices b{display:none}
+ #driveChoices button{display:flex;justify-content:center}
+ #driveEnds button{font-size:10px;gap:1px}
+}
+#driveMap{container-type:size}
+#roadStats{display:grid;grid-template-columns:.85fr 1fr 1fr auto;align-items:center;background:#102a38;border-radius:10px;padding:7px 6px;color:#abc4d4;text-align:center;font-size:clamp(11px,3.3cqw,15px)}
+#roadStats div+div{border-left:1px solid #294455}
+#roadStats strong{display:block;color:#5debc7;font:700 clamp(16px,5cqw,26px) Chakra,sans-serif;white-space:nowrap}
+#roadStats #courseLeft{color:#edf6ff}
+#roadDirection{background:#1a4057;padding:0 9px;min-height:36px;border-radius:8px;color:#b7e7ff;font-size:clamp(13px,4cqw,18px);font-weight:700;white-space:nowrap}
+@container (max-height:235px){
+ #roadStats{padding:2px 4px;font-size:10px}
+ #roadStats strong{font-size:15px}
+ #roadDirection{min-height:30px}
+ .driveHeading small{display:none}
+ .driveHeading strong,#driveLength{font-size:16px}
+ #driveLocate{min-height:26px}
+}
+@container (max-width:340px){
+ #roadNorth{display:none}
+ #driveLength{margin-left:auto;font-size:14px}
+ .driveHeading strong{font-size:15px}
+ .driveHeading small{font-size:10px}
+ .driveHeading .roadSwitch{padding:0 7px}
+}
+#roadBoard{box-sizing:border-box;width:min(94vw,440px);max-width:100vw;max-height:92vh;max-height:92dvh;margin:auto;padding:16px;background:#0b1721;color:#edf6ff;border:1px solid #284553;border-radius:18px;font-size:14px;overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 60px #0009}
+#roadBoard::backdrop{background:#000b}
+#roadBoard button{min-height:36px;padding:0 11px;background:#183348;color:#c9eaff;border-radius:9px;white-space:nowrap;font-family:inherit;font-size:14px;font-weight:700}
+.rbTitle,.rbTools,#rbTabs{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.rbTitle strong{font-size:20px}
+.rbTools{color:#a4bbc9;margin:12px 0;font-size:12px}
+#roadBoard #rbDirection{font-weight:800;letter-spacing:1px}
+#roadBoard #rbTabs button{flex:1;padding:0;transition:none}
+#roadBoard #rbTabs button[aria-pressed=true],#roadBoard #rbSave{background:#57e7c4;color:#052722}
+#rbMe{padding:11px 12px;margin-top:12px;border-radius:9px;background:#123533;color:#70f3d0;font-weight:700}
+#rbRows{list-style:none;margin:6px 0 0;padding:0;max-height:35vh;overflow-y:auto;overscroll-behavior:contain;font-variant-numeric:tabular-nums}
+#rbRows li{display:grid;grid-template-columns:43px minmax(0,1fr) auto;align-items:center;gap:5px;border-bottom:1px solid #233442;padding:11px 10px}
+#rbRows span{overflow-wrap:anywhere}
+#rbRows b{color:#9ed9ff}
+#rbRows .rbMine{color:#70f3d0}
+#rbRows .rbEmpty{display:block;color:#abc4d4;text-align:center;padding:28px 0}
+.rbAccount{color:#adc4d3;font-size:13px;line-height:1.5;white-space:normal}
+#rbNote:not(:empty){margin:12px 0 8px}
+#rbEdit{margin-right:6px}
+#rbForm p{margin:8px 0}
+#rbNick{width:calc(100% - 114px);min-width:0;box-sizing:border-box;border:1px solid #326081;background:#112631;color:white;border-radius:9px;height:38px;padding:0 8px;font-size:16px}
+@media(max-width:360px),(max-height:450px){
+ #roadBoard{padding:10px}
+ #roadBoard button{font-size:13px;min-height:32px;padding:0 8px}
+ .rbTools,#rbMe{margin:6px 0}
+ .rbTools{font-size:11px}
+}
+
+@media(max-width:360px){
+ #roadBoard #rbTabs button{font-size:12px}
+ html[data-installable] #storage button{font-size:11px}
+}
+#rbRules{margin-top:10px;font-size:12px;word-break:keep-all}
+#roadBoard [role=button]{cursor:pointer}
+#roadBoard [role=button]::after{content:'›';color:#9bdcff;font-weight:700}
+#rbRows li[role=button]{grid-template-columns:40px minmax(0,1fr) auto 10px}
+#rbMe[role=button]::after{float:right}
+#dragReport{box-sizing:border-box;margin:auto;padding:14px;width:min(94vw,460px);max-height:92dvh;overflow:auto;border:1px solid #284553;border-radius:18px;background:#0b1721;color:#edf6ff;font-variant-numeric:tabular-nums;overscroll-behavior:contain}
+#dragReport::backdrop{background:#02080dda}
+#dragReport button{padding:9px 12px;border-radius:9px;background:#183348;color:#c9eaff;font-weight:700;white-space:nowrap}
+#drName{font-size:17px;overflow-wrap:anywhere}
+#dragReport .rbTitle{position:sticky;top:-14px;z-index:1;padding:10px 0;background:#0b1721}
+#dragReport h3{margin:8px 0;color:#abc4d4;font-size:14px}
+#dragReport .drPlots{display:grid;gap:12px}
+.drPlots section{min-width:0}
+.drChange{background:#122537;padding:10px 12px;border-radius:10px}
+.drChange+.drChange{margin-top:7px}
+.drGear{display:flex;align-items:center;justify-content:space-between;font-size:15px;color:#bdd0e1}
+.drGear b{font-size:20px;color:#f4f9ff}
+.drGear strong,.drTime{color:#71d8ff}
+.drBefore{color:#ffc35b}
+.drAfter{color:#52f7b2}
+.drBar{display:grid;grid-template-columns:52px 1fr 64px;align-items:center;gap:7px;min-height:28px;font-weight:700;font-size:14px;white-space:nowrap}
+.drBar b{font-size:18px;text-align:right}
+.drTrack{height:12px;background:#2a4257;border-radius:4px;overflow:hidden}
+.drTrack i{display:block;height:100%;border-radius:4px;background:currentColor}
+#drSplits .drBar{grid-template-columns:58px 1fr 78px}
+#drSplits .drBar b{font-size:16px}
+#drSplits .drBar span:first-child{color:#e1edfa}
+#drMetrics{display:flex;flex-wrap:wrap;gap:5px;margin-top:14px}
+#drMetrics div{flex:1 0 30%;background:#142a40;border-radius:6px;padding:7px 0;color:#abc4d4;font-size:12px;text-align:center}
+#drMetrics b{display:block;margin-top:4px;color:#ecf6ff;font-size:clamp(13px,3.8vw,17px)}
+#dragReport p{color:#a4bbc9;font-size:12px;line-height:1.5;word-break:keep-all;margin:12px 0 0}
+@media(min-width:680px){
+ #dragReport{width:min(94vw,820px)}
+ #dragReport .drPlots{grid-template-columns:1fr 1fr;gap:18px}
 }

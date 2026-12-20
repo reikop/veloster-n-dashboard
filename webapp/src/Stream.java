@@ -84,6 +84,9 @@ final class Stream implements Runnable {
                 }));
         }catch(IOException unavailable){rtc=null;}
     }
+    private static boolean driveCommand(String cmd){
+        return cmd!=null&&cmd.matches("driveinfo [a-z]{4,12}_(ab|ba)|draginfo|(drive|drag)off|(drive|drag)join [가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ -]{2,16}");
+    }
     private String rtcCall(String op,String value){
         if(closed)return "OFFLINE";
         Actions a=settings;
@@ -93,6 +96,10 @@ final class Stream implements Runnable {
         else if(op.equals("circuit")){lastCircuit=System.nanoTime();result=source.circuit();}
         else if(op.equals("odometer"))result=readKm();
         else if(op.equals("mode"))result=a==null?"OFFLINE":a.call("vehicle");
+        else if(op.equals("driverank")){
+            if(!driveCommand(value))return null;
+            result=a==null?"OFFLINE":a.call(value);
+        }
         else if(op.equals("where"))result=a==null?"OFFLINE":a.call("where");
         else if(op.equals("pair")){
             // Backup link: the dashboard seals the car's backup root to this RSA key.
@@ -209,8 +216,8 @@ final class Stream implements Runnable {
                 offset+=n;
             }
             if(route.equals("POST /settings HTTP/1.1")){
-                String cmd=new String(bytes,"US-ASCII");
-                if(!cmd.matches("list|backup|restore [0-9]{13}|custom [012]{5}[01][012][0123][012][01]|draft|vehicle|pair [89a-f][0-9a-f]{510}[13579bdf]|mileage [0-9a-f]{32} [0-9a-f]{64}")){
+                String cmd=new String(bytes,"UTF-8");
+                if(!driveCommand(cmd)&&!cmd.matches("list|backup|restore [0-9]{13}|custom [012]{5}[01][012][0123][012][01]|draft|vehicle|pair [89a-f][0-9a-f]{510}[13579bdf]|mileage [0-9a-f]{32} [0-9a-f]{64}")){
                     reply(out,400,"text/plain");return;
                 }
                 Actions a=settings;
@@ -400,7 +407,7 @@ final class Stream implements Runnable {
         out.write(("HTTP/1.1 "+status+(status==200?" OK":" Error")+"\r\nContent-Type: "+type+
             (zipped?"\r\nContent-Encoding: gzip\r\nVary: Accept-Encoding":"")+
             "\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: same-origin\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff"+
-            "\r\nContent-Security-Policy: default-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; font-src data:; connect-src 'self' https://reikop.io/n-web/search.php https://reikop.io/n-web/ocr.php; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n\r\n").getBytes("US-ASCII"));
+            "\r\nContent-Security-Policy: default-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; font-src data:; connect-src 'self' https://reikop.io/n-web/search.php https://reikop.io/n-web/ocr.php https://reikop.io/n-web/laps.php; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n\r\n").getBytes("US-ASCII"));
     }
     private static void close(Socket s){try{s.close();}catch(IOException ignored){}}
     synchronized void stop(){
