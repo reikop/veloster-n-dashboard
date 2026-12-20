@@ -12,9 +12,9 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.0 · App updates fetch only what changed, a movable navigation alert
+## v1.20.0 · Korean winding roads and rankings, ECO screen, drag rankings and shift analysis, smaller app updates
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.0) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 23 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.0) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 24 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
 **Use an installer for a first installation.** To upgrade both car apps from v1.18.1 or v1.19.2, use an installer or USB. Later releases download in the background; install them from the **phone icon → 앱 업데이트** on the head unit. From 1.20.0 on, unchanged parts are copied from the installed app and only the changes are downloaded. Mobile data charges may apply to automatic checks and downloads.
 
@@ -64,7 +64,7 @@ Owner-provided in-car photo. Missing readings display a dash. Location/camera me
 
 | N Dashboard | My Apps |
 | --- | --- |
-| 23 screens with entry animations, N APEX, 12 F1 wheels and nine Retro interiors | Dashboard tile, four apps per page and an editable list |
+| 24 screens with entry animations, N APEX, 12 F1 wheels and nine Retro interiors | Dashboard tile, four apps per page and an editable list |
 | 3D My Car, five Korean plate styles, automatic camera and lap timer for six Korean tracks | Default apps, tools, Bluetooth pairing and connection checks |
 | Editable gauges and graphs, 20 themes, favourites, screen order and drive-mode switching | Classic, Wide and Mini edge buttons and notification shortcut |
 | RPM, temperatures, TPMS, TCS/ESC/ABS, floating instruments, navigation and media controls | Star button status and USB update |
@@ -76,7 +76,7 @@ Vehicle telemetry uses existing receive paths without adding ECU diagnostic requ
 
 ## Screens
 
-Version 1.20.0 includes 23 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+Version 1.20.0 includes 24 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
 Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](docs/images/screens/ko/24-racer.png) on black. Tap once to add or remove dials (one to three) or leave full screen. Tap a dial to [preview its settings](docs/images/screens/en/24-racer-editor.png). The model, lighting and ceremony apply to all dials. Choose each scale separately. Lighting follows the head unit by default. The turbo dial shows calculated positive boost only.
 
@@ -134,6 +134,14 @@ After stopping, tap **Run details** or the lower graph to enlarge the 12-second 
 <tr><td width="50%" valign="top"><img src="docs/images/green-en.png" alt="Green start lights" width="100%"><br>Green start lights</td><td width="50%" valign="top"><img src="docs/images/trace-en.png" alt="Speed, rpm and shifts over 12 seconds" width="100%"><br>Speed, rpm and shifts over 12 seconds</td></tr>
 </table>
 
+### Winding roads and rankings
+
+**Circuit → Winding** offers six Korean mountain roads: Jungmisan 6.1 km, Hangyeryeong 7.9 km, Guryongnyeong 10.5 km, Maltijae 2.2 km, Jeongnyeongchi 6.1 km and Jianjae–Odojae 5.1 km. Choose A → B or B → A to see sectors split at the hairpins (three to five per road) and the distance to the next sector and to the end. Tap the map for a 200 m view ahead with your direction at the top. A or B can be sent to the navigation as a destination. The web app (N Drive) has the same maps.
+
+**Ranks** compares completed runs and sector passes per road and direction. These are pass counts confirmed by the car's GPS, not times. Nicknames and counts are published only after you opt in with **랭킹 참여** on the web app's ranking screen. Circuit, winding and drag rankings share one nickname.
+
+Road data © OpenStreetMap contributors (ODbL 1.0); the sections and sectors were chosen for the app. Closures and current conditions are not shown. Obey traffic laws on public roads.
+
 ### My Car in 3D
 
 In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Racetrack or Han River. If you saved Pit garage, the outdoor Racetrack now opens in its place. During longer switches, the current scene stays visible with a loading indicator and the name of the next scene. **Controls** lets you test the doors and lights on the model.
@@ -148,11 +156,19 @@ On **Race**, tap the speed cell to open the music panel. Use previous, play/paus
 
 In Retro, **Rainbow, Perspective road and VFD** flash once as the display powers on. While driving, a slight ripple and faint static occasionally cross the glass without sound.
 
+### ECO
+
+**Full list → Driving data → ECO** is a fuel economy screen. The dial compares instant fuel use with the average since the app started: the middle is the average, the left saves fuel and the right uses more. The rim turns green when you are at least 10% better than the average and orange when at least 10% worse. Below 5 km/h it shows fuel flow (L/h).
+
+The right side shows fuel used since launch, the last two minutes, the share used while moving or stopped, and the fuel cost (1,650 KRW/L by default; tap to change). The graph shows the last two minutes of fuel flow or efficiency against the average. Turn on a **target economy** to see progress. The engine graph button plots fuel flow, load, rail pressure, manifold pressure, ignition timing and fuel trims for the last 30 seconds.
+
+Economy and engine values are estimates calculated from car signals. They count from app launch and reset when the app is closed.
+
 ### Cassette and Taxi
 
 **Cassette** requests the current track when you open or return to the deck. It picks one of 14 colour families when the source supplies cover art. As the song advances, tape moves from the left reel to the right. The left needle shows accelerator position (%) and the right shows calculated boost (bar). The boost scale starts at 1.0 bar and expands in 0.5 bar steps when needed.
 
-**Taxi** starts two estimates together using the Korean region at departure and the Tokyo tariff. Switch between KR and JP without losing the distance, time or fares. Payment finalises both amounts. Vacant or Cancel clears both.
+**Taxi** starts the first ride as soon as the app launches. It runs two estimates together using the Korean region at departure and the Tokyo tariff. Switch between KR and JP without losing the distance, time or fares. Payment finalises both amounts. Vacant or Cancel clears both.
 
 The Korean display draws on 1990s electronic taxi meters. Tap a colored key or its label. The fifth key switches to the Japanese meter. The amounts under N Performance show the base fare and extra charges as they appear on the receipt. The Korean meter’s horse cycles through five vector poses at a pace set by vehicle speed. Unlit legs, hooves and tail segments remain faintly visible.
 
