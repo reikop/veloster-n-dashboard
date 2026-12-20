@@ -27,8 +27,10 @@ public final class UiText {
         EN.put(" 화면이 없거나 현재 앱에서 실행할 수 없습니다."," is unavailable or cannot be opened by this app.");
         EN.put("%s 중형 (%s): 기본 %,d원/%.1fkm · %.0fm당 100원 · %.2fkm/h 이하 %.0f초당 100원","%1$s mid-size (%2$s): base %3$,d won/%4$.1f km · 100 won per %5$.0f m · per %7$.0f s at %6$.2f km/h or less");
         EN.put("'내 앱' → 강제 재시작으로 재부팅하세요.","Reboot with My Apps → Restart head unit.");
+        EN.put("+ 내 코스 만들기 · 지금 위치가 출발선","+ New course · start line here");
         EN.put(". 백업이 남아 있으면 원상복구하세요.",". Restore the original settings if a backup remains.");
         EN.put("1분","1 min");
+        EN.put("1위 %s %s","Top %s %s");
         EN.put("201 m (1/8마일)","201 m (1/8 mile)");
         EN.put("2초 궤적","2 s trail");
         EN.put("3 × 2 보기","3 x 2 grid");
@@ -213,6 +215,7 @@ public final class UiText {
         EN.put("기기 페어링 상태를 확인할 수 없습니다.","The pairing state could not be verified.");
         EN.put("기록","Records");
         EN.put("기록 지우기","Clear records");
+        EN.put("기록 취소","Cancel recording");
         EN.put("기록·택시","Records · Taxi");
         EN.put("기록실","Records");
         EN.put("기록실 크게 보기","Open records room");
@@ -257,6 +260,7 @@ public final class UiText {
         EN.put("내 구성","Custom");
         EN.put("내 구성 편집","Edit custom readings");
         EN.put("내 모양","My layout");
+        EN.put("내 순위 %s위","My rank #%s");
         EN.put("내 앱","My Apps");
         EN.put("내 앱 / My Apps","My Apps");
         EN.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","Open My Apps; drag to move");
@@ -264,6 +268,7 @@ public final class UiText {
         EN.put("내 차","My Car");
         EN.put("내 차·네온","My Car · Neon");
         EN.put("내 차량","My car");
+        EN.put("내 코스 기록 중 · %d m · 출발점으로 돌아오면 저장","Recording course · %d m · saved back at the start");
         EN.put("내비","Navigation");
         EN.put("내비 데이터 백업","Backing up the navigation's data");
         EN.put("내비 시스템 공간이 부족합니다","Not enough system space on the head unit");
@@ -293,6 +298,7 @@ public final class UiText {
         EN.put("다른 업데이트가 설치되어 있습니다","Another update is installed");
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
         EN.put("다시 설치","Install again");
+        EN.put("다시 연결 중","Reconnecting");
         EN.put("다시 확인","Check again");
         EN.put("다운","Downshift");
         EN.put("다음","Next");
@@ -457,6 +463,7 @@ public final class UiText {
         EN.put("블루 쇼룸","Blue showroom");
         EN.put("블루투스","Bluetooth");
         EN.put("블루투스 기기 검색·페어링","Bluetooth discovery and pairing");
+        EN.put("블루투스 꺼짐","Bluetooth off");
         EN.put("블루투스 꺼짐 · 차량 설정에서 먼저 켜주세요.","Bluetooth is off. Turn it on in the vehicle settings first.");
         EN.put("블루투스 연결 설정","Bluetooth settings");
         EN.put("블루투스 접근 권한을 확인할 수 없습니다.","Bluetooth access permission could not be confirmed.");
@@ -668,8 +675,11 @@ public final class UiText {
         EN.put("엔진 사운드","Engine sound");
         EN.put("엔진 사운드는 받은 RPM·페달·부스트로","Engine sound: from rpm, pedal, boost");
         EN.put("엔진 회전수","Engine speed");
+        EN.put("여기서 끝 · 구간 코스로 저장 (%d m)","End here · save as point-to-point (%d m)");
         EN.put("역대","All-time");
         EN.put("연결 점검","Connections");
+        EN.put("연결 중","Connecting");
+        EN.put("연결됨","Connected");
         EN.put("연료","Fuel");
         EN.put("연료 레일 압력","Fuel rail pressure");
         EN.put("연료 소모","Fuel rate");
@@ -697,6 +707,7 @@ public final class UiText {
         EN.put("옥타브 위로","Up an octave");
         EN.put("온도","Temperatures");
         EN.put("온도 / Temps","Temps");
+        EN.put("옵티멀","Optimal");
         EN.put("와이퍼","Wiper");
         EN.put("와인","Wine");
         EN.put("와인딩","Drives");
@@ -704,6 +715,8 @@ public final class UiText {
         EN.put("완주","Full");
         EN.put("외기 온도","Ambient temperature");
         EN.put("외기온","Outside");
+        EN.put("외부 GPS %.0f Hz","Ext. GPS %.0f Hz");
+        EN.put("외부 GPS (시험)","External GPS (test)");
         EN.put("왼쪽","Left");
         EN.put("왼쪽 ","Left ");
         EN.put("왼쪽 급커브","Sharp curve left");
@@ -917,6 +930,7 @@ public final class UiText {
         EN.put("창을 끌어 놓으면 크기 조절","Drag and release to resize");
         EN.put("창을 끌어 크기·항목 조절","Drag to resize or switch data");
         EN.put("창을 누르면 계기판, 길게 누르면 내 앱, 끌면 이동","Tap the window for the dashboard, hold for My Apps, drag to move");
+        EN.put("찾는 중","Searching");
         EN.put("처리 실패: ","Operation failed: ");
         EN.put("처리 중입니다. 완료될 때까지 기다려 주세요.","Working. Please wait until this finishes.");
         EN.put("처음 설치했다면 실행 바로가기를 설정하세요. 순정 홈에는 앱이 자동으로 추가되지 않습니다.","After first installation, set up Quick entry. The factory home screen does not add this app automatically.");
@@ -1042,6 +1056,7 @@ public final class UiText {
         EN.put("하강 3음","Falling 3 tones");
         EN.put("하차","Drop-off");
         EN.put("한 번 누르면 계기판","Tap to open Dashboard");
+        EN.put("한 번 더","Again");
         EN.put("한 번 더 누르면 초기화","Tap again to reset");
         EN.put("한강 야경","Han River");
         EN.put("한계령","Hangyeryeong");

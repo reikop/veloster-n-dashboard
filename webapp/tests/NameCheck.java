@@ -53,6 +53,11 @@ final class NameCheck {
         assert LocalQr.app(java.net.InetAddress.getByName("::1")).equals(LocalQr.APP);
         assert LocalQr.app(java.net.InetAddress.getByName("192.168.44.2")).length()==32;
         assert LocalQr.encode(LocalQr.app(java.net.InetAddress.getByName("172.31.255.255"))).length==625;
+        // with the navi's where.php key: 33 x 33
+        String keyed=LocalQr.app(java.net.InetAddress.getByName("192.168.44.2"),"0123456789abcdef0123456789abcdef");
+        assert keyed.equals("https://reikop.io/n-web/#nwKgsAgASNFZ4mrze8BI0VniavN7w"):keyed;
+        assert LocalQr.encode(keyed).length==1089;
+        assert LocalQr.app(java.net.InetAddress.getByName("192.168.44.2"),"not hex").length()==32;
         for(String bad:new String[]{"https://reikop.io/n-web","https://reikop.io/","https://reikop.io/n-web/#nwKgsA","https://reikop.io/n-web/#nwKgs+g","https://reikop.io/n-web/#xwKgsAg","http://veloster.local:8788","https://other.example/"}){
             try{LocalQr.encode(bad);throw new AssertionError();}catch(IllegalArgumentException expected){}
         }

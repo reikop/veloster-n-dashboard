@@ -110,6 +110,15 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
                 e.reply:"OFFLINE";
         }catch(Exception unavailable){return "UNAVAILABLE";}
     }
+    /** 서킷 순위 for N Drive: this car's nickname and claim status, and the sector layout of each circuit. */
+    private static String rank(){
+        com.veloster.vehicle.LapBoard b=com.veloster.vehicle.LapBoard.LIVE;
+        StringBuilder s=new StringBuilder("{\"nick\":\"").append(b.nick().replace("\\","\\\\").replace("\"","\\\""))
+            .append("\",\"status\":\"").append(b.status()).append("\",\"layouts\":{");
+        String[] ids=com.veloster.vehicle.Circuits.ids();
+        for(int i=0;i<ids.length;i++)s.append(i>0?",":"").append('"').append(ids[i]).append("\":\"").append(com.veloster.vehicle.CircuitSession.layout(ids[i])).append('"');
+        return s.append("}}").toString();
+    }
     private String call(Stream source,PanPeer selected,String cmd){
         if(closed||source!=listening)return "OFFLINE";
         if(cmd.startsWith("driveinfo ")||cmd.startsWith("drivejoin ")||cmd.equals("driveoff")
@@ -119,6 +128,14 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
         }
         if(cmd.startsWith("pair "))return pair(source,selected,cmd.substring(5));
         if(cmd.equals("where"))return "WHERE "+WhereToken.get(this);
+        if(cmd.equals("rank")){LapSync.attach(this);return rank();}
+        if(cmd.equals("laps"))return LapSync.recent();
+        if(cmd.startsWith("trace "))return LapSync.trace(cmd.substring(6));
+        if(cmd.startsWith("nick ")){
+            if(!trusted(source,selected))return "PHONE";
+            LapSync.attach(this);
+            return com.veloster.vehicle.LapBoard.LIVE.want(cmd.substring(5));   // claimed at the next internet check
+        }
         if(cmd.startsWith("mileage ")){
             if(!trusted(source,selected))return "PHONE";
             if(!getSharedPreferences("nweb_vault_verifier",MODE_PRIVATE).contains("verifier"))return "UNAVAILABLE";
@@ -157,7 +174,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
         stream.assets=new Stream.WebAssets(){
             public InputStream open(String name)throws IOException{return getAssets().open("nweb/"+name);}
         };
-        lease=p;peer=selected;qr=LocalQr.encode(LocalQr.app(p.local));
+        lease=p;peer=selected;qr=LocalQr.encode(LocalQr.app(p.local,WhereToken.get(this)));
         final Stream source=stream;
         stream.settings=new Stream.Actions(){
             public String call(String cmd){return WebSession.this.call(source,selected,cmd);}

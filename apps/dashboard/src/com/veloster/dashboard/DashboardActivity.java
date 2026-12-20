@@ -23,6 +23,7 @@ public final class DashboardActivity extends Activity {
         super.onCreate(saved);
         DriveSync.attach(this);
         LanguageSettings.init(this);
+        LapSync.attach(this);   // laps timed from here on are kept for the circuit rankings
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,WindowManager.LayoutParams.FLAG_FULLSCREEN);
         setContentView(new FrameLayout(this));

@@ -101,6 +101,18 @@ final class Stream implements Runnable {
             result=a==null?"OFFLINE":a.call(value);
         }
         else if(op.equals("where"))result=a==null?"OFFLINE":a.call("where");
+        else if(op.equals("rank"))result=a==null?"OFFLINE":a.call("rank");
+        else if(op.equals("laps"))result=a==null?"OFFLINE":a.call("laps");
+        else if(op.equals("trace")){
+            // 기록 → 분석: one kept lap trace (LapSync names: time-circuit-Lnumber)
+            if(value==null||!value.matches("trace [0-9]{10,16}-[a-z_]{2,20}-L[0-9]{1,4}"))return null;
+            result=a==null?"OFFLINE":a.call(value);
+        }
+        else if(op.equals("nick")){
+            // 서킷 순위: the nickname this car claims on reikop.io (LapBoard checks the characters)
+            if(value==null||value.length()>40||!value.startsWith("nick ")||value.indexOf('\n')>=0)return null;
+            result=a==null?"OFFLINE":a.call(value);
+        }
         else if(op.equals("pair")){
             // Backup link: the dashboard seals the car's backup root to this RSA key.
             if(value==null||!value.matches("pair [89a-f][0-9a-f]{510}[13579bdf]"))return null;
@@ -217,7 +229,7 @@ final class Stream implements Runnable {
             }
             if(route.equals("POST /settings HTTP/1.1")){
                 String cmd=new String(bytes,"UTF-8");
-                if(!driveCommand(cmd)&&!cmd.matches("list|backup|restore [0-9]{13}|custom [012]{5}[01][012][0123][012][01]|draft|vehicle|pair [89a-f][0-9a-f]{510}[13579bdf]|mileage [0-9a-f]{32} [0-9a-f]{64}")){
+                if(!driveCommand(cmd)&&!cmd.matches("list|rank|laps|trace [0-9]{10,16}-[a-z_]{2,20}-L[0-9]{1,4}|nick [^\\n]{1,34}|backup|restore [0-9]{13}|custom [012]{5}[01][012][0123][012][01]|draft|vehicle|pair [89a-f][0-9a-f]{510}[13579bdf]|mileage [0-9a-f]{32} [0-9a-f]{64}")){
                     reply(out,400,"text/plain");return;
                 }
                 Actions a=settings;

@@ -13,6 +13,7 @@ final class CornerPeaks {
         if("taebaek".equals(id))return new int[]{440,590,800,900,995,1154,1154,1320,1340,1490,1520,1760,1760,1905,1905,1995};
         if("amg".equals(id))return new int[]{235,410,410,620,625,740,765,844,844,925,1010,1110,1845,1972,1972,2095,2115,2280,2300,2505,2525,2640,2745,2860,3145,3280,3355,3420,3540,3690,4020,4088,4088,4195};
         if("pocheon".equals(id))return new int[]{240,315,330,494,494,570,735,830,845,940,940,1020,1055,1160,1410,1565,1725,1838,1838,1945,1955,2065,2065,2180,2185,2295,2460,2592,2592,2700};
+        if(Circuits.custom(id))return new int[0];   // 내 코스: no corner windows
         throw new IllegalArgumentException(id);
     }
     private final int[] edges;

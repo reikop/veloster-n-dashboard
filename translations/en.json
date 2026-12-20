@@ -1082,5 +1082,20 @@
   "휴대폰 인터넷 연결 후 다시 받기": "Connect phone internet, then retry",
   "받지 못했습니다 · 다시 받기": "Download failed · retry",
   "가속·감속 녹음은 페달에 맞춰 전환합니다": "Throttle blends acceleration and coast recordings",
-  "음악과 엔진음이 함께 재생됩니다": "Music and engine audio play together"
+  "음악과 엔진음이 함께 재생됩니다": "Music and engine audio play together",
+  "1위 %s %s": "Top %s %s",
+  "내 순위 %s위": "My rank #%s",
+  "옵티멀": "Optimal",
+  "+ 내 코스 만들기 · 지금 위치가 출발선": "+ New course · start line here",
+  "여기서 끝 · 구간 코스로 저장 (%d m)": "End here · save as point-to-point (%d m)",
+  "기록 취소": "Cancel recording",
+  "한 번 더": "Again",
+  "내 코스 기록 중 · %d m · 출발점으로 돌아오면 저장": "Recording course · %d m · saved back at the start",
+  "외부 GPS (시험)": "External GPS (test)",
+  "외부 GPS %.0f Hz": "Ext. GPS %.0f Hz",
+  "찾는 중": "Searching",
+  "연결 중": "Connecting",
+  "연결됨": "Connected",
+  "다시 연결 중": "Reconnecting",
+  "블루투스 꺼짐": "Bluetooth off"
 }

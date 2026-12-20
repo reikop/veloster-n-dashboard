@@ -12,7 +12,20 @@ public final class GpsFix {
     /** Counts fixes, so a reader can take each one once (CircuitSession). */
     public static volatile int seq;
     public static void set(double latitude,double longitude,float acc){set(latitude,longitude,acc,Float.NaN);}
-    public static void set(double latitude,double longitude,float acc,float kmh){lat=latitude;lon=longitude;accuracy=acc;speedKmh=kmh;at=Math.max(1,System.nanoTime()/1000000);seq++;}
+    public static void set(double latitude,double longitude,float acc,float kmh){set(latitude,longitude,acc,kmh,System.nanoTime()/1000000,false);}
+    /** A fix taken at a given time (System.nanoTime ms): the external receiver's (ExternalGps), placed by its own clock. */
+    public static void set(double latitude,double longitude,float acc,float kmh,long atMs,boolean external){
+        lat=latitude;lon=longitude;accuracy=acc;speedKmh=kmh;at=Math.max(1,atMs);GpsFix.external=external;seq++;
+    }
+    /** The last fix came from the external receiver (외부 GPS). */
+    public static volatile boolean external;
+    /** 외부 GPS as the circuit screen sees it (ExternalGps fills these; no Bluetooth here). */
+    public static volatile boolean externalOn;
+    public static volatile String externalStatus="";
+    public static volatile float externalHz;
+    public static volatile long externalLast;
+    public static volatile Runnable externalToggle;
+    public static boolean externalActive(){return externalOn&&System.nanoTime()/1000000-externalLast<1500;}
     public static boolean any(){return at>0;}
     /** Fresh enough to place the car (the receiver sends about one a second). */
     static final long STALE_MS=5000;

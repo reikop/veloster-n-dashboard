@@ -112,12 +112,17 @@ class SecurityPolicyTest(unittest.TestCase):
             hosts = {"github.com", "release-assets.githubusercontent.com"}
             if p.name == "ReleaseHttp.java":
                 hosts.add("reikop.io")
-                self.assertEqual(src.count('command.add("--url");command.add(LAPS)'), 1)
+                # Ranking bodies and the token reach curl on stdin, never as process arguments.
+                self.assertIn('command.add("--data-binary");command.add("@-")', src)
+                self.assertIn('command.add("--header");command.add("@-")', src)
+                self.assertNotRegex(src, r'command\.add\("X-N-Token|command\.add\(body\)')
                 self.assertIn('WHERE="https://reikop.io/n-web/where.php"', src)
                 self.assertIn('DIAG="https://reikop.io/n-web/diag.php"', src)
                 self.assertEqual(src.count('command.add("--url");command.add(DIAG)'), 1)
                 self.assertIn('scope.begin("reikop.io")', src)
                 self.assertIn('command.add("--url");command.add(WHERE)', src)
+                self.assertIn('LAPS="https://reikop.io/n-web/laps.php"', src)
+                self.assertIn('command.add("--url");command.add(query==null?LAPS:LAPS+query)', src)
             self.assertLessEqual(set(re.findall(r'"https://([^/"]+)', src)), hosts)
             # Only the address notice, owner-requested report and ranking endpoints.
             for url in re.findall(r'"https://reikop\.io[^"]*"', src):
