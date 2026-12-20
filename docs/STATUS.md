@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-20**. Both car apps and all installers use **1.20.1**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-20**. Both car apps and all installers use **1.20.2**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -18,6 +18,8 @@ Reviewed **2026-12-20**. Both car apps and all installers use **1.20.1**. The la
 The installer checks the live product, SDK and incremental build. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.20.2 (55) and My Apps 1.20.2 (41)](releases/v1.20.2.md) give the circuit screen the winding roads' header and ranking panel (lap and sector tabs, this car's place, the first six) and open circuit standings in N Drive's shared ranking dialog. One opt-in now covers the circuit, winding and drag rankings (and 공유 중지 stops all three); before, a winding or drag claim also posted circuit laps without asking. The head unit fetches a board only while its panel is open, and the app-link route now carries the circuit commands. Host tests and rendered screens only; not yet in the car. My Apps receives a version bump only.
 
 [N Dashboard 1.20.1 (54) and My Apps 1.20.1 (40)](releases/v1.20.1.md) add opt-in circuit rankings (best lap and sectors per track, posted with a server token; the VIN is kept only as a keyed hash), a lap log with per-lap traces for N Drive, recorded custom courses (loop or point-to-point), the optimal lap and an external NMEA GPS over Bluetooth (test); KIC, KIC national, Inje and Taebaek get measured sector lines. ECO values no longer blank for a frame when a record arrives while the screen draws; a screen added by an update gets a header tab once, and 설정 → 화면 shows all 25 rows. Host tests only; not yet in the car. My Apps receives a version bump only.
 
@@ -68,6 +70,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-20 · [1.20.2 변경 내역](releases/v1.20.2.md)**
+
+N 계기판 1.20.2(55)는 서킷 화면에 와인딩과 같은 머리줄과 순위 패널(랩·섹터 탭, 내 순위, 상위 6명)을 넣고, N Drive의 서킷 순위를 와인딩·드래그와 같은 순위 창으로 엽니다. 순위 참여 동의는 한 번으로 서킷·와인딩·드래그에 모두 적용되고 공유 중지도 셋을 함께 멈춥니다. 전에는 와인딩·드래그에 등록하면 서킷 기록도 묻지 않고 보냈습니다. 계기판은 순위 화면을 연 동안에만 순위를 받습니다. 호스트 시험과 화면 렌더링만 확인했고 실차 확인 전입니다. 내 앱 1.20.2(41)는 버전만 변경했습니다.
 
 **2026-12-20 · [1.20.1 변경 내역](releases/v1.20.1.md)**
 
