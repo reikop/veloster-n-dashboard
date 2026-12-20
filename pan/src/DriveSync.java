@@ -2,6 +2,7 @@ package com.veloster.dashboard;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import com.veloster.vehicle.LapBoard;
 import com.veloster.vehicle.DriveBoard;
 import com.veloster.vehicle.DragBoard;
 import org.json.JSONArray;
@@ -24,6 +25,21 @@ final class DriveSync {
             public void write(String k,String v){prefs.edit().putString(k,v).apply();}
         };
         board.attach(store);drag.attach(store);
+        // One consent for every ranking from 1.20.2 on; a consent for one ranking alone is not widened.
+        SharedPreferences.Editor old=prefs.edit();
+        for(String k:LapBoard.OLD_SHARES)old.remove(k);
+        old.apply();
+    }
+    private static boolean shared(){return "1".equals(prefs.getString(LapBoard.SHARE,null));}
+    private static boolean claimPending(){for(String w:LapBoard.WANTS)if(prefs.contains(w))return true;return false;}
+    /** 공유 중지 from any of the three rankings: every board stops, pending nicknames are dropped. */
+    static synchronized void stopSharing(Context c){
+        attach(c);
+        SharedPreferences.Editor e=prefs.edit().remove(LapBoard.SHARE);
+        for(String w:LapBoard.WANTS)e.remove(w);
+        e.apply();
+        drag.received(null,null);board.clearBoards();status(true,"");status(false,"");
+        LapSync.attach(c);LapBoard.LIVE.off();
     }
     /** Keep every split paired with the precise run in which it was set. */
     private static int[] dragSnapshot(JSONObject into)throws Exception{
@@ -34,25 +50,22 @@ final class DriveSync {
             return drag.local();
         }
     }
-    /** A winding or drag nickname waits for its claim. */
-    static synchronized boolean claiming(Context c){attach(c);return prefs.contains("drive.want")||prefs.contains("drag.want");}
+    /** A nickname from any ranking waits for its claim. */
+    static synchronized boolean claiming(Context c){attach(c);return claimPending();}
     /** Only WebSession's trusted phone can reach this call. No credential, VIN or GPS is returned. */
     static synchronized String command(Context c,String cmd){
         attach(c);
         boolean racing=cmd.startsWith("drag");
-        String prefix=racing?"drag":"drive",want=prefix+".want",share=prefix+".share";
-        if(cmd.equals(prefix+"off")){
-            prefs.edit().remove(want).putBoolean(share,false).apply();
-            if(racing)drag.received(null,null);else board.clearBoards();
-            status(racing,"");
-            return "OK";
-        }
+        String prefix=racing?"drag":"drive",want=prefix+".want";
+        if(cmd.equals(prefix+"off")){stopSharing(c);return "OK";}
         if(cmd.startsWith(prefix+"join ")){
             String nick=cmd.substring(prefix.length()+5).trim().replaceAll(" +"," ");
             if(!nick.matches("[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ -]{2,16}"))return "BAD";
-            if(prefs.contains(racing?"drive.want":"drag.want")||prefs.contains("want"))return "BUSY";   // "want": the circuit's claim (LapBoard)
+            if(claimPending())return "BUSY";
             boolean owned=prefs.contains("token")&&nick.equals(prefs.getString("nick",""));
-            prefs.edit().putBoolean(share,owned).putString(want,owned?null:nick).apply();
+            SharedPreferences.Editor e=prefs.edit();
+            if(owned)e.putString(LapBoard.SHARE,"1").remove(want);else e.putString(want,nick);
+            e.apply();
             status(racing,"");
             return owned?"OK":"WAIT";
         }
@@ -60,13 +73,13 @@ final class DriveSync {
         String id=racing?"drag":cmd.substring(10);
         if(!racing&&DriveBoard.size(id)==0)return "BAD";
         try{
-            boolean shared=prefs.getBoolean(share,false);
+            boolean shared=shared();
             DriveBoard.Board cached=racing?drag.board():board.board(id);
             if(racing)drag.request(true);
             else if(shared&&board.requested()==null)board.request(id);
             String problem=racing?dragError:error;
             JSONObject info=new JSONObject().put("nick",prefs.getString("nick","")).put("shared",shared)
-                .put("status",!problem.isEmpty()?problem:prefs.contains(want)?"WAIT":shared?"OK":"NONE");
+                .put("status",!problem.isEmpty()?problem:claimPending()?"WAIT":shared?"OK":"NONE");
             JSONArray local=new JSONArray(),ranks=new JSONArray();
             for(int n:racing?dragSnapshot(info):board.local(id))local.put(n);
             if(shared&&cached!=null)for(int n:cached.mine)ranks.put(n);
@@ -95,7 +108,7 @@ final class DriveSync {
             // Keep ownership even if the driver turned sharing off during the request.
             SharedPreferences.Editor edit=prefs.edit().putString("token",token).putString("nick",name);
             boolean current=name.equals(prefs.getString(want,null));
-            if(current)edit.remove(want).putBoolean(racing?"drag.share":"drive.share",true);
+            if(current)edit.remove(want).putString(LapBoard.SHARE,"1");
             edit.apply();status(racing,"");
             return current;
         }
@@ -130,11 +143,11 @@ final class DriveSync {
             racing=prefs.contains("drag.want");
             String want=prefs.getString(racing?"drag.want":"drive.want",null);
             if(want!=null&&!claim(c,want,racing,http,stop))return;
-            boolean shareDrag=prefs.getBoolean("drag.share",false);
+            boolean shareDrag=shared();
             String road=board.requested();
             if(want==null)racing=drag.requested()||(shareDrag&&drag.pending()&&road==null);
             String id=racing?"drag":road;
-            boolean shared=racing?shareDrag:prefs.getBoolean("drive.share",false);
+            boolean shared=shareDrag;
             String token=shared?prefs.getString("token",null):null;
             if(id==null&&token!=null)id=board.pending();
             if(id==null)return;
@@ -154,7 +167,7 @@ final class DriveSync {
             if(!"200".equals(reply[0])){status(racing,"403".equals(reply[0])?"OWNED":"OFFLINE");return;}
             DriveBoard.Board result=decode(id,reply[1]);
             synchronized(DriveSync.class){
-                if(token!=null&&!prefs.getBoolean(racing?"drag.share":"drive.share",false))return;
+                if(token!=null&&!shared())return;
                 if(racing)drag.received(result,sent);else board.received(id,result,sent);
                 status(racing,"");
             }

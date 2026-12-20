@@ -9,8 +9,8 @@ import java.util.regex.Pattern;
  * Circuit rankings on reikop.io (webapp/search/laps.php). Keeps the nickname this car claimed, the token the server
  * gave for it, and the personal bests not yet sent; sync() runs on the phone-internet worker. The VIN is read only
  * for a claim and goes only to the server, which keeps a keyed hash of it. The winding and drag rankings (DriveSync)
- * share the nickname and token, but each ranking has its own consent: laps go out only after 서킷 순위 참여
- * ("lap.share"), never because another ranking claimed the car. No Android: host-tested.
+ * share the nickname, the token and one consent (SHARE): 랭킹 참여 in any of the three publishes all three, and
+ * 공유 중지 stops all three. Laps go out only while it holds. No Android: host-tested.
  */
 public final class LapBoard {
     /** Preferences (one file, so the settings backup keeps the token across a reinstall). */
@@ -22,6 +22,10 @@ public final class LapBoard {
     }
     public static final LapBoard LIVE=new LapBoard();
     public static final String PREFS="circuit_ranking";
+    /** The one consent for the circuit, winding and drag rankings ("1" while given). Before 1.20.2 each ranking had its
+     *  own key (OLD_SHARES); those covered one ranking each, so they are dropped rather than widened to all three. */
+    public static final String SHARE="rank.share";
+    public static final String[] OLD_SHARES={"drive.share","drag.share","lap.share"},WANTS={"want","drive.want","drag.want"};
     /** Status words for the screens and N Drive. */
     public static final String OK="OK",WAIT="WAIT",TAKEN="TAKEN",OWNED="OWNED",NO_VIN="NO_VIN",OFFLINE="OFFLINE",NONE="NONE";
     private static final long BOARD_MS=120000;
@@ -50,10 +54,11 @@ public final class LapBoard {
     // ---- what the driver sees ---------------------------------------------------------------------------------
     public synchronized String nick(){String n=store.get("nick");return n==null?"":n;}
     /** The driver agreed to publish this car's circuit bests (and has not stopped). */
-    public synchronized boolean shared(){return "1".equals(store.get("lap.share"));}
-    /** NONE until the driver joins, WAIT while a nickname waits for the phone's internet, else the last answer. */
+    public synchronized boolean shared(){return "1".equals(store.get(SHARE));}
+    /** NONE until the driver joins, WAIT while a nickname (from any ranking) waits for the phone's internet, else the
+     *  last answer. */
     public synchronized String status(){
-        if(store.get("want")!=null)return WAIT;
+        for(String w:WANTS)if(store.get(w)!=null)return WAIT;
         if(!status.isEmpty())return status;
         return shared()&&store.get("token")!=null?OK:NONE;
     }
@@ -62,12 +67,12 @@ public final class LapBoard {
     public synchronized String want(String name){
         String n=clean(name);
         if(n==null)return "BAD";
-        if(n.equals(nick())&&store.get("token")!=null){store.put("want",null);store.put("lap.share","1");status="";return OK;}
+        if(n.equals(nick())&&store.get("token")!=null){store.put("want",null);store.put(SHARE,"1");status="";return OK;}
         store.put("want",n);status="";
         return WAIT;
     }
-    /** 공유 중지: nothing more is sent. What the server already shows stays, as on the winding and drag boards. */
-    public synchronized void off(){store.put("want",null);store.put("lap.share",null);status="";}
+    /** 공유 중지 (from any ranking): nothing more is sent to any board. What the server already shows stays. */
+    public synchronized void off(){for(String w:WANTS)store.put(w,null);store.put(SHARE,null);status="";}
     /** For N Drive's ranking dialog: the nickname, consent, status, the layout the board is asked with and this car's
      *  bests on the track (lap, then each sector; -1 where none), as JSON. */
     public synchronized String info(String track,String layout){
@@ -129,7 +134,7 @@ public final class LapBoard {
                     String nick=text(r[1],"nick"),t=text(r[1],"token");
                     if(nick!=null)store.put("nick",nick);
                     if(t!=null&&t.matches("[0-9a-f]{64}"))store.put("token",t);
-                    store.put("want",null);store.put("lap.share","1");status=OK;
+                    store.put("want",null);store.put(SHARE,"1");status=OK;
                 }else if(r[0].equals("409")){store.put("want",null);status=TAKEN;}
                 else if(r[0].equals("403")){store.put("want",null);status=OWNED;}
                 else if(r[0].equals("400")){store.put("want",null);status=NO_VIN;}

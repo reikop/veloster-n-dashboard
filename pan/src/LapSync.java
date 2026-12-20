@@ -33,7 +33,7 @@ final class LapSync {
                 if(known.equals(id))return b.info(id,com.veloster.vehicle.CircuitSession.layout(id));
             return "BAD";
         }
-        if(cmd.equals("lapoff")){b.off();return "OK";}
+        if(cmd.equals("lapoff")){DriveSync.stopSharing(c);return "OK";}   // one consent: every ranking stops
         if(cmd.startsWith("lapjoin ")){
             if(DriveSync.claiming(c))return "BUSY";   // one nickname claim at a time
             return b.want(cmd.substring(8));

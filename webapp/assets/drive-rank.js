@@ -1,10 +1,11 @@
 'use strict';
 // Public standings are read-only here. A trusted phone can ask its own head unit to participate.
 // One dialog for the three boards: a winding road (pass counts per direction), drag (best times) and a circuit
-// (best lap and sectors). Each has its own consent on the head unit; the nickname is shared.
+// (best lap and sectors). One nickname and one consent cover all three: 랭킹 참여 in any of them publishes every
+// board, 공유 중지 in any of them stops every board.
 const DriveRank=(()=>{
  const dialog=$('roadBoard'),tabs=$('rbTabs'),rows=$('rbRows'),note=$('rbNote'),form=$('rbForm');
- const words={NONE:'참여하면 차량 GPS로 집계한 기록이 공개됩니다.',WAIT:'차량의 인터넷 연결을 기다리고 있습니다.',
+ const words={NONE:'한 번 참여하면 서킷·와인딩·드래그 기록이 모두 공개됩니다.',WAIT:'차량의 인터넷 연결을 기다리고 있습니다.',
   BUSY:'다른 랭킹의 닉네임 등록이 진행 중입니다.',BAD:'한글·영문·숫자·공백·_·-로 2~16자를 입력하세요.',TAKEN:'이미 사용 중인 닉네임입니다.',
   PHONE:'차량에서 선택한 휴대폰으로 연결하세요.',OWNED:'이 차량의 기존 등록 정보를 복원해 주세요.',
   NO_VIN:'차대번호를 확인할 수 없습니다.',OFFLINE:'차량에서 다음 연결 때 다시 시도합니다.'};
@@ -107,8 +108,7 @@ const DriveRank=(()=>{
   if(waiting&&info?.shared){load();return}
   // The head unit times sectors with its own layout: ask the board for that one.
   if(track&&info&&/^(ac1|est|map):[0-9,]{1,60}$/.test(info.layout)&&info.layout!==layout){layouts[track.id]=info.layout;load();return}
-  const none=drag?'참여하면 드래그 종목별 최고 기록이 공개됩니다.':track?'참여하면 이 차의 서킷별 최고 랩과 섹터 기록이 공개됩니다.':null;
-  note.textContent=words[value]||(none&&info?.status==='NONE'?none:words[info?.status])||(info?.shared?'공유 중 · '+info.nick:'');
+  note.textContent=words[value]||words[info?.status]||(info?.shared?'공유 중 · '+info.nick+' · 서킷·와인딩·드래그':'');
   $('rbEdit').hidden=!info;
   $('rbEdit').textContent=info?.shared?'닉네임 변경':'랭킹 참여';
   $('rbOff').hidden=!(info?.shared||info?.status==='WAIT'||info?.status==='NO_VIN'||info?.status==='OFFLINE');
@@ -153,8 +153,9 @@ const DriveRank=(()=>{
  // r: a road, null for drag; circuit: {id,name} for a circuit board.
  function open(r,back,circuit){
   track=circuit||null;drag=!r&&!track;road=r;reverse=back;slot=drag?2:0;
-  const details=track?'서킷별 최고 랩 타임과 섹터 시간':drag?'드래그 종목별 최고 기록(반응 시간, 0–60·0–100 km/h, 201 m 시간과 통과 속도) 및 해당 주행의 출발·최고 RPM, 최고 속도와 변속별 단수·시간·속도·전후 RPM':'코스·방향별 완주 횟수와 섹터 통과 횟수';
-  $('rbConsent').textContent='이 차의 기존 및 이후 '+details+'를 닉네임과 함께 공개합니다. GPS 좌표'+(track?'와 주행 기록은':'는')+' 전송하지 않습니다. 닉네임은 서킷·와인딩·드래그가 함께 씁니다. 공유를 중지하면 이후 전송만 멈춥니다.';
+  $('rbConsent').textContent='한 번 참여하면 서킷·와인딩·드래그 순위에 모두 적용됩니다. 이 차의 기존 및 이후 기록을 닉네임과 함께 공개합니다: '+
+   '서킷별 최고 랩 타임과 섹터 시간, 와인딩 코스·방향별 완주 횟수와 섹터 통과 횟수, 드래그 종목별 최고 기록(반응 시간, 0–60·0–100 km/h, 201 m 시간과 통과 속도) 및 해당 주행의 출발·최고 RPM, 최고 속도와 변속별 단수·시간·속도·전후 RPM. '+
+   'GPS 좌표와 주행 기록은 전송하지 않습니다. 공유를 중지하면 세 순위 모두 이후 전송을 멈춥니다.';
   $('roadBoardTitle').textContent=track?track.name+' 순위':drag?'드래그 순위':r.name+' 순위';
   makeTabs(track?['랩']:drag?metrics:Array.from({length:r.gates.length+2},(_,i)=>i?'S'+i:'완주'));
   dialog.showModal();load();
