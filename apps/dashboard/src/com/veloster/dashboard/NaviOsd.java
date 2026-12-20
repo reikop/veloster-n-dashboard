@@ -11,6 +11,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -26,7 +27,8 @@ import com.veloster.vehicle.VehicleDash;
  * dashboard is on screen, so with the dashboard away (or this app not installed) the navigation behaves as before.
  * Each banner takes the look of the page on screen (OsdSkin): the navigation's own PNG as is on plain pages, in
  * pixels on Neon Drive, as phosphor on VFD / 레트로 and so on; text OSDs keep the OEM line breaks, warning style
- * and timeout. A tap closes the copy; for an image OSD the navigation is told, as for a touch on its own OSD.
+ * and timeout. A tap closes the copy; for an image OSD the navigation is told, as for a touch on its own OSD. A drag
+ * moves it instead, like the guidance card, and the place is kept for the page (it used to close on the release).
  */
 final class NaviOsd extends View {
     static final String ACTION_SHOW = "com.veloster.navi.OSD";
@@ -54,8 +56,17 @@ final class NaviOsd extends View {
     private BroadcastReceiver receiver;
     private final Runnable expire = new Runnable() { public void run() { refresh(); } };
 
+    /** Dragging: where the finger and the banner started; the saved place for the page on screen (-1: the default). */
+    private float downX, downY;
+    private int startLeft, startTop, page = -2, anchor = -1;
+    private boolean touching, dragging;
+    private final int slop;
+    private final android.content.SharedPreferences prefs;
+
     private NaviOsd(Context c) {
         super(c);
+        slop = ViewConfiguration.get(c).getScaledTouchSlop();
+        prefs = c.getSharedPreferences("pit_vehicle_ui", 0);
         setVisibility(GONE);
     }
 
@@ -200,6 +211,7 @@ final class NaviOsd extends View {
         request = null;
         image = null;
         lines = new String[0];
+        touching = dragging = false;
         setVisibility(GONE);
     }
 
@@ -223,11 +235,18 @@ final class NaviOsd extends View {
     /** Fit short alerts over the overview scale, clear of the speed, gear and RPM numbers. */
     private void placeBanner() {
         View parent = (View) getParent();
-        if (parent == null || art == null) return;
+        if (parent == null || art == null || dragging) return;
         FrameLayout.LayoutParams f = (FrameLayout.LayoutParams) getLayoutParams();
         int w = parent.getWidth(), h = parent.getHeight();
+        int now = VehicleDash.shownPage();
+        if (now != page) { page = now; anchor = prefs.getInt("osd_anchor_" + page, -1); }
         int top = TOP_GAP, left = 0, gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        if (VehicleDash.overviewRpmBar() && art.getWidth() <= 280 * w / 800 && art.getHeight() <= 84 * h / 480) {
+        if (anchor >= 0 && w > 0 && h > 0) {
+            com.veloster.vehicle.GuideLayout.Bounds b = bounds(w, h);
+            gravity = Gravity.TOP | Gravity.LEFT;
+            left = b.left(anchor);
+            top = b.upper(anchor);
+        } else if (VehicleDash.overviewRpmBar() && art.getWidth() <= 280 * w / 800 && art.getHeight() <= 84 * h / 480) {
             gravity = Gravity.TOP | Gravity.LEFT;
             left = 453 * w / 800 - art.getWidth() / 2 - MARGIN;
             top = 128 * h / 480 - MARGIN;
@@ -269,9 +288,55 @@ final class NaviOsd extends View {
         if (request != null && a != null) { fade.setAlpha(drawnAlpha = VehicleDash.naviAlphaValue()); c.drawBitmap(a, MARGIN, MARGIN, fade); }
     }
 
+    private com.veloster.vehicle.GuideLayout.Bounds bounds(int w, int h) {
+        return new com.veloster.vehicle.GuideLayout.Bounds(w, h, art.getWidth() + 2 * MARGIN, art.getHeight() + 2 * MARGIN);
+    }
+
+    private void moveTo(int left, int top) {
+        FrameLayout.LayoutParams f = (FrameLayout.LayoutParams) getLayoutParams();
+        if (f.gravity == (Gravity.TOP | Gravity.LEFT) && f.leftMargin == left && f.topMargin == top) return;
+        f.gravity = Gravity.TOP | Gravity.LEFT;
+        f.leftMargin = left;
+        f.topMargin = top;
+        setLayoutParams(f);
+    }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (request == null) return false;
-        if (e.getAction() == MotionEvent.ACTION_UP) {
+        if (request == null || art == null) return false;
+        View parent = (View) getParent();
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            downX = e.getRawX();
+            downY = e.getRawY();
+            startLeft = getLeft();
+            startTop = getTop();
+            touching = true;
+            dragging = false;
+            return true;
+        }
+        if (!touching) return true;
+        if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
+            touching = dragging = false;
+            placeBanner();
+            return true;
+        }
+        float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+        if (dx * dx + dy * dy > slop * slop) dragging = true;
+        if (dragging && parent != null && parent.getWidth() > 0) {
+            com.veloster.vehicle.GuideLayout.Bounds b = bounds(parent.getWidth(), parent.getHeight());
+            int x = b.x(startLeft + Math.round(dx)), y = b.y(startTop + Math.round(dy));
+            moveTo(x, y);
+            if (action == MotionEvent.ACTION_UP) {
+                touching = dragging = false;
+                anchor = b.anchor(x, y);
+                page = VehicleDash.shownPage();
+                prefs.edit().putInt("osd_anchor_" + page, anchor).apply();
+                placeBanner();
+            }
+            return true;
+        }
+        if (action == MotionEvent.ACTION_UP) {
+            touching = false;
             // as the OEM: a touch closes the text OSD, and the image OSD (always timed) telling the engine; the other stays
             if (request.image) {
                 Intent i = new Intent(ACTION_USER_CLOSE);
