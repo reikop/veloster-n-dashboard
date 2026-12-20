@@ -197,10 +197,15 @@ final class ReleaseHttp implements Source {
         }finally{if(scope!=null)scope.end();}
     }
     static final String LAPS="https://reikop.io/n-web/laps.php";
-    /** Fixed ranking endpoint. Credentials and the opt-in VIN travel over stdin, never in process arguments. */
-    String[] laps(String body,Stop stop)throws Exception{
-        byte[] data=body.getBytes("UTF-8");
-        need(data.length<=2048,"PROTOCOL");
+    /** Fixed ranking endpoint: a JSON POST. Credentials and the opt-in VIN travel over stdin, never in process arguments. */
+    String[] laps(String body,Stop stop)throws Exception{return laps(null,body,null,stop);}
+    /** A JSON POST (body) or a circuit board GET (query, with this car's token for its rank). The token goes to curl as a
+     *  header on stdin, so it never appears in process arguments either. Status and body. */
+    String[] laps(String query,String body,String token,Stop stop)throws Exception{
+        byte[] data=(query==null?body:token==null?"":"X-N-Token: "+token+"\n").getBytes("UTF-8");
+        need(query==null?body!=null&&token==null&&data.length<=2048
+            :body==null&&query.matches("\\?track=[a-z_]{2,20}(&layout=[a-z0-9]{2,4}:[0-9,]{1,60})?"),"PROTOCOL");
+        need(token==null||token.matches("[0-9a-f]{64}"),"PROTOCOL");
         Scoped scope=route instanceof Scoped?(Scoped)route:null;
         try{
             if(scope!=null)scope.begin("reikop.io");
@@ -209,10 +214,10 @@ final class ReleaseHttp implements Source {
                 "--ipv4","--http1.1","--proto","=https","--tlsv1.2","--cacert",ca.getPath(),"--proxy","","--noproxy","*",
                 "--connect-timeout","5","--max-time","10","--max-filesize","65536","--user-agent",AGENT,
                 "--write-out","\n%{http_code}"));
-            command.add("--header");command.add("Content-Type: application/json");
-            command.add("--data-binary");command.add("@-");
+            if(query==null){command.add("--header");command.add("Content-Type: application/json");command.add("--data-binary");command.add("@-");}
+            else if(token!=null){command.add("--header");command.add("@-");}
             command.addAll(route.binding());
-            command.add("--url");command.add(LAPS);
+            command.add("--url");command.add(query==null?LAPS:LAPS+query);
             Process child=new ProcessBuilder(command).start();
             try{
                 child.getOutputStream().write(data);child.getOutputStream().close();

@@ -195,7 +195,14 @@ public final class VehicleDash extends View implements Runnable {
             Theme.select(p.getString("theme","n"));
             {int[] o=DashboardPage.parse(p.getString("dashboard_order",null));int h=p.getInt("dashboard_hidden",0);
              // The favourites line (i30 PD build v1.22): none saved = under the 7th shown screen of the order as it is now
-             DashboardPage.configureSaved(o,h,p.getInt("dashboard_fav",-1));}
+             // A screen added by an update joins the end of the favourites once, so it has a tab.
+             int known=p.getInt("dashboard_known",DashboardPage.KNOWN_BEFORE_ECO);
+             boolean added=DashboardPage.configureSaved(o,h,p.getInt("dashboard_fav",-1),known);
+             if(known!=DashboardPage.KNOWN){
+                 android.content.SharedPreferences.Editor e=p.edit().putInt("dashboard_known",DashboardPage.KNOWN);
+                 if(added)e.putString("dashboard_order",DashboardPage.csv(DashboardPage.order())).putInt("dashboard_fav",DashboardPage.fav());
+                 e.apply();
+             }}
             clock12=p.getBoolean("clock_12h",false);
             loadFloat(p);loadSound(a,p);
             modeColor=p.getBoolean("mode_color",false);modeScreen=p.getBoolean("mode_screen",false);
@@ -355,7 +362,19 @@ public final class VehicleDash extends View implements Runnable {
         } catch(RuntimeException e) { android.util.Log.e("VehicleDash","attach failed",e); }
     }
     /** Independent APK entry: no OEM view or disappearing entry button is involved. */
+    private static boolean coursesLoaded;
+    /** 내 코스: the recorded courses from the preferences (kept there, so the settings backup has them), once. */
+    public static synchronized void loadCourses(android.content.Context c){
+        if(coursesLoaded)return;
+        coursesLoaded=true;
+        final android.content.SharedPreferences p=c.getApplicationContext().getSharedPreferences("pit_vehicle_ui",0);
+        try{Circuits.setCustom(p.getString("custom_courses",""));}catch(ClassCastException ignored){}
+        CircuitSession.saver=new CircuitSession.Courses(){public void save(String text){p.edit().putString("custom_courses",text).apply();}};
+        CircuitSession.LIVE.coursesChanged();
+        ExternalGps.init(c);
+    }
     public static void attachStandalone(Activity a){
+        loadCourses(a);
         FrameLayout parent=(FrameLayout)a.findViewById(android.R.id.content);
         VehicleDash dash=new VehicleDash(a);dash.standalone=true;dash.blocked=false;
         // Start on the first dashboard launch after restoring region, independent of the selected tab.
@@ -508,9 +527,13 @@ public final class VehicleDash extends View implements Runnable {
     public static void temperatures(byte[] data) { DATA.temperatures(data,SystemClock.elapsedRealtime()); }
     public static void gforce(byte[] data) {
         long t=System.nanoTime()/1000000L; // same clock as GpsFix
-        float lateral=DATA.gforce(data,SystemClock.elapsedRealtime());
+        long now=SystemClock.elapsedRealtime();
+        float lateral=DATA.gforce(data,now);
         CircuitSession.LIVE.lateral(lateral,t);
+        // the lap trace (CircuitSession: at most 10 a second, only while timing)
+        CircuitSession.LIVE.channels(t,fresh(7,now),fresh(9,now),fresh(10,now),lateral);
     }
+    private static float fresh(int signal,long now){Telemetry.Sample s=DATA.sample(signal,now);return s.valid&&s.ageMs<1000?s.value:Float.NaN;}
     /** My Car: longitudinal and lateral g, km/h and steering angle. Missing values are NaN. */
     public static void carReadings(float[] out,long now){ DATA.carReadings(out,now); }
     public static void wheels(byte[] data) { DATA.wheels(data,SystemClock.elapsedRealtime()); }

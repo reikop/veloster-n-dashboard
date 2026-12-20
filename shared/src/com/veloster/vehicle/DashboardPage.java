@@ -90,6 +90,22 @@ public final class DashboardPage {
         }
         configure(o,h,f<0?defaultFav(o,h):f);
     }
+    /** Every screen ID, and the ones a build before ECO knew (a missing saved mask). */
+    public static final int KNOWN=(1<<ID_LIMIT)-1,KNOWN_BEFORE_ECO=(1<<ECO)-1;
+    /** As configureSaved, then a screen the saved mask lacks (added by an update) joins the end of the favourites once:
+     *  appended under the line it would have no tab. True if one was added; save the order, the line and KNOWN. */
+    public static boolean configureSaved(int[] o,int h,int f,int known){
+        configureSaved(o,h,f);
+        int[] ord=order.clone();int line=fav;boolean added=false;
+        for(int p=0;p<ID_LIMIT;p++){
+            if(p==LEGACY_VFD||(known&(1<<p))!=0||(hidden&(1<<p))!=0)continue;
+            int i=0;while(ord[i]!=p)i++;
+            if(i<line)continue;
+            System.arraycopy(ord,line,ord,line+1,i-line);ord[line++]=p;added=true;
+        }
+        if(added)configure(ord,hidden,line);
+        return added;
+    }
     public static void configure(int[] newOrder,int newHidden){configure(newOrder,newHidden,fav);}
     public static void configure(int[] newOrder,int newHidden,int newFav){order=validOrder(newOrder);hidden=validHidden(newHidden);fav=validFav(newFav);shown=slots(order,hidden);tabs=tabs(order,hidden,fav,current);}
     /** The screen on show (VehicleDash.setPage): it gets a tab at the end of the strip when it is not a favourite. */

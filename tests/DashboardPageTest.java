@@ -94,6 +94,17 @@ public class DashboardPageTest {
   check(DashboardPage.tileAt(5,5)==-1,"the header is no tile");
   DashboardPage.configure(null,DashboardPage.toggle(DashboardPage.toggle(0,DashboardPage.TAXI),DashboardPage.RECORDS),7);
   check(DashboardPage.layout().label.length==DashboardPage.GROUPS-1&&DashboardPage.layout().page.length==DashboardPage.COUNT-2,"a group with none shown is left out");
+  check(DashboardPage.COUNT+1<=27,"설정 → 화면 fits every screen and the line in three columns of nine (SettingsPanel.ROWS)");
+  // A screen added by an update joins the end of the favourites once.
+  check(DashboardPage.configureSaved(null,0,-1,DashboardPage.KNOWN_BEFORE_ECO),"ECO is new to a default setup");
+  check(DashboardPage.fav()==8&&DashboardPage.order()[7]==DashboardPage.ECO&&DashboardPage.starred(DashboardPage.ECO),"ECO follows the seven default favourites");
+  check(DashboardPage.tabs()[7]==DashboardPage.ECO,"ECO has a tab");
+  int[] mine={3,0,2,1,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23};
+  check(DashboardPage.configureSaved(mine,1<<DashboardPage.TAXI,3,DashboardPage.KNOWN_BEFORE_ECO),"ECO is new to a saved order");
+  int[] got=DashboardPage.order();
+  check(DashboardPage.fav()==4&&got[0]==3&&got[1]==0&&got[2]==2&&got[3]==DashboardPage.ECO&&got[4]==1&&DashboardPage.hidden()==1<<DashboardPage.TAXI,"the saved order and line stay, ECO joins after them");
+  check(!DashboardPage.configureSaved(DashboardPage.order(),0,1,DashboardPage.KNOWN)&&!DashboardPage.starred(DashboardPage.ECO),"once known, a screen moved under the line stays there");
+  check(!DashboardPage.configureSaved(null,1<<DashboardPage.ECO,-1,DashboardPage.KNOWN_BEFORE_ECO)&&!DashboardPage.starred(DashboardPage.ECO),"a hidden new screen is not added");
   DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);DashboardPage.setCurrent(DashboardPage.OVERVIEW);
   System.out.println("PASS: header tabs (favourites + the screen on show), header buttons, screen list order/hide/favourites line, list grid, reveal, clamp and drag rejection");
  }

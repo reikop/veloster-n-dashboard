@@ -25,6 +25,14 @@
 
 내비가 휴대폰 인터넷으로 직접 보낸 진단(`X-N-Diag: v1 <번호>`, raw deflate, 최대 2 MB, Origin 없음)이나, QR 최대 4장을 휴대폰이 모아 보낸 진단(`https://reikop.io` 출처만)을 저장한다. GET은 휴대폰이 여는 안내 페이지다. `where.php`와 같은 `NWEB_SEARCH_DIR`의 `diag/`에 `<UTC 시각>-<진단 번호>.txt.gz`(0600)로 저장하며 `gzip -dc`로 읽는다. 60일·최대 500건 보관, 분당 20건 제한이며 접속 주소는 남기지 않는다. `ocr.php`처럼 한 번 따로 올린다. 시험: `python3 webapp/tests/diag.py`
 
+## 서킷 순위 (`laps.php`)
+
+`where.php`와 같은 전용 디렉터리(`NWEB_SEARCH_DIR`)를 쓰고, PHP 8.1 이상과 PDO SQLite가 필요하다. `/n-web/laps.php`로 한 번 게시한다(정적 배포 대상이 아니다).
+
+- 처음 요청 때 같은 디렉터리에 `laps.key`(차대번호 HMAC 키, 0600)와 `laps.sqlite`를 만든다. 키를 잃으면 모든 차가 기존 순위와 분리되므로 디렉터리를 백업한다.
+- 쓰기는 내비만 한다(`Origin` 헤더가 있는 POST는 거부). 읽기(GET)는 설치형 앱, 차량 화면, 사설 IPv4 `:8787`에서 허용한다. 분당 240회 쓰기 제한, 차 5,000대 제한.
+- `python3 webapp/tests/laps.py`로 임시 서버에서 차대번호 해시 저장, 닉네임 중복, 토큰 소유, 최고 기록 갱신, 순위, CORS를 시험한다.
+
 ## 와인딩 순위 (`laps.php`)
 
 - PHP 8.1 이상, PDO SQLite, mbstring이 필요하다. `python3 webapp/tests/laps.py`로 임시 디렉터리의 로컬 서버에서 검증한다.

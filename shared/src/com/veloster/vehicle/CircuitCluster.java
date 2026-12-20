@@ -59,6 +59,24 @@ final class CircuitCluster extends ClusterKit {
         int[] r=new int[o.length];for(int i=0;i<r.length;i++)r[i]=o[i];return r;
     }
     private String km(double m){return m<1000?Fmt.f("%.0f m",m):Fmt.f("%.0f km",m/1000);}
+    private String rankBoard,rankText="";
+    /** 서킷 순위 (reikop.io, through the phone): this car's place and the first place on this track, when known. */
+    private String rank(){
+        if(session.circuit<0)return "";
+        String id=Circuits.id(session.circuit);
+        LapBoard.LIVE.viewing(id);
+        String board=LapBoard.LIVE.board(id);
+        if(board!=rankBoard){
+            rankBoard=board;
+            String[] s=LapBoard.summary(board);
+            rankText="";
+            try{
+                if(s!=null&&s[0]!=null)rankText=String.format(Locale.US,t("1위 %s %s"),s[0],LapTimer.format(Long.parseLong(s[1])));
+                if(s!=null&&s[2]!=null)rankText=String.format(Locale.US,t("내 순위 %s위"),s[2])+(rankText.isEmpty()?"":" · "+rankText);
+            }catch(NumberFormatException ignored){rankText="";}
+        }
+        return rankText;
+    }
     private long current(){return lap.state()==CircuitLap.TIMING?session.fixT+(System.nanoTime()/1000000-session.fixNano)-lap.startAt:-1;}
 
     @Override protected void draw(Canvas c){
@@ -78,12 +96,16 @@ final class CircuitCluster extends ClusterKit {
         if(session.circuit>=0)text(c,Fmt.f("%.2f km",Circuits.lengthM(session.circuit)/1000f),346,MT+24,13,MU,Paint.Align.RIGHT,Typeface.DEFAULT);
         String sub=session.chosen<0?t("자동 · 가장 가까운 서킷"):t("직접 선택");
         if(session.circuit>=0&&Circuits.lineEstimated(session.circuit))sub+=" · "+t("출발선 위치는 추정");
-        fitLabel(c,sub,ML+14,MT+44,12,318,MU);
+        String rank=rank();
+        float room=rank.isEmpty()?318:318-width(rank,12,Typeface.DEFAULT_BOLD)-10;
+        fitLabel(c,sub,ML+14,MT+44,12,room,MU);
+        if(!rank.isEmpty())text(c,rank,MR-14,MT+44,12,ACC,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
         if(listing)list(c);
         else if(session.circuit>=0){
             map(c);
             if(GpsFix.any()&&!GpsFix.fresh())hint(c,t("GPS 끊김"),MB-16);
             else if(GpsFix.any()&&session.dist[session.circuit]>1000)hint(c,String.format(Locale.US,t("서킷까지 %s"),km(session.dist[session.circuit])),MB-16);
+            else if(CourseRecorder.LIVE.recording())hint(c,String.format(Locale.US,t("내 코스 기록 중 · %d m · 출발점으로 돌아오면 저장"),CourseRecorder.LIVE.metres()),MB-16);
             else if(lap.state()==CircuitLap.WAIT)hint(c,GpsFix.any()?t("출발선을 지나면 1랩이 시작됩니다"):t("GPS 신호를 기다리는 중"),MB-16);
         }else{
             float x=(ML+MR)/2,y=265;
@@ -105,7 +127,8 @@ final class CircuitCluster extends ClusterKit {
         boolean timing=lap.state()==CircuitLap.TIMING;
         for(int i=0;i<6;i++)for(int j=0;j<3;j++)if((i+j)%2==0)fill(c,L+95+i*7,68+j*7,L+102+i*7,75+j*7,0xff7997a5);
         bold(c,timing?"LAP "+(lap.laps+1):"LAP —",L,84,16,ACC,Paint.Align.LEFT);
-        String gps=!GpsFix.any()?t("GPS 없음"):!GpsFix.fresh()?t("GPS 끊김"):Float.isNaN(GpsFix.accuracy)?"GPS":Fmt.f("GPS ±%.0f m",GpsFix.accuracy);
+        String gps=!GpsFix.any()?t("GPS 없음"):!GpsFix.fresh()?t("GPS 끊김"):GpsFix.external&&GpsFix.externalActive()?Fmt.f(t("외부 GPS %.0f Hz"),GpsFix.externalHz):
+            Float.isNaN(GpsFix.accuracy)?"GPS":Fmt.f("GPS ±%.0f m",GpsFix.accuracy);
         text(c,gps,R,84,12,GpsFix.fresh()?MU:BAD,Paint.Align.RIGHT,Typeface.DEFAULT);
         bold(c,LapTimer.format(current()),L,136,44,timing?TX:MU,Paint.Align.LEFT);
         // live gap to the best lap: the number, and a bar from the middle (a full side = 2 s), green ahead / red behind
@@ -116,18 +139,22 @@ final class CircuitCluster extends ClusterKit {
         fill(c,bx0,171,bx1,175,LN);fill(c,mid-1,162,mid+1,184,MU);
         if(has){float f=clamp(g/2000f,-1,1)*half;fill(c,Math.min(mid,mid+f),165,Math.max(mid,mid+f),181,gc);}
         text(c,t("최고 랩 대비"),bx0,160,10,MU,Paint.Align.LEFT,Typeface.DEFAULT);
-        String[] k={"BEST","LAST",t("예상")};
+        // the optimal lap: the best of each sector this session, added up
+        String[] k={"BEST","LAST",t("예상"),t("옵티멀")};
         long pred=has&&lap.best>0?lap.best+g:-1;
-        String[] val={LapTimer.format(lap.best),LapTimer.format(lap.last),LapTimer.format(pred)};
-        for(int i=0;i<3;i++){float y=224+i*28;
+        String[] val={LapTimer.format(lap.best),LapTimer.format(lap.last),LapTimer.format(pred),LapTimer.format(session.optimal())};
+        for(int i=0;i<4;i++){float y=218+i*23;
             fill(c,L+73,y-8,L+138,y-6,i==0?ACC:LN);
             text(c,k[i],L,y,12,MU,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-            bold(c,val[i],R,y,20,i==0?ACC:TX,Paint.Align.RIGHT);}
-        line(c,L,290,R,290,1,LN);
+            bold(c,val[i],R,y,18,i==0?ACC:TX,Paint.Align.RIGHT);}
+        line(c,L,294,R,294,1,LN);
         // speed and gear, then rpm against the redline
         float v=v(7),rpm=v(0);
         bold(c,fmt("%.0f",v),L,340,40,TX,Paint.Align.LEFT);
         text(c,"km/h",L+86,340,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);
+        // speed against the best lap at this point of the track
+        float sg=timing?lap.speedGap:Float.NaN;
+        if(!Float.isNaN(sg))bold(c,(sg>=0?"+":"")+fmt("%.0f",sg),L+86,322,14,sg>=0?GOOD:BAD,Paint.Align.LEFT);
         bold(c,gear(),R,340,38,ACC,Paint.Align.RIGHT);
         float top=prof.maxRpm,red=prof.redline,w=R-L;
         fill(c,L,352,R,362,LN);fill(c,L+w*red/top,352,R,362,0xff3a1a1e);
@@ -149,16 +176,34 @@ final class CircuitCluster extends ClusterKit {
         bold(c,ask?t("한 번 더 누르면 초기화"):t("초기화"),R-52,465,ask?10:12,ask?BAD:MU,Paint.Align.CENTER);
     }
     /** 자동, then every circuit nearest first with its distance; the one in use is marked. */
+    /** 내 코스: the rows after the circuits (start a course, or end / cancel the one being recorded). */
+    private int extraRows(){return CourseRecorder.LIVE.recording()?3:2;}
+    private float rowH(int[] o){return Math.min(ROW,(MB-8-LIST_T)/(o.length+1+extraRows()));}
+    private int deleteAsk=-1;private long deleteAt;
     private void list(Canvas c){
-        int[] o=order();
+        int[] o=order();float h=rowH(o),ty=h*0.6f+4;
         for(int r=0;r<=o.length;r++){
-            float y=LIST_T+r*ROW;boolean on=r==0?session.chosen<0:session.chosen==o[r-1];
-            round(c,ML+10,y,MR-10,y+ROW-6,6,on?0xff1d2a30:0xff15181a);
-            if(on)fill(c,ML+10,y,ML+14,y+ROW-6,ACC);
+            float y=LIST_T+r*h;boolean on=r==0?session.chosen<0:session.chosen==o[r-1];
+            round(c,ML+10,y,MR-10,y+h-6,6,on?0xff1d2a30:0xff15181a);
+            if(on)fill(c,ML+10,y,ML+14,y+h-6,ACC);
             String a=r==0?t("자동 · 가장 가까운 서킷"):t(Circuits.name(o[r-1]));
-            bold(c,a,ML+24,y+27,15,on?TX:MU,Paint.Align.LEFT);
-            if(r>0&&GpsFix.any())text(c,km(session.dist[o[r-1]]),MR-22,y+27,13,MU,Paint.Align.RIGHT,Typeface.DEFAULT);
+            bold(c,a,ML+24,y+ty,15,on?TX:MU,Paint.Align.LEFT);
+            boolean mine=r>0&&o[r-1]>=Circuits.builtIn();
+            if(r>0&&GpsFix.any())text(c,km(session.dist[o[r-1]]),mine?MR-74:MR-22,y+ty,13,MU,Paint.Align.RIGHT,Typeface.DEFAULT);
+            if(mine){boolean ask=deleteAsk==o[r-1]&&now-deleteAt<3000;
+                bold(c,ask?t("한 번 더"):t("삭제"),MR-22,y+ty,12,ask?BAD:MU,Paint.Align.RIGHT);}
         }
+        boolean rec=CourseRecorder.LIVE.recording();
+        float y=LIST_T+(o.length+1)*h;
+        round(c,ML+10,y,MR-10,y+h-6,6,0xff15181a);
+        bold(c,rec?String.format(Locale.US,t("여기서 끝 · 구간 코스로 저장 (%d m)"),CourseRecorder.LIVE.metres()):t("+ 내 코스 만들기 · 지금 위치가 출발선"),
+            ML+24,y+ty,14,ACC,Paint.Align.LEFT);
+        if(rec){y+=h;round(c,ML+10,y,MR-10,y+h-6,6,0xff15181a);bold(c,t("기록 취소"),ML+24,y+ty,14,BAD,Paint.Align.LEFT);}
+        // 외부 GPS (test): on / off, and what the link does
+        y+=h;boolean ext=GpsFix.externalOn;
+        round(c,ML+10,y,MR-10,y+h-6,6,0xff15181a);
+        bold(c,t("외부 GPS (시험)"),ML+24,y+ty,14,ext?TX:MU,Paint.Align.LEFT);
+        text(c,ext?t("켜짐")+(GpsFix.externalStatus.isEmpty()?"":" · "+t(GpsFix.externalStatus)):t("꺼짐"),MR-22,y+ty,13,ext?ACC:MU,Paint.Align.RIGHT,Typeface.DEFAULT);
     }
     private void hint(Canvas c,String s,float y){
         float size=15;while(size>11&&width(s,size,Typeface.DEFAULT_BOLD)>MR-ML-24)size--;
@@ -444,9 +489,22 @@ final class CircuitCluster extends ClusterKit {
         }
         if(x>=ML&&x<=MR&&y>=MT&&y<MT+48){listing=!listing;return true;}   // the name: open / close the list
         if(listing){
+            int[] o=order();float h=rowH(o);
+            int r=(int)((y-LIST_T)/h);
+            if(x<ML||x>MR||y<LIST_T||r>o.length+extraRows()){listing=false;return true;}   // outside the rows: just close
+            if(r==o.length+1){   // start a course, or keep the one being recorded as point-to-point
+                if(CourseRecorder.LIVE.recording()){if(session.finishCourse())listing=false;}
+                else if(session.startCourse())listing=false;
+                return true;
+            }
+            if(r==o.length+extraRows()){Runnable tg=GpsFix.externalToggle;if(tg!=null)tg.run();return true;}   // the last row
+            if(r==o.length+2){session.cancelCourse();listing=false;return true;}
+            if(r>0&&o[r-1]>=Circuits.builtIn()&&x>MR-60){   // 삭제, tapped twice within 3 s
+                if(deleteAsk==o[r-1]&&now-deleteAt<3000){deleteAsk=-1;session.deleteCourse(o[r-1]);}
+                else{deleteAsk=o[r-1];deleteAt=now;}
+                return true;
+            }
             listing=false;
-            int r=(int)((y-LIST_T)/ROW);int[] o=order();
-            if(x<ML||x>MR||y<LIST_T||r>o.length)return true;   // outside the rows: just close
             session.choose(r==0?-1:o[r-1]);
             return true;
         }

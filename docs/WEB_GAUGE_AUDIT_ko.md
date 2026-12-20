@@ -46,10 +46,10 @@
 
 | 코스 | 확인한 자료와 한계 | 앱에서 사용하는 경계 |
 |---|---|---|
-| KIC 풀코스 | [FIA 2013 한국 GP 도면](https://www.fia.com/sites/default/files/external_archive/node4128/14-korea-circuit-print.pdf)의 T1은 6번 코너 이후, T2는 12~13번 코너 사이다. 당시 공인 길이 5.615 km와 앱 중심선 5.587 km에 차이가 있다. | 앱 중심선에 투영한 약 52.6%, 79.6%. 현재 설비 위치는 미확인 |
-| KIC 상설 | [운영사 트랙 안내](https://koreacircuit.com/)에서 상설 3.04 km와 풀코스의 구성이 달라 풀코스의 계측선을 적용하지 않았다. | 가상 3분할 |
-| 인제 스피디움 | [인제 TCR 금요일 연습 주행 인터뷰](https://www.race24.asia/en-us/articles/43256)에서 2섹터를 언급한다. 정확한 경계 좌표는 확인하지 못했다. | 가상 3분할 |
-| 태백 스피드웨이 | [51GT3의 코스 자료](https://51gt3.com/ko/track/Taebaek-Speedway)와 앱의 코스 길이가 다르다. 같은 경로에 적용할 공식 계측선은 미확인이다. | 가상 3분할 |
+| KIC 풀코스 | 2026-12-19부터 소유자가 제공한 KIC 구간 지도의 2·3번 계측선(3번 코너 직후, 마지막 구간 입구)을 쓴다. 지도의 코너 위치를 앱 중심선에 맞춰 옮겼고 오차는 약 ±2%다. 지도의 1번 선은 앱 출발선보다 약 3% 뒤에 놓였다. 이전에는 [FIA 2013 한국 GP 도면](https://www.fia.com/sites/default/files/external_archive/node4128/14-korea-circuit-print.pdf)의 6번 코너 이후·12~13번 코너 사이(약 52.6%, 79.6%)를 썼다. | 약 33.1%, 77.1% |
+| KIC 상설 | 2026-12-19부터 [LapMeta의 National Circuit 지도](https://lapmeta.com/en/track/variation/372)(코너 1~10, 계측선 없음)의 코너 묶음으로 나눈다: 출발~T1-T3, T4 앞 직선~T7, T8 앞 직선~결승선. 공식 계측선이 아니라 앱이 정한 구간이다. 그 지도의 출발선은 앱의 추정 출발선보다 메인 직선 서쪽(약 100 m 앞)에 있다. | 약 27%, 60% |
+| 인제 스피디움 | 2026-12-19부터 Assetto Corsa 트랙 "SideBySide Inje Circuit" v0.21(SideBySide)의 계측선 AC_TIME_1·2 위치만 쓴다. 트랙의 AI 주행선을 앱 중심선에 맞춰(평균 8.9 m 차이) 계측선을 옮겼다. 게임의 출발선은 앱 출발선(공식 컨트롤 라인)보다 230 m 앞이라 S1·S3 길이는 게임과 다르다. 실제 대회 계측선과 같은지는 미확인이다. | 약 52.8%, 81.4% |
+| 태백 스피드웨이 | 2026-12-19부터 서킷 안내도(코너 1T~6T, 출발선 표시, 계측선 없음)의 코너 묶음으로 나눈다: 출발~1T·2T~3T 진입, 3T~5T, 6T 복합~결승선. 공식 계측선이 아니라 앱이 정한 구간이다. 안내도의 출발선 위치는 앱 출발선과 같다. | 약 43%, 64% |
 | 용인 AMG 스피드웨이 | [Gridtime 코스도](https://gridtime.aluxzenlabs.com/en/circuits/kr/amg-speedway)에서 현재 대회의 중간 계측선 위치는 확인하지 못했다. | 가상 3분할 |
 | 포천 레이스웨이 | [LapTrophy 코스 자료](https://www.laptrophy.com/tracks/glh0bo-Pocheon-Raceway)에서 공식 중간 계측선 위치는 확인하지 못했다. | 가상 3분할 |
 

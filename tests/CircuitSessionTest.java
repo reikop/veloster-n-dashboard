@@ -17,7 +17,7 @@ public final class CircuitSessionTest {
         long t=10000;
         fix(s,-step/2,t);
         fix(s,step/2,t+=1000);
-        int[] gates=c==1?CircuitSession.KIC_GATES:CircuitSession.VIRTUAL_GATES;
+        int[] gates=CircuitSession.gates(Circuits.id(c));
         assert s.lap.reverse()==reverse;
         for(int n=1;n<=7;n++){
             for(int i=1;i<=steps;i++){

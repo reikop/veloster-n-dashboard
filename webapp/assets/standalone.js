@@ -97,6 +97,7 @@ const CarLink=(()=>{
    for(let i=2;i<=254;i++)if(net+i!==last)android.push(net+i);
    for(let i=0;i<android.length;i+=32)groups.push(android.slice(i,i+32));
   }
+  groups.remembered=!!last;
   return groups;
  }
  // The navi reports its address on the phone link to the site (where.php) under a
@@ -123,14 +124,18 @@ const CarLink=(()=>{
  function rtcConnect(){
   const peers=new Set(),groups=rtcGroups(),known=new Set(groups.flat());
   return new Promise((resolve,reject)=>{
-   let left=groups.length+1,won=null;
+   let left=groups.length+1,won=null,scanning=false;
    const fail=()=>{if(--left===0&&!won)reject(Error('rtc'))};
    const attempt=hosts=>rtcPort(hosts,peers).then(p=>{
     if(won){p.close();return}
     won=p;resolve(p);
     for(const pc of peers)if(pc!==p.pc)pc.close();
-   },fail);
-   for(const hosts of groups)attempt(hosts);
+   },()=>{fail();scan()});
+   // The address the navi QR (or the last connection) left, and the site's answer for its key, come first; the
+   // tethering ranges only when those have not connected within 2.5 s.
+   const scan=()=>{if(scanning||won)return;scanning=true;for(const hosts of groups.slice(1))attempt(hosts)};
+   attempt(groups[0]);
+   if(groups.remembered)setTimeout(scan,2500);else scan();
    rtcWhere().then(ips=>{
     const fresh=ips.filter(ip=>!known.has(ip));
     if(fresh.length&&!won)attempt(fresh);else fail();

@@ -57,6 +57,7 @@ final class Gps implements LocationListener {
     @Override public void onLocationChanged(final Location l){ui.post(new Runnable(){public void run(){fix(l);}});}
     private void fix(Location l){
         if(running!=this)return;
+        if(GpsFix.externalActive())return;   // 외부 GPS delivers: its 10 Hz fixes stand in for these
         long now=SystemClock.elapsedRealtime();
         if(!GpsFix.any())android.util.Log.i("VehicleDash","GPS first fix after "+(now-startAt)/1000+" s");
         GpsFix.set(l.getLatitude(),l.getLongitude(),l.hasAccuracy()?l.getAccuracy():Float.NaN,l.hasSpeed()?l.getSpeed()*3.6f:Float.NaN);fixes++;

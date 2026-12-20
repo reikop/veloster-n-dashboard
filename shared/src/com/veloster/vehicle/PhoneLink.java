@@ -206,11 +206,13 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
         private void preview(Canvas c){
             label(c,t("N Drive QR","N Drive QR"),597,133,18,236,WHITE,true,true);
             byte[] qr=data.getByteArray("qr");
-            if(share()&&qr!=null&&qr.length==625){
+            int side=qr==null?0:qr.length==625?25:qr.length==1089?33:0;   // 25 x 25, or 33 x 33 with the navi's key
+            if(share()&&side>0){
                 box(c,514,155,679,320,5,Color.WHITE);
                 pen.setColor(Color.BLACK);pen.setAntiAlias(false);
-                for(int i=0;i<625;i++)if(qr[i]!=0){
-                    int x=534+(i%25)*5,y=175+(i/25)*5;c.drawRect(x,y,x+5,y+5,pen);
+                int cell=side==25?5:4,x0=514+(165-side*cell)/2,y0=155+(165-side*cell)/2;
+                for(int i=0;i<qr.length;i++)if(qr[i]!=0){
+                    int x=x0+(i%side)*cell,y=y0+(i/side)*cell;c.drawRect(x,y,x+cell,y+cell,pen);
                 }
                 pen.setAntiAlias(true);
                 label(c,"N Drive",597,344,16,252,ICE,true,true);

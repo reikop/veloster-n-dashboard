@@ -12,9 +12,9 @@
 
 N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
-## v1.20.0 · 국내 와인딩 코스와 순위, ECO 화면, 드래그 순위·변속 분석, 바뀐 부분만 받는 업데이트
+## v1.20.1 · 서킷 순위·내 코스·랩 기록, ECO 값 깜빡임 수정
 
-[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.0) · [v1.20.0 변경 내역](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 24개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
+[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.1) · [v1.20.1 변경 내역](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 24개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
 
 **처음 설치할 때는 설치기를 사용하세요.** v1.18.1이나 v1.19.2에서 업데이트할 때는 설치기나 USB 업데이트로 계기판과 내 앱을 함께 올리세요. 이후 버전은 계기판이 백그라운드에서 받아 두고 **휴대폰 아이콘 → 앱 업데이트**에서 설치합니다. 1.20.0부터는 설치된 앱에서 바뀌지 않은 부분을 복사하고 바뀐 부분만 받습니다. 자동 버전 확인과 다운로드에는 휴대폰 데이터 요금이 발생할 수 있습니다.
 
@@ -72,11 +72,13 @@ N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한�
 
 플로팅 창·설정 백업·기록실·테마·화면 목록·레이스/람다/타코·소리·택시 지역 요금·차주용 설치기는 i30 PD 포팅 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)(MIT)에서 가져와 벨로스터 N에 맞췄습니다. 차주용 설치 안내: [INSTALL.md](INSTALL.md).
 
+Special thanks to Threads [@trigger.1997](https://www.threads.com/@trigger.1997).
+
 차량 데이터는 기존 수신 경로를 사용하며 ECU 진단 요청을 새로 보내지 않습니다. 미수신·만료 값은 알 수 없음으로 남깁니다. Bluetooth 앨범아트 수신·배기온·e-LSD는 미해결이며 무선 CarPlay는 지원하지 않습니다. 앱 업데이트를 설치하려면 사용자 확인이 필요합니다. [상세 한계](docs/LIMITATIONS.md)
 
 ## 화면
 
-v1.20.0에는 화면 24개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
+v1.20.1에는 화면 24개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
 
 **전체 목록 → 스타일 → 23 DF게이지**를 열면 검은 배경에 [게이지만 전체 화면](docs/images/screens/ko/24-racer.png)으로 나옵니다. 화면을 한 번 누르면 **+**와 **×**로 1~3개를 배치하거나 왼쪽 아래에서 전체 화면을 끝낼 수 있습니다. 게이지를 누르면 [미리보기와 설정](docs/images/screens/ko/24-racer-editor.png)이 열립니다. **스타일**에서 제품·조명·세레모니를 함께 바꾸고 **표시 항목**에서 각 게이지의 눈금을 선택하세요. 조명은 기본으로 내비의 주야간 설정을 따릅니다. 터보는 차량에서 계산한 양압만 표시합니다.
 
