@@ -3,7 +3,7 @@ public class DashboardPageTest {
  static void check(boolean v,String message){if(!v)throw new AssertionError(message);}
  public static void main(String[] args){
   DashboardPage.configure(null,0,DashboardPage.COUNT);   // every screen a favourite: every one has a tab
-  check(DashboardPage.COUNT==23&&DashboardPage.tabs().length==23,"23 active screens");
+  check(DashboardPage.COUNT==24&&DashboardPage.tabs().length==24,"24 active screens");
   int number=0;
   for(int i:DashboardPage.naturalOrder()){
    check(i!=12&&DashboardPage.number(i)==++number,"stable IDs and consecutive display numbers");
@@ -37,7 +37,7 @@ public class DashboardPageTest {
   check(DashboardPage.move(DashboardPage.naturalOrder(),0,-1)[0]==DashboardPage.OVERVIEW,"move at the end does nothing");
   int[] previous=new int[22];for(int i=0;i<22;i++)previous[i]=i;
   int[] upgraded=DashboardPage.validOrder(previous);
-  check(upgraded.length==23&&upgraded[12]==13&&upgraded[20]==21&&upgraded[21]==22&&upgraded[22]==23,"skip old VFD and append Apex and Racer");
+  check(upgraded.length==24&&upgraded[12]==13&&upgraded[20]==21&&upgraded[21]==22&&upgraded[22]==23&&upgraded[23]==DashboardPage.ECO,"skip old VFD and append Apex, Racer and ECO");
   check(DashboardPage.normalize(12)==DashboardPage.RETRO&&DashboardPage.resolve(12)==DashboardPage.RETRO,"restore standalone VFD as Retro");
   int retro=DashboardPage.RETRO;
   DashboardPage.configureSaved(previous,0,13);
@@ -86,7 +86,7 @@ public class DashboardPageTest {
   DashboardPage.configure(null,0,7);
   DashboardPage.Layout lay=DashboardPage.layout();
   check(lay.page.length==DashboardPage.COUNT&&lay.label.length==DashboardPage.GROUPS,"every screen and group in the list");
-  check(lay.page[0]==DashboardPage.OVERVIEW&&lay.page[4]==DashboardPage.APEX&&DashboardPage.group(lay.page[5])==DashboardPage.G_RACE,"주행 데이터 first, then 레이스");
+  check(lay.page[0]==DashboardPage.OVERVIEW&&lay.page[4]==DashboardPage.APEX&&lay.page[5]==DashboardPage.ECO&&DashboardPage.group(lay.page[6])==DashboardPage.G_RACE,"주행 데이터 first, then 레이스");
   for(int i=0;i<lay.page.length;i++){
    check(lay.left[i]+DashboardPage.TILE_W<=800&&lay.top[i]+DashboardPage.TILE_H<=452&&lay.top[i]>=52,"tile on the screen above the hint: "+lay.page[i]);
    check(DashboardPage.tileAt(lay.left[i]+5,lay.top[i]+5)==lay.page[i],"tile hit: "+lay.page[i]);

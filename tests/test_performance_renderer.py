@@ -143,12 +143,165 @@ public class PerformancePreview {
   check(scale.texts.contains("%")&&scale.texts.contains("bar")&&scale.texts.contains("100")
     &&scale.texts.contains("1.6")&&scale.texts.contains("2.0")&&!scale.texts.contains("-20"),"meter units match vehicle data");
  }
+ static void checkEcoCircle(Canvas c,int height){
+  // Measure the outer bezel in screen pixels, after the dashboard viewport transform.
+  int cy=Math.round(189*height/480f),radius=Math.round(127*height/480f);
+  for(int i=0;i<16;i++){
+   double angle=i*Math.PI/8;
+   int edge=0;
+   for(int r=radius+6;r>=radius-3;r--){
+    int x=272+(int)Math.round(r*Math.cos(angle)),y=cy+(int)Math.round(r*Math.sin(angle));
+    if(c.pixel(x,y)!=c.pixel(3,cy)){edge=r;break;}
+   }
+   check(Math.abs(edge-radius)<=2,"ECO dial radius at "+height+" angle "+i+" was "+edge);
+  }
+ }
+ static void eco(String folder)throws Exception{
+  PitRenderer r=new PitRenderer();
+  r.setPage(DashboardPage.ECO);
+  DashboardPage.setCurrent(DashboardPage.ECO);
+  r.setTabScroll(DashboardPage.reveal(DashboardPage.ECO,0));
+  Telemetry t=new Telemetry();
+  // Simulated cruise followed by stop-and-go. Each history bucket uses actual decoded inputs.
+  for(int i=0;i<9600;i++){
+   int raw=96;
+   if(i>=9240){
+    double x=(i-9240)*.25;
+    raw=(int)(21+290*Math.pow(Math.max(0,Math.sin(.18*x)),4)+38*Math.pow(Math.sin(.72*x),2));
+   }
+   for(int n=0;n<25;n++)t.hscanJsn(0xc7,0x76,new byte[]{(byte)raw,(byte)(raw>>8),0,0,0,0},i*250);
+   boolean stopped=(i>=9312&&i<9368)||(i>=9448&&i<9508);
+   t.hscanJsn(0xc7,0x10,new byte[]{0,(byte)(stopped?0:112),0,0},i*250);
+  }
+  byte[] drive=new byte[40];drive[4]=5;drive[7]=78;t.additional(drive,2430000);
+  for(int i=0;i<=120;i++){
+   double sec=i*.25, accel=.27+.15*Math.sin(sec*.7)+.068*Math.cos(1.9*sec)
+      +.46*Math.exp(-Math.pow((sec-12)/1.3,2))+.31*Math.exp(-Math.pow((sec-23)/1.2,2));
+   int raw=(int)(360*accel),rail=(int)(340+accel*1240+65*Math.sin(3*sec)),at=2400000+i*250;
+   for(int n=0;n<25;n++)t.hscanJsn(0xc7,0x76,new byte[]{(byte)raw,(byte)(raw>>8),0,0,0,0},at);
+   t.hscanJsn(0xc7,0x10,new byte[]{0,(byte)164,0,0},at);
+   t.hscanJsn(0xc7,0x2d,new byte[]{(byte)(128+5*Math.sin(1.6*sec)),(byte)(133+2*Math.sin(sec*.3)),0,0,
+     (byte)(31+accel*140+7*Math.sin(2.2*sec)),(byte)rail,(byte)(rail>>8),0},at);
+   t.hscanJsn(0xc7,0x24,new byte[]{0,0,0,0,0,0,(byte)(162-69*accel+11*Math.cos(1.3*sec)),0},at);
+   t.hscanJsn(0xc7,0x2c,new byte[]{(byte)(255*accel),0,0,34,0,0,0,0},at);
+  }
+  t.hscanJsn(0xc7,0x10,new byte[]{0,(byte)164,0,0},2430000);
+  t.hscanJsn(0xc7,0x20,new byte[]{0,0,0,34,0,0,0,0},2430000);
+  t.hscanJsn(0xc7,0x12,new byte[]{64,30,0,122,5,0,0,0},2430000);
+  t.hscanJsn(0xc7,0x2d,new byte[]{126,-124,0,0,88,50,3,0},2430000);
+  t.hscanJsn(0xc7,0x2b,new byte[]{0,0,0,0,0,70,0,0},2430000);
+  t.hscanJsn(0xc7,0x24,new byte[]{0,0,0,0,0,0,(byte)149,0},2430000);
+  t.hscanJsn(0xc7,0x2c,new byte[]{89,0,0,34,0,0,0,0},2430000);
+  for(String lang:new String[]{"ko","en"}){
+   UiText.configure(lang,lang);
+   for(int height:new int[]{480,425}){
+    Canvas c=new Canvas(800,height);
+    r.draw(c,800,height,false,t,2430100);
+    check(c.texts.contains("82")&&c.texts.contains("2176")&&c.texts.contains("12.5 km/L")
+       &&c.texts.contains("5")&&c.texts.contains(UiText.t("나쁨"))&&c.texts.contains("10.6")
+       &&c.texts.contains("−120 s")&&c.texts.contains("378 km")&&c.texts.contains("34.9%")
+       &&c.texts.contains(UiText.t("주행 연료비")),"ECO gauge and details "+c.texts);
+    check(c.texts.toString().contains(UiText.t("주행 중")+" ")&&c.texts.toString().contains(UiText.t("정차 중")+" ")
+      &&!c.texts.toString().contains("2 L ×"),"moving and stopped consumption");
+    checkEcoCircle(c,height);
+    c.write(folder+"/eco-"+lang+"-"+height+".png");
+    check(!r.screenTap(DashboardPage.ECO,41,75),"gauge is not a back button");
+    check(r.screenTap(DashboardPage.ECO,700,440),"open engine graph");
+    c=new Canvas(800,height);
+    r.draw(c,800,height,false,t,2430100);
+    check(c.texts.contains("82")&&c.texts.contains("2176")&&c.texts.contains("81.8")
+      &&c.texts.contains("12.5")&&c.texts.contains("−30 s")&&c.texts.contains("34.9"),"ECO readings "+c.texts);
+    c.write(folder+"/eco-engine-"+lang+"-"+height+".png");
+    check(r.screenTap(DashboardPage.ECO,41,75),"back to ECO");
+   }
+  }
+  UiText.configure("ko","ko");
+  // Reuse one cruise fixture and change only its fuel flow to check the whole ring.
+  int[] rates={110,147,185};
+  String[] grades={"좋음","중간","나쁨"};
+  String[] keys={"good","fair","poor"};
+  Canvas comparison=new Canvas(816,270);
+  for(int k=0;k<3;k++){
+   for(int j=0;j<100;j++)t.hscanJsn(0xc7,0x76,new byte[]{(byte)rates[k],0,0,0,0,0},2430100);
+   Canvas graded=new Canvas(800,480);
+   r.draw(graded,800,480,false,t,2430100);
+   check(graded.texts.contains(grades[k]),"efficiency grade "+graded.texts);
+   for(int x:new int[]{155,389}){
+    int rgb=graded.pixel(x,189),red=(rgb>>16)&255,green=(rgb>>8)&255,blue=rgb&255;
+    check(k==0?green>red+80:k==1?red>220&&green>185&&blue<145:red>green+65&&green>blue,
+       "efficiency colour "+k+" at "+x);
+   }
+   graded.write(folder+"/eco-"+keys[k]+".png");
+   comparison.save();
+   comparison.translate(k*272-136,-54);
+   comparison.clipRect(136,54,408,324);
+   r.draw(comparison,800,480,false,t,2430100);
+   comparison.restore();
+  }
+  comparison.write(folder+"/eco-grades.png");
+  Telemetry cut=new Telemetry();
+  for(int i=0;i<100;i++)cut.hscanJsn(0xc7,0x76,new byte[6],0);
+  cut.hscanJsn(0xc7,0x10,new byte[]{0,120,0,0},0);
+  Canvas missing=new Canvas(800,480);
+  r.draw(missing,800,480,false,cut,100);
+  check(missing.texts.contains("평균 연비 대기")&&!missing.texts.contains("좋음"),"no comparison without average");
+  cut.hscanJsn(0xc7,0x12,new byte[]{64,30,0,122,5,0,0,0},100);
+  Canvas oemOnly=new Canvas(800,480);
+  r.draw(oemOnly,800,480,false,cut,100);
+  check(oemOnly.texts.contains("평균 연비 대기"),"factory average cannot supply the session average");
+  for(int j=0;j<100;j++)cut.hscanJsn(0xc7,0x76,new byte[]{100,0,0,0,0,0},105);
+  cut.hscanJsn(0xc7,0x10,new byte[]{0,120,0,0},105);
+  for(int j=0;j<100;j++)cut.hscanJsn(0xc7,0x76,new byte[6],110);
+  Canvas coast=new Canvas(800,480);
+  r.draw(coast,800,480,false,cut,110);
+  check(coast.texts.contains("∞")&&coast.texts.contains("좋음"),"fuel cut");
+  coast.write(folder+"/eco-coast.png");
+  cut.hscanJsn(0xc7,0x10,new byte[4],120);
+  Canvas stopped=new Canvas(800,480);
+  r.draw(stopped,800,480,false,cut,120);
+  for(String grade:grades)check(!stopped.texts.contains(grade),"idle must clear grade");
+  int blueRim=stopped.pixel(155,189);
+  check((blueRim&255)>((blueRim>>16)&255),"idle gauge returns to blue");
+  Canvas expired=new Canvas(800,480);
+  r.draw(expired,800,480,false,cut,2000);
+  check(!expired.texts.contains("∞")&&!expired.texts.contains("좋음"),"stale gauge");
+  check(!r.screenTap(DashboardPage.ECO,700,334),"trip stats are not buttons");
+  check(!r.screenTap(DashboardPage.ECO,230,440),"fuel chart stays on gauge");
+  check(r.screenTap(DashboardPage.ECO,610,130),"open fuel price");
+  check(r.screenTap(DashboardPage.ECO,745,207),"increase fuel price");
+  Canvas editor=new Canvas(800,480);
+  r.draw(editor,800,480,false,t,2430100);
+  check(editor.texts.contains("₩1,750/L")&&editor.texts.contains("나쁨")&&editor.texts.contains("−120 s"),"edit price alongside gauge");
+  editor.write(folder+"/eco-editor.png");
+  check(r.screenTap(DashboardPage.ECO,701,265),"close editor");
+  check(!r.screenTap(DashboardPage.ECO,745,207),"fuel summary does not reopen the price editor");
+  check(r.screenTap(DashboardPage.ECO,700,440),"open graph after editing");
+  Canvas stale=new Canvas(800,480);
+  r.draw(stale,800,480,false,t,2432000);
+  check(stale.texts.contains("—")&&!stale.texts.contains("81.8")&&!stale.texts.contains("2176"),"ECO expiry");
+  stale.write(folder+"/eco-expired.png");
+  Canvas empty=new Canvas(800,480);
+  r.draw(empty,800,480,false,t,2461000);
+  check(!empty.texts.contains("81.8") && !empty.texts.contains("34.9"),"empty ECO page");
+  int changed=0;
+  for(int y=109;y<450;y++)for(int x=189;x<738;x++)if(stale.pixel(x,y)!=empty.pixel(x,y))changed++;
+  check(changed>2000,"recent chart remains visible while the live fields expire");
+  t.clear();
+  Canvas reset=new Canvas(800,480);
+  r.draw(reset,800,480,false,t,2432000);
+  for(int y=109;y<450;y++)for(int x=189;x<738;x++)
+   check(reset.pixel(x,y)==empty.pixel(x,y),"ignition reset clears all traces");
+  DashboardPage.setCurrent(DashboardPage.OVERVIEW);
+ }
  public static void main(String[] args)throws Exception{
   for(String lang:new String[]{"ko","en"}){
    UiText.configure(lang,lang);Canvas header=new Canvas(800,480);PitRenderer nav=new PitRenderer();
    nav.draw(header,800,480,false,new Telemetry(),1000);
    check(!header.texts.contains("KO")&&!header.texts.contains("EN"),"language choice lives in settings, not the header");
   }
+  eco(args[0]);
+  check(android.graphics.BitmapFactory.reads==0&&!TpmsCar.hasSide(),"ECO works without car artwork");
+  UiText.configure("en","en");
   TpmsCar.load(new android.content.Context());TpmsCar.load(new android.content.Context());
   check(android.graphics.BitmapFactory.reads==1,"car artwork shared across displays");
   TpmsCar.showSide(new android.content.Context(),true);TpmsCar.showSide(new android.content.Context(),true);
@@ -423,6 +576,21 @@ public class PerformancePreview {
     }
    }
   }
+  UiText.configure("en","en");
+  UiText.configure("ko","ko");
+  TaxiMeter launched=new TaxiMeter();
+  launched.startOnLaunch(23,1000);
+  for(int j=0;j<100;j++)launched.update(0,100,23);
+  PitRenderer firstTaxi=new PitRenderer();
+  firstTaxi.setPage(DashboardPage.TAXI);
+  firstTaxi.setTabScroll(DashboardPage.reveal(DashboardPage.TAXI,0));
+  firstTaxi.loadTaxi(new android.content.Context(),TaxiMeter.KOREA);
+  firstTaxi.setTaxi(launched,0,23,false,-1);
+  Canvas fromLaunch=new Canvas(800,480);
+  firstTaxi.draw(fromLaunch,800,480,false,fixture(),11000);
+  checkWon(fromLaunch,"6,700");
+  check(launched.elapsedMs()==10000&&fromLaunch.texts.contains("주행"),"taxi first display includes initial idle");
+  fromLaunch.write(args[0]+"/taxi-launch.png");
   UiText.configure("en","en");
   TaxiMeter ride=new TaxiMeter();ride.setRegion(TaxiMeter.JAPAN);
   // Go through the real frame dispatcher. The lap math alone cannot prove that
@@ -958,7 +1126,7 @@ public class EntryChecks {
    for(int step=0;step<=25;step++){
     Canvas c=new Canvas(800,480);
     float t=step/25f;
-    entry.begin(c,RETRO,t);entry.finish(c,RETRO,t,false,null,style,0,null);
+    entry.begin(c,RETRO,t);entry.finish(c,RETRO,t,false,null,style,0,null,1);
     int pixel=c.pixel(x,y);
     int light=((pixel>>>8)&255)*(pixel>>>24)/255;
     if(light>180&&!hot)bursts++;
@@ -975,7 +1143,7 @@ public class EntryChecks {
    for(float phase:new float[]{.08f,.24f,.4f,.65f,.85f}){
     Canvas c=new Canvas(800,480);
     entry.begin(c,RETRO,phase);
-    entry.finish(c,RETRO,phase,false,null,style,0,null);
+    entry.finish(c,RETRO,phase,false,null,style,0,null,1);
     // An isolated overlay may have soft illumination and short dial ticks. A bright edge
     // running across a whole readout indicates a stray scanline over the numbers or trim.
     for(int y=53;y<480;y++){
@@ -995,7 +1163,7 @@ public class EntryChecks {
   else{
    GaugeLayout gauges=new GaugeLayout();gauges.dense(variant==1);
    entry.begin(c,page,.4f);
-   entry.finish(c,page,.4f,variant==1,gauges,variant,variant,FormulaSkin.ALL[variant]);
+   entry.finish(c,page,.4f,variant==1,gauges,variant,variant,FormulaSkin.ALL[variant],1);
   }
   int painted=0;
   for(int y=0;y<480;y+=2)for(int x=0;x<800;x+=2)if(c.pixel(x,y)!=0){
@@ -1370,7 +1538,7 @@ public class LruCache<K,V> extends java.util.LinkedHashMap<K,V> {
         p = root / 'PerformancePreview.java'
         p.write_text(HARNESS)
         sources.append(p)
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

@@ -232,6 +232,7 @@ public final class UiText {
         EN.put("나눔손글씨 붓","Nanum Brush Script");
         EN.put("나눔손글씨 펜","Nanum Pen Script");
         EN.put("나눔스퀘어 네오","NanumSquare Neo");
+        EN.put("나쁨","Poor");
         EN.put("나이트","Night");
         EN.put("나중에","Later");
         EN.put("날짜","Date");
@@ -331,6 +332,7 @@ public final class UiText {
         EN.put("루트 도구 없음","no root tool");
         EN.put("루트 실행 도구(amossu)가 없습니다","The root tool (amossu) is missing");
         EN.put("루트 작업이 끝나지 않았습니다: ","The root step did not finish: ");
+        EN.put("리터당 가격","Price per litre");
         EN.put("마젠타","Magenta");
         EN.put("마지막 저장","Last saved");
         EN.put("마찰 토크","Friction torque");
@@ -350,6 +352,7 @@ public final class UiText {
         EN.put("모형 조작","Controls");
         EN.put("목록 편집","Edit app list");
         EN.put("목표 ","Target ");
+        EN.put("목표 공회전","Target idle");
         EN.put("문 열림","Door open");
         EN.put("미니","Mini");
         EN.put("미등","Position lamps");
@@ -445,6 +448,7 @@ public final class UiText {
         EN.put("사용 불가","unusable");
         EN.put("사용 안 함","Off");
         EN.put("사용 안 함 / Off","Off");
+        EN.put("사용 연료","Fuel used");
         EN.put("사운드","Sound");
         EN.put("사이드","Side tracking");
         EN.put("삭제","Delete");
@@ -518,9 +522,11 @@ public final class UiText {
         EN.put("속도: 40~110 km/h에서 바람 소리만큼 키움","Speed: louder from 40 to 110 km/h, like wind noise");
         EN.put("손글씨","handwriting");
         EN.put("쇼","Show");
+        EN.put("수신 대기","Waiting for data");
         EN.put("수온","Water temp");
         EN.put("수정한 순정 내비가 설치된 차에서만 동작합니다","Works only with the patched factory navigation installed");
         EN.put("순간 연료소모","Fuel rate");
+        EN.put("순간 연비","Instant economy");
         EN.put("순정","Stock");
         EN.put("순정 N 모드 서비스의 주행 모드 알림을 읽기만 합니다","Only reads the stock N-mode service's drive-mode notices");
         EN.put("순정 · 앱에 포함된 글꼴 · 내비에 설치된 글꼴","Factory, in-app and installed fonts");
@@ -560,6 +566,7 @@ public final class UiText {
         EN.put("실행 가능한 액티비티가 없습니다: ","No launchable activity: ");
         EN.put("실행 바로가기 / Quick entry","Quick entry");
         EN.put("실행 실패: ","Launch failed: ");
+        EN.put("실행 후 연비","App avg");
         EN.put("심야","Night");
         EN.put("심야 할증은 시계로 자동 적용","Night surcharge follows the clock");
         EN.put("아이스","Ice");
@@ -621,6 +628,7 @@ public final class UiText {
         EN.put("엔진 · 배기","Engine · exhaust");
         EN.put("엔진 가동 시간","Engine run time");
         EN.put("엔진 경고등","Engine warning lamp");
+        EN.put("엔진 그래프","Engine graphs");
         EN.put("엔진 볼륨","Engine volume");
         EN.put("엔진 부하","Engine load");
         EN.put("엔진 사운드","Engine sound");
@@ -629,7 +637,9 @@ public final class UiText {
         EN.put("역대","All-time");
         EN.put("연결 점검","Connections");
         EN.put("연료","Fuel");
+        EN.put("연료 레일 압력","Fuel rail pressure");
         EN.put("연료 잔량","Fuel level");
+        EN.put("연비·엔진 데이터 (추정)","Fuel & engine estimates");
         EN.put("연속 커브 (오른쪽)","Curves ahead (right)");
         EN.put("연속 커브 (왼쪽)","Curves ahead (left)");
         EN.put("연타 · 5번","Rapid · 5 taps");
@@ -674,6 +684,7 @@ public final class UiText {
         EN.put("울산","Ulsan");
         EN.put("워프","Warp");
         EN.put("원","KRW");
+        EN.put("원 / 분"," won/min");
         EN.put("원근 도로","Perspective road");
         EN.put("원래 화면","Previous screen");
         EN.put("원래대로","Restore factory");
@@ -776,6 +787,7 @@ public final class UiText {
         EN.put("정상","Normal");
         EN.put("정지 유지 · 곧 트리 시작","Hold still · tree starting");
         EN.put("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다.","Check while parked. Opening this screen alone does not change wireless settings.");
+        EN.put("정차 중","Stopped");
         EN.put("정차 후 출발하면 측정","starts when you pull away from a stop");
         EN.put("정차하면 트리가 켜집니다","Stop to light the tree");
         EN.put("제동","Braking");
@@ -788,6 +800,7 @@ public final class UiText {
         EN.put("조향 토크","Steering torque");
         EN.put("조향각","Steering angle");
         EN.put("종가속","Longitudinal G");
+        EN.put("좋음","Good");
         EN.put("좌","Left");
         EN.put("좌 방향지시등","Left turn signal");
         EN.put("좌회전","Turn left");
@@ -806,11 +819,14 @@ public final class UiText {
         EN.put("주행 데이터","Driving data");
         EN.put("주행 모드","Drive mode");
         EN.put("주행 시간","Trip time");
+        EN.put("주행 연료비","Trip fuel cost");
+        EN.put("주행 중","Moving");
         EN.put("주행·자세","Motion");
         EN.put("주행가능거리","Range");
         EN.put("주행거리","Odometer");
         EN.put("줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 즐겨찾기 줄 위 화면이 상단 바에 나옵니다","Tap a row to show or hide it, ▲▼ to reorder · the screens above the favourites line are on the top bar");
         EN.put("중 (+6 dB)","Medium (+6 dB)");
+        EN.put("중간","Fair");
         EN.put("즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기","Favourites = the top bar · choose them with the favourites line in Settings → Screens");
         EN.put("지금","Now");
         EN.put("지금 모드","Mode now");
@@ -852,9 +868,12 @@ public final class UiText {
         EN.put("최고 RPM","Peak rpm");
         EN.put("최고 랩 대비","vs best lap");
         EN.put("최고 속도","Top speed");
+        EN.put("최고 연료소모","Peak fuel rate");
+        EN.put("최근 2분","Last 2 min");
         EN.put("최대 감속G","Max decel G");
         EN.put("최대 부스트","Max boost");
         EN.put("최대 횡G","Max lat G");
+        EN.put("추정값","Estimates");
         EN.put("추천","Presets");
         EN.put("출력","Power");
         EN.put("출력 곡선·부스트·G 원","Powerband · boost · G circle");
@@ -940,7 +959,9 @@ public final class UiText {
         EN.put("페어링된 기기가 없습니다.","No paired devices.");
         EN.put("페어링됨","Paired");
         EN.put("페어링을 요청했습니다. PIN 확인 창이 나타나면 차량 화면에서 확인하세요.","Pairing requested. Confirm the PIN on the head-unit screen if prompted.");
+        EN.put("평균","Avg");
         EN.put("평균 연비","Avg economy");
+        EN.put("평균 연비 대기","Waiting for average");
         EN.put("포천 레이스웨이","Pocheon Raceway");
         EN.put("표시 항목","Readings");
         EN.put("표시할 설치 앱이 없습니다. 앱 설치 뒤 다시 열거나 목록 편집에서 선택하세요.","No installed apps to show. Reopen after installing an app or select one in Edit app list.");
@@ -1000,6 +1021,7 @@ public final class UiText {
         EN.put("휴대폰 인터넷으로 음원팩(AGPL-3.0)을 받습니다","Downloads the recording pack (AGPL-3.0) over the phone link");
         EN.put("흡기","Intake");
         EN.put("흡기 온도","Intake temperature");
+        EN.put("흡기 절대압","Manifold pressure");
         EN.put("흰색","White");
         KO.put("가장자리 버튼 + 알림 / Floating + notification","가장자리 버튼 + 알림");
         KO.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경");
