@@ -55,6 +55,7 @@ final class Ota {
                 ReleaseHttp http=client(pan,meter);
                 http.probe(stop);
                 beacon(http,pan,stop);
+                DriveSync.run(context,http,stop);
             }catch(Failure e){outcome=e.code;}
             catch(Exception e){outcome="NETWORK";}
             final String error=outcome;

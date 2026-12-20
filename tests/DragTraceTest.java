@@ -15,6 +15,7 @@ public final class DragTraceTest {
         assert trace.detail[0].equals("1→2  3.16 s");
         trace.record(12001,200,5250,gear(4,0));
         assert trace.changes==2&&trace.time[240]==12000;
+        assert trace.summary(new int[5]).endsWith("3,4,12001,200,3000,5250");
 
         trace.reset();
         assert trace.size==0&&trace.changes==0&&trace.top==140;
@@ -35,6 +36,17 @@ public final class DragTraceTest {
         trace.reset();
         trace.record(0,4,2500,gear(2,0));
         assert trace.changes==0;
+        trace.reset();
+        trace.record(0,0,1980,gear(1,0),0);
+        trace.record(1200,42,6350,gear(1,0),30);
+        trace.record(1450,44,5200,gear(0,0),20);
+        trace.record(1560,45,4600,gear(2,40),60);
+        trace.record(1600,46,4200,gear(2,0),10);
+        assert trace.summary(new int[5]).endsWith("1980,6350,46,1,2,1520,45,6350,4200");
+        trace.reset();
+        trace.record(0,0,Float.NaN,gear(1,0),0);
+        trace.record(1100,20,Float.NaN,gear(2,0),0);
+        assert trace.summary(new int[5]).endsWith("-1,-1,20,1,2,1100,20,-1,-1");
         System.out.println("PASS: drag speed, RPM, gear packet timestamps, neutral, gaps, reset and 12 s at 100 Hz");
     }
 }

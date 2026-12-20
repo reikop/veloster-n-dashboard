@@ -3,6 +3,7 @@ package com.veloster.vehicle;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import java.util.Locale;
 
@@ -66,16 +67,18 @@ final class CircuitCluster extends ClusterKit {
         for(int x=37;x<MR;x+=32)line(c,x,MT+56,x,MB-15,1,0xff122e40);
         for(int y=118;y<MB;y+=32)line(c,ML+10,y,MR-10,y,1,0xff122e40);
         fill(c,ML+9,MT+53,MR-9,MT+55,0xff2a5971);
+        if(winding){drive(c);return;}
+        switchMode(c);
         DialArt.plate(c,L-7,MT,R+4,143,15,col(0xff132c3c),col(EDGE));
         // the name is the button for the list
         String name=session.circuit>=0?t(Circuits.name(session.circuit)):t("서킷 선택");
-        bold(c,name,ML+14,MT+24,15,TX,Paint.Align.LEFT);
-        float tx=ML+14+width(name,15,Typeface.DEFAULT_BOLD)+10;   // a drawn ▾: the head unit's font has no such glyph
+        fitLabel(c,name,ML+14,MT+24,15,227,TX);
+        float tx=ML+14+Math.min(227,width(name,15,Typeface.DEFAULT_BOLD))+8;   // a drawn ▾: the head unit's font has no such glyph
         path.reset();path.moveTo(tx,MT+14);path.lineTo(tx+10,MT+14);path.lineTo(tx+5,MT+20);path.close();poly(c,TX);
-        if(session.circuit>=0)text(c,Fmt.f("%.2f km",Circuits.lengthM(session.circuit)/1000f),MR-14,MT+24,13,MU,Paint.Align.RIGHT,Typeface.DEFAULT);
+        if(session.circuit>=0)text(c,Fmt.f("%.2f km",Circuits.lengthM(session.circuit)/1000f),346,MT+24,13,MU,Paint.Align.RIGHT,Typeface.DEFAULT);
         String sub=session.chosen<0?t("자동 · 가장 가까운 서킷"):t("직접 선택");
         if(session.circuit>=0&&Circuits.lineEstimated(session.circuit))sub+=" · "+t("출발선 위치는 추정");
-        text(c,sub,ML+14,MT+44,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);
+        fitLabel(c,sub,ML+14,MT+44,12,318,MU);
         if(listing)list(c);
         else if(session.circuit>=0){
             map(c);
@@ -183,7 +186,7 @@ final class CircuitCluster extends ClusterKit {
     private float vk,vox,voy;
     private float sx(double x){return vox+(float)(x-vx)*vk;}
     private float sy(double y){return voy-(float)(y-vy)*vk;}
-    @Override void trim(){super.trim();trackBmp=recycle(trackBmp);bmpFor=-1;}
+    @Override void trim(){super.trim();trackBmp=recycle(trackBmp);sectorLines=null;bmpFor=-1;}
     private void drawTrack(){
         float[] a=session.track;int an=a.length/2;
         double x0=Double.MAX_VALUE,x1=-Double.MAX_VALUE,y0=Double.MAX_VALUE,y1=-Double.MAX_VALUE;
@@ -200,7 +203,184 @@ final class CircuitCluster extends ClusterKit {
         for(int s=-2;s<2;s+=2){float f0=s/2f,f1=(s+1)/2f;line(bc,lx+nx*half*f0,ly-ny*half*f0,lx+nx*half*f1,ly-ny*half*f1,6,0xff111111);}
         bmpFor=session.circuit;bmpTheme=Theme.current();
     }
+    private static final int SEA=0xff56e6c3;
+    private boolean winding,onRoad;
+    private int roadIndex,roadFix=-1;
+    private final DriveRoad.Position car=new DriveRoad.Position();
+    private Path[] sectorLines;
+    private boolean reverseRoad,ranking;
+    private int rankTab;
+
+    private void fitLabel(Canvas c,String label,float x,float y,float size,float max,int ink){
+        float w=width(label,size,Typeface.DEFAULT_BOLD);
+        bold(c,label,x,y,w>max?size*max/w:size,ink,Paint.Align.LEFT);
+    }
+    private void switchMode(Canvas c){
+        round(c,355,68,460,106,9,0xff18443f);
+        bold(c,t(winding?"서킷":"와인딩"),407,93,16,SEA,Paint.Align.CENTER);
+    }
+    private void endpoint(Canvas c,float x,float y,String label,int color){
+        dot(c,x,y,14,0xff081420);dot(c,x,y,12,color);
+        bold(c,label,x,y+5,15,0xff081420,Paint.Align.CENTER);
+    }
+    private void drive(Canvas c){
+        DriveRoad[] roads=DriveRoad.ALL;
+        DriveRoad road=roads[roadIndex];
+        fitLabel(c,t(road.name),28,86,21,219,TX);
+        fitLabel(c,t(road.region)+"  ·  "+t(road.road),28,105,14,219,MU);
+        switchMode(c);
+        if(trackBmp==null||bmpFor!=-2-roadIndex||bmpTheme!=Theme.current())drawRoad(road);
+        round(c,256,68,346,106,9,0xff18334a);
+        bold(c,reverseRoad?"B":"A",276,93,16,ACC,Paint.Align.CENTER);
+        line(c,291,87,311,87,2,ACC);line(c,305,81,311,87,2,ACC);line(c,305,93,311,87,2,ACC);
+        bold(c,reverseRoad?"A":"B",326,93,16,ACC,Paint.Align.CENTER);
+        blit(c,trackBmp,0,0,(int)(MR-ML),(int)(MB-MT),ML,MT,MR,MB);
+        boolean fresh=GpsFix.fresh();
+        if(fresh&&roadFix!=GpsFix.seq){
+            roadFix=GpsFix.seq;
+            onRoad=road.locate(GpsFix.lat,GpsFix.lon,GpsFix.accuracy,car);
+        }
+        int sector=fresh&&onRoad?road.sector(car.metres,reverseRoad):-1;
+        if(sector>=0){
+            p.setColor(col(SEA));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);
+            c.drawPath(sectorLines[sector],p);p.setStyle(Paint.Style.FILL);
+        }
+        for(int k=1;k<road.boundaries.length-1;k++){
+            int index=road.boundaries[k];
+            float x=sx(road.x[index]),y=sy(road.y[index]);
+            dot(c,x,y,6,0xff081420);dot(c,x,y,4,TX);
+        }
+        int last=road.x.length-1;
+        endpoint(c,sx(0),sy(0),"A",SEA);
+        endpoint(c,sx(road.x[last]),sy(road.y[last]),"B",AMBER);
+        if(sector>=0){
+            float x=sx(car.x),y=sy(car.y);
+            dot(c,x,y,10,TX);dot(c,x,y,7,BAD);
+        }
+        bold(c,"N",35,143,13,ACC,Paint.Align.CENTER);
+        line(c,35,149,35,165,2,ACC);line(c,30,155,35,149,2,ACC);line(c,40,155,35,149,2,ACC);
+        roadProgress(c,road,sector);
+        round(c,24,402,460,462,10,0xff0b202e);
+        bold(c,"A",35,425,16,SEA,Paint.Align.LEFT);
+        fitLabel(c,t(road.start),55,425,15,177,TX);
+        bold(c,"B",246,425,16,AMBER,Paint.Align.LEFT);
+        fitLabel(c,t(road.end),266,425,15,183,TX);
+        String status=!fresh?(GpsFix.any()?"GPS 끊김":"GPS 수신 대기"):
+            GpsFix.accuracy>50?"GPS 정확도 낮음":onRoad?"구간 내 위치":"구간 밖";
+        fitLabel(c,t(status),35,450,14,185,fresh&&onRoad?SEA:MU);
+        bold(c,"© OpenStreetMap · ODbL",447,450,12,MU,Paint.Align.RIGHT);
+        fitLabel(c,t(ranking?"순위":"와인딩"),490,89,20,103,TX);
+        round(c,598,65,678,99,8,0xff18443f);
+        bold(c,t(ranking?"코스":"순위"),638,88,16,SEA,Paint.Align.CENTER);
+        bold(c,fmt("%.0f",v(7))+" km/h",778,89,17,ACC,Paint.Align.RIGHT);
+        if(ranking){driveRank(c,road);return;}
+        for(int i=0;i<roads.length;i++){
+            float y=104+61*i;
+            boolean selected=i==roadIndex;
+            round(c,480,y,790,y+56,9,selected?0xff123c38:0xff101c26);
+            if(selected)round(c,481,y+9,485,y+47,2,SEA);
+            fitLabel(c,t(roads[i].name),498,y+24,18,185,selected?SEA:TX);
+            fitLabel(c,t(roads[i].region),498,y+44,13,263,MU);
+            bold(c,Fmt.f("%.1f km",roads[i].metres/1000f),775,y+32,16,selected?SEA:ACC,Paint.Align.RIGHT);
+        }
+    }
+    private void driveRank(Canvas c,DriveRoad road){
+        String id=DriveBoard.key(road,reverseRoad);
+        DriveBoard.Board board=DriveBoard.LIVE.board(id);
+        float step=310f/road.boundaries.length;
+        for(int i=0;i<road.boundaries.length;i++){
+            float x=480+i*step;
+            round(c,x,106,x+step-3,146,7,i==rankTab?0xff18443f:0xff10212f);
+            bold(c,i==0?t("완주"):"S"+i,x+(step-3)/2,132,15,i==rankTab?SEA:TX,Paint.Align.CENTER);
+        }
+        round(c,480,152,790,194,7,0xff102a38);
+        int rank=board==null?0:board.mine[rankTab];
+        bold(c,t("내 차량")+(rank>0?"  #"+rank:""),494,179,17,SEA,Paint.Align.LEFT);
+        bold(c,DriveBoard.LIVE.count(id,rankTab)+t("회"),775,179,18,SEA,Paint.Align.RIGHT);
+        if(board==null||board.names[rankTab].length==0){
+            fitLabel(c,t(board==null?"인터넷 연결 시 갱신":"아직 등록된 기록이 없습니다"),494,242,16,280,MU);
+        }else for(int j=0;j<Math.min(6,board.names[rankTab].length);j++){
+            float y=225+j*37;
+            bold(c,"#"+board.ranks[rankTab][j],494,y,16,ACC,Paint.Align.LEFT);
+            fitLabel(c,board.names[rankTab][j],537,y,16,153,TX);
+            bold(c,board.values[rankTab][j]+t("회"),775,y,16,TX,Paint.Align.RIGHT);
+            line(c,494,y+10,775,y+10,1,EDGE);
+        }
+        fitLabel(c,t("랭킹 참여는 웹앱에서"),494,458,14,280,MU);
+    }
+    private String remaining(double metres){
+        return metres<1000?Math.round(metres)+" m":Fmt.f("%.2f km",metres/1000);
+    }
+    private void roadProgress(Canvas c,DriveRoad road,int sector){
+        int count=road.boundaries.length-1;
+        round(c,24,337,460,398,10,0xff102a38);
+        bold(c,t("현재 섹터"),77,356,13,MU,Paint.Align.CENTER);
+        bold(c,(sector<0?"—":"S"+(sector+1))+" / "+count,77,383,21,sector<0?MU:SEA,Paint.Align.CENTER);
+        line(c,132,349,132,386,1,EDGE);line(c,296,349,296,386,1,EDGE);
+        bold(c,t("섹터 끝까지"),214,356,13,MU,Paint.Align.CENTER);
+        bold(c,sector<0?"—":remaining(road.sectorLeft(car.metres,sector,reverseRoad)),214,383,22,SEA,Paint.Align.CENTER);
+        bold(c,t("코스 끝까지"),378,356,13,MU,Paint.Align.CENTER);
+        bold(c,sector<0?"—":remaining(road.courseLeft(car.metres,reverseRoad)),378,383,22,TX,Paint.Align.CENTER);
+        float step=422f/count;
+        for(int k=0;k<count;k++)line(c,32+k*step,393,28+(k+1)*step,393,3,k==sector?SEA:0xff34576c);
+    }
+    private void drawRoad(DriveRoad road){
+        float left=0,right=0,top=0,bottom=0;
+        for(int i=0;i<road.x.length;i++){
+            left=Math.min(left,road.x[i]);right=Math.max(right,road.x[i]);
+            top=Math.max(top,road.y[i]);bottom=Math.min(bottom,road.y[i]);
+        }
+        vx=(left+right)/2;vy=(top+bottom)/2;vox=249;voy=225;
+        vk=Math.min(365/(right-left),182/(top-bottom));
+        trackBmp=recycle(trackBmp);
+        trackBmp=bitmap((int)(MR-ML),(int)(MB-MT));
+        Canvas bc=new Canvas(trackBmp);bc.translate(-ML,-MT);
+        for(int pass=0;pass<2;pass++){
+            int ink=pass==0?0xff24516a:0xffabedff;
+            float width=pass==0?9:4;
+            for(int i=1;i<road.x.length;i++){
+                float x=sx(road.x[i]),y=sy(road.y[i]);
+                line(bc,sx(road.x[i-1]),sy(road.y[i-1]),x,y,width,ink);
+                dot(bc,x,y,width/2,ink);
+            }
+        }
+        sectorLines=new Path[road.boundaries.length-1];
+        for(int k=0;k<sectorLines.length;k++){
+            Path trace=sectorLines[k]=new Path();
+            int first=road.boundaries[k];
+            trace.moveTo(sx(road.x[first]),sy(road.y[first]));
+            for(int j=first+1;j<=road.boundaries[k+1];j++)trace.lineTo(sx(road.x[j]),sy(road.y[j]));
+        }
+        bmpFor=-2-roadIndex;bmpTheme=Theme.current();
+    }
     @Override boolean tap(float x,float y){
+        if(x>=350&&x<=MR&&y>=MT&&y<MT+52){
+            if(ranking){ranking=false;DriveBoard.LIVE.request(null);}
+            winding=!winding;listing=false;resetAsk=0;roadFix=-1;
+            trim();return true;
+        }
+        if(winding){
+            DriveRoad road=DriveRoad.ALL[roadIndex];
+            if(x>=250&&x<350&&y>=MT&&y<MT+52){
+                reverseRoad=!reverseRoad;
+                if(ranking)DriveBoard.LIVE.request(DriveBoard.key(road,reverseRoad));
+                return true;
+            }
+            if(x>=595&&x<=681&&y>=MT&&y<104){
+                ranking=!ranking;rankTab=0;
+                DriveBoard.LIVE.request(ranking?DriveBoard.key(road,reverseRoad):null);
+                return true;
+            }
+            if(ranking){
+                if(x>=480&&x<790&&y>=104&&y<150)rankTab=(int)((x-480)*road.boundaries.length/310);
+                return true;
+            }
+            if(x<480||x>790||y<104||y>=104+61*DriveRoad.ALL.length)return false;
+            int next=(int)((y-104)/61);
+            if(next!=roadIndex)reverseRoad=false;
+            roadIndex=next;roadFix=-1;
+            return true;
+        }
         if(x>=ML&&x<=MR&&y>=MT&&y<MT+48){listing=!listing;return true;}   // the name: open / close the list
         if(listing){
             listing=false;

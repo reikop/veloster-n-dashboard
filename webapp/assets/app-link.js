@@ -33,6 +33,9 @@
    case 'circuit':path='/circuit';break;
    case 'odometer':path='/odometer';break;
    case 'mode':path='/settings';body='vehicle';break;
+   case 'driverank':
+    if(typeof value!=='string'||!/^(driveinfo [a-z]{4,12}_(ab|ba)|draginfo|(drive|drag)off|(drive|drag)join [가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ -]{2,16})$/.test(value))return;
+    path='/settings';body=value;break;
    case 'mileage':
     if(typeof value!=='string'||!/^mileage [a-f0-9]{32} [a-f0-9]{64}$/.test(value))return;
     path='/settings';body=value;break;

@@ -196,6 +196,38 @@ final class ReleaseHttp implements Source {
             }finally{child.destroy();}
         }finally{if(scope!=null)scope.end();}
     }
+    static final String LAPS="https://reikop.io/n-web/laps.php";
+    /** Fixed ranking endpoint. Credentials and the opt-in VIN travel over stdin, never in process arguments. */
+    String[] laps(String body,Stop stop)throws Exception{
+        byte[] data=body.getBytes("UTF-8");
+        need(data.length<=2048,"PROTOCOL");
+        Scoped scope=route instanceof Scoped?(Scoped)route:null;
+        try{
+            if(scope!=null)scope.begin("reikop.io");
+            active(stop);need(route.valid(),"ROUTE");
+            List<String> command=new ArrayList<String>(Arrays.asList(curl.getPath(),"-q","--silent","--globoff",
+                "--ipv4","--http1.1","--proto","=https","--tlsv1.2","--cacert",ca.getPath(),"--proxy","","--noproxy","*",
+                "--connect-timeout","5","--max-time","10","--max-filesize","65536","--user-agent",AGENT,
+                "--write-out","\n%{http_code}"));
+            command.add("--header");command.add("Content-Type: application/json");
+            command.add("--data-binary");command.add("@-");
+            command.addAll(route.binding());
+            command.add("--url");command.add(LAPS);
+            Process child=new ProcessBuilder(command).start();
+            try{
+                child.getOutputStream().write(data);child.getOutputStream().close();
+                InputStream in=usage.count(child.getInputStream(),data.length+LAPS.length()+200);
+                ByteArrayOutputStream out=new ByteArrayOutputStream();
+                byte[] buffer=new byte[4096];
+                for(int n;(n=in.read(buffer))!=-1;){active(stop);out.write(buffer,0,n);need(out.size()<=70000,"SIZE");}
+                need(child.waitFor()==0,"NETWORK");
+                String text=new String(out.toByteArray(),"UTF-8");
+                int cut=text.lastIndexOf('\n');
+                need(cut>=0&&text.substring(cut+1).matches("[1-5][0-9][0-9]"),"NETWORK");
+                return new String[]{text.substring(cut+1),text.substring(0,cut)};
+            }finally{child.destroy();}
+        }finally{if(scope!=null)scope.end();}
+    }
     private static class Watch {volatile boolean done,lost;}
     private String request(String url,long at,int size,OutputStream out,final Stop stop)throws Exception{
         active(stop);
