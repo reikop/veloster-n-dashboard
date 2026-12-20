@@ -112,15 +112,16 @@ class SecurityPolicyTest(unittest.TestCase):
             hosts = {"github.com", "release-assets.githubusercontent.com"}
             if p.name == "ReleaseHttp.java":
                 hosts.add("reikop.io")
+                self.assertEqual(src.count('command.add("--url");command.add(LAPS)'), 1)
                 self.assertIn('WHERE="https://reikop.io/n-web/where.php"', src)
                 self.assertIn('DIAG="https://reikop.io/n-web/diag.php"', src)
                 self.assertEqual(src.count('command.add("--url");command.add(DIAG)'), 1)
                 self.assertIn('scope.begin("reikop.io")', src)
                 self.assertIn('command.add("--url");command.add(WHERE)', src)
             self.assertLessEqual(set(re.findall(r'"https://([^/"]+)', src)), hosts)
-            # reikop.io only for the tethering address notice (where.php) and the owner's Bluetooth report (diag.php).
+            # Only the address notice, owner-requested report and ranking endpoints.
             for url in re.findall(r'"https://reikop\.io[^"]*"', src):
-                self.assertIn(url, ('"https://reikop.io/n-web/where.php"', '"https://reikop.io/n-web/diag.php"'), p)
+                self.assertIn(url, ('"https://reikop.io/n-web/where.php"', '"https://reikop.io/n-web/diag.php"', '"https://reikop.io/n-web/laps.php"'), p)
         for p in java_files("webapp/src"):
             self.assertNotRegex(p.read_text(), r"Ota[.]|OtaScreen|UsbInstaller|AutoPan[.](?:retry|refresh)")
         self.assertIn('getBondState()!=BluetoothDevice.BOND_BONDED', (ROOT / "pan/src/Wake.java").read_text())

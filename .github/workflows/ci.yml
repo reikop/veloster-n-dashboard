@@ -54,6 +54,9 @@ jobs:
           node webapp/tests/place-order.cjs
           node webapp/tests/gauges.cjs
           node webapp/tests/circuit.cjs
+          node webapp/tests/drives.cjs
+          node webapp/tests/drive-rank.cjs
+          python3 webapp/tests/laps.py
           python3 webapp/tests/diag.py
           python3 webapp/build.py
       - name: Reproducible car APKs (two signed builds, two time zones, identical bytes; SECURITY.md)

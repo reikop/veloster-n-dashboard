@@ -242,6 +242,9 @@ const Circuit=(()=>{
  $('followTrack').onclick=()=>{view(false);browsing=false;refresh()};
  function watch(event){
   const on=event?.type!=='pagehide'&&visible()&&!document.hidden;
+  // Keep the car GPS subscription alive on an open road, without applying lap data.
+  const driving=board.dataset.view==='drives';
+  if(on&&task&&task.driving!==driving)watch({type:'pagehide'});
   if(on===!!task)return;
   if(!on){
    view(false);
@@ -249,8 +252,8 @@ const Circuit=(()=>{
    task.abort?.abort();clearInterval(task.clock);clearTimeout(task.next);task=null;
    present({state:'wait'});return;
   }
-  if(portable&&!CarLink.connected()){task={};present({state:'map'});return}
-  const run=task={clock:setInterval(tick,50)};
+  if(portable&&!CarLink.connected()){task={driving};present({state:'map'});return}
+  const run=task={driving,clock:driving?null:setInterval(tick,50)};
   async function read(){
    run.abort=new AbortController();
    let data;
@@ -262,6 +265,7 @@ const Circuit=(()=>{
     }
    }catch{}
    if(task!==run)return;
+   if(driving){run.next=setTimeout(read,2000);return}
    present(data);
    // Match the animation interval only while following a live forward view.
    const following=ahead&&sheet.hidden&&live?.index===selected;
@@ -356,5 +360,5 @@ const Circuit=(()=>{
  document.addEventListener('visibilitychange',watch);
  window.addEventListener('pageshow',watch);
  window.addEventListener('pagehide',watch);
- return {visible,watch};
+ return {visible,watch,fit};
 })();

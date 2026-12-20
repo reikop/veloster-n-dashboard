@@ -62,6 +62,7 @@ final class Gps implements LocationListener {
         GpsFix.set(l.getLatitude(),l.getLongitude(),l.hasAccuracy()?l.getAccuracy():Float.NaN,l.hasSpeed()?l.getSpeed()*3.6f:Float.NaN);fixes++;
         // Frames may pause or skip a fix. CircuitCluster also calls sync(), which
         // takes the same sequence only once and supports the host renderer.
+        DriveBoard.LIVE.fix(GpsFix.lat,GpsFix.lon,GpsFix.accuracy,now);
         CircuitSession.LIVE.sync();
         Telemetry.Sample speed=VehicleDash.webTelemetry().sample(7,now);
         if(speed.valid&&speed.ageMs<2000)CircuitSession.LIVE.speed(speed.value);

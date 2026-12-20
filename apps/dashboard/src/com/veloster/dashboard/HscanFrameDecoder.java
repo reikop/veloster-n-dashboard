@@ -52,7 +52,10 @@ final class HscanFrameDecoder {
         for (int i = 0; i < count; i++) {
             int function = frame[offset++] & 255, size = frame[offset++] & 255;
             if (((function == 7 || function == 0x23 || function == 0x5a || function == 0x6e) && size == 8)
-                || (function == 0x53 && size == 5)) {
+                || (function == 0x53 && size == 5)
+                || (function == 0x10 && size == 4) || (function == 0x76 && size == 6)
+                || (size == 8 && (function == 0x12 || function == 0x20 || function == 0x24
+                    || function == 0x2b || function == 0x2c || function == 0x2d || function == 0x73))) {
                 byte[] value = new byte[size]; System.arraycopy(frame, offset, value, 0, size);
                 sink.record(function, value, receivedAt);
             }

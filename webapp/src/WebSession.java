@@ -47,6 +47,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
     public IBinder onBind(Intent i){return null;}
     public void onCreate(){
         super.onCreate();
+        DriveSync.attach(this);
         Notification notice=new Notification.Builder(this).setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle("N Drive").setContentText("휴대폰 연결")
             .setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,DashboardActivity.class),0))
@@ -111,6 +112,11 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
     }
     private String call(Stream source,PanPeer selected,String cmd){
         if(closed||source!=listening)return "OFFLINE";
+        if(cmd.startsWith("driveinfo ")||cmd.startsWith("drivejoin ")||cmd.equals("driveoff")
+                ||cmd.equals("draginfo")||cmd.startsWith("dragjoin ")||cmd.equals("dragoff")){
+            if(!trusted(source,selected))return "PHONE";
+            return DriveSync.command(this,cmd);
+        }
         if(cmd.startsWith("pair "))return pair(source,selected,cmd.substring(5));
         if(cmd.equals("where"))return "WHERE "+WhereToken.get(this);
         if(cmd.startsWith("mileage ")){

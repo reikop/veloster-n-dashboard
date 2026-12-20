@@ -66,6 +66,13 @@ public final class HscanFrameDecoderTest {
             decoder.accept(value, 0, 264, 2);
             check(count[0] == ++before, "allowlisted function " + function);
         }
+        for (int fn : new int[]{0x10,0x12,0x20,0x24,0x2b,0x2c,0x2d,0x73,0x76}) {
+            int size = fn == 0x10 ? 4 : fn == 0x76 ? 6 : 8;
+            decoder.accept(frame(fn, new byte[size - 1]), 0, 264, 2);
+            check(count[0] == before, "wrong ECO record length");
+            decoder.accept(frame(fn, new byte[size]), 0, 264, 2);
+            check(count[0] == ++before, "ECO record " + fn);
+        }
         System.out.println("PASS " + checks + " synthetic HSCAN decoder checks");
     }
 }

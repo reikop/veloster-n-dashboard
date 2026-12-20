@@ -360,7 +360,7 @@ body.keyboard #hint{font-size:13px}
   <span id="linkHostLabel">접속 주소</span><span id="linkHost"></span>
   <a id="fixed" hidden>고정 주소로 열기<svg class="i"><use href="#s-next"/></svg></a>
  </div>
- <div id="storage"><button id="snapshots" aria-label="계기판 설정 백업 및 복구">계기판 백업 <span>›</span></button><button id="editCustom">N CUSTOM <span>›</span></button><button id="myData" aria-haspopup="dialog">내 데이터 <span>›</span></button></div>
+ <div id="storage"><button id="snapshots" aria-label="계기판 설정 백업 및 복구">계기판 백업 <span>›</span></button><button id="editCustom">N CUSTOM <span>›</span></button><button id="openDragRank" aria-haspopup="dialog">드래그 랭킹 <span>›</span></button><button id="myData" aria-haspopup="dialog">내 데이터 <span>›</span></button></div>
  <a class="action" id="openVehicle" hidden href="http://veloster.local:8787/#drive" target="_blank" rel="noopener noreferrer">차량 화면 열기 <svg class="i"><use href="#s-next"/></svg></a>
  <button id="recheck" class="action"><svg class="i"><use href="#s-refresh"/></svg><span>연결 다시 확인</span></button>
 </div>
@@ -373,6 +373,7 @@ body.keyboard #hint{font-size:13px}
     <button id="selectTrack" aria-controls="trackChoices" aria-expanded="false">
      <span class="kicker">CIRCUIT</span><strong id="trackName"></strong> <span class="caret">▾</span>
     </button>
+    <button id="toDrives" class="roadSwitch" aria-controls="driveMap">와인딩</button>
     <button id="followTrack" hidden>현재 코스로</button>
     <div class="trackLength"><span id="lapPosition" hidden></span><strong id="trackLength"></strong> km</div>
    </div>
@@ -394,6 +395,36 @@ body.keyboard #hint{font-size:13px}
     <div id="gList"></div>
     <div class="gPages"><span>코스 형상 기준 · G</span><button id="prevG" aria-label="앞 코너 목록">‹</button><b id="gPage"></b><button id="nextG" aria-label="다음 코너 목록">›</button></div>
    </section>
+  </section>
+  <section id="driveMap" aria-label="와인딩 지도" hidden>
+   <div class="driveHeading">
+    <div><strong id="driveName"></strong><small id="driveArea"></small></div>
+    <span id="roadNorth" aria-label="북쪽"><b>↑</b> N</span>
+    <b id="driveLength"></b>
+    <button id="openDriveRank" class="roadSwitch" aria-haspopup="dialog">순위</button>
+    <button id="toTrack" class="roadSwitch" aria-controls="trackBox">서킷</button>
+   </div>
+   <button id="drivePlot" aria-pressed="false" aria-label="전방 200 m 보기">
+     <svg id="driveLine" role="img"></svg>
+     <canvas id="roadAhead" hidden aria-hidden="true"></canvas>
+     <span id="roadRange" hidden></span><span id="roadHint">전방 200 m</span>
+    </button>
+   <div id="roadStats">
+    <div>현재 섹터<strong id="roadSector">—</strong></div>
+    <div>섹터 끝까지<strong id="sectorLeft">—</strong></div>
+    <div>코스 끝까지<strong id="courseLeft">—</strong></div>
+    <button id="roadDirection" aria-label="주행 방향 바꾸기">A → B</button>
+   </div>
+   <div class="driveFooter">
+    <button id="driveLocate" aria-pressed="false">내 위치</button>
+    <span id="roadGpsStatus" role="status"></span>
+    <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">© OpenStreetMap · ODbL</a>
+   </div>
+  </section>
+  <section id="drivePanel" aria-label="국내 와인딩 코스" hidden>
+   <div id="driveChoices"></div>
+   <div id="driveEnds"><button id="driveA"><b>A</b><span></span> ›</button><button id="driveB"><b>B</b><span></span> ›</button></div>
+   <small>내비에는 선택한 지점만 전송되며 경로는 달라질 수 있어요.</small>
   </section>
   <section id="timing" aria-label="랩 계측">
    <div class="lapHeading"><div><strong id="lapStatus">GPS 수신 대기</strong><small id="sectorSource"></small></div><b id="lapTime">—</b></div>
@@ -434,6 +465,32 @@ body.keyboard #hint{font-size:13px}
  <img id="wheel" hidden alt="" src="data:image/jpeg;base64,__WHEEL__">
  <img id="vfd" hidden alt="" src="data:image/jpeg;base64,__VFD__">
 </section>
+  <dialog id="roadBoard" aria-labelledby="roadBoardTitle">
+   <div class="rbTitle"><strong id="roadBoardTitle">와인딩 순위</strong><button id="rbClose">닫기</button></div>
+   <div class="rbTools"><button id="rbDirection"></button><span id="rbSort">횟수 순 · 상위 20명</span><button id="rbRefresh">새로고침</button></div>
+   <div id="rbTabs" aria-label="순위 기준"></div>
+   <div id="rbMe"></div>
+   <ol id="rbRows" aria-live="polite"></ol>
+   <div class="rbAccount">
+    <div id="rbRules" hidden>정상 출발 후 60 km/h 이상 도달한 측정에서 각 종목의 최고 기록을 집계합니다.</div>
+    <div id="rbNote" role="status"></div>
+    <button id="rbEdit" hidden>랭킹 참여</button><button id="rbOff" hidden>공유 중지</button>
+    <form id="rbForm" hidden>
+     <p>등록하거나 닉네임을 변경할 때 차량이 reikop.io에 차대번호를 보내며, 서버는 이를 해시로 보관합니다. 서킷·와인딩·드래그의 닉네임은 공통입니다.</p>
+     <p id="rbConsent"></p>
+     <input id="rbNick" placeholder="닉네임 2~16자" maxlength="16" required aria-label="닉네임">
+     <button id="rbSave" type="submit">동의하고 참여</button>
+    </form>
+   </div>
+  </dialog>
+<dialog id="dragReport" aria-labelledby="drName">
+ <div class="rbTitle"><strong id="drName"></strong><button id="drClose">닫기</button></div>
+ <div class="drPlots">
+  <section aria-label="변속 전후 RPM"><h3>변속 RPM</h3><div id="drShifts"></div></section>
+  <section aria-label="구간 시간"><h3>구간 시간</h3><div id="drSplits"></div><div id="drMetrics"></div></section>
+ </div>
+ <p>시간은 가속 페달을 밟은 시점부터 측정합니다. 변속 전후 RPM은 각 기어에서 수신한 값입니다. 신호가 없으면 —로 표시합니다.</p>
+</dialog>
 <section id="options" hidden>
  <div class="optHead"><button id="closeOptions">‹ 설정</button><strong id="optTitle"></strong></div>
  <div id="customHere"></div>
@@ -1109,6 +1166,8 @@ fit();if(!portable){check();setInterval(check,5000)}
 </script>
 <script src="approach.js"></script>
 <script src="circuit.js"></script>
+<script src="drive-rank.js"></script>
+<script src="drives.js"></script>
 <script src="instruments.js"></script>
 <script src="expenses.js"></script>
 <!-- RECEIPT_READER -->

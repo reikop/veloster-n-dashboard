@@ -98,6 +98,25 @@ def reader_scripts(app, installable=False):
     return ''.join('<script>'+script+'</script>' for script in scripts)
 
 
+def drives(app):
+    """Read the same open polylines used by DriveRoad. Coordinates are offsets from A."""
+    data = (app / 'shared/src/com/veloster/vehicle/DriveData.java').read_text()
+    roads = []
+    for row in re.findall(r'^        ("[^"]+"),$', data, re.M):
+        name, area, a, b, road, length, lat, lon, points, splits, road_id = json.loads(row).split('|')
+        offsets = [int(x) for x in points.split(',')]
+        if len(offsets) < 4 or len(offsets) % 2 or offsets[:2] != [0, 0] or offsets[-2:] == [0, 0]:
+            raise ValueError(name)
+        gates = [int(i) for i in splits.split(',')]
+        if not (2 <= len(gates) <= 4 and gates == sorted(set(gates)) and 0 < gates[0] and gates[-1] < len(offsets)//2-1):
+            raise ValueError('Check sector boundaries for ' + name)
+        roads.append(dict(id=road_id, name=name, area=area, start=a, end=b, road=road, metres=int(length),
+                          lat=int(lat), lon=int(lon), gates=gates, offsets=offsets))
+    if len(roads) != 6:
+        raise ValueError('Check DriveData format')
+    return json.dumps(roads, ensure_ascii=False, separators=(',', ':'))
+
+
 def bundle(app, embed_art=True, installable=False):
     html = (ASSETS / 'index.html').read_text()
     html = html.replace('<!-- N_DRIVE_WORDMARK -->', (ASSETS / 'n-drive.svg').read_text())
@@ -105,10 +124,10 @@ def bundle(app, embed_art=True, installable=False):
     css = (ASSETS / 'phone.css').read_text()
     html = html.replace('<link rel="stylesheet" href="phone.css">', f'<style>{css}</style>')
     html = html.replace('<!-- RECEIPT_READER -->', reader_scripts(app, installable))
-    for name in ('ignition', 'nav-quick', 'place-order', 'nearby', 'trip-receive', 'home-screen', 'approach', 'circuit', 'instruments', 'expenses', 'ledger', 'preferences', 'record-csv', 'records'):
+    for name in ('ignition', 'nav-quick', 'place-order', 'nearby', 'trip-receive', 'home-screen', 'approach', 'circuit', 'drive-rank', 'drives', 'instruments', 'expenses', 'ledger', 'preferences', 'record-csv', 'records'):
         script = phone_only((ASSETS / f'{name}.js').read_text(), installable)
         html = html.replace(f'<script src="{name}.js"></script>', f'<script>{script}</script>')
-    html = html.replace('__TRACKS__', circuits(app))
+    html = html.replace('__TRACKS__', circuits(app)).replace('__DRIVES__', drives(app))
     rings = ''.join(f'<img id="rim-{name}" hidden alt="" src="data:image/webp;base64,__RIM{j}__">'
                     for j, name in enumerate(BEZELS))
     html = html.replace('<!-- RACER_BEZELS -->', rings)

@@ -124,6 +124,11 @@ send('pair '+'a'*511+'1',{'X-N-Code':'abc'},403,route='/settings')
 send('pair '+'a'*511+'1',{'Origin':'https://reikop.io'},403,route='/settings')
 send('pair 123',route='/settings',expected=400)
 send('mileage 123',route='/settings',expected=400)
+for cmd in ['drivejoin 바다', 'driveinfo hangye_ab', 'driveoff', 'draginfo', 'dragjoin 달빛', 'dragoff']:
+    send(cmd,route='/settings',origin=False,expected=403)
+    send(cmd,route='/settings')
+for cmd in ['drivejoin x', 'drivejoin bad/name', 'driveinfo ../etc', 'driveinfo hangye_aa', 'driveoff x', 'driveupload 99', 'dragjoin /test', 'dragupload 9999', 'draginfo 0', 'dragoff x']:
+    send(cmd,route='/settings',expected=400)
 assert send('mileage '+'0'*32+' '+'0'*64,route='/settings')=='UNAVAILABLE'
 send('vin',route='/settings',expected=400)
 assert send('list',route='/settings').startswith('LIST ')
