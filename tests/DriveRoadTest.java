@@ -10,6 +10,21 @@ public final class DriveRoadTest {
         for(DriveRoad road:DriveRoad.ALL){
             DriveRoad.Position pt=new DriveRoad.Position();
             int last=road.x.length-1;
+            DriveRoad.Ahead ahead=new DriveRoad.Ahead();
+            for(int sign:new int[]{1,-1}){
+                for(double metres=0;metres<=road.metres;metres=Math.min(road.metres,metres+37.5)){
+                    ahead.project(road,metres,sign<0);
+                    assert ahead.end==Math.max(0,Math.min(road.metres,metres+sign*200));
+                    assert ahead.start==Math.max(0,Math.min(road.metres,metres-sign*30));
+                    assert ahead.x[ahead.origin]==242;
+                    for(int q=0;q<ahead.size;q++){
+                        assert ahead.x[q]>=39&&ahead.x[q]<=445;
+                        assert ahead.y[q]>=134&&ahead.y[q]<=314;
+                        assert Math.abs(ahead.nx[q])<14&&Math.abs(ahead.ny[q])<14;
+                    }
+                    if(metres==road.metres)break;
+                }
+            }
             assert road.locate(road.lat,road.lon,4,pt);
             assert pt.metres==0 && road.sector(pt.metres,false)==0 && road.courseLeft(0,false)==road.metres;
             int count=road.boundaries.length-1;

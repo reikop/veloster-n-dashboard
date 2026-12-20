@@ -13,7 +13,15 @@ const $=id=>elements[id]??=node(id);
 let sample,fail,active=0,selection,expire;
 const roads=[{name:'말티재',area:'충북 보은',road:'속리산로',start:'장재리',end:'말티재전망대',metres:2200,
  lat:3649507,lon:12777445,gates:[1,2],offsets:[0,0,600,0,800,0,800,800]}];
-const env={$,node,__DRIVES__:roads,show:noop,select:p=>selection=p,
+let arcs=0;
+const labels=[];
+$('roadAhead').getContext=()=>new Proxy({}, {get:(_,key)=>(...args)=>{
+ if(key==='clearRect'){arcs=0;labels.length=0}
+ if(key==='arc')arcs++;
+ if(key==='fillText')labels.push(args[0]);
+ for(const a of args)if(typeof a==='number')assert(Number.isFinite(a));
+}});
+const env={$,node,matchMedia:()=>({matches:true}),__DRIVES__:roads,show:noop,select:p=>selection=p,
  Circuit:{fit:vm.runInNewContext('(function fit('+fit+')'),watch:noop},
  ResizeObserver:class{observe(){}},MutationObserver:class{observe(){}},
  window:{isSecureContext:true,addEventListener:(k,f)=>events[k]=f},document:{createElementNS:(_,t)=>node(t),addEventListener:noop},
@@ -25,10 +33,17 @@ assert.equal(active,0);
 assert.equal($('timing').hidden,true);
 const marker=()=>$('driveLine').children.at(-1);
 assert(!$('driveLine').children[0].d.endsWith('Z'));
+$('drivePlot').onclick();
+assert.equal($('drivePlot')['aria-pressed'],'true');
+assert.equal(active,0);
+assert.match($('roadRange').textContent,/미리보기/);
+assert.equal(arcs,0);
 $('driveLocate').onclick();
 const send=(latitude,longitude,accuracy=5)=>sample({coords:{latitude,longitude,accuracy},timestamp:Date.now()});
 send(36.49907,127.77445);
 assert.equal(marker().display,'inline');
+assert.equal(arcs,2);
+assert.equal($('roadRange').textContent,'200 m');
 assert(Number.isFinite(marker().cx)&&Number.isFinite(marker().cy));
 assert.equal($('roadSector').textContent,'S1 / 3');
 assert.match($('sectorLeft').textContent,/^30[0-9] m$/);
@@ -44,7 +59,17 @@ assert.equal($('roadSector').textContent,'S2 / 3');
 send(36.50307,127.78245);
 assert.equal($('roadSector').textContent,'S3 / 3');
 assert.equal($('courseLeft').textContent,'0 m');
+assert.equal($('roadRange').textContent,'0 m');
+assert(labels.includes('B'));
+$('roadDirection').onclick();
+assert.equal($('roadRange').textContent,'200 m');
+$('roadDirection').onclick();
 expire();assert.equal(marker().display,'none');
+assert.match($('roadRange').textContent,/미리보기/);
+assert.equal(arcs,0);
+$('drivePlot').onclick();
+assert.equal($('roadAhead').hidden,true);
+assert.equal($('drivePlot')['aria-pressed'],'false');
 assert.equal($('roadSector').textContent,'— / 3');
 assert.equal($('courseLeft').textContent,'—');
 send(36.49907,127.77845);assert.equal(marker().display,'none');

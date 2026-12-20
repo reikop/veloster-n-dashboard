@@ -56,6 +56,63 @@ final class DriveRoad {
     double courseLeft(double distance,boolean reverse){
         return reverse?distance:metres-distance;
     }
+    /** Heading-up display geometry. Distances stay on the original open polyline.
+     * Like the circuit camera, look down a short chord and foreshorten the distant road.
+     * Keep both sides of a hairpin in frame, even when the road doubles back. */
+    static final class Ahead {
+        static final int RANGE=200,STEP=2,TAIL=30;
+        private static final int N=(RANGE+TAIL)/STEP+3;
+        final float[] x=new float[N],y=new float[N],nx=new float[N],ny=new float[N];
+        int size,origin;
+        double start,end;
+        private final Position a=new Position(),b=new Position(),c=new Position();
+        private static void sample(DriveRoad road,double metres,Position out){
+            double s=Math.max(0,Math.min(road.metres,metres));
+            int lo=0,hi=road.along.length-1;
+            while(hi-lo>1){
+                int mid=(lo+hi)/2;
+                if(road.along[mid]<=s)lo=mid;else hi=mid;
+            }
+            double length=road.along[hi]-road.along[lo];
+            float u=length>0?(float)((s-road.along[lo])/length):0;
+            out.x=road.x[lo]+u*(road.x[hi]-road.x[lo]);
+            out.y=road.y[lo]+u*(road.y[hi]-road.y[lo]);
+        }
+        void project(DriveRoad road,double metres,boolean reverse){
+            int sign=reverse?-1:1;
+            double tail=Math.min(TAIL,road.courseLeft(metres,!reverse));
+            double range=Math.min(RANGE,road.courseLeft(metres,reverse));
+            start=metres-sign*tail;end=metres+sign*range;
+            sample(road,metres-sign*14,a);sample(road,metres+sign*18,b);
+            double heading=Math.atan2(b.y-a.y,b.x-a.x);
+            float east=(float)Math.cos(heading),north=(float)Math.sin(heading);
+            sample(road,metres,c);
+            origin=(int)Math.ceil(tail/STEP);
+            size=origin+1+(int)Math.ceil(range/STEP);
+            float side=0,front=0,back=0;
+            for(int i=0;i<size;i++){
+                double d=i==0?start:i==size-1?end:metres+sign*(i-origin)*STEP;
+                sample(road,d,a);
+                float dx=a.x-c.x,dy=a.y-c.y;
+                float z=east*dx+north*dy,k=190/(190+Math.max(-60,z));
+                x[i]=(north*dx-east*dy)*k;y[i]=-z*k*.84f;
+                side=Math.max(side,Math.abs(x[i]));
+                front=Math.max(front,-y[i]);back=Math.max(back,y[i]);
+            }
+            // The map has 416 x 184 usable pixels, with room for the end and car markers.
+            float scale=Math.min(1.55f,Math.min(202/Math.max(1,side),178/Math.max(1,front+back)));
+            float base=Math.min(313-back*scale,Math.max(262,135+front*scale));
+            for(int i=0;i<size;i++){
+                int l=Math.max(0,i-1),h=Math.min(size-1,i+1);
+                float dx=x[h]-x[l],dy=y[h]-y[l];
+                float half=Math.max(4,Math.min(13,7*scale*(1+y[i]/159.6f)));
+                float k=half/Math.max(.001f,(float)Math.hypot(dx,dy));
+                nx[i]=-dy*k;ny[i]=dx*k;
+            }
+            for(int i=0;i<size;i++){x[i]=242+x[i]*scale;y[i]=base+y[i]*scale;}
+        }
+    }
+
     /** Project onto an actual road segment. Suppress distant or imprecise fixes. */
     boolean locate(double latitude,double longitude,float accuracy,Position point){
         if(accuracy>50)return false;
