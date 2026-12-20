@@ -89,10 +89,9 @@ final class EcoReadings {
         next=used=sum=0;
     }
     void copy(Frame out,long now){
-        for(int i=0;i<COUNT;i++){
-            long age=now-times[i];
-            out.value[i]=age>=0 && age<FRESH_MS ? values[i] : Float.NaN;
-        }
+        // The UI thread reads its clock before taking the lock, so a record received meanwhile is newer than now
+        // (a GC pause on the head unit makes that every value). Newer is fresh, as in Telemetry.sample.
+        for(int i=0;i<COUNT;i++)out.value[i]=now-times[i]<FRESH_MS ? values[i] : Float.NaN;
         out.started=litres>0 || km>0 || last>=0;
         out.km=km;
         out.litres=litres;

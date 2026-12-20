@@ -121,6 +121,10 @@ public final class EcoReadingsTest {
         }
         t.hscanJsn(0xc7,0x73,new byte[]{0,0,0,0,0,0,64,0},67750);
         t.ecoFrame(f,67750);
+        // Records received after the drawing clock was read stay on screen.
+        t.ecoFrame(f,67700);
+        near(f.value[EcoReadings.SPEED],36);near(f.value[EcoReadings.PEDAL],25);assert !Float.isNaN(f.value[EcoReadings.RATE]);
+        t.ecoFrame(f,67750);
         near(f.sessionAverage,36/4.608f);
         assert f.started && Math.abs(f.litres-.00128)<1e-7 && Math.abs(f.km-.01)<1e-7;
         near(f.efficiencyPercent(),100);
