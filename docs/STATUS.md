@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-20**. Both car apps and all installers use **1.20.0**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-20**. Both car apps and all installers use **1.20.1**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -18,6 +18,8 @@ Reviewed **2026-12-20**. Both car apps and all installers use **1.20.0**. The la
 The installer checks the live product, SDK and incremental build. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.20.1 (54) and My Apps 1.20.1 (40)](releases/v1.20.1.md) add opt-in circuit rankings (best lap and sectors per track, posted with a server token; the VIN is kept only as a keyed hash), a lap log with per-lap traces for N Drive, recorded custom courses (loop or point-to-point), the optimal lap and an external NMEA GPS over Bluetooth (test); KIC, KIC national, Inje and Taebaek get measured sector lines. ECO values no longer blank for a frame when a record arrives while the screen draws; a screen added by an update gets a header tab once, and 설정 → 화면 shows all 25 rows. Host tests only; not yet in the car. My Apps receives a version bump only.
 
 [N Dashboard 1.20.0 (53) and My Apps 1.20.0 (39)](releases/v1.20.0.md) add six Korean winding roads with sectors, a 200 m view ahead and opt-in pass-count rankings per direction; drag starts from the accelerator, with event rankings and a shift-by-shift run view; an ECO screen with fuel economy against the average since launch and engine graphs; and the taxi meter starting at app launch. The dashboard also rebuilds an app update from the installed APK and fetch only the changed entries over the phone (1.19.8 to 1.19.9 would have been 1.1 MB instead of 32 MB), checked against the signed SHA-256 with a whole download as the fallback. A drag now moves the navigation alert copied to the dashboard instead of closing it, and the place is kept per page. Checked with host tests, a local ranking server and the real 1.18.1, 1.19.8 and 1.19.9 APKs; not yet in the car. The rankings need `laps.php` on the server. My Apps receives a version bump only.
 
@@ -66,6 +68,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-20 · [1.20.1 변경 내역](releases/v1.20.1.md)**
+
+N 계기판 1.20.1(54)은 서킷 순위(참여 시 서킷별 최고 랩·섹터, 차대번호는 서버 키 해시로만 보관), N Drive 랩 기록과 랩별 주행 기록, 직접 기록하는 내 코스(순환·구간), 옵티멀 랩, 블루투스 외부 GPS(시험)를 더했습니다. KIC 풀코스·상설, 인제, 태백의 섹터 경계를 바꿨습니다. 화면을 그리는 사이 들어온 값 때문에 ECO 숫자가 잠깐 비던 문제를 고쳤고, 업데이트로 생긴 화면은 상단 바에 한 번 추가되며 설정 → 화면에 25줄이 모두 보입니다. 호스트 시험만 했고 실차 확인 전입니다. 내 앱 1.20.1(40)은 버전만 변경했습니다.
 
 **2026-12-20 · [1.20.0 변경 내역](releases/v1.20.0.md)**
 
