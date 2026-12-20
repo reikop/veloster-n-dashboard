@@ -197,7 +197,7 @@ public class PerformancePreview {
    for(int height:new int[]{480,425}){
     Canvas c=new Canvas(800,height);
     r.draw(c,800,height,false,t,2430100);
-    check(c.texts.contains("82")&&c.texts.contains("2176")&&c.texts.contains("12.5 km/L")
+    check(c.texts.contains("82")&&c.texts.contains("2176")&&c.texts.contains("12.5")&&c.texts.contains("km/L")
        &&c.texts.contains("5")&&c.texts.contains(UiText.t("나쁨"))&&c.texts.contains("10.6")
        &&c.texts.contains("−120 s")&&c.texts.contains("378 km")&&c.texts.contains("34.9%")
        &&c.texts.contains(UiText.t("주행 연료비")),"ECO gauge and details "+c.texts);
@@ -205,6 +205,33 @@ public class PerformancePreview {
       &&!c.texts.toString().contains("2 L ×"),"moving and stopped consumption");
     checkEcoCircle(c,height);
     c.write(folder+"/eco-"+lang+"-"+height+".png");
+    check(c.texts.contains("85%")&&c.texts.contains("100%")&&c.texts.contains(UiText.t("효율 지수")),
+      "instant vs average "+c.texts);
+    check(r.screenTap(DashboardPage.ECO,180,350),"switch to fuel rate");
+    Canvas flow=new Canvas(800,height);
+    r.draw(flow,800,height,false,t,2430100);
+    check(flow.texts.toString().contains("L/h")&&!flow.texts.contains("100%"),"fuel rate graph");
+    flow.write(folder+"/eco-rate-"+lang+"-"+height+".png");
+    check(r.screenTap(DashboardPage.ECO,80,350),"switch to percentage");
+    check(!r.screenTap(DashboardPage.ECO,470,94),"speed readout is passive");
+    check(r.screenTap(DashboardPage.ECO,74,185),"open goal");
+    check(r.screenTap(DashboardPage.ECO,760,211)&&r.screenTap(DashboardPage.ECO,760,211)
+       &&r.screenTap(DashboardPage.ECO,700,211),"adjust goal");
+    Canvas draft=new Canvas(800,height);
+    r.draw(draft,800,height,false,t,2430100);
+    check(draft.texts.contains("14.6 km/L")&&draft.texts.contains("86%")&&draft.texts.contains(UiText.t("완료")),"edit goal "+draft.texts);
+    draft.write(folder+"/eco-goal-editor-"+lang+"-"+height+".png");
+    check(r.screenTap(DashboardPage.ECO,730,270),"save goal");
+    Canvas saved=new Canvas(800,height);
+    r.draw(saved,800,height,false,t,2430100);
+    check(saved.texts.contains("14.6")&&saved.texts.contains(UiText.t("달성률"))&&saved.texts.contains("86%")
+       &&saved.texts.contains("85%")&&saved.texts.contains("100%")&&saved.texts.contains(UiText.t("나쁨")),
+       "target independent of comparison "+saved.texts);
+    saved.write(folder+"/eco-goal-"+lang+"-"+height+".png");
+    check(r.screenTap(DashboardPage.ECO,74,185)&&r.screenTap(DashboardPage.ECO,600,270),"disable goal");
+    Canvas off=new Canvas(800,height);
+    r.draw(off,800,height,false,t,2430100);
+    check(off.texts.contains(UiText.t("설정하기"))&&!off.texts.contains("14.6"),"goal off");
     check(!r.screenTap(DashboardPage.ECO,41,75),"gauge is not a back button");
     check(r.screenTap(DashboardPage.ECO,700,440),"open engine graph");
     c=new Canvas(800,height);
@@ -1423,7 +1450,32 @@ public class EntryChecks {
   r.enter(RACER);
   check(r.racer.full()&&r.racer.back()&&!r.racer.full(),"DF re-entry and back");
  }
+ static void ecoGoals(){
+  EcoCluster e=new EcoCluster();
+  check(e.goal()==0,"goal initially disabled");
+  e.goal(1000);
+  check(e.goal()==0,"ignore invalid stored target");
+  e.goal(145);
+  e.tap(74,185,74,185);
+  e.tap(570,211,570,211);
+  check(!e.tap(730,270,600,270),"do not save across different controls");
+  check(e.back()&&e.goal()==145,"back discards pending target");
+  e.tap(74,185,74,185);
+  e.tap(640,211,640,211);
+  e.tap(730,270,730,270);
+  e.leave();
+  check(e.goal()==144&&e.price()==EcoCluster.DEFAULT_PRICE,"saved goal survives page change");
+  for(int limit:new int[]{10,999}){
+   e.goal(limit);
+   e.tap(74,185,74,185);
+   int x=limit==10?570:760;
+   e.tap(x,211,x,211);
+   e.tap(730,270,730,270);
+   check(e.goal()==limit,"clamp goal");
+  }
+ }
  public static void run(Telemetry data){
+  ecoGoals();
   taxiPower(data);
   instrumentEditor(data);
   formulaWheel(data);
