@@ -25,6 +25,8 @@ final class ReleaseFile {
     final UsbBundle bundle;
     final byte[] data,signature;
     private final long first;
+    /** Plans to rebuild an APK from the installed one (ApkDelta), by SHA-256. */
+    private final Map<String,ApkDelta> deltas=Collections.synchronizedMap(new HashMap<String,ApkDelta>());
     private ReleaseFile(UsbBundle b,byte[] data,byte[] signature,int first){
         this.bundle=b;this.data=data;this.signature=signature;this.first=first;
     }
@@ -73,6 +75,28 @@ final class ReleaseFile {
         }
         throw new Failure("FORMAT");
     }
+    /** Plans a rebuild of app from the installed APK; reads the new APK's last 64 KB. Null when not worth it. */
+    ApkDelta plan(final Source source,UsbBundle.App app,File installed,final Stop stop)throws Exception{
+        final long start=offset(app);
+        ApkDelta d=ApkDelta.plan(installed,app.bytes,fetch(source,start,stop));
+        if(d==null)deltas.remove(app.sha256);else deltas.put(app.sha256,d);
+        return d;
+    }
+    private ApkDelta.Fetch fetch(final Source source,final long start,final Stop stop){
+        return new ApkDelta.Fetch(){public void get(long at,int length,OutputStream out)throws Exception{
+            source.get(bundle.release,start+at,length,out,stop);
+        }};
+    }
+    /** Bytes to fetch for app. */
+    long cost(UsbBundle.App app){
+        ApkDelta d=deltas.get(app.sha256);
+        return d==null?app.bytes:Math.max(1,d.remote);
+    }
+    /** Fetched-byte progress for a partial file of the given size. */
+    long progress(UsbBundle.App app,long file){
+        ApkDelta d=deltas.get(app.sha256);
+        return d==null?file:Math.min(cost(app),d.progress(file));
+    }
     private static void write(File f,byte[] bytes)throws IOException{
         FileOutputStream stream=new FileOutputStream(f);
         try{stream.write(bytes);stream.getFD().sync();}finally{stream.close();}
@@ -100,12 +124,36 @@ final class ReleaseFile {
         long start=offset(app);
         File done=new File(folder,app.file),part=new File(folder,app.file+".part");
         if(done.isFile()){
-            if(done.length()==app.bytes&&UsbBundle.sha256(done).equals(app.sha256)){meter.received(app.bytes);return;}
+            if(done.length()==app.bytes&&UsbBundle.sha256(done).equals(app.sha256)){meter.received(cost(app));return;}
             need(done.delete(),"SPACE");
         }
         if(part.length()>app.bytes)need(part.delete(),"SPACE");
         final long at=part.length();
-        active(stop);meter.received(at);
+        final ApkDelta delta=deltas.get(app.sha256);
+        if(delta!=null&&!delta.valid()){deltas.remove(app.sha256);download(source,folder,app,stop,meter);return;}
+        active(stop);meter.received(progress(app,at));
+        if(at<app.bytes&&delta!=null){
+            final FileOutputStream file=new FileOutputStream(part,true);
+            try{
+                delta.write(at,new OutputStream(){
+                    long size=at;
+                    public void write(int n)throws IOException{write(new byte[]{(byte)n},0,1);}
+                    public void write(byte[] buffer,int offset,int length)throws IOException{
+                        active(stop);need(size+length<=app.bytes,"RANGE");
+                        file.write(buffer,offset,length);size+=length;meter.received(delta.progress(size));
+                    }
+                },fetch(source,start,stop),stop);
+                file.getFD().sync();
+            }catch(Failure e){
+                if(!"LOCAL".equals(e.code))throw e;
+            }finally{file.close();}
+            active(stop);
+            if(part.length()==app.bytes&&UsbBundle.sha256(part).equals(app.sha256)){need(part.renameTo(done),"SPACE");return;}
+            // The installed APK did not give the release's bytes: fetch it whole instead.
+            deltas.remove(app.sha256);
+            need(!part.exists()||part.delete(),"SPACE");
+            download(source,folder,app,stop,meter);return;
+        }
         if(at<app.bytes){
             final FileOutputStream file=new FileOutputStream(part,true);
             try{

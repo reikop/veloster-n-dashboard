@@ -44,6 +44,8 @@ def main():
     sources += [ROOT / "apps/dashboard/src/com/veloster/car3d" / (name + ".java") for name in ("CarModel", "CarState", "CarScene", "PlateText", "CarCamera", "CarFrameGate")]
     # USB 업데이트: the signed bundle manifest and the APK checks My Apps runs before installing.
     sources += [ROOT / "apps/hub/src/com/veloster/carplayhub/usb/UsbBundle.java"]
+    # 휴대폰 OTA: rebuilding the new APK from the installed one with only the changed ranges fetched.
+    sources += [ROOT / "pan/src/ApkDelta.java", ROOT / "pan/src/ReleaseFile.java", ROOT / "apps/hub/src/com/veloster/carplayhub/usb/UsbUpdateKey.java"]
     # 내비 패치: the patch maker and the V1 signer, with dexlib2 (third_party/dexlib2)
     sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "ApkV1Signer", "ManifestVersion", "BluetoothPatcher", "ArscBools", "QrCode", "DiagReport")]
     sources += [ROOT / "webapp/src/LocalQr.java"]   # DiagReportTest compares the two QR encoders

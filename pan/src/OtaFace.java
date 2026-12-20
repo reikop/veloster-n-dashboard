@@ -149,7 +149,7 @@ final class OtaFace extends View {
         }
         boolean checked=update&&(s==State.READY||s==State.DONE);
         if(checked)tick(c,691,y,7,MINT);
-        String stat=!update?"유지":checked?(s==State.DONE?"완료":"검증"):Ota.mb(a.bytes);
+        String stat=!update?"유지":checked?(s==State.DONE?"완료":"검증"):Ota.mb(Ota.file.cost(a));
         text(c,stat,747,y,17,checked?MINT:SOFT,0,Paint.Align.RIGHT,90);
     }
     private void status(Canvas c,State s){

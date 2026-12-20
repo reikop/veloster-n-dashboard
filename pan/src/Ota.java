@@ -307,17 +307,30 @@ final class Ota {
             File folder=release.prepare(root());
             plan=ordered(installer,folder);
             names=new String[release.bundle.apps.size()];
+            Map<String,File> apks=new HashMap<String,File>();
             int index=0;
             for(UsbBundle.App a:release.bundle.apps){
                 try{
                     PackageInfo info=context.getPackageManager().getPackageInfo(a.packageName,0);
                     names[index]=info.versionName==null?String.valueOf(info.versionCode):info.versionName;installed=true;
+                    apks.put(a.packageName,new File(info.applicationInfo.sourceDir));
                 }catch(PackageManager.NameNotFoundException absent){names[index]="미설치";}
                 index++;
             }
+            // Unchanged entries come from the installed APK; usually about 1 MB is left to fetch instead of 32 MB.
+            for(UsbBundle.App a:plan.apps){
+                String result;
+                try{
+                    ApkDelta d=release.plan(http,a,apks.get(a.packageName),this);
+                    result=d==null?"whole":d.remote+"/"+a.bytes+" in "+d.ranges;
+                }catch(Failure e){if("STOP".equals(e.code))throw e;result=e.code;}
+                catch(Exception e){result="ERROR";}
+                Log.i("N-PAN","delta "+a.file+" "+result);
+                active(this);
+            }
             for(UsbBundle.App a:plan.apps){
                 long size=Math.max(new File(folder,a.file+".part").length(),new File(folder,a.file).length());
-                if(size>0&&size<=a.bytes){cached=true;cachedBytes+=size;}
+                if(size>0&&size<=a.bytes){cached=true;cachedBytes+=release.progress(a,size);}
             }
             clean(root(),plan.apps.isEmpty()?null:folder);
             UsbInstaller.clean(context);
@@ -343,7 +356,7 @@ final class Ota {
                 final long before=base;
                 progress((int)(100*base/total),label(app)+" 다운로드 중");
                 release.download(source,plan.folder,app,this,new Meter(){public void received(long done){
-                    final long count=before+done;
+                    final long count=Math.min(total,before+done);
                     int pct=(int)(count*100/total);
                     if(last!=pct||done==app.bytes||done==0)main.post(new Runnable(){public void run(){
                         if(current==Task.this)Ota.received=count;
@@ -358,7 +371,7 @@ final class Ota {
                 PackageInfo info=context.getPackageManager().getPackageArchiveInfo(apk.getPath(),0);
                 need(info!=null&&app.packageName.equals(info.packageName)&&info.versionCode==app.version
                     &&release.bundle.release.equals(info.versionName),"INTEGRITY");
-                base+=app.bytes;
+                base+=release.cost(app);
             }
         }
         void apply(UsbInstaller installer)throws Exception{
@@ -438,7 +451,7 @@ final class Ota {
                 file=release;offer=plan;bytes=0;notes=found;
                 recovery.reset();netError="";probeAfter=probeFailures=0;verifiedUntil=SystemClock.elapsedRealtime()+65000;
                 next=SystemClock.elapsedRealtime()+6L*3600000;
-                for(UsbBundle.App app:plan.apps)bytes+=app.bytes;
+                for(UsbBundle.App app:plan.apps)bytes+=file.cost(app);
                 resume=cached;received=cachedBytes;installedNames=names;
                 if(!installed)report(State.CURRENT,"업데이트할 앱이 설치되어 있지 않습니다.");
                 else if(plan.apps.isEmpty())report(State.CURRENT,"설치할 새 버전이 없습니다");
