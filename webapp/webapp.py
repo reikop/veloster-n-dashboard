@@ -30,8 +30,8 @@ def circuits(app):
     # The head unit computes splits. Map markers must use those exact fractions.
     session = (app / 'shared/src/com/veloster/vehicle/CircuitSession.java').read_text()
     gates = {k: [int(a), int(b)] for k, a, b in
-             re.findall(r'(KIC|VIRTUAL)_GATES=\{(\d+),(\d+)\}', session)}
-    if set(gates) != {'KIC', 'VIRTUAL'} or not all(0 < a < b < 100000 for a, b in gates.values()):
+             re.findall(r'(KIC_PERMANENT|KIC|INJE|TAEBAEK|VIRTUAL)_GATES=\{(\d+),(\d+)\}', session)}
+    if set(gates) != {'KIC', 'KIC_PERMANENT', 'INJE', 'TAEBAEK', 'VIRTUAL'} or not all(0 < a < b < 100000 for a, b in gates.values()):
         raise ValueError('Check circuit timing gates')
     source = (app / 'shared/src/com/veloster/vehicle/CornerPeaks.java').read_text()
     windows = {name: list(map(int, bounds.split(','))) for name, bounds in
@@ -65,7 +65,7 @@ def circuits(app):
             raise ValueError('Check corner windows for '+row[0])
         bends = [[round(m*100000/length) for m in bounds[i:i+2]] for i in range(0,len(bounds),2)]
         tracks.append(dict(bends=bends, id=row[0], name=row[1], meters=int(row[3]), xy=xy, estimate=row[5]=='est',
-                           gates=gates['KIC' if row[0]=='kic' else 'VIRTUAL']))
+                           gates=gates.get(row[0].upper(), gates['VIRTUAL'])))
     if len(tracks) != 6:
         raise ValueError('Missing circuits')
     return json.dumps(tracks, ensure_ascii=False, separators=(',', ':'))
@@ -105,7 +105,7 @@ def bundle(app, embed_art=True, installable=False):
     css = (ASSETS / 'phone.css').read_text()
     html = html.replace('<link rel="stylesheet" href="phone.css">', f'<style>{css}</style>')
     html = html.replace('<!-- RECEIPT_READER -->', reader_scripts(app, installable))
-    for name in ('ignition', 'nav-quick', 'place-order', 'nearby', 'trip-receive', 'home-screen', 'approach', 'circuit', 'instruments', 'expenses', 'ledger', 'preferences', 'record-csv', 'records'):
+    for name in ('ignition', 'nav-quick', 'place-order', 'nearby', 'trip-receive', 'home-screen', 'approach', 'circuit', 'ranking', 'instruments', 'expenses', 'ledger', 'preferences', 'record-csv', 'records'):
         script = phone_only((ASSETS / f'{name}.js').read_text(), installable)
         html = html.replace(f'<script src="{name}.js"></script>', f'<script>{script}</script>')
     html = html.replace('__TRACKS__', circuits(app))

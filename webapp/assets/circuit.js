@@ -4,7 +4,7 @@
 const Circuit=(()=>{
  const tracks=__TRACKS__;
  const board=$('trackBoard'),box=$('trackPlot'),svg=$('course'),key='vn.circuit';
- let selected=0;
+ let selected=0,painted=null;
  try{selected=Math.max(0,tracks.findIndex(t=>t.id===localStorage.getItem(key)))}catch{}
  function shape(parent,name,attrs){
   const el=document.createElementNS('http://www.w3.org/2000/svg',name);
@@ -25,7 +25,18 @@ const Circuit=(()=>{
   }
   return best;
  }
- const pathOf=pts=>'M'+pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join('L')+'Z';
+ const pathOf=(pts,open)=>'M'+pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join('L')+(open?'':'Z');
+ const builtIn=tracks.length;
+ // 내 코스: a course recorded on the head unit arrives with the live data (metres east / north of its line)
+ function adopt(data){
+  const c=data?.course;
+  if(!c||!Number.isInteger(data.index)||data.index<builtIn||data.index>builtIn+50||!Array.isArray(c.xy)||c.xy.length<8)return;
+  const known=tracks[data.index];
+  if(known&&known.id===c.id&&known.meters===c.meters)return;
+  const xy=[];for(let i=0;i+1<c.xy.length;i+=2)xy.push([+c.xy[i],-c.xy[i+1]]);
+  tracks[data.index]={bends:[],id:String(c.id),name:String(c.name||'내 코스').slice(0,30),meters:+c.meters||0,xy,estimate:false,
+   gates:[33333,66667],sprint:!!c.sprint};
+ }
  // The server owns lap timing. Interpolate only the clock between snapshots.
  let live=null,map=null,browsing=false,received=0,task=null;
  const pad=n=>String(n).padStart(2,'0');
@@ -64,9 +75,12 @@ const Circuit=(()=>{
   }
   complete(best,data?.bestRow,true);
   rows.forEach((cells,i)=>complete(cells,data?.recent?.[i],false));
-  set(personal[0],'구간 PB');
+  // the optimal lap: this session's best of each sector, added up
+  set(personal[0],'옵티멀');
   for(let i=0;i<3;i++)set(personal[i+1],split(pb?.[i]));
-  set(personal[4],'초');
+  // an older head unit sends no total: add up the sector bests here
+  const optimal=data?.optimal>0?data.optimal:pb?.length===3&&pb.every(ms=>ms>0)?pb[0]+pb[1]+pb[2]:null;
+  set(personal[4],clock(optimal));
  }
  function running(data){
   const a=data?.crossings?.[0],b=data?.crossings?.[1];
@@ -207,6 +221,7 @@ const Circuit=(()=>{
   }
  }
  function present(data){
+  adopt(data);
   const valid=['timing','line'].includes(data?.state)&&Number.isInteger(data.index)&&tracks[data.index]&&
    Number.isFinite(data.position)&&data.position>=0&&data.position<=100000&&data.age>=0&&data.age<5000;
   live=valid?data:null;
@@ -231,6 +246,9 @@ const Circuit=(()=>{
   $('lapDelta').textContent=delta===null?'—':(delta>0?'+':'')+(delta/1000).toFixed(3);
   $('lapDelta').style.color=delta===null?'':delta<=0?'#5cf1c2':'#ff687a';
   $('lapPrediction').textContent=clock(delta!==null&&live.best>0?live.best+delta:-1);
+  const speed=timing?live.speedGap:null;
+  $('lapSpeedGap').textContent=speed==null?'—':(speed>=0?'+':'')+speed;
+  $('lapSpeedGap').style.color=speed==null?'':speed>=0?'#5cf1c2':'#ff687a';
   $('lapTop').textContent=show?(show.top??'—')+' / '+(show.lastTop??'—')+' km/h':'';
   corners(timing?show:null);mark();tick();
  }
@@ -278,7 +296,7 @@ const Circuit=(()=>{
   svg.setAttribute('aria-label',track.name+' 코스 · '+track.meters+' m');
   svg.replaceChildren();
   const g=shape(svg,'g',{transform:'translate('+pad+' '+pad+')','stroke-linejoin':'round','stroke-linecap':'round'});
-  const d=pathOf(pts);
+  const d=pathOf(pts,track.sprint);
   const stroke=(color,width,shift=0)=>shape(g,'path',{d,fill:'none',stroke:color,'stroke-width':width,transform:'translate(0 '+shift+')'});
   stroke('#010911',r*1.65,3);
   stroke('#396983',r*1.56);
@@ -288,6 +306,12 @@ const Circuit=(()=>{
   const total=road.getTotalLength(),trail=stroke('#4df0bf',r*.68);
   const bend=stroke('#ffc27b',r*.74);
   bend.setAttribute('stroke-linecap','butt');
+  // 기록 → 분석: where the chosen lap gained (green) or lost (red) against the reference, as fractions of the road
+  if(painted)for(const [a,b,color] of painted){
+   let dd='';
+   for(let k=0;k<=6;k++){const p=road.getPointAtLength(Math.min(1,a+(b-a)*k/6)*total);dd+=(k?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)}
+   shape(g,'path',{d:dd,fill:'none',stroke:color,'stroke-width':r*.74,'stroke-linecap':'butt'});
+  }
   // S1 and S2 mark the ends of those sectors. The chequered line ends S3.
   const reverse=live?.index===selected&&live.reverse;
   const marks=track.gates.map((gate,i)=>{
@@ -326,7 +350,7 @@ const Circuit=(()=>{
  function pick(index){
   selected=index;
   const t=tracks[index];
-  $('sectorSource').textContent=t.id==='kic'?'FIA 2013 · 위치 추정':'가상 3분할';
+  $('sectorSource').textContent=t.id==='kic'?'KIC 구간 지도':t.id==='inje'?'AC 섹터':t.id==='taebaek'||t.id==='kic_permanent'?'코너 기준 구간':'가상 3분할';
   $('trackMarks').textContent=(t.estimate?'출발선 추정':'출발선')+' · S3';
   $('trackName').textContent=t.name;$('trackLength').textContent=(t.meters/1000).toFixed(3);
   choices(false);
@@ -356,5 +380,6 @@ const Circuit=(()=>{
  document.addEventListener('visibilitychange',watch);
  window.addEventListener('pageshow',watch);
  window.addEventListener('pagehide',watch);
- return {visible,watch};
+ function paint(segments){painted=segments;render()}
+ return {visible,watch,paint,track:()=>tracks[selected],names:()=>Object.fromEntries(tracks.map(t=>[t.id,t.name]))};
 })();

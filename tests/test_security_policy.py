@@ -115,10 +115,12 @@ class SecurityPolicyTest(unittest.TestCase):
                 self.assertIn('WHERE="https://reikop.io/n-web/where.php"', src)
                 self.assertIn('scope.begin("reikop.io")', src)
                 self.assertIn('command.add("--url");command.add(WHERE)', src)
+                self.assertIn('LAPS="https://reikop.io/n-web/laps.php"', src)
+                self.assertIn('command.add("--url");command.add(query==null?LAPS:LAPS+query)', src)
             self.assertLessEqual(set(re.findall(r'"https://([^/"]+)', src)), hosts)
-            # reikop.io only for the tethering address notice (where.php).
+            # reikop.io only for the tethering address notice (where.php) and the circuit rankings (laps.php).
             for url in re.findall(r'"https://reikop\.io[^"]*"', src):
-                self.assertEqual(url, '"https://reikop.io/n-web/where.php"', p)
+                self.assertIn(url, ('"https://reikop.io/n-web/where.php"', '"https://reikop.io/n-web/laps.php"'), p)
         for p in java_files("webapp/src"):
             self.assertNotRegex(p.read_text(), r"Ota[.]|OtaScreen|UsbInstaller|AutoPan[.](?:retry|refresh)")
         self.assertIn('getBondState()!=BluetoothDevice.BOND_BONDED', (ROOT / "pan/src/Wake.java").read_text())

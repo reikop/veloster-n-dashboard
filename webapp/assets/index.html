@@ -17,16 +17,33 @@
 if(navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches){
  document.documentElement.classList.add('homeApp');
 }
-// The navi's QR: #n + its tethering IPv4 in 6 base64url characters. A fragment never leaves the phone: the address
-// is kept for CarLink to try first (any tethering range), then the page goes on as a plain visit.
+// The navi's QR: #n + its tethering IPv4 (6 base64url characters) and, from v1.19.9, its where.php key (22 more).
+// A fragment never leaves the phone: both are kept for CarLink (the address to try first, the key to ask the site
+// with), then the page goes on as a plain visit. Samsung Internet hands the page to Chrome once (N Drive needs
+// Chrome's local network access); that hand-over carries the same value in ?n=, removed again here.
 (()=>{
- const m=/^#n([A-Za-z0-9_-]{6})$/.exec(location.hash);
- if(!m)return;
- try{
-  const ip=[...atob(m[1].replace(/-/g,'+').replace(/_/g,'/')+'==')].map(c=>c.charCodeAt(0)),[a,b]=ip;
-  if(ip.length===4&&(a===10||a===172&&b>=16&&b<=31||a===192&&b===168))localStorage.setItem('n-drive-navi-ip',ip.join('.'));
- }catch{}
- history.replaceState(null,'',location.pathname+location.search);
+ const from=/^#n([A-Za-z0-9_-]{6}(?:[A-Za-z0-9_-]{22})?)$/.exec(location.hash)?.[1]||
+  /^\?n=([A-Za-z0-9_-]{6}(?:[A-Za-z0-9_-]{22})?)(?:&stay=1)?$/.exec(location.search)?.[1]||'';
+ const bytes=t=>[...atob(t.replace(/-/g,'+').replace(/_/g,'/')+'=='.slice(0,(4-t.length%4)%4))].map(c=>c.charCodeAt(0));
+ if(from){
+  try{
+   const ip=bytes(from.slice(0,6)),[a,b]=ip;
+   if(ip.length===4&&(a===10||a===172&&b>=16&&b<=31||a===192&&b===168)){
+    localStorage.setItem('n-drive-navi-ip',ip.join('.'));
+    if(from.length===28)localStorage.setItem('n-drive-navi-key',bytes(from.slice(6)).map(x=>x.toString(16).padStart(2,'0')).join(''));
+   }
+  }catch{}
+  history.replaceState(null,'',location.pathname);
+ }
+ const samsung=/SamsungBrowser/.test(navigator.userAgent)&&location.origin==='https://reikop.io'&&!/[?&]stay=1/.test(location.search)&&
+  !matchMedia('(display-mode: standalone)').matches;
+ let tried=true;
+ try{tried=sessionStorage.getItem('vn.chrome')==='1';sessionStorage.setItem('vn.chrome','1')}catch{}
+ if(samsung&&!tried){
+  const q=from?'?n='+from:'',page='https://reikop.io'+location.pathname;
+  location.replace('intent://reikop.io'+location.pathname+q+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+
+   encodeURIComponent(page+(q?q+'&':'?')+'stay=1')+';end');
+ }else if(/[?&]stay=1/.test(location.search))history.replaceState(null,'',location.pathname);
 })();
 </script>
 <style>
@@ -397,7 +414,7 @@ body.keyboard #hint{font-size:13px}
   </section>
   <section id="timing" aria-label="랩 계측">
    <div class="lapHeading"><div><strong id="lapStatus">GPS 수신 대기</strong><small id="sectorSource"></small></div><b id="lapTime">—</b></div>
-   <div class="lapMeta"><span>LAST <b id="lapLast">—</b></span><span>Δ s <b id="lapDelta">—</b></span><span>예상 <b id="lapPrediction">—</b></span></div>
+   <div class="lapMeta"><span>LAST <b id="lapLast">—</b></span><span>Δ s <b id="lapDelta">—</b></span><span>예상 <b id="lapPrediction">—</b></span><span>Δ km/h <b id="lapSpeedGap">—</b></span></div>
    <div id="lapTable" role="table" aria-label="현재 구간, 베스트랩, 최근 완료 5랩과 구간별 최고 기록">
     <div class="lapRow labels" role="row"><span role="columnheader">LAP</span><span role="columnheader">S1</span><span role="columnheader">S2</span><span role="columnheader">S3</span><span role="columnheader">TIME</span></div>
    </div>
@@ -1082,8 +1099,8 @@ for(const event of ['gesturestart','gesturechange','gestureend','dblclick','cont
  document.addEventListener(event,e=>{if(event!=='contextmenu'||!e.target.matches?.('input'))e.preventDefault()},{passive:false});
 }
 document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
-document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.target!==field&&!e.target.closest('.ocrSettings,#homeGuide,#placeEditor,#matches,#fieldPicker .meterScroll,#book[data-view=welcome]')))e.preventDefault()},{passive:false});
-document.addEventListener('wheel',e=>{if(!e.target.closest('#homeGuide,.ocrSettings,#placeEditor,#matches,#fieldPicker .meterScroll,#book[data-view=welcome]'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.target!==field&&!e.target.closest('.ocrSettings,#homeGuide,#placeEditor,#rankPanel,#lapHistory,#matches,#fieldPicker .meterScroll,#book[data-view=welcome]')))e.preventDefault()},{passive:false});
+document.addEventListener('wheel',e=>{if(!e.target.closest('#homeGuide,.ocrSettings,#placeEditor,#rankPanel,#lapHistory,#matches,#fieldPicker .meterScroll,#book[data-view=welcome]'))e.preventDefault()},{passive:false});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});
 if(fixed.startsWith('http://veloster.local:')){$('fixed').href=fixed;$('fixed').hidden=false}
 $('linkHostLabel').textContent=preview?'차량에서 접속할 주소':'접속 주소';
@@ -1109,6 +1126,7 @@ fit();if(!portable){check();setInterval(check,5000)}
 </script>
 <script src="approach.js"></script>
 <script src="circuit.js"></script>
+<script src="ranking.js"></script>
 <script src="instruments.js"></script>
 <script src="expenses.js"></script>
 <!-- RECEIPT_READER -->

@@ -169,6 +169,38 @@ final class ReleaseHttp implements Source {
             }finally{child.destroy();}
         }finally{if(scope!=null)scope.end();}
     }
+    static final String LAPS="https://reikop.io/n-web/laps.php";
+    /** Circuit rankings (laps.php): a JSON POST (body) or a board GET (query), through the phone. Status and body. */
+    String[] laps(String query,String body,String token,Stop stop)throws Exception{
+        need(query==null?body!=null&&body.length()<=1024:query.matches("\\?track=[a-z_]{2,20}(&layout=[a-z0-9]{2,4}:[0-9,]{1,60})?"),"PROTOCOL");
+        need(token==null||token.matches("[0-9a-f]{64}"),"PROTOCOL");
+        Scoped scope=route instanceof Scoped?(Scoped)route:null;
+        try{
+            if(scope!=null)scope.begin("reikop.io");
+            active(stop);need(route.valid(),"ROUTE");
+            List<String> command=new ArrayList<String>(Arrays.asList(curl.getPath(),"-q","--silent","--globoff",
+                "--ipv4","--http1.1","--proto","=https","--tlsv1.2","--cacert",ca.getPath(),"--proxy","","--noproxy","*",
+                "--connect-timeout","5","--max-time","10","--max-filesize","65536","--user-agent",AGENT,
+                "--write-out","\n%{http_code}"));
+            if(token!=null){command.add("--header");command.add("X-N-Token: "+token);}
+            if(body!=null){command.add("--header");command.add("Content-Type: application/json");command.add("--data-binary");command.add(body);}
+            command.addAll(route.binding());
+            command.add("--url");command.add(query==null?LAPS:LAPS+query);
+            Process child=new ProcessBuilder(command).start();
+            try{
+                child.getOutputStream().close();
+                InputStream in=usage.count(child.getInputStream(),(body==null?0:body.length())+LAPS.length()+200);
+                ByteArrayOutputStream out=new ByteArrayOutputStream();
+                byte[] buffer=new byte[4096];
+                for(int n;(n=in.read(buffer))!=-1;){active(stop);out.write(buffer,0,n);need(out.size()<=70000,"SIZE");}
+                need(child.waitFor()==0,"NETWORK");
+                String text=new String(out.toByteArray(),"UTF-8");
+                int cut=text.lastIndexOf('\n');
+                need(cut>=0&&text.substring(cut+1).matches("[1-5][0-9][0-9]"),"NETWORK");
+                return new String[]{text.substring(cut+1),text.substring(0,cut)};
+            }finally{child.destroy();}
+        }finally{if(scope!=null)scope.end();}
+    }
     private static class Watch {volatile boolean done,lost;}
     private String request(String url,long at,int size,OutputStream out,final Stop stop)throws Exception{
         active(stop);

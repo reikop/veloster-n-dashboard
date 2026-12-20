@@ -12,19 +12,48 @@ public final class Circuits {
     private static int[][] pts;
     private static int[][] box;
 
-    public static int count(){return CircuitData.TRACKS.length;}
-    public static String id(int i){return CircuitData.TRACKS[i][0];}
-    public static String name(int i){return CircuitData.TRACKS[i][1];}
-    public static int lengthM(int i){return Integer.parseInt(CircuitData.TRACKS[i][3]);}
+    // ---- 내 코스: courses the driver recorded (CourseRecorder), after the bundled circuits ----------------------------
+    /** Rows like CircuitData.TRACKS (id, name, name, metres, polyline, "map", "1") plus "loop" or "sprint". */
+    private static volatile String[][] mine=new String[0][];
+    public static boolean custom(String id){return id!=null&&id.matches("my[0-9]{1,3}");}
+    public static boolean sprint(int i){return i>=CircuitData.TRACKS.length&&"sprint".equals(row(i)[7]);}
+    /** Replaces the recorded courses (one per line: id TAB name TAB metres TAB polyline TAB loop|sprint). */
+    public static synchronized void setCustom(String text){
+        java.util.List<String[]> rows=new java.util.ArrayList<String[]>();
+        if(text!=null)for(String line:text.split("\n")){
+            String[] p=line.split("\t");
+            if(p.length!=5||!custom(p[0])||!p[2].matches("[0-9]{2,6}")||!(p[4].equals("loop")||p[4].equals("sprint"))||p[3].isEmpty())continue;
+            try{if(TaxiZones.polyline(p[3]).length<8)continue;}catch(RuntimeException bad){continue;}
+            rows.add(new String[]{p[0],p[1],p[1],p[2],p[3],"map","1",p[4]});
+        }
+        mine=rows.toArray(new String[0][]);pts=null;box=null;
+    }
+    public static synchronized String customText(){
+        StringBuilder b=new StringBuilder();
+        for(String[] r:mine)b.append(r[0]).append('\t').append(r[1]).append('\t').append(r[3]).append('\t').append(r[4]).append('\t').append(r[7]).append('\n');
+        return b.toString();
+    }
+    /** A free id for a new course (my1, my2, ...). */
+    public static synchronized String nextId(){
+        for(int n=1;;n++){boolean used=false;for(String[] r:mine)used|=r[0].equals("my"+n);if(!used)return "my"+n;}
+    }
+    public static int builtIn(){return CircuitData.TRACKS.length;}
+    private static String[] row(int i){return i<CircuitData.TRACKS.length?CircuitData.TRACKS[i]:mine[i-CircuitData.TRACKS.length];}
+
+    public static int count(){return CircuitData.TRACKS.length+mine.length;}
+    public static String id(int i){return row(i)[0];}
+    public static String[] ids(){String[] out=new String[count()];for(int i=0;i<out.length;i++)out[i]=id(i);return out;}
+    public static String name(int i){return row(i)[1];}
+    public static int lengthM(int i){return Integer.parseInt(row(i)[3]);}
     /** The start / finish line is an estimate (no official map or OSM finish node behind it). */
-    public static boolean lineEstimated(int i){return CircuitData.TRACKS[i][5].equals("est");}
+    public static boolean lineEstimated(int i){return row(i)[5].equals("est");}
     /** The track's points run in the driving direction (otherwise the first crossing decides). */
-    public static boolean directionKnown(int i){return CircuitData.TRACKS[i][6].equals("1");}
+    public static boolean directionKnown(int i){return row(i)[6].equals("1");}
     private static synchronized void load(){
         if(pts!=null)return;
         int n=count();int[][] p=new int[n][],b=new int[n][];
         for(int i=0;i<n;i++){
-            p[i]=TaxiZones.polyline(CircuitData.TRACKS[i][4]);
+            p[i]=TaxiZones.polyline(row(i)[4]);
             int[] bb={Integer.MAX_VALUE,Integer.MAX_VALUE,Integer.MIN_VALUE,Integer.MIN_VALUE};
             for(int k=0;k<p[i].length;k+=2){bb[0]=Math.min(bb[0],p[i][k]);bb[1]=Math.min(bb[1],p[i][k+1]);bb[2]=Math.max(bb[2],p[i][k]);bb[3]=Math.max(bb[3],p[i][k+1]);}
             b[i]=bb;
