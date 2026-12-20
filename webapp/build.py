@@ -17,7 +17,7 @@ def check(dest, work):
     server = [p for p in sorted((HERE/'src').glob('*.java')) if p.stem not in ('WebSession', 'NaviDestination', 'NaviSearch')]
     pan = PUBLIC / 'pan'
     transport = [pan / 'src' / (name + '.java') for name in (
-        'DriveLoop', 'InstallOrder', 'InternetUsage', 'InternetRecovery', 'NetPlan', 'ReleaseFile', 'ReleaseHttp',
+        'DriveLoop', 'InstallOrder', 'InternetUsage', 'InternetRecovery', 'NetPlan', 'ApkDelta', 'ReleaseFile', 'ReleaseHttp',
         'ReleaseNotes')]
     verifier = PUBLIC / 'apps/hub/src/com/veloster/carplayhub/usb'
     transport += [verifier / 'UsbBundle.java', verifier / 'UsbUpdateKey.java']
