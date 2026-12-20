@@ -287,6 +287,7 @@ public final class UiText {
         EN.put("단속 카메라","Enforcement camera");
         EN.put("단수 중심","Gear centre");
         EN.put("닫기","Close");
+        EN.put("달성률","Progress");
         EN.put("대구","Daegu");
         EN.put("대기","Waiting");
         EN.put("대시보드 열기","Open the dashboard");
@@ -353,6 +354,8 @@ public final class UiText {
         EN.put("목록 편집","Edit app list");
         EN.put("목표 ","Target ");
         EN.put("목표 공회전","Target idle");
+        EN.put("목표 설정","Set target");
+        EN.put("목표 연비","Target");
         EN.put("문 열림","Door open");
         EN.put("미니","Mini");
         EN.put("미등","Position lamps");
@@ -491,6 +494,7 @@ public final class UiText {
         EN.put("설정: ON","Setting: ON");
         EN.put("설정된 글꼴","Set font");
         EN.put("설정으로 / Back","Back");
+        EN.put("설정하기","Set goal");
         EN.put("설치","Install");
         EN.put("설치 (내비가 잠시 다시 시작됩니다)","Installing (the navigation restarts briefly)");
         EN.put("설치 안 됨","Not installed");
@@ -638,6 +642,7 @@ public final class UiText {
         EN.put("연결 점검","Connections");
         EN.put("연료","Fuel");
         EN.put("연료 레일 압력","Fuel rail pressure");
+        EN.put("연료 소모","Fuel rate");
         EN.put("연료 잔량","Fuel level");
         EN.put("연비·엔진 데이터 (추정)","Fuel & engine estimates");
         EN.put("연속 커브 (오른쪽)","Curves ahead (right)");
@@ -960,6 +965,7 @@ public final class UiText {
         EN.put("페어링됨","Paired");
         EN.put("페어링을 요청했습니다. PIN 확인 창이 나타나면 차량 화면에서 확인하세요.","Pairing requested. Confirm the PIN on the head-unit screen if prompted.");
         EN.put("평균","Avg");
+        EN.put("평균 대비","Vs avg");
         EN.put("평균 연비","Avg economy");
         EN.put("평균 연비 대기","Waiting for average");
         EN.put("포천 레이스웨이","Pocheon Raceway");
@@ -1011,6 +1017,7 @@ public final class UiText {
         EN.put("회전계","Tachometer");
         EN.put("횡가속","Lateral G");
         EN.put("효과음 볼륨","Effects volume");
+        EN.put("효율 지수","Efficiency");
         EN.put("후드","Hood");
         EN.put("후드 열림","Hood open");
         EN.put("후면 추적","Rear tracking");

@@ -13,6 +13,7 @@ final class EcoReadings {
     private final long[] seconds=new long[BARS];
     private final int[] duration=new int[BARS];
     private final double[] flow=new double[BARS],stoppedFlow=new double[BARS];
+    private final double[] speedIntegral=new double[BARS];
     private double litres,km;
     private long last=-1;
     private float previousSpeed,previousRate;
@@ -39,7 +40,7 @@ final class EcoReadings {
     }
 
     static final class Frame {
-        final float[] bars=new float[BARS];
+        final float[] bars=new float[BARS],efficiencyBars=new float[BARS];
         double litres,km;
         float sessionAverage;
         boolean started;
@@ -53,6 +54,15 @@ final class EcoReadings {
         float relativeConsumption(){
             float speed=value[SPEED], avg=sessionAverage;
             return speed>=5 && avg>0 ? Math.min(2,value[RATE]*avg/speed) : Float.NaN;
+        }
+        // Do not invert the clamped needle position: the index can be below 50%.
+        float efficiencyPercent(){
+            return value[SPEED]>=5 ? percent(value[SPEED],value[RATE]) : Float.NaN;
+        }
+        private float percent(double distance,double fuel){
+            if(!(sessionAverage>0) || !(fuel>=0))return Float.NaN;
+            if(fuel==0)return distance>0?Float.POSITIVE_INFINITY:Float.NaN;
+            return (float)(100*distance/(fuel*sessionAverage));
         }
         float kmPerLitre(){
             float speed=value[SPEED], rate=value[RATE];
@@ -94,10 +104,12 @@ final class EcoReadings {
             int j=(int)((second+BARS)%BARS);
             if(second>=0 && seconds[j]==second){
                 out.bars[i]=(float)(flow[j]/duration[j]);
+                // Both sums use identical valid milliseconds, including stopped fuel.
+                out.efficiencyBars[i]=out.percent(speedIntegral[j],flow[j]);
                 integral+=flow[j];
                 stopped+=stoppedFlow[j];
                 millis+=duration[j];
-            }else out.bars[i]=Float.NaN;
+            }else out.bars[i]=out.efficiencyBars[i]=Float.NaN;
         }
         out.averageRate=millis>0?(float)(integral/millis):Float.NaN;
         out.recentMl=millis>0?(float)(integral/3600):Float.NaN;
@@ -125,17 +137,19 @@ final class EcoReadings {
             // Use the same endpoint weights as total fuel. A stopped sample has zero road speed.
             double stoppedRate=((previousSpeed==0?previousRate:0)+(speed==0?rate:0))*.5;
             litres+=meanRate*(now-last)/3600000;
-            km+=(previousSpeed+speed)*.5*(now-last)/3600000;
+            double meanSpeed=(previousSpeed+speed)*.5;
+            km+=meanSpeed*(now-last)/3600000;
             while(last<now){
                 long second=last/1000;
                 int j=(int)(second%BARS);
                 if(seconds[j]!=second){
                     seconds[j]=second;
                     duration[j]=0;
-                    flow[j]=stoppedFlow[j]=0;
+                    flow[j]=stoppedFlow[j]=speedIntegral[j]=0;
                 }
                 int dt=(int)(Math.min(now,(second+1)*1000)-last);
                 flow[j]+=meanRate*dt;
+                speedIntegral[j]+=meanSpeed*dt;
                 stoppedFlow[j]+=stoppedRate*dt;
                 duration[j]+=dt;
                 last+=dt;

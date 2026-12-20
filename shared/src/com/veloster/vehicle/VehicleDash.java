@@ -231,6 +231,7 @@ public final class VehicleDash extends View implements Runnable {
         try{TAXI.setArea(a.getSharedPreferences("pit_vehicle_ui",0).getString("taxi_area","서울"));}catch(ClassCastException ignored){}   // the last area until the GPS places the car
         try{if(TAXI.region()!=a.getSharedPreferences("pit_vehicle_ui",0).getInt("taxi_region",TaxiMeter.KOREA))TAXI.setRegion(a.getSharedPreferences("pit_vehicle_ui",0).getInt("taxi_region",TaxiMeter.KOREA));}catch(ClassCastException ignored){}
         try{renderer.tyreView(ui().getInt("apex_tyre_view",0));}catch(ClassCastException ignored){}
+        try{renderer.eco.goal(ui().getInt("eco_goal_tenths",0));}catch(ClassCastException ignored){}
         try{renderer.eco.price(ui().getInt("eco_won_litre",EcoCluster.DEFAULT_PRICE));}catch(ClassCastException ignored){}
         try{renderer.apexPanel(ui().getInt("apex_panel",0));}catch(ClassCastException ignored){}
         shiftTarget=ShiftGuide.clamp(a.getSharedPreferences("pit_vehicle_ui",0).getInt("shift_target",ShiftGuide.DEFAULT)); setVisibility(GONE); }
@@ -705,6 +706,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         boolean wasAudible=renderer.dragAudio();
         int oldPanel=renderer.apexPanel();
+        int oldGoal=renderer.eco.goal();
         if(tap&&!blocked&&y>=DashboardPage.BOTTOM+6&&renderer.screenTap(page,x,y,downX,downY)){
             if(page==DashboardPage.DRAG&&wasAudible!=renderer.dragAudio())
                 ui().edit().putBoolean("drag_audio",renderer.dragAudio()).apply();
@@ -713,6 +715,7 @@ public final class VehicleDash extends View implements Runnable {
             int kc=CassetteCluster.consumeKeyCmd();if(kc==-1||kc==1)requestMedia(kc);else if(kc!=0)requestMedia(0);   // ▶ / ■ / ❚❚: play-pause (no stop or mute here)
             if(page==DashboardPage.ECO){
                 playSoundEffect(android.view.SoundEffectConstants.CLICK);
+                if(renderer.eco.goal()!=oldGoal)ui().edit().putInt("eco_goal_tenths",renderer.eco.goal()).apply();
                 if(renderer.eco.priceChanged())ui().edit().putInt("eco_won_litre",renderer.eco.price()).apply();
             }
             if(page==DashboardPage.APEX){playSoundEffect(android.view.SoundEffectConstants.CLICK);ui().edit().putInt("apex_panel",renderer.apexPanel())

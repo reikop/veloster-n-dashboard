@@ -21,24 +21,30 @@ public final class EcoReadingsTest {
     }
     static void gauge(){
         EcoReadings.Frame f=new EcoReadings.Frame();
-        f.sessionAverage=12;
+        f.sessionAverage=10;
         f.value[EcoReadings.SPEED]=60;
+        f.value[EcoReadings.RATE]=4;near(f.efficiencyPercent(),150);
+        f.value[EcoReadings.RATE]=6;near(f.efficiencyPercent(),100);
+        f.value[EcoReadings.RATE]=60f/7;near(f.efficiencyPercent(),70);
+        f.value[EcoReadings.RATE]=20;near(f.efficiencyPercent(),30);
+        f.sessionAverage=12;
         f.value[EcoReadings.RATE]=0;near(f.relativeConsumption(),0);
+        assert f.efficiencyPercent()==Float.POSITIVE_INFINITY;
         f.value[EcoReadings.RATE]=2.5f;near(f.relativeConsumption(),.5f);
         f.value[EcoReadings.RATE]=5;near(f.relativeConsumption(),1);
         f.value[EcoReadings.RATE]=8;near(f.relativeConsumption(),1.6f);
         f.value[EcoReadings.RATE]=15;near(f.relativeConsumption(),2);
         f.value[EcoReadings.SPEED]=4.5f;
-        assert Float.isNaN(f.relativeConsumption());
+        assert Float.isNaN(f.relativeConsumption()) && Float.isNaN(f.efficiencyPercent());
         f.value[EcoReadings.SPEED]=5;
         near(f.relativeConsumption(),2);
         f.sessionAverage=0;
-        assert Float.isNaN(f.relativeConsumption());
+        assert Float.isNaN(f.relativeConsumption()) && Float.isNaN(f.efficiencyPercent());
         f.sessionAverage=Float.NaN;
-        assert Float.isNaN(f.relativeConsumption());
+        assert Float.isNaN(f.relativeConsumption()) && Float.isNaN(f.efficiencyPercent());
         f.sessionAverage=12;
         f.value[EcoReadings.RATE]=Float.NaN;
-        assert Float.isNaN(f.relativeConsumption());
+        assert Float.isNaN(f.relativeConsumption()) && Float.isNaN(f.efficiencyPercent());
     }
     public static void main(String[] args){
         efficiency();
@@ -117,6 +123,9 @@ public final class EcoReadingsTest {
         t.ecoFrame(f,67750);
         near(f.sessionAverage,36/4.608f);
         assert f.started && Math.abs(f.litres-.00128)<1e-7 && Math.abs(f.km-.01)<1e-7;
+        near(f.efficiencyPercent(),100);
+        assert Float.isNaN(f.efficiencyBars[117]);
+        near(f.efficiencyBars[118],100);near(f.efficiencyBars[119],100);
         near(f.bars[118],4.608f);near(f.bars[119],4.608f);
         near(f.recentMl,1.28f);assert f.stoppedPercent==0;
         near(f.averageRate,4.608f);near(f.value[EcoReadings.PEDAL],25);
@@ -129,6 +138,7 @@ public final class EcoReadingsTest {
         t.ecoFrame(f,188000);
         assert Float.isNaN(f.averageRate)&&Float.isNaN(f.recentMl)&&f.stoppedPercent==-1;
         t.clear();t.ecoFrame(f,188000);
+        for(float x:f.efficiencyBars)assert Float.isNaN(x);
         assert !f.started && f.litres==0 && f.km==0;
         assert Float.isNaN(f.sessionAverage);
         // Equal durations, twice the flow while moving. Shares are by fuel volume, not time.
@@ -143,6 +153,10 @@ public final class EcoReadingsTest {
             assert f.stoppedPercent==(group==0?100:33);
             near(f.sessionAverage,group==0?0:36/(4.608f+2.304f));
         }
+        near(f.efficiencyBars[116],0);
+        assert Float.isNaN(f.efficiencyBars[117]);
+        near(f.efficiencyBars[118],150);
+        near(f.efficiencyPercent(),150);
         near(f.recentMl,1.92f);
         // The OEM lifetime average and page changes cannot override this session.
         t.hscanJsn(0xc7,0x12,new byte[]{64,30,0,23,5,0,0,0},203000);
@@ -156,6 +170,7 @@ public final class EcoReadingsTest {
         t.ecoFrame(f,320000);
         near(f.sessionAverage,36/(4.608f+2.304f));
         assert Float.isNaN(f.relativeConsumption()) && Float.isNaN(f.averageRate);
+        for(float x:f.efficiencyBars)assert Float.isNaN(x);
         // Resubscribe within the usual 500 ms integration window. No bridging the gap.
         for(int j=0;j<25;j++)t.hscanJsn(0xc7,0x76,flow,320100);
         t.hscanJsn(0xc7,0x10,speed,320100);
