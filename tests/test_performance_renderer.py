@@ -646,6 +646,58 @@ public class PerformancePreview {
    GpsFix.at-=6000;
    Canvas lost=new Canvas(800,480);background.draw(lost,800,480,false,data,12000);
    check(lost.texts.contains("LAP —"),"native clock continued across stale fix");
+   DashboardPage.setCurrent(DashboardPage.CIRCUIT);
+   background.setTabScroll(DashboardPage.reveal(DashboardPage.CIRCUIT,0));
+   check(background.screenTap(DashboardPage.CIRCUIT,410,85),"enter open roads");
+   for(String language:new String[]{"ko","en"}){
+    UiText.configure(language,language);
+    for(int i=0;i<6;i++){
+     check(background.screenTap(DashboardPage.CIRCUIT,610,132+61*i),"choose road");
+     if(i==0)GpsFix.set(37.601397,127.493013,6);
+     if(i==1)GpsFix.set(38.089075,128.426802,5);
+     Canvas road=new Canvas(800,480);background.draw(road,800,480,false,data,12010);
+     check(road.texts.contains("A")&&road.texts.contains("B")&&!road.texts.contains("LAP —"),"open road view");
+     check(road.texts.contains(UiText.t(i<=1?"구간 내 위치":"구간 밖")),"road GPS "+road.texts);
+     check(road.texts.contains(UiText.t("섹터 끝까지"))&&road.texts.contains(UiText.t("코스 끝까지")),"sector labels");
+     if(i==0){
+      check(road.texts.contains("S1 / 4")&&road.texts.contains("6.11 km"),"at A "+road.texts);
+      check(background.screenTap(DashboardPage.CIRCUIT,300,85),"reverse drive");
+      Canvas rev=new Canvas(800,425);background.draw(rev,800,425,false,data,12011);
+      check(java.util.Collections.frequency(rev.texts,"0 m")==2,"at reverse destination "+rev.texts);
+     }
+     if(i==1)check(road.texts.contains("S3 / 5")&&road.texts.contains("4.36 km"),"middle of road "+road.texts);
+     if(i>1)check(road.texts.toString().contains("— / "),"clear sector outside road");
+     road.write(args[0]+"/drive-"+language+"-"+i+".png");
+     if(i==1){
+      check(background.screenTap(DashboardPage.CIRCUIT,636,85),"open rankings");
+      check("hangye_ab".equals(DriveBoard.LIVE.requested()),"rank direction");
+      DriveBoard.LIVE.attach(new DriveBoard.Store(){
+       public String read(String key){return key.equals("drive.hangye_ab")?"2,3,3,4,2,2":null;}
+       public void write(String key,String value){}
+      });
+      DriveBoard.Board mock=new DriveBoard.Board(6);
+      for(int j=0;j<6;j++){
+       mock.names[j]=new String[]{"BlueN","레드라인","Veloster","달구름","Ndriver","아침바다"};
+       mock.values[j]=new int[]{20+j,17,17,12,8,5};mock.ranks[j]=new int[]{1,2,2,4,5,6};mock.mine[j]=7;
+      }
+      DriveBoard.LIVE.received("hangye_ab",mock,null);
+      check(background.screenTap(DashboardPage.CIRCUIT,657,120),"select S3");
+      Canvas rank=new Canvas(800,480);background.draw(rank,800,480,false,data,12012);
+      check(rank.texts.contains("23"+UiText.t("회"))&&rank.texts.contains("BlueN"),"S3 standings "+rank.texts);
+      rank.write(args[0]+"/rank-"+language+".png");
+      check(background.screenTap(DashboardPage.CIRCUIT,300,85)&&"hangye_ba".equals(DriveBoard.LIVE.requested()),"reverse ranks");
+      check(background.screenTap(DashboardPage.CIRCUIT,636,85),"return to roads");
+     }
+    }
+   }
+   GpsFix.at-=6000;
+   Canvas expiredRoad=new Canvas(800,425);background.draw(expiredRoad,800,425,false,data,12020);
+   check(expiredRoad.texts.contains(UiText.t("GPS 끊김")),"no stale road marker");
+   check(background.screenTap(DashboardPage.CIRCUIT,410,85),"back to circuit");
+   Canvas restored=new Canvas(800,480);background.draw(restored,800,480,false,data,12030);
+   check(restored.texts.contains("LAP —"),"restore circuit");
+   restored.write(args[0]+"/drive-back.png");
+   DashboardPage.setCurrent(DashboardPage.OVERVIEW);
   }
   PitRenderer meter=new PitRenderer();meter.setPage(DashboardPage.TAXI);meter.setTaxi(ride,0,12,false,-1);
   Canvas yen=new Canvas(800,480);meter.draw(yen,800,480,false,new Telemetry(),1000);
@@ -759,6 +811,8 @@ public class PerformancePreview {
   EntryChecks.run(fixture());
   EntryChecks.taximeter();
   EntryChecks.dragStrip();
+  EntryChecks.dragRanks(args[0]);
+  EntryChecks.pedals();
   System.out.println("PASS "+rendered+" performance renders, 4 existing page renders, 9 retro styles, 3 Apex panels and 3 tyre views");
  }
 }'''
@@ -769,9 +823,17 @@ import android.graphics.Canvas;
 public class EntryChecks {
  static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
  static Canvas dragFrame(PitRenderer dial,int speed,long now){
+  return pedalFrame(dial,speed,speed==0?80:0,speed==0?0:180,0,now);
+ }
+ static Canvas pedalFrame(PitRenderer dial,int speed,int brake,int gas,int age,long now){
   Canvas c=new Canvas(800,480);
   Telemetry model=new Telemetry();
   model.units(new byte[]{2,60,108},now);model.speed(speed,now);
+  byte[] frame=new byte[40];frame[1]=(byte)brake;frame[7]=(byte)gas;
+  frame[4]=(byte)(speed<60?1:speed<103?2:3);
+  int rpm=(speed<60?1800+speed*80:speed<103?4200+(speed-60)*52:4500+(speed-103)*40)*4;
+  model.additional(frame,now-age);model.rpm(new byte[]{0,(byte)(rpm>>8),(byte)rpm,0,0,0,0,0},now);
+
   dial.draw(c,800,480,false,model,now);
   return c;
  }
@@ -807,7 +869,7 @@ public class EntryChecks {
  static Canvas gearFrame(PitRenderer dial,int gear,long time){
   Telemetry m=new Telemetry();m.units(new byte[]{2,60,108},time);m.speed(25,time);
   m.rpm(new byte[]{0,62,(byte)128,0,0,0,0,0},time);
-  byte[] packet=new byte[40];packet[4]=(byte)gear;m.additional(packet,time-40);
+  byte[] packet=new byte[40];packet[4]=(byte)gear;packet[7]=(byte)180;m.additional(packet,time-(time==4600?0:40));
   Canvas c=new Canvas(800,480);dial.draw(c,800,480,false,m,time);
   return c;
  }
@@ -874,6 +936,88 @@ public class EntryChecks {
    boolean changed=frame.pixel(x,y[i])!=dark.pixel(x,y[i]);
    check(changed==(row==i),"unexpected drag lamp "+x+"/"+i+" expected "+row);
   }
+ }
+ public static void pedals(){
+  com.veloster.i18n.UiText.configure("en","en");
+  PitRenderer dial=new PitRenderer();dial.setPage(DRAG);
+  dragFrame(dial,0,1000);arm(dial);dragFrame(dial,0,2600);
+  dragFrame(dial,0,4100);dragFrame(dial,0,4600);
+  check(!pedalFrame(dial,0,0,0,0,4700).texts.contains("Timing"),"release alone");
+  check(!pedalFrame(dial,1,0,0,0,4750).texts.contains("Timing"),"rolling alone");
+  Canvas fired=pedalFrame(dial,0,0,40,30,4800);
+  check(fired.texts.contains("Timing")&&fired.texts.contains("0.170 s"),"accelerator packet starts at zero speed "+fired.texts);
+  check(pedalFrame(dial,0,0,70,0,4920).texts.contains("Timing"),"wait for first motion");
+  for(int i=0;i<6;i++)dragFrame(dial,10+7*i,5050+500*i);
+  check(dragFrame(dial,60,7770).texts.contains("3.000 s"),"split from pedal");
+  dragFrame(dial,0,8000);arm(dial);dragFrame(dial,0,9600);dragFrame(dial,0,11100);
+  check(!pedalFrame(dial,0,85,45,0,11700).texts.contains("Timing"),"brake overlap");
+  check(!pedalFrame(dial,0,0,45,0,11800).texts.contains("Timing"),"already pressed");
+  pedalFrame(dial,0,0,0,0,11900);
+  check(!pedalFrame(dial,0,0,45,600,12600).texts.contains("Timing"),"stale pedal");
+  check(!pedalFrame(dial,15,0,0,0,12700).texts.contains("Timing"),"rolling cancels");
+ }
+ public static void dragRanks(String dir)throws Exception{
+  PitRenderer dial=new PitRenderer();
+  dial.setPage(DRAG);dial.loadDrag(new android.content.Context());
+  dragFrame(dial,0,1000);arm(dial);
+  dragFrame(dial,0,2600);
+  check(!dial.screenTap(DRAG,519,76),"no board while armed");
+  dragFrame(dial,0,4000);dragFrame(dial,0,4550);
+  for(int j=0;j<=120;j++)dragFrame(dial,Math.min(134,1+j*2),4800+100*j);
+  dragFrame(dial,0,16900);
+  check(DragBoard.LIVE.best(0)==200&&DragBoard.LIVE.best(2)==5000,"save measured clean splits");
+  check(DragBoard.LIVE.best(3)>5000&&DragBoard.LIVE.best(4)==134,"trap at 201m");
+  DriveBoard.Board mock=new DriveBoard.Board(5);
+  for(int i=0;i<5;i++){
+   mock.names[i]=new String[]{"BlueN","한강","아침바다","N Driver","Veloster","노을"};
+   mock.values[i]=i==4?new int[]{143,139,136,136,134,129}:new int[]{4520,4801,5000,5000,5085,5320};
+   mock.runs[i]=new String[6];mock.runs[i][2]=DragBoard.LIVE.run(2);
+   mock.ranks[i]=new int[]{1,2,3,3,5,6};mock.mine[i]=i==4?5:3;
+  }
+  mock.runs[2][0]="220,2620,4520,7980,143,1600,6800,147,1,2,2890,67,6800,4200,2,3,5000,113,6500,4400,3,4,7700,141,-1,4531";
+  mock.runs[2][1]="170,2890,4801,-1,-1,-1,-1,109";
+  for(String lang:new String[]{"ko","en"}){
+   com.veloster.i18n.UiText.configure(lang,lang);
+   dragFrame(dial,0,17100).write(dir+"/drag-entry-"+lang+".png");
+   check(dial.screenTap(DRAG,560,211),"inspect recent run");
+   Canvas info=dragFrame(dial,0,17142);
+   check(info.texts.contains("1→2")&&info.texts.contains("6520")&&info.texts.contains("4252"),"measured RPM before and after "+info.texts);
+   check(info.pixel(660,208)!=info.pixel(660,239),"RPM bars differ");
+   check(info.texts.contains("12 s")&&info.texts.contains("160"),"full trace and speed scale");
+   info.write(dir+"/drag-detail-"+lang+".png");
+   check(dial.screenTap(DRAG,722,76),"return from detail");
+   check(dial.screenTap(DRAG,519,76)&&DragBoard.LIVE.requested(),"open board");
+   DragBoard.LIVE.received(mock,null);
+   check(dial.screenTap(DRAG,530,125),"choose 100");
+   Canvas rank=dragFrame(dial,0,17200);
+   check(rank.texts.contains("BlueN")&&rank.texts.contains("4.520 s"),"best acceleration");
+   rank.write(dir+"/drag-rank-"+lang+".png");
+   check(dial.screenTap(DRAG,500,302),"open ranked run");
+   Canvas saved=dragFrame(dial,0,17220);
+   check(saved.texts.contains("아침바다")&&saved.texts.contains("60–100")&&saved.texts.contains("4252"),"saved splits");
+   saved.write(dir+"/drag-saved-"+lang+".png");
+   check(!saved.texts.contains("12 s")&&saved.pixel(255,199)!=saved.pixel(255,346),"saved times use duration bars");
+   check(dial.dismissDragNotice(),"back to ranks");
+   check(dial.screenTap(DRAG,500,228)&&dragFrame(dial,0,17221).texts.contains("1/2"),"many shifts");
+   dial.screenTap(DRAG,752,134);
+   Canvas more=dragFrame(dial,0,17222);
+   check(more.texts.contains("2/2")&&more.texts.contains("3→4")&&more.texts.contains("4531")&&more.texts.contains("—"),"missing before RPM");
+   more.write(dir+"/drag-page-"+lang+".png");
+   check(dial.screenTap(DRAG,662,128)&&dragFrame(dial,0,17223).texts.contains("1/2"),"previous shifts");
+   dial.dismissDragNotice();
+   check(dial.screenTap(DRAG,500,262)&&dragFrame(dial,0,17224).texts.contains(com.veloster.i18n.UiText.t("확인된 변속 없음")),"no shifts");
+   dial.dismissDragNotice();
+   check(dial.screenTap(DRAG,416,183)&&dragFrame(dial,0,17230).texts.contains("6520"),"personal best details");
+   check(dial.dismissDragNotice(),"back from personal record");
+   dial.screenTap(DRAG,725,125);
+   Canvas trap=dragFrame(dial,0,17300);
+   check(trap.texts.contains("143 km/h"),"trap speed ranking");
+   trap.write(dir+"/drag-trap-"+lang+".png");
+   check(dial.dismissDragNotice()&&!dial.dismissDragNotice(),"back closes board");
+  }
+  arm(dial);dragFrame(dial,0,19000);
+  dragFrame(dial,10,19200);dragFrame(dial,70,19400);dragFrame(dial,0,19500);
+  check(DragBoard.LIVE.best(1)==3000,"false start cannot beat clean run");
  }
  public static void dragStrip(){
   com.veloster.i18n.UiText.configure("en","en");
@@ -1590,7 +1734,7 @@ public class LruCache<K,V> extends java.util.LinkedHashMap<K,V> {
         p = root / 'PerformancePreview.java'
         p.write_text(HARNESS)
         sources.append(p)
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','DragBoard','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','DriveRoad','DriveBoard','DriveData','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

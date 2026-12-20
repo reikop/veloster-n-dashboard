@@ -27,9 +27,15 @@ async function run(){
  events.message(hello);assert.equal(events.message,undefined);
  let id=0;
  const send=(op,value)=>port.onmessage({data:{id:++id,op,value}});
- for(const op of ['settings','custom','backup','restore','profile','pair','mileage','destination','https://example.com'])
+ for(const op of ['settings','custom','backup','restore','profile','pair','mileage','driverank','destination','https://example.com'])
   await send(op,'bad');
  assert.equal(requests.length,0);
+ await send('driverank','dragupload 100');
+ assert.equal(requests.length,0);
+ await send('driverank','dragjoin 달빛');
+ assert.deepEqual(requests.pop(),['/settings','POST','dragjoin 달빛']);
+ await send('driverank','drivejoin 바다');
+ assert.deepEqual(requests.pop(),['/settings','POST','drivejoin 바다']);
  await send('status');await send('mode');await send('odometer');await send('circuit');
  const route=nonce+'\nsearch\n역\n\n\n';
  await send('destination',route);

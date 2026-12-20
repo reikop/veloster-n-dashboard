@@ -73,7 +73,8 @@ public final class FloatService extends Service implements Runnable {
 
     public IBinder onBind(Intent intent){return null;}
     public void onCreate(){
-        super.onCreate();FloatPanel.dayNightReset();
+        super.onCreate();
+        DriveSync.attach(this);FloatPanel.dayNightReset();
         windows=(WindowManager)getSystemService(Context.WINDOW_SERVICE);
         int bar=getResources().getIdentifier("status_bar_height","dimen","android");
         if(bar!=0)statusBarHeight=getResources().getDimensionPixelSize(bar);

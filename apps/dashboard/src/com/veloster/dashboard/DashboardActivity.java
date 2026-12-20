@@ -21,6 +21,7 @@ public final class DashboardActivity extends Activity {
     static volatile boolean resumed;
     protected void onCreate(Bundle saved){
         super.onCreate(saved);
+        DriveSync.attach(this);
         LanguageSettings.init(this);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,WindowManager.LayoutParams.FLAG_FULLSCREEN);

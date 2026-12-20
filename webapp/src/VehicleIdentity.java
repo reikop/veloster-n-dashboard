@@ -24,11 +24,24 @@ final class VehicleIdentity {
         }catch(Exception ignored){}catch(LinkageError ignored){}
         return label(vin,secret);
     }
+    /** The car's VIN for the circuit rankings' one-time claim (sent only to laps.php, which keeps a keyed hash), or null. */
+    static String vin(Object context){
+        try{
+            Class<?> type=Class.forName(Odometer.ADAPTER);
+            Object instance=Odometer.adapter(type,Class.forName("android.content.Context"),context);
+            String vin=instance==null?null:(String)type.getMethod("getVIN").invoke(instance);
+            return valid(vin)?vin.trim():null;
+        }catch(Exception absent){return null;}catch(LinkageError absent){return null;}
+    }
+    static boolean valid(String vin){
+        if(vin==null)return false;
+        vin=vin.trim();
+        return vin.matches("[A-HJ-NPR-Z0-9]{17}")&&!vin.matches("(.)\\1{16}")&&vin.matches(".*[A-Z].*")&&vin.matches(".*[0-9].*");
+    }
     private static String label(String vin,String secret){
         if(secret==null||!secret.matches("[0-9a-f]{64}"))return "UNAVAILABLE";
         if(vin!=null)vin=vin.trim();
-        boolean valid=vin!=null&&vin.matches("[A-HJ-NPR-Z0-9]{17}")&&
-            !vin.matches("(.)\\1{16}")&&vin.matches(".*[A-Z].*")&&vin.matches(".*[0-9].*");
+        boolean valid=valid(vin);
         try{
             Mac mac=Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret.getBytes("US-ASCII"),"HmacSHA256"));
