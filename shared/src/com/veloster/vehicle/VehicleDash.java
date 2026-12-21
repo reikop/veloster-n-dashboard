@@ -195,7 +195,7 @@ public final class VehicleDash extends View implements Runnable {
     private float downX,downY;
     private long lastDiagnostic;
     private long lastPolicyCheck;
-    private boolean resumed;
+    private boolean resumed,standaloneStopped;
     private long entryRequestUntil;
     private int shiftTarget;
     private final java.util.concurrent.atomic.AtomicBoolean mediaPending=new java.util.concurrent.atomic.AtomicBoolean();
@@ -497,6 +497,7 @@ public final class VehicleDash extends View implements Runnable {
     public static int shownPage(){VehicleDash d=current.get();return d==null||d.getVisibility()!=VISIBLE?-1:d.page;}
     public static void resumeStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
+        d.standaloneStopped=false;
         d.preparePage();
         if(d.settings&&d.settingsState.cat==SettingsPanel.FONT)d.fontFirstScan();
         if(d.page==DashboardPage.RACER)d.renderer.racer().enter();
@@ -511,21 +512,25 @@ public final class VehicleDash extends View implements Runnable {
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.stopAmp();mediaReceiver.cassetteVisible(false);   // the floating music window may keep the subscription
         if(d.phone!=null)d.phone.pause();
-        d.releaseFontPreview();
-        d.resumed=false;d.cancelTapeFrame();d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.hideNeon();d.stopRetroFeed();
-        // A singleTop relaunch can pause and resume in the same frame. Replacing the SurfaceView
-        // in that frame can race the Android 7 renderer. Pause GL and data now, detach on stop.
+        d.resumed=false;d.cancelTapeFrame();d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.stopRetroFeed();
+        // The outgoing window can still draw, and singleTop can resume without a stop.
+        // Pause work now and keep all visible layers together through the transition.
+        d.renderer.pauseDrag();
+        if(d.neon!=null)d.neon.stop();
         if(d.car!=null)d.car.stop();
-        TpmsCar.showSide(a,false);
-        d.renderer.trim(-1);d.invalidate();   // out of sight: every screen lets go of its caches
-        d.cellPicker.dismiss();if(!FloatPanel.musicShown()||FloatPanel.shape==FloatPanel.OFF)d.mediaReceiver.stop();d.artwork.close();
+        d.cellPicker.dismiss();
+        if(!FloatPanel.musicShown()||FloatPanel.shape==FloatPanel.OFF)mediaReceiver.stop();
     }
     public static void stopStandalone(Activity a){
         VehicleDash d=current.get();
         if(d!=null&&d.activity==a&&!d.resumed){
+            d.standaloneStopped=true;
+            d.hideNeon();
             d.hideCar();
-            // A final draw between pause and stop can recreate the amplifier face.
-            if(d.page==DashboardPage.NAMP&&d.renderer.amp!=null)d.renderer.amp.trim();
+            d.releaseFontPreview();
+            TpmsCar.showSide(a,false);
+            d.renderer.trim(-1);
+            d.artwork.close();
         }
     }
     private void showDashboard(){setVisibility(VISIBLE);if(entry!=null)entry.setVisibility(GONE);bringToFront();}
@@ -681,6 +686,7 @@ public final class VehicleDash extends View implements Runnable {
         if(tapePending){removeCallbacks(tapeFrame);tapePending=false;}
     }
     protected void onDraw(Canvas c) {
+        if(standaloneStopped)return;   // queued invalidations must not rebuild hidden caches
         long now=SystemClock.elapsedRealtime();
         renderer.setPage(page);
         boolean previewMusic=settings&&settingsState.cat==SettingsPanel.FLOAT;
@@ -688,7 +694,7 @@ public final class VehicleDash extends View implements Runnable {
         boolean needsCover=cluster||page==DashboardPage.CASSETTE||renderer.raceMusicShown()||previewMusic||announcement;
         // N-Amp uses track metadata and the spectrum, but never displays the cover.
         MediaState.Snapshot track=needsCover||page==DashboardPage.NAMP?mediaState.snapshot(now):null;
-        artwork.request(needsCover?track:null);
+        if(!standalone||resumed)artwork.request(needsCover?track:null);
         renderer.setRecords(STATS);renderer.setSettingsOpen(settings);
         renderer.setPerformancePage(performance);
         renderer.setTabScroll(tabScroll);renderer.setClock12(clock12);renderer.setListOpen(listOpen);

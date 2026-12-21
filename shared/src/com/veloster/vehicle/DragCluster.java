@@ -74,6 +74,10 @@ final class DragCluster extends ClusterKit {
     @Override void trim(){
         super.trim();
         tree=recycle(tree);
+        pause();
+    }
+    // A brief pause must disarm the run even while the tree is still on screen.
+    void pause(){
         selectedRun=null;dismissNotice();
         notice=armed=false;stoppedAt=treeAt=launchAt=-1;lastAt=0;light=-1;pending=0;
     }

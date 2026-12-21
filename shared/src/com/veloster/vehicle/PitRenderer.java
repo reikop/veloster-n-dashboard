@@ -79,6 +79,7 @@ public final class PitRenderer {
     private DragCluster drag(){if(drag==null)drag=new DragCluster();return drag;}
     boolean dragAudio(){return drag==null||drag.soundEnabled;}
     void dragAudio(boolean enabled){drag().soundEnabled=enabled;}
+    void pauseDrag(){if(drag!=null)drag.pause();}
     int dragCue(long now){return drag==null?0:drag.cue(now);}
     void clearDragCue(){if(drag!=null)drag.clearCue();}
     public void loadDrag(android.content.Context context){drag().load(context);}
@@ -115,9 +116,9 @@ public final class PitRenderer {
             default:return null;
         }
     }
-    /** Screens other than `keep` let go of their cached bitmaps and shapes (타코 face 1.4 MB, the circuit map, the memos);
-     *  each makes them again when it is shown. keep -1: all of them (the dashboard is out of sight). UI thread; the caller
-     *  invalidates, so no new display list refers to a recycled bitmap (4.2 defers the free while an old one does). */
+    /** Screens other than `keep` let go of their cached bitmaps and shapes (타코 face, circuit map, memos);
+     *  each makes them again when shown. Use -1 only after the window is hidden. On the UI thread,
+     *  invalidate on the new page or on resume before displaying the dashboard again. */
     public void trim(int keep){
         if(keep!=DashboardPage.NIGHT&&night!=null)night.trim();
         if(keep!=DashboardPage.HUD&&hud!=null)hud.trim();

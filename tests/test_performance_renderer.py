@@ -1274,6 +1274,17 @@ public class EntryChecks {
   check(dial.screenTap(DRAG,447,74)&&!dial.dragAudio(),"speaker mutes drag only");
   check(dial.screenTap(DRAG,447,74)&&dial.dragAudio(),"speaker restores drag audio");
   check(!dial.screenTap(DRAG,123,317),"ignore taps away from arm");
+  PitRenderer outgoing=new PitRenderer();
+  outgoing.setPage(DRAG);outgoing.loadDrag(new android.content.Context());
+  Canvas parked=dragFrame(outgoing,0,1000);
+  arm(outgoing);dragFrame(outgoing,0,2600);dragFrame(outgoing,0,3200);
+  check(outgoing.dragCue(3200)==DragCluster.AMBER,"pending countdown before pause");
+  outgoing.pauseDrag();
+  Canvas last=dragFrame(outgoing,0,3220);
+  check(last.texts.contains("Arm")&&outgoing.dragCue(3220)==0,"pause disarms and clears the pending cue");
+  check(last.pixel(26,200)==parked.pixel(26,200)&&last.pixel(26,330)==parked.pixel(26,330)
+        &&last.pixel(26,200)!=last.pixel(26,330),"track artwork survives the last visible frame");
+  outgoing.trim(-1);
   arm(dial);
   lightsOn(dragFrame(dial,0,2600),idle,-1);
   check(dial.dragCue(2600)==0,"staging is silent");
