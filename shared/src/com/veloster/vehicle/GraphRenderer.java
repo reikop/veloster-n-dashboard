@@ -9,6 +9,7 @@ import java.util.Locale;
 
 /** Actual receipt history; missing and invalid intervals are never filled with held values. */
 public final class GraphRenderer {
+    private Telemetry.Series plot;
     private final ThemedPaint p=new ThemedPaint(3);
     private float[] seg=new float[1024],dot=new float[512];   // drawLines pairs and drawPoints, grown as needed
     private final float[] shade=new float[800*4]; // at most one vertical segment per logical pixel
@@ -40,7 +41,8 @@ public final class GraphRenderer {
         if(current.valid&&signal>=Telemetry.TCS&&signal<=Telemetry.ABS)value=Telemetry.label(signal,current.value);
         DialArt.label(c,value,105,top+79,47,Theme.current().map(WHITE),157);
         DialArt.label(c,Telemetry.UNITS[signal],105,top+105,16,tint,120);
-        Telemetry.Series series=model.history(signal,now,layout.window());
+        if(plot==null)plot=Telemetry.plotBuffer();
+        Telemetry.Series series=model.history(signal,now,layout.window(),plot);
         float lo=Float.POSITIVE_INFINITY,hi=Float.NEGATIVE_INFINITY;
         for(int i=0;i<series.size();i++)if(series.valid[i]){float v=Telemetry.displayValue(signal,series.values[i]);lo=Math.min(lo,v);hi=Math.max(hi,v);}
         if(lo==Float.POSITIVE_INFINITY){lo=GaugeRenderer.min(signal,Telemetry.UNITS[signal]);hi=GaugeRenderer.max(signal,Telemetry.UNITS[signal]);}

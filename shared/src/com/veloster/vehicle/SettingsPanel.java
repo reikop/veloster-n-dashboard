@@ -495,12 +495,17 @@ public final class SettingsPanel {
         button(c,UiText.t("새로고침"),PANE_L+128,FB_T,FL_R-PANE_L-128,FB_H,false,14);
         fitted(c,UiText.t("순정 · 앱에 포함된 글꼴 · 내비에 설치된 글꼴"),PANE_L+2,FA_T+18,11,FL_R-PANE_L-4,MUTED);
         fitted(c,UiText.t("적용하면 재부팅 뒤에 화면에 반영됩니다"),PANE_L+2,FA_T+36,11,FL_R-PANE_L-4,MUTED);
-        // preview of the picked row, in its own regular and bold
+        // Bundled samples are prepared offline. Only device fonts need live text.
         panel(c,FP_L,TOP+2,PANE_R-FP_L,FP_B-TOP-2,0xff0b0f12,LINE);
         text(c,UiText.t("미리보기"),FP_L+10,TOP+20,11,MUTED,true,Paint.Align.LEFT);
         FontManager.Entry pick=f!=null&&s.fontPick>=0&&s.fontPick<n?f.entries.get(s.fontPick):null;
         if(pick==null)text(c,UiText.t("왼쪽에서 글꼴을 고르세요"),FP_L+(PANE_R-FP_L)/2,TOP+130,14,MUTED,false,Paint.Align.CENTER);
         else if(pick.needsLoad())text(c,UiText.t("불러오는 중…"),FP_L+(PANE_R-FP_L)/2,TOP+130,14,MUTED,false,Paint.Align.CENTER);
+        else if(pick.image!=null){
+            p.setColor(WHITE);
+            c.drawBitmap(pick.image,FP_L+6,TOP+28,p);
+            fitted(c,pick.detail,FP_L+10,FP_B-12,11,PANE_R-FP_L-20,MUTED);
+        }
         else if(pick.regular==null)text(c,UiText.t("이 글꼴을 열지 못했습니다"),FP_L+(PANE_R-FP_L)/2,TOP+130,14,MUTED,false,Paint.Align.CENTER);
         else{
             float y=TOP+60,bw=PANE_R-FP_L-20;float[] sizes={26,21,16,16};

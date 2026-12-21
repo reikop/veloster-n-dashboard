@@ -2,11 +2,48 @@ package com.veloster.vehicle;
 
 /** An open road, in metres east and north of A. Never wrap B back to A. */
 final class DriveRoad {
-    static final DriveRoad[] ALL=load();
-    private static DriveRoad[] load(){
-        DriveRoad[] roads=new DriveRoad[DriveData.ROWS.length];
-        for(int i=0;i<roads.length;i++)roads[i]=new DriveRoad(DriveData.ROWS[i]);
-        return roads;
+    // The ranking poll and off-course GPS fixes need only the catalogue. Skip the long
+    // coordinate field altogether until a map or a nearby fix asks for that road.
+    static final Info[] LIST=catalogue();
+    private static Info[] catalogue(){
+        Info[] list=new Info[DriveData.ROWS.length];
+        for(int i=0;i<list.length;i++)list[i]=new Info(DriveData.ROWS[i]);
+        return list;
+    }
+    static final class Info {
+        final String id,name,region,start,end,road;
+        final int metres,gateCount;
+        final double lat,lon;
+        private final String row;
+        private final int first,last;
+        private volatile DriveRoad loaded;
+        Info(String row){
+            this.row=row;
+            int cut=0;
+            for(int i=0;i<8;i++)cut=row.indexOf('|',cut)+1;
+            first=cut;
+            int idAt=row.lastIndexOf('|');
+            last=row.lastIndexOf('|',idAt-1);
+            String[] f=row.substring(0,first-1).split("[|]");
+            id=row.substring(idAt+1);name=f[0];region=f[1];start=f[2];end=f[3];road=f[4];
+            metres=Integer.parseInt(f[5]);
+            lat=Integer.parseInt(f[6])/1e5;lon=Integer.parseInt(f[7])/1e5;
+            int gates=3; // first and last plus the first interior gate
+            for(int i=last+1;i<idAt;i++)if(row.charAt(i)==',')gates++;
+            gateCount=gates;
+        }
+        boolean near(double y,double x){return Math.abs(y-lat)<=.11&&Math.abs(x-lon)<=.15;}
+        DriveRoad path(){
+            DriveRoad value=loaded;
+            if(value!=null)return value;
+            synchronized(this){
+                if(loaded==null)loaded=new DriveRoad(this);
+                return loaded;
+            }
+        }
+    }
+    static void prepareNear(double lat,double lon){
+        for(Info info:LIST)if(info.near(lat,lon))info.path();
     }
     final String id,name,region,start,end,road;
     final int metres;
@@ -18,22 +55,40 @@ final class DriveRoad {
         float x,y;
         double metres;
     }
-    private DriveRoad(String row){
-        String[] f=row.split("[|]");
-        id=f[10];name=f[0];region=f[1];start=f[2];end=f[3];road=f[4];
-        metres=Integer.parseInt(f[5]);
-        lat=Integer.parseInt(f[6])/1e5;lon=Integer.parseInt(f[7])/1e5;
+    // Generated rows contain signed decimal offsets. Read the thousands of coordinates
+    // in place to avoid making one String per number at the first GPS fix.
+    private static int coordinate(String s,int start,int end){
+        boolean negative=s.charAt(start)=='-';
+        if(negative)start++;
+        if(start>=end)throw new NumberFormatException();
+        int n=0;
+        for(int i=start;i<end;i++){
+            int d=s.charAt(i)-'0';
+            if(d<0||d>9)throw new NumberFormatException();
+            n=n*10+d;
+        }
+        return negative?-n:n;
+    }
+    private DriveRoad(Info info){
+        id=info.id;name=info.name;region=info.region;start=info.start;end=info.end;road=info.road;
+        metres=info.metres;lat=info.lat;lon=info.lon;
         east=111320*Math.cos(Math.toRadians(lat));
-        String[] points=f[8].split(",");
-        int n=points.length/2;
+        String points=info.row;
+        int fields=1;
+        for(int i=info.first;i<info.last;i++)if(points.charAt(i)==',')fields++;
+        int n=fields/2;
         x=new float[n];y=new float[n];along=new double[n];
-        String[] gates=f[9].split(",");
+        String[] gates=points.substring(info.last+1,points.lastIndexOf('|')).split(",");
         boundaries=new int[gates.length+2];
         for(int i=0;i<gates.length;i++)boundaries[i+1]=Integer.parseInt(gates[i]);
         boundaries[boundaries.length-1]=n-1;
+        int startAt=info.first;
         for(int i=0;i<n;i++){
-            x[i]=(float)(Integer.parseInt(points[2*i+1])*east/1e5);
-            y[i]=Integer.parseInt(points[2*i])*1.1054f;
+            int comma=points.indexOf(',',startAt);
+            int endAt=i==n-1?info.last:points.indexOf(',',comma+1);
+            x[i]=(float)(coordinate(points,comma+1,endAt)*east/1e5);
+            y[i]=coordinate(points,startAt,comma)*1.1054f;
+            startAt=endAt+1;
             if(i>0)along[i]=along[i-1]+Math.hypot(x[i]-x[i-1],y[i]-y[i-1]);
         }
         // Match the original road length after coordinate quantisation.

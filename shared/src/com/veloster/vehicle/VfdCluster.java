@@ -71,19 +71,11 @@ final class VfdCluster extends ClusterKit {
         seg7(c,Float.isNaN(boost)?"---":(boost<0?"-":" ")+Fmt.f("%.1f",Math.abs(boost)),584,428,24,ON,GHOST,false);
         float volts=v(Telemetry.BAT_VOLTAGE);
         seg7(c,fmt("%.1f",volts).replace("—","--.-"),764,384,22,ON,GHOST,false);mono(c,"V",612,400,12,DIM,Paint.Align.LEFT);
-        seg7(c,st==null?"---.-":Fmt.f("%.1f",trip()),764,412,22,ON,GHOST,false);mono(c,"TRIP",612,428,12,DIM,Paint.Align.LEFT);
+        seg7(c,st==null?"---.-":Fmt.f("%.1f",tripKm),764,412,22,ON,GHOST,false);mono(c,"TRIP",612,428,12,DIM,Paint.Align.LEFT);
         Calendar k=Calendar.getInstance();
         seg7(c,Fmt.f("%02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),764,438,18,AMB,AMB_GHOST,false);
     }
-    private float tripKm;
-    private long tripAt;
-    /** Distance since the app started, from the speed seen between frames (every frame, whatever page shows). */
-    @Override protected void tick(){
-        float v=v(7);
-        if(tripAt!=0&&!Float.isNaN(v)&&now-tripAt<2000)tripKm+=v*(now-tripAt)/3600000f;
-        tripAt=now;
-    }
-    private float trip(){return tripKm;}
+    float tripKm;
     private void box(Canvas c,float x,float w,String label){outline(c,x,358,x+w,462,6,1,BOX);mono(c,label,x+10,376,13,DIM,Paint.Align.LEFT);}
     /** 16-cell bar; cells below lowWarn or from highWarn up turn amber / red. */
     private void hbar(Canvas c,float x,float frac,int lowWarn,int highWarn){

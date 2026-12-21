@@ -42,41 +42,103 @@ public final class Telemetry {
         public final long[] times;
         public final float[] values;
         public final boolean[] valid,breakBefore;
-        Series(int n){times=new long[n];values=new float[n];valid=new boolean[n];breakBefore=new boolean[n];}
-        public int size(){return times.length;}
+        private int count;
+        Series(int n){count=n;times=new long[n];values=new float[n];valid=new boolean[n];breakBefore=new boolean[n];}
+        public int size(){return count;}
     }
     private static final class History {
         private static final int CAPACITY=(int)(HISTORY_MS/HISTORY_STEP_MS)+1;
-        final long[] times=new long[CAPACITY];
-        final float[] values=new float[CAPACITY];
-        final boolean[] valid=new boolean[CAPACITY],breakBefore=new boolean[CAPACITY];
+        // Allocate 16 seconds per signal at a time. Keep blocks around on wrap so a
+        // long trip never has to grow, copy or discard a running history.
+        private static final int SIZE=Long.SIZE;
+        private static final boolean[] VALID=new boolean[SIZE],CONTINUOUS=new boolean[SIZE];
+        static { java.util.Arrays.fill(VALID,true); }
+        private static final class Block {
+            final long[] times;
+            final float[] values;
+            // One bit per slot. A valid update can still have a break inside its 250 ms bucket.
+            long invalid,breaks;
+            Block(int n){times=new long[n];values=new float[n];}
+            void put(int i,long now,float value,boolean ok,boolean gap){
+                times[i]=now;values[i]=value;
+                long bit=1L<<i;
+                invalid=ok?invalid&~bit:invalid|bit;
+                breaks=gap||!ok?breaks|bit:breaks&~bit;
+            }
+            void copy(Series out,int from,int to,int n){
+                System.arraycopy(times,from,out.times,to,n);
+                System.arraycopy(values,from,out.values,to,n);
+                System.arraycopy(VALID,0,out.valid,to,n);
+                System.arraycopy(CONTINUOUS,0,out.breakBefore,to,n);
+                // The common case is an unbroken block. Patch only the exceptional points.
+                for(long bits=breaks>>>from;bits!=0;bits&=bits-1){
+                    int i=Long.numberOfTrailingZeros(bits);
+                    if(i>=n)break;
+                    out.breakBefore[to+i]=true;
+                    out.valid[to+i]=(invalid&(1L<<(from+i)))==0;
+                }
+            }
+        }
+        private final Block[] blocks=new Block[(CAPACITY+SIZE-1)/SIZE];
         int start,count;
+        private long time(int i){return blocks[i/SIZE].times[i%SIZE];}
         void add(float value,boolean ok,long now){
             ok=ok&&!Float.isNaN(value)&&!Float.isInfinite(value);
-            int last=(start+count-1+CAPACITY)%CAPACITY;
-            if(count>0&&now<times[last])return;
-            if(count>0&&now/HISTORY_STEP_MS==times[last]/HISTORY_STEP_MS){
-                breakBefore[last]|=!ok||!valid[last];times[last]=now;values[last]=value;valid[last]=ok;return;
+            boolean gap=false;
+            if(count>0){
+                int last=(start+count-1)%CAPACITY,i=last%SIZE;
+                Block prev=blocks[last/SIZE];
+                long t=prev.times[i];
+                if(now<t)return;
+                if(now/HISTORY_STEP_MS==t/HISTORY_STEP_MS){
+                    prev.put(i,now,value,ok,(prev.breaks&(1L<<i))!=0);
+                    return;
+                }
+                gap=(prev.invalid&(1L<<i))!=0;
             }
-            boolean gap=count>0&&!valid[last];
-            int at=(start+count)%CAPACITY;
-            if(count==CAPACITY){start=(start+1)%CAPACITY;}else count++;
-            times[at]=now;values[at]=value;valid[at]=ok;breakBefore[at]=gap||!ok;
-            while(count>0&&times[start]<now-HISTORY_MS){start=(start+1)%CAPACITY;count--;}
+            int at=(start+count)%CAPACITY,b=at/SIZE;
+            if(blocks[b]==null)blocks[b]=new Block(Math.min(SIZE,CAPACITY-b*SIZE));
+            blocks[b].put(at%SIZE,now,value,ok,gap);
+            if(count==CAPACITY)start=(start+1)%CAPACITY;else count++;
+            while(count>0&&time(start)<now-HISTORY_MS){start=(start+1)%CAPACITY;count--;}
         }
-        Series snapshot(long now,long window){
-            int n=0;long left=now-window;
-            for(int i=0;i<count;i++){int at=(start+i)%CAPACITY;if(times[at]>=left&&times[at]<=now)n++;}
-            Series result=new Series(n);n=0;
-            for(int i=0;i<count;i++){int at=(start+i)%CAPACITY;if(times[at]<left||times[at]>now)continue;
-                result.times[n]=times[at];result.values[n]=values[at];result.valid[n]=valid[at];result.breakBefore[n]=breakBefore[at];n++;
+        // Receipt times are monotone. Find the inclusive window even when the ring has
+        // wrapped or a packet arrived between reading the frame clock and taking the lock.
+        private int bound(long time,boolean upper){
+            int lo=0,hi=count;
+            while(lo<hi){
+                int mid=(lo+hi)>>>1;
+                long t=time((start+mid)%CAPACITY);
+                if(t<time||(upper&&t==time))lo=mid+1;
+                else hi=mid;
             }
-            return result;
+            return lo;
+        }
+        Series snapshot(long now,long window,Series out){
+            int first=bound(now-window,false),n=bound(now,true)-first;
+            if(out==null)out=new Series(n);
+            int from=(start+first)%CAPACITY,to=0;
+            while(to<n){
+                Block block=blocks[from/SIZE];
+                int offset=from%SIZE,span=Math.min(n-to,block.times.length-offset);
+                block.copy(out,offset,to,span);
+                to+=span;from=(from+span)%CAPACITY;
+            }
+            out.count=n;
+            return out;
         }
     }
-    public synchronized Series history(int signal,long now,long window){
+    /** Public snapshots always own exact-sized arrays. The renderer reuses one buffer across plots. */
+    public Series history(int signal,long now,long window){
+        return history(signal,now,window,null);
+    }
+    static Series plotBuffer(){return new Series(History.CAPACITY);}
+    synchronized Series history(int signal,long now,long window,Series out){
         if(signal<0||signal>=LABELS.length||window<=0||window>HISTORY_MS)throw new IllegalArgumentException("history range");
-        return history[signal]==null?new Series(0):history[signal].snapshot(now,window);
+        if(history[signal]!=null)return history[signal].snapshot(now,window,out);
+        if(out==null)return new Series(0);
+        out.count=0;
+        return out;
     }
     private int speedUnit=-1, rearView, rawSpeed;
     private final long[] counts=new long[LABELS.length];
@@ -141,14 +203,21 @@ public final class Telemetry {
     // Half the signals have no source on this car. They share one sample instead of a new object each, every frame.
     private static final Sample NEVER=new Sample(0,false,false,false,false,Long.MAX_VALUE);
     public synchronized Sample sample(int i, long now) {
+        return sampleLocked(i,now);
+    }
+    private Sample sampleLocked(int i,long now){
         if(!seen[i])return NEVER;
         boolean stale=seen[i] && now-times[i]>=STALE_MS && !onChange(i);
         return new Sample(values[i], valid[i] && !stale, changed[i] && !stale, seen[i], stale,seen[i]?Math.max(0,now-times[i]):Long.MAX_VALUE);
     }
-    public synchronized Sample[] snapshot(long now) {
+    public Sample[] snapshot(long now) {
         Sample[] result=new Sample[LABELS.length];
-        for(int i=0;i<result.length;i++)result[i]=sample(i,now);
+        snapshot(now,result);
         return result;
+    }
+    /** Renderer-owned array. Published Sample objects stay immutable. */
+    synchronized void snapshot(long now,Sample[] result){
+        for(int i=0;i<LABELS.length;i++)result[i]=sampleLocked(i,now);
     }
     public static String gearLabel(int raw) { return raw>=1&&raw<=6?String.valueOf(raw):"—"; }
     /** GEAR_SELECTOR value: 0=P 1=R 2=N 3=D 4=M. Never received on the Veloster N JSN path. */

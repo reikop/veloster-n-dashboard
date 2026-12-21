@@ -29,8 +29,8 @@ public final class PerformanceRenderer {
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(LINE);c.drawRoundRect(new RectF(l,t,r,b),7,7,p);p.setStyle(Paint.Style.FILL);
     }
     /** Called below the common header, on the already scaled canvas. */
-    public void draw(Canvas c,Telemetry model,long now){
-        samples=model.snapshot(now);
+    void draw(Canvas c,Telemetry.Sample[] frame){
+        samples=frame;
         p.setStyle(Paint.Style.FILL);p.setColor(BG);c.drawRect(0,52,800,480,p);
         StartupBadge.mark(c,15,63,45);
         text(c,"PERFORMANCE",72,80,19,WHITE,Paint.Align.LEFT,true);

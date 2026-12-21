@@ -1,7 +1,7 @@
 package com.veloster.neondrive;
 
 /**
- * Decodes the four hscand MICOM function records Neon Drive mirrors.
+ * Decodes the hscand MICOM function records Neon Drive mirrors.
  * Read-only observations; no Android dependency, no CAN writes.
  *
  * Function bytes come from the captured 250902 Can2B20JSNMessage table and bit
@@ -89,7 +89,7 @@ public final class DriveSignals {
     public synchronized void clear() {
         speedAt = pedalAt = brakeAt = cylinderAt = cgwAt = lastAt = leftOnAt = rightOnAt = steerAt = gearAt = Long.MIN_VALUE;
         rearView = -1;
-        records = 0;
+        records = 0; dctSeen = false; mph = false;
     }
 
     private boolean dctSeen;

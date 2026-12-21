@@ -21,19 +21,12 @@ final class PageCeremony {
     private int accent;
     private float fade;
 
-    /** Settle the incoming face without moving the tab bar or the floating navigation. */
+    /** A changing canvas scale gives every label a new glyph size on every frame.
+     * Keep the face at its final scale and animate the lights and trim in finish(). */
     void begin(Canvas c,int page,float t){
         c.save();
         c.clipRect(0,52,800,480);
-        if(page==CASSETTE||page==GAUGES||page==OVERVIEW||page==DRAG||page==F1||page==TAXI)return;
-        float travel=remaining(t,0,.46f);
-        if(page==GRAPHS||page==RECORDS){
-            c.translate(-26*travel,0);
-        }else if(page!=RETRO){
-            float z=1-(page==WARP?.15f:.075f)*travel;
-            c.translate(400*(1-z),266*(1-z));
-            c.scale(z,z);
-        }
+        if(page==GRAPHS||page==RECORDS)c.translate(-26*remaining(t,0,.46f),0);
     }
 
     void finish(Canvas c,int page,float t,boolean media,GaugeLayout gauges,int retro,int apex,FormulaSkin wheel,float aspect){

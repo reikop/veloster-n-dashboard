@@ -1,29 +1,30 @@
 package com.veloster.neondrive;
 
-import android.content.Context;
-
 /**
- * Neon Drive's passive car signals for another screen of the N dashboard (the 내 차 3D page): the read-only hscand
- * subscriber (lamps, steering, speed, pedals) and the passive OEM gear / rear-view listeners, into one DriveSignals.
- * Nothing is written to the car.
+ * Page interest in the dashboard's single, ignition-gated vehicle input. Only start/stop run on
+ * the UI thread. The reader observes active() and DriveSignals synchronizes delivery with snapshots.
+ * No view or Context is held by the process-wide input.
  */
 public final class DriveFeed {
-    private final DriveSignals signals = new DriveSignals();
-    private final HscanFeed feed;
-    private final GearFeed gear;
+    private static final DriveSignals SIGNALS = new DriveSignals();
+    private static volatile int viewers;
     private boolean running;
 
-    public DriveFeed(Context context) {
-        feed = new HscanFeed(signals);
-        gear = new GearFeed(context, signals);
+    public static boolean active() { return viewers != 0; }
+    public static DriveSignals signals() { return SIGNALS; }
+
+    public void start() {
+        if (!running) { running = true; viewers++; }
     }
 
-    /** The Veloster N head unit (jsn_kr); elsewhere start() does nothing and the signals stay unknown. */
-    public static boolean supported() { return HscanFeed.supported(); }
+    public void stop() {
+        if (running) { running = false; viewers--; }
+    }
 
-    public DriveSignals signals() { return signals; }
-
-    public synchronized void start() { if (running) return; running = true; feed.start(); gear.start(); }
-
-    public synchronized void stop() { if (!running) return; running = false; gear.stop(); feed.stop(); }
+    /** Gear and rear camera are change notifications, so retain them even between visits.
+     * HSCAN is periodic. Decode its extra fields only while a page needs them. */
+    public static void record(int function, byte[] data, long receivedAt) {
+        if (active() && data != null && DriveSignals.accepts(function, data.length))
+            SIGNALS.record(function, data, receivedAt);
+    }
 }

@@ -99,8 +99,9 @@ public final class FloatService extends Service implements Runnable {
         if(want!=shown){remove();if(want>=0)add();}
         boolean music=panel!=null&&FloatPanel.musicShown();if(music!=musicOn){musicOn=music;VehicleDash.floatMusic(this,music);}
         if(music)FloatPanel.music(VehicleDash.floatTrack(),VehicleDash.floatArtwork());
-        int lookBefore=FloatPanel.skinNow();FloatPanel.dayNight(VehicleDash.floatSamples(FloatPanel.count),android.os.SystemClock.elapsedRealtime());boolean flipped=FloatPanel.skinNow()!=lookBefore;   // dusk, headlamps or the stock screen mode: redraw only when the look in use differs
-        boolean changed=flipped|(FloatPanel.shape!=FloatPanel.OFF&&FloatPanel.tick(FloatPanel.count,FloatPanel.size,VehicleDash.floatSamples(FloatPanel.count),VehicleDash.profileNow(),android.os.SystemClock.elapsedRealtime()));
+        com.veloster.vehicle.Telemetry.Sample[] readings=VehicleDash.floatSamples(FloatPanel.count);
+        int lookBefore=FloatPanel.skinNow();FloatPanel.dayNight(readings,android.os.SystemClock.elapsedRealtime());boolean flipped=FloatPanel.skinNow()!=lookBefore;   // dusk, headlamps or the stock screen mode: redraw only when the look in use differs
+        boolean changed=flipped|(FloatPanel.shape!=FloatPanel.OFF&&FloatPanel.tick(FloatPanel.count,FloatPanel.size,readings,VehicleDash.profileNow(),android.os.SystemClock.elapsedRealtime()));
         String ds=FloatPanel.dnSource;if(ds!=null&&!ds.equals(mDnSource)){mDnSource=ds;android.util.Log.i("NDashboard","Float day/night source: "+ds+" night="+com.veloster.vehicle.DayNight.HOLD.night);}
         VehicleDash.floatUp=panel!=null;if(panel!=null)VehicleDash.floatTick();   // also the engine sound / shift beep with 플로팅 중 on
         if(panel!=null){if(changed||FloatPanel.gliding(now0)){panel.invalidate();if(changed)mInval++;}   // drawn only when it would look different: nothing to composite over the navi at a steady reading

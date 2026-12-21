@@ -117,16 +117,23 @@ public final class MediaState {
             t.artworkUri=next;t.artworkBytes=null;t.artworkRevision=++artSerial;
         }
     }
-    public synchronized Snapshot snapshot(long now){
-        if(active<0)return new Snapshot("","","",-1,-1,-1,false,0,null);
+    private static final Snapshot EMPTY=new Snapshot("","","",-1,-1,-1,false,0,null);
+    /** Advance title settling on every page without allocating a snapshot just to check the banner. */
+    synchronized boolean notice(long now){
+        if(active<0)return false;
         Track t=tracks[active];
         if(pendingAt>=0 && now-pendingAt>=SETTLE_MS){
             String key=active+"\n"+t.title+"\n"+t.artist;
             if(!announced.equals(key)){announced=key;noticeUntil=pendingAt+SETTLE_MS+NOTICE_MS;}
             pendingAt=-1;
         }
+        return t.title.length()>0 && now<noticeUntil;
+    }
+    public synchronized Snapshot snapshot(long now){
+        if(active<0)return EMPTY;
+        Track t=tracks[active];
         return new Snapshot(SOURCES[active],t.title,t.artist,t.position,t.duration,
-            t.timeAt<0?-1:Math.max(0,now-t.timeAt),t.title.length()>0 && now<noticeUntil,
+            t.timeAt<0?-1:Math.max(0,now-t.timeAt),notice(now),
             Math.max(0,now-(noticeUntil-NOTICE_MS)),t);
     }
     public static String time(long ms){

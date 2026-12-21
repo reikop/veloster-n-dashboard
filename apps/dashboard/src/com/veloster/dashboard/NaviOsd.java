@@ -63,17 +63,21 @@ final class NaviOsd extends View {
     private final int slop;
     private final android.content.SharedPreferences prefs;
 
-    private NaviOsd(Context c) {
+    // The alert and turn views share one Activity lifetime.
+    private final NaviTurnCard card;
+
+    private NaviOsd(Context c, NaviTurnCard card) {
         super(c);
+        this.card = card;
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         prefs = c.getSharedPreferences("pit_vehicle_ui", 0);
         setVisibility(GONE);
     }
 
     /** Top centre over everything the dashboard shows. */
-    static NaviOsd attach(Activity a) {
+    static NaviOsd attach(Activity a, NaviTurnCard card) {
         FrameLayout parent = (FrameLayout) a.findViewById(android.R.id.content);
-        NaviOsd v = new NaviOsd(a);
+        NaviOsd v = new NaviOsd(a, card);
         OsdArt.init(a);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         lp.topMargin = TOP_GAP;
@@ -105,8 +109,7 @@ final class NaviOsd extends View {
      */
     private boolean cameraImage(Intent in) {
         if (!"image".equals(in.getStringExtra("kind"))) return false;
-        NaviTurnCard card = NaviTurnCard.current;
-        if (card == null || !card.cameraAnnounced()) return false;
+        if (!card.cameraAnnounced()) return false;
         byte[] png = null;
         try { png = in.getByteArrayExtra("image"); } catch (RuntimeException ignored) {}
         keep(png, in.getIntExtra("priority", 0), in.getIntExtra("durationMs", 0));
@@ -129,8 +132,6 @@ final class NaviOsd extends View {
 
     /** The camera banner from the card's latest data (null without a camera ahead). */
     private Bitmap cameraBanner() {
-        NaviTurnCard card = NaviTurnCard.current;
-        if (card == null) return null;
         try {
             Bitmap b = OsdArt.cameraBanner(card.safety(), com.veloster.i18n.UiText.t(card.safety().cameraKind()));
             cameraDrawn = card.safety().cameraText() + "/" + card.safety().shownLimit();
@@ -142,8 +143,7 @@ final class NaviOsd extends View {
 
     /** 순정 알림 off: the camera already on the card's badge is not shown twice (neither copy nor OEM OSD). */
     private boolean cameraDuplicate(Intent in) {
-        NaviTurnCard card = NaviTurnCard.current;
-        return card != null && card.cameraShown();
+        return card.cameraShown();
     }
 
     private void keep(byte[] png, int priority, int durationMs) {
@@ -263,8 +263,7 @@ final class NaviOsd extends View {
         public void run() {
             if (request == null) return;
             if (!VehicleDash.naviOsd) { clear(); return; }
-            NaviTurnCard card = NaviTurnCard.current;
-            if (slotCamera && shown == OsdSlots.IMAGE && card != null
+            if (slotCamera && shown == OsdSlots.IMAGE
                     && !(card.safety().cameraText() + "/" + card.safety().shownLimit()).equals(cameraDrawn)) {   // the distance counts down
                 Bitmap b = cameraBanner();
                 if (b != null) { slotImage = image = b; render(); }

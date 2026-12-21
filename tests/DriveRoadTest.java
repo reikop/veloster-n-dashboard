@@ -2,12 +2,14 @@ package com.veloster.vehicle;
 
 public final class DriveRoadTest {
     public static void main(String[] args){
-        assert DriveRoad.ALL.length==6;
+        assert DriveRoad.LIST.length==6;
         // Gate locations in metres from A. Keep each reviewed set of hairpins intact.
         int[][] gates={{1169,2169,4846},{1599,2846,5453,7133},{1322,4880,6203,8111},
                        {915,1119},{2033,3947,5384},{1222,4333}};
         int index=0;
-        for(DriveRoad road:DriveRoad.ALL){
+        for(DriveRoad.Info info:DriveRoad.LIST){
+            DriveRoad road=info.path();
+            assert info.gateCount==road.boundaries.length;
             DriveRoad.Position pt=new DriveRoad.Position();
             int last=road.x.length-1;
             DriveRoad.Ahead ahead=new DriveRoad.Ahead();

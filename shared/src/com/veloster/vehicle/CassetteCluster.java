@@ -17,7 +17,11 @@ final class CassetteCluster extends ClusterKit {
     private static final int VF=0xff5effc0,VF_OFF=0xff0b2a20,INK=0xff1f3a8a,FACE=0xffefe3c2;
     private static final float LEFT=166,RIGHT=380,AXIS=199;
     private final DeckMotion motion=new DeckMotion();
+    boolean playing(){return motion.playing;}
     private Bitmap shell,meter,key,display,pedalFace,boostFace;
+    private Bitmap tapeWindow;
+    private Canvas tapeCanvas;
+    private int leftSize,rightSize;
     private final Paint coverPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private float boostLimit;
     private static final float CONTACT=.46f,SEATED=.56f;
@@ -43,7 +47,8 @@ final class CassetteCluster extends ClusterKit {
         super.trim();
         shell=recycle(shell);meter=recycle(meter);key=recycle(key);display=recycle(display);
         pedalFace=recycle(pedalFace);boostFace=recycle(boostFace);
-        printed=recycle(printed);palette=null;tapeArt=null;printHoldUntil=0;motion.reset();
+        tapeCanvas=null;tapeWindow=recycle(tapeWindow);
+        printed=recycle(printed);palette=null;tapeArt=null;music=null;printHoldUntil=0;motion.reset();
     }
     /** 카세트 찰칵 소리 switch (설정 → 사운드). The click fires only when a key is pressed on screen — never on play/track
      *  changes coming from the phone (those arrive as 재생 중인 곡 없음 then the new track, which clicked twice and grated). */
@@ -245,10 +250,29 @@ final class CassetteCluster extends ClusterKit {
     }
 
     private void reels(Canvas c,boolean known){
-        c.save();c.clipRect(198,167,348,231);
+        // Android 4.2 rasterises each different circle at full diameter even behind a small clip.
+        // Cache just the 150 x 64 window, rounding the tape radii to half a pixel. The marker and
+        // both rotating spindles still follow the unrounded motion on every frame.
+        int left=Math.round(motion.leftRadius()*2),right=Math.round(motion.rightRadius()*2);
+        if(tapeWindow==null){
+            tapeWindow=bitmap(150,64);
+            tapeCanvas=new Canvas(tapeWindow);
+            tapeCanvas.translate(-198,-167);
+            leftSize=rightSize=-1;
+        }
+        if(left!=leftSize||right!=rightSize){
+            paintWindow(tapeCanvas,left*.5f,right*.5f);
+            leftSize=left;rightSize=right;
+        }
+        r.set(198,167,348,231);
+        c.drawBitmap(tapeWindow,null,r,coverPaint);
+        if(known)line(c,223+100*motion.wound,191,223+100*motion.wound,209,3,palette==null?0xffff723a:palette.marker);
+        hub(c,LEFT,motion.leftAngle);hub(c,RIGHT,motion.rightAngle);
+    }
+    private void paintWindow(Canvas c,float left,float right){
         fill(c,198,167,348,231,0xff181412);
-        winding(c,LEFT,motion.leftRadius());
-        winding(c,RIGHT,motion.rightRadius());
+        winding(c,LEFT,left);
+        winding(c,RIGHT,right);
         p.setShader(window);
         fill(c,198,167,348,231,0xffffffff);
         p.setShader(null);
@@ -256,9 +280,6 @@ final class CassetteCluster extends ClusterKit {
             float x=223+10*i;
             line(c,x,195,x,i%5==0?206:202,1.5f,0xcaffedd3);
         }
-        if(known)line(c,223+100*motion.wound,191,223+100*motion.wound,209,3,palette==null?0xffff723a:palette.marker);
-        c.restore();
-        hub(c,LEFT,motion.leftAngle);hub(c,RIGHT,motion.rightAngle);
     }
     private void winding(Canvas c,float x,float radius){
         dot(c,x,AXIS,radius,0xff5a3829);

@@ -12,28 +12,32 @@ import android.graphics.RectF;
 
 /** Original N/PIT drawing geometry, with only received vehicle samples as values. */
 public final class PitRenderer {
-    final EcoCluster eco=new EcoCluster();
-    private final ApexCluster apex=new ApexCluster();
-    int tyreView(){return apex.tyreView();}
-    void tyreView(int selected){apex.tyreView(selected);}
-    int apexPanel(){return apex.selected();}
-    void apexPanel(int selected){apex.restore(selected);}
+    // Keep the page models, not the drawing objects, on the startup path.
+    private EcoCluster eco;
+    EcoCluster eco(){if(eco==null)eco=new EcoCluster();return eco;}
+    private ApexCluster apex;
+    private ApexCluster apex(){if(apex==null)apex=new ApexCluster();return apex;}
+    int tyreView(){return apex().tyreView();}
+    void tyreView(int selected){apex().tyreView(selected);}
+    int apexPanel(){return apex().selected();}
+    void apexPanel(int selected){apex().restore(selected);}
     interface PhoneIcon { void icon(Canvas c,float x,float y,long now); }
     PhoneIcon phone;
     private final DashMotion motion=new DashMotion();
-    private final PageCeremony entry=new PageCeremony();
+    private PageCeremony entry;
+    private PageCeremony entry(){if(entry==null)entry=new PageCeremony();return entry;}
     void enter(int target){
-        if(target==DashboardPage.RACER){cancelEntry();racer.enter();}
+        if(target==DashboardPage.RACER){cancelEntry();racer().enter();}
         else motion.enter(target);
     }
     void cancelEntry(){motion.cancelEntry();}
     boolean inMotion(long now){
-        return (page==DashboardPage.RACER&&racer.animating()) || motion.active(now) || (motion.entering(page)&&page!=DashboardPage.CAR3D&&page!=DashboardPage.NEON);
+        return (page==DashboardPage.RACER&&racer().animating()) || motion.active(now) || (motion.entering(page)&&page!=DashboardPage.CAR3D&&page!=DashboardPage.NEON);
     }
     boolean fullEntry(Canvas c,int target,int w,int h,long now){
         if(!motion.advance(target,now))return false;
         c.save();c.scale(w/800f,h/480f);
-        entry.full(c,target,motion.phase());
+        entry().full(c,target,motion.phase());
         c.restore();
         return true;
     }
@@ -55,66 +59,92 @@ public final class PitRenderer {
     private int page=DashboardPage.OVERVIEW;
     public void setPage(int value){
         int was=page;page=DashboardPage.normalize(value);
-        if(was==DashboardPage.ECO&&page!=was)eco.leave();
-        if(was==DashboardPage.RETRO&&page!=was)retro.trim();
+        if(was==DashboardPage.ECO&&page!=was&&eco!=null)eco.leave();
+        if(was==DashboardPage.RETRO&&page!=was&&retro!=null)retro.trim();
         if(page!=DashboardPage.RACE)raceMusic=false;
     }
     private DriveStats stats=new DriveStats();
     /** Screens from the i30 PD build (sung9155/i30-pd-dashboard, MIT): 레이스, 람다 (Λ), 타코. */
-    private final RaceRenderer raceRenderer=new RaceRenderer();
-    private final LambdaCluster lambda=new LambdaCluster();
-    private final TachoCluster tacho=new TachoCluster();
-    // More screens from the i30 PD build (sung9155/i30-pd-dashboard v1.17.7, MIT): unchanged, on the shared ClusterKit.
-    private final NightCluster night=new NightCluster();
-    private final HudCluster hud=new HudCluster();
-    private final GCircleCluster gcircle=new GCircleCluster();
-    private final WarpCluster warp=new WarpCluster();
-    final RacerCluster racer=new RacerCluster();
-    final FormulaCluster formula=new FormulaCluster();
-    private final DragCluster drag=new DragCluster();
-    private final CassetteCluster cassette=new CassetteCluster();
-    boolean dragAudio(){return drag.soundEnabled;}
-    void dragAudio(boolean enabled){drag.soundEnabled=enabled;}
-    int dragCue(long now){return drag.cue(now);}
-    void clearDragCue(){drag.clearCue();}
-    public void loadDrag(android.content.Context context){drag.load(context);}
-    public void loadDeck(android.content.Context context){cassette.load(context);}
-    private final CircuitCluster circuit=new CircuitCluster();
-    private final ShowRenderer showRenderer=new ShowRenderer();
-    /** 레트로: nine 1980s-style dashboards in one tab (RetroCluster). */
-    private final RetroCluster retro=new RetroCluster();
-    public void setRetroAssets(android.content.res.AssetManager assets){retro.assets=assets;}
-    /** 레트로's turn arrows this frame (VehicleDash reads them from Neon Drive's hscand feed). */
-    public void setTurns(boolean left,boolean right){retro.turnL=left;retro.turnR=right;}
-    /** The ported ClusterKit screen on a page, or null. */
+    private RaceRenderer raceRenderer;
+    private LambdaCluster lambda;
+    private TachoCluster tacho;
+    private RacerCluster racer;
+    RacerCluster racer(){if(racer==null)racer=new RacerCluster();return racer;}
+    boolean racerPicking(){return racer!=null&&racer.picking();}
+    void dismissRacer(){if(racer!=null)racer.dismiss();}
+    private FormulaCluster formula;
+    FormulaCluster formula(){if(formula==null)formula=new FormulaCluster();return formula;}
+    boolean dismissFormula(){return formula!=null&&formula.dismiss();}
+    private DragCluster drag;
+    private DragCluster drag(){if(drag==null)drag=new DragCluster();return drag;}
+    boolean dragAudio(){return drag==null||drag.soundEnabled;}
+    void dragAudio(boolean enabled){drag().soundEnabled=enabled;}
+    int dragCue(long now){return drag==null?0:drag.cue(now);}
+    void clearDragCue(){if(drag!=null)drag.clearCue();}
+    public void loadDrag(android.content.Context context){drag().load(context);}
+    private CassetteCluster cassette;
+    private CassetteCluster deck(){if(cassette==null)cassette=new CassetteCluster();return cassette;}
+    public void loadDeck(android.content.Context context){deck().load(context);}
+    boolean tapePlaying(){return page==DashboardPage.CASSETTE&&cassette!=null&&cassette.playing();}
+    private NightCluster night;
+    private HudCluster hud;
+    private GCircleCluster gcircle;
+    private WarpCluster warp;
+    private CircuitCluster circuit;
+    private ShowRenderer showRenderer;
+    private RetroCluster retro;
+    private android.content.res.AssetManager retroAssets;
+    private boolean turnL,turnR;
+    public void setRetroAssets(android.content.res.AssetManager assets){retroAssets=assets;}
+    public void setTurns(boolean left,boolean right){turnL=left;turnR=right;}
+
+    /** Only drawing or tapping the target page may create a kit. Trimming must never visit this factory. */
     private ClusterKit kit(int p){
         switch(p){
-            case DashboardPage.NIGHT:return night;case DashboardPage.HUD:return hud;
-            case DashboardPage.GCIRCLE:return gcircle;case DashboardPage.WARP:return warp;case DashboardPage.DRAG:return drag;
-            case DashboardPage.CASSETTE:return cassette;case DashboardPage.CIRCUIT:return circuit;case DashboardPage.RETRO:return retro;default:return null;
+            case DashboardPage.NIGHT:if(night==null)night=new NightCluster();return night;
+            case DashboardPage.HUD:if(hud==null)hud=new HudCluster();return hud;
+            case DashboardPage.GCIRCLE:if(gcircle==null)gcircle=new GCircleCluster();return gcircle;
+            case DashboardPage.WARP:if(warp==null)warp=new WarpCluster();return warp;
+            case DashboardPage.DRAG:return drag();
+            case DashboardPage.CASSETTE:return deck();
+            case DashboardPage.CIRCUIT:if(circuit==null)circuit=new CircuitCluster();return circuit;
+            case DashboardPage.RETRO:if(retro==null)retro=new RetroCluster();return retro;
+            default:return null;
         }
     }
     /** Screens other than `keep` let go of their cached bitmaps and shapes (타코 face 1.4 MB, the circuit map, the memos);
      *  each makes them again when it is shown. keep -1: all of them (the dashboard is out of sight). UI thread; the caller
      *  invalidates, so no new display list refers to a recycled bitmap (4.2 defers the free while an old one does). */
     public void trim(int keep){
-        for(int p=0;p<DashboardPage.ID_LIMIT;p++){ClusterKit k=kit(p);if(k!=null&&p!=keep)k.trim();}
-        if(keep!=DashboardPage.F1)formula.trim();
-        if(keep!=DashboardPage.TACHO)tacho.trim();
-        if(keep!=DashboardPage.LAMBDA)lambda.trim();
-        if(keep!=DashboardPage.TAXI)taxiRenderer.trim();
-        if(keep!=DashboardPage.APEX)apex.trim();
-        if(keep!=DashboardPage.RACER)racer.trim();
+        if(keep!=DashboardPage.NIGHT&&night!=null)night.trim();
+        if(keep!=DashboardPage.HUD&&hud!=null)hud.trim();
+        if(keep!=DashboardPage.GCIRCLE&&gcircle!=null)gcircle.trim();
+        if(keep!=DashboardPage.WARP&&warp!=null)warp.trim();
+        if(keep!=DashboardPage.DRAG&&drag!=null)drag.trim();
+        if(keep!=DashboardPage.CASSETTE&&cassette!=null)cassette.trim();
+        if(keep!=DashboardPage.CIRCUIT&&circuit!=null)circuit.trim();
+        if(keep!=DashboardPage.RETRO&&retro!=null)retro.trim();
+        if(keep!=DashboardPage.F1&&formula!=null)formula.trim();
+        if(keep!=DashboardPage.TACHO&&tacho!=null)tacho.trim();
+        if(keep!=DashboardPage.LAMBDA&&lambda!=null)lambda.trim();
+        if(keep!=DashboardPage.TAXI&&taxiRenderer!=null)taxiRenderer.trim();
+        if(keep!=DashboardPage.APEX&&apex!=null)apex.trim();
+        if(keep!=DashboardPage.RACER&&racer!=null)racer.trim();
+        if(keep!=DashboardPage.GRAPHS)graphRenderer=null;
+        if(keep!=DashboardPage.RACE)raceRenderer=null; // also releases its album cover
+        if(keep!=DashboardPage.ECO&&eco!=null)eco.trim();
+        music=null;
         if(keep<0){cancelEntry();setArtwork(null);KeyPath.clear();}
     }
     /** A tap on the body of a ported screen (드래그 준비 key, cassette, circuit list); true when it used the tap. */
+    boolean raceMusicShown(){return page==DashboardPage.RACE&&raceMusic;}
     int raceCommand(float x,float y){return raceMusic?RaceRenderer.mediaHit(x,y):RaceRenderer.NO_COMMAND;}
-    boolean dismissDragNotice(){return drag.dismissNotice();}
+    boolean dismissDragNotice(){return drag!=null&&drag.dismissNotice();}
     public boolean screenTap(int p,float x,float y){return screenTap(p,x,y,x,y);}
     boolean screenTap(int p,float x,float y,float downX,float downY){
-        if(p==DashboardPage.DRAG&&drag.noticeTap(x,y,downX,downY))return true;
-        if(p==DashboardPage.ECO)return eco.tap(x,y,downX,downY);
-        if(p==DashboardPage.APEX)return apex.tap(x,y);
+        if(p==DashboardPage.DRAG&&drag().noticeTap(x,y,downX,downY))return true;
+        if(p==DashboardPage.ECO)return eco().tap(x,y,downX,downY);
+        if(p==DashboardPage.APEX)return apex().tap(x,y);
         if(p==DashboardPage.RACE&&RaceRenderer.musicToggle(x,y)){raceMusic=!raceMusic;return true;}
         ClusterKit k=kit(p);
         if(k==null||!k.tap(x,y))return false;
@@ -123,13 +153,13 @@ public final class PitRenderer {
     }
     /** Ported screens that animate (needles, stars, the G tail): redraw about 20 times a second. */
     public static boolean animated(int p){return p==DashboardPage.F1||p==DashboardPage.APEX||p==DashboardPage.HUD||p==DashboardPage.GCIRCLE||p==DashboardPage.WARP||p==DashboardPage.DRAG||p==DashboardPage.CASSETTE||p==DashboardPage.SHOW||p==DashboardPage.CIRCUIT||p==DashboardPage.RETRO;}
-    private final RecordsRenderer recordsRenderer=new RecordsRenderer();
+    private RecordsRenderer recordsRenderer;
     public void setRecords(DriveStats value){stats=value;}
     /** Settings open: the gear button is lit. */
     private boolean settingsOpen;
     public void setSettingsOpen(boolean value){settingsOpen=value;}
     private static final int BG=0xff040506,PANEL=0xff101315,LINE=0xff303638,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,RED=0xffff4059;
-    private Telemetry.Sample[] samples;
+    private final Telemetry.Sample[] samples=new Telemetry.Sample[Telemetry.LABELS.length];
     Telemetry.Sample[] currentSamples(){return samples;}
     private int shiftTarget;
     private long frameTime;
@@ -137,25 +167,28 @@ public final class PitRenderer {
     private boolean mediaPage,raceMusic;
     private MediaState.Snapshot music;
     private Bitmap artwork;
-    private final GaugeRenderer gaugeRenderer=new GaugeRenderer();
-    private final GraphRenderer graphRenderer=new GraphRenderer();
+    private GaugeRenderer gaugeRenderer;
+    private GraphRenderer graphRenderer;
     private GraphLayout graphLayout;
     private GaugeLayout gaugeLayout;
-    private OverviewLayout overviewLayout=new OverviewLayout();
+    private OverviewLayout overviewLayout;
     private boolean performancePage;
-    private final PerformanceRenderer performanceRenderer=new PerformanceRenderer();
+    private PerformanceRenderer performanceRenderer;
     /** Header clock (HeaderClock): 24-hour "16:52" or 12-hour "4:52 PM"; VehicleDash keeps the choice. */
     private boolean clock12;
     public void setClock12(boolean value){clock12=value;}
     private long clockMinute=Long.MIN_VALUE;
     private boolean clockForm;
     private String clockDigits="",clockMark="";
+    private final float[] clockX=new float[5];
+    private float clockSize,clockBase,markX,markSize;
     private void clock(){
         long now=System.currentTimeMillis(),minute=now/60000;
         if(minute!=clockMinute||clockForm!=clock12){clockMinute=minute;clockForm=clock12;
             java.util.Calendar cal=java.util.Calendar.getInstance();cal.setTimeInMillis(now);
             int h=cal.get(java.util.Calendar.HOUR_OF_DAY),m=cal.get(java.util.Calendar.MINUTE);
-            clockDigits=HeaderClock.digits(h,m,clock12);clockMark=HeaderClock.mark(h,clock12);}
+            clockDigits=HeaderClock.digits(h,m,clock12);clockMark=HeaderClock.mark(h,clock12);
+            layoutClock();}
     }
     private static final String[] DIGIT={"0","1","2","3","4","5","6","7","8","9"};
     /** The clock in its cell at the bar's left end, the mark small on the digits' baseline; shrunk when a wide font would
@@ -164,35 +197,49 @@ public final class PitRenderer {
      *  narrow "1"; the colon keeps its own width), and a one-digit hour leaves its first slot empty (HeaderClock.lead):
      *  the colon and the minutes stand where they stood whatever the digits. The mark's slot is as wide as the wider of
      *  AM and PM. From the i30 PD build's PRs #8 and #9 by Eddie Hyun (MIT) — thank you. */
-    private void drawClock(Canvas c){
-        clock();
+    private void layoutClock(){
         float cell=HeaderClock.cell(clock12);
         paint.setTypeface(Typeface.DEFAULT_BOLD);
         paint.setTextSize(HeaderClock.SIZE);
         float slot=0;for(String d:DIGIT)slot=Math.max(slot,paint.measureText(d));
         float colon=paint.measureText(":"),dw=HeaderClock.digitsWidth(slot,colon);
         paint.setTextSize(HeaderClock.MARK_SIZE);float mw=clockMark.length()==0?0:Math.max(paint.measureText("AM"),paint.measureText("PM"));
-        float k=HeaderClock.fit(dw,mw,cell),size=HeaderClock.SIZE*k,base=HeaderClock.baseline(size);
+        float k=HeaderClock.fit(dw,mw,cell);
+        clockSize=HeaderClock.SIZE*k;
+        clockBase=HeaderClock.baseline(clockSize);
+        paint.setTextSize(clockSize);
         float x=HeaderClock.textLeft((dw+(mw>0?HeaderClock.GAP+mw:0))*k,clock12);
         float at=x+HeaderClock.lead(clockDigits)*slot*k;
         for(int i=0;i<clockDigits.length();i++){
             char ch=clockDigits.charAt(i);
-            if(ch==':'){text(c,":",at,base,size,WHITE,true);at+=colon*k;continue;}
-            String d=ch>='0'&&ch<='9'?DIGIT[ch-'0']:String.valueOf(ch);
-            paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(size);
-            text(c,d,at+(slot*k-paint.measureText(d))/2,base,size,WHITE,true);at+=slot*k;
+            if(ch==':'){clockX[i]=at;at+=colon*k;continue;}
+            clockX[i]=at+(slot*k-paint.measureText(DIGIT[ch-'0']))/2;
+            at+=slot*k;
         }
-        if(mw>0)text(c,clockMark,x+(dw+HeaderClock.GAP)*k,base,HeaderClock.MARK_SIZE*k,MUTED,true);
+        markX=x+(dw+HeaderClock.GAP)*k;
+        markSize=HeaderClock.MARK_SIZE*k;
+    }
+    private void drawClock(Canvas c){
+        clock();
+        for(int i=0;i<clockDigits.length();i++){
+            char ch=clockDigits.charAt(i);
+            text(c,ch==':'?":":DIGIT[ch-'0'],clockX[i],clockBase,clockSize,WHITE,true);
+        }
+        if(!clockMark.isEmpty())text(c,clockMark,markX,clockBase,markSize,MUTED,true);
     }
     public void setPerformancePage(boolean value){performancePage=value;}
     private TaxiMeter taxi;
     private float taxiSpeed=Float.NaN;
     private int taxiHour;
-    private final TaxiRenderer taxiRenderer=new TaxiRenderer();
+    private TaxiRenderer taxiRenderer;
+    private TaxiRenderer taxiFace(){
+        if(taxiRenderer==null)taxiRenderer=new TaxiRenderer();
+        return taxiRenderer;
+    }
     /** Taxi page: meter to show (null hides the page), received speed km/h (NaN unknown), wall-clock hour. */
     private boolean taxiReceipt;
-    public void setTaxi(TaxiMeter meter,float speed,int hour,boolean receipt,int pressed){taxi=meter;taxiSpeed=speed;taxiHour=hour;taxiReceipt=receipt;taxiRenderer.setPressed(pressed);}
-    public void loadTaxi(android.content.Context context,int region){taxiRenderer.load(context,region);}
+    public void setTaxi(TaxiMeter meter,float speed,int hour,boolean receipt,int pressed){taxi=meter;taxiSpeed=speed;taxiHour=hour;taxiReceipt=receipt;if(meter!=null)taxiFace().setPressed(pressed);}
+    public void loadTaxi(android.content.Context context,int region){taxiFace().load(context,region);}
     public void setArtwork(Bitmap value){artwork=value;ClusterKit.artwork=value;}
     public void setGaugeLayout(GaugeLayout value){gaugeLayout=value;}
     public void setGraphLayout(GraphLayout value){graphLayout=value;}
@@ -203,6 +250,25 @@ public final class PitRenderer {
         if(i==8)return Telemetry.gearLabel((int)samples[i].value);
         return Fmt.f(i==0||i==7||(i>=Telemetry.TPMS_FL&&i<=Telemetry.BAT_SOC)||i==Telemetry.STEERING_SPEED?"%.0f":i==11||i==12?"%+.2f":i==13?"%+.1f":i==17||i==Telemetry.BAT_VOLTAGE?"%.2f":"%.1f",Telemetry.displayValue(i,samples[i].value));}
     private boolean changed(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].changed;}
+    // VFD and Warp use slightly different two-second gap rules. Preserve both across page switches.
+    private long distanceAt;
+    private float vfdKm,warpKm;
+    /** These totals continue while the opaque startup badge covers the gauges. */
+    void advanceReadings(Telemetry model,long now){
+        model.snapshot(now,samples);
+        Telemetry.Sample speed=samples[7];
+        float v=speed.valid&&!Float.isInfinite(speed.value)?speed.value:Float.NaN;
+        long dt=now-distanceAt;
+        if(distanceAt!=0&&!Float.isNaN(v)){
+            if(dt<2000)vfdKm+=v*dt/3600000f;
+            if(dt<=2000)warpKm+=v*(dt/1000f)/3600;
+        }
+        distanceAt=now;
+        CircuitSession session=CircuitSession.LIVE;
+        session.sync();
+        if(!GpsFix.fresh())session.expire();
+        else if(speed.ageMs<2000)session.speed(v);
+    }
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now){
         draw(c,width,height,cluster,model,now,ShiftGuide.DEFAULT);
     }
@@ -212,14 +278,11 @@ public final class PitRenderer {
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target,boolean media,MediaState.Snapshot track){
         mediaPage=cluster && media;music=track;
         shiftTarget=ShiftGuide.clamp(target);frameTime=now;
-        samples=model.snapshot(now);cue=ShiftGuide.evaluate(samples,shiftTarget);
-        // These three keep state across page changes. frame() only draws the visible page.
-        retro.vfd.background(samples,now);
-        warp.background(samples,now);
-        circuit.background(samples,now);
-        if(page==DashboardPage.RACER&&racer.full()&&!listOpen&&!settingsOpen){
+        advanceReadings(model,now);
+        cue=ShiftGuide.evaluate(samples,shiftTarget);
+        if(page==DashboardPage.RACER&&racer().full()&&!listOpen&&!settingsOpen){
             c.save();c.scale(width/800f,height/480f);
-            racer.draw(c,samples,now);c.restore();return;
+            racer().draw(c,samples,now);c.restore();return;
         }
         shaders();
         c.save();c.scale(width/800f,height/480f);   // no drawColor: the opaque gradient below covers all of it
@@ -245,7 +308,7 @@ public final class PitRenderer {
             if(end-start<36)continue;
             if(tabScroll>0.5f&&start==DashboardPage.STRIP_LEFT)start+=15;
             if(tabScroll<DashboardPage.maxScroll()-.5f&&end==DashboardPage.STRIP_RIGHT)end-=15;
-            fittedCentered(c,tabLabel(tab),(start+end)/2,32,16,Math.max(36,end-start-10),tab==page&&!settingsOpen&&!listOpen?WHITE:MUTED,true);
+            drawTabLabel(c,tab,(start+end)/2,Math.max(36,end-start-10),tab==page&&!settingsOpen&&!listOpen?WHITE:MUTED);
         }
         c.restoreToCount(saved);
         if(tabScroll>0.5f)edgeHint(c,DashboardPage.STRIP_LEFT,true);
@@ -260,39 +323,75 @@ public final class PitRenderer {
         if(phone!=null)phone.icon(c,DashboardPage.PHONE_LEFT+22,27,now);
         gearIcon(c,DashboardPage.GEAR_LEFT+22,27,settingsOpen?BLUE:MUTED);
         homeIcon(c,DashboardPage.HOME_LEFT+22,27,MUTED);
-        boolean own=page==DashboardPage.ECO||page==DashboardPage.RACER||page==DashboardPage.APEX||page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||page==DashboardPage.NEON||page==DashboardPage.CAR3D||kit(page)!=null||page==DashboardPage.SHOW;   // ported screens with their own media handling
-        if(settingsOpen||listOpen){cancelEntry();dismissDragNotice();formula.dismiss();}
+        ClusterKit active=kit(page);
+        boolean own=page==DashboardPage.ECO||page==DashboardPage.RACER||page==DashboardPage.APEX||page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||page==DashboardPage.NEON||page==DashboardPage.CAR3D||active!=null||page==DashboardPage.SHOW;   // ported screens with their own media handling
+        if(settingsOpen||listOpen){cancelEntry();dismissDragNotice();dismissFormula();}
         boolean entering=page!=DashboardPage.NEON&&page!=DashboardPage.CAR3D&&motion.advance(page,now);
-        if(entering)entry.begin(c,page,motion.phase());
+        if(entering)entry().begin(c,page,motion.phase());
         float aspect=height*800f/(width*480f);
         if(page==DashboardPage.NEON)centered(c,UiText.t("네온 드라이브"),400,270,22,MUTED,true);   // the Neon Drive view covers this while it runs
         else if(page==DashboardPage.CAR3D)centered(c,UiText.t("내 차"),400,270,22,MUTED,true);   // the 3D car view covers this while it runs
-        else if(page==DashboardPage.RACER)racer.draw(c,samples,now);
-        else if(page==DashboardPage.ECO)eco.draw(c,model,samples,now,aspect);
-        else if(page==DashboardPage.APEX)apex.draw(c,samples,model,now,shiftTarget,cue,motion);
-        else if(page==DashboardPage.RECORDS)recordsRenderer.draw(c,stats,now);
-        else if(page==DashboardPage.RACE)raceRenderer.draw(c,samples,cue,now,stats,model.profile(),raceMusic,music,artwork);
-        else if(page==DashboardPage.LAMBDA)lambda.frame(c,samples,model,stats,model.profile(),now,null);
-        else if(page==DashboardPage.TACHO){tacho.shiftTarget=shiftTarget;tacho.frame(c,samples,model,stats,model.profile(),now,null);}
-        else if(page==DashboardPage.SHOW)showRenderer.draw(c,samples,now,model.profile());
-        else if(kit(page)!=null){
+        else if(page==DashboardPage.RACER)racer().draw(c,samples,now);
+        else if(page==DashboardPage.ECO)eco().draw(c,model,samples,now,aspect);
+        else if(page==DashboardPage.APEX)apex().draw(c,samples,model,now,shiftTarget,cue,motion);
+        else if(page==DashboardPage.RECORDS){
+            if(recordsRenderer==null)recordsRenderer=new RecordsRenderer();
+            recordsRenderer.draw(c,stats,now);
+        }
+        else if(page==DashboardPage.RACE){
+            if(raceRenderer==null)raceRenderer=new RaceRenderer();
+            raceRenderer.draw(c,samples,cue,now,stats,model.profile(),raceMusic,music,artwork);
+        }
+        else if(page==DashboardPage.LAMBDA){
+            if(lambda==null)lambda=new LambdaCluster();
+            lambda.frame(c,samples,model,stats,model.profile(),now,null);
+        }
+        else if(page==DashboardPage.TACHO){
+            if(tacho==null)tacho=new TachoCluster();
+            tacho.shiftTarget=shiftTarget;tacho.frame(c,samples,model,stats,model.profile(),now,null);
+        }
+        else if(page==DashboardPage.SHOW){
+            if(showRenderer==null)showRenderer=new ShowRenderer();
+            showRenderer.draw(c,samples,now,model.profile());
+        }
+        else if(active!=null){
             if(page==DashboardPage.DRAG){
                 drag.entryPhase=entering?motion.phase():1;
                 drag.shift=cue;
             }
-            if(page==DashboardPage.RETRO)retro.entryPhase=entering?motion.phase():1;
+            if(page==DashboardPage.WARP)warp.dist=warpKm;
+            if(page==DashboardPage.RETRO){
+                retro.entryPhase=entering?motion.phase():1;
+                retro.assets=retroAssets;retro.turnL=turnL;retro.turnR=turnR;
+                retro.vfd.tripKm=vfdKm;
+            }
             if(page==DashboardPage.CASSETTE)cassette.entryPhase=entering?motion.phase():1;
-            kit(page).frame(c,samples,model,stats,model.profile(),now,page==DashboardPage.CASSETTE?music:null);
+            active.frame(c,samples,model,stats,model.profile(),now,page==DashboardPage.CASSETTE?music:null);
         }
         else if(taxiPage)taxiRenderer.draw(c,taxi,taxiSpeed,taxiHour,now,taxiReceipt,entering?motion.phase():1);
-        else if(performancePage)performanceRenderer.draw(c,model,now);
-        else if(graphLayout!=null)graphRenderer.draw(c,model,now,graphLayout);
-        else if(gaugeLayout!=null)gaugeRenderer.draw(c,samples,now,gaugeLayout,motion);
+        else if(performancePage){
+            if(performanceRenderer==null)performanceRenderer=new PerformanceRenderer();
+            performanceRenderer.draw(c,samples);
+        }
+        else if(graphLayout!=null){
+            if(graphRenderer==null)graphRenderer=new GraphRenderer();
+            graphRenderer.draw(c,model,now,graphLayout);
+        }
+        else if(gaugeLayout!=null){
+            if(gaugeRenderer==null)gaugeRenderer=new GaugeRenderer();
+            gaugeRenderer.draw(c,samples,now,gaugeLayout,motion);
+        }
         else if(cluster){
+            FormulaCluster formula=formula();
             formula.cue=cue;formula.motion=motion;formula.target=shiftTarget;formula.media=mediaPage;
             formula.frame(c,samples,model,stats,model.profile(),now,music);
-        }else drawDashboard(c);
-        if(entering)entry.finish(c,page,motion.phase(),mediaPage,gaugeLayout,RetroCluster.style,apexPanel(),formula.skin(),aspect);
+        }else{
+            if(overviewLayout==null)overviewLayout=new OverviewLayout();
+            drawDashboard(c);
+        }
+        if(entering)entry.finish(c,page,motion.phase(),mediaPage,gaugeLayout,
+                page==DashboardPage.RETRO?RetroCluster.style:0,page==DashboardPage.APEX?apexPanel():0,
+                page==DashboardPage.F1?formula().skin():null,aspect);
         boolean records=page==DashboardPage.RECORDS||own;
         if(!records&&!taxiPage&&!performancePage&&graphLayout==null&&!cluster && music!=null && music.notice)drawMedia(c,true);
         if(listOpen)drawList(c);
@@ -325,7 +424,8 @@ public final class PitRenderer {
     }
     private void fittedCentered(Canvas c,String s,float cx,float y,float size,float width,int color,boolean bold){
         paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);float m=paint.measureText(s);
-        centered(c,s,cx,y,m>width?size*width/m:size,color,bold);
+        if(m>width)centered(c,s,cx,y,size*width/m,color,bold);
+        else text(c,s,cx-m/2,y,size,color,bold);
     }
     /** Drawn, not the ★ glyph: the head unit's fonts may lack it. */
     private void star(Canvas c,float cx,float cy,float r,int color){
@@ -346,6 +446,20 @@ public final class PitRenderer {
     private float tabScroll;
     /** Horizontal offset of the header tab strip (see {@link DashboardPage}). */
     public void setTabScroll(float value){tabScroll=DashboardPage.clampScroll(value);}
+    // One width per tab. Scrolling can clip a label to many different widths.
+    private final String[] tabNames=new String[DashboardPage.ID_LIMIT];
+    private final float[] tabWidths=new float[DashboardPage.ID_LIMIT];
+    private void drawTabLabel(Canvas c,int tab,float cx,float room,int color){
+        String name=tabLabel(tab);
+        if(!name.equals(tabNames[tab])){
+            paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(16);
+            tabWidths[tab]=paint.measureText(name);
+            tabNames[tab]=name;
+        }
+        float w=tabWidths[tab];
+        if(w>room)centered(c,name,cx,32,16*room/w,color,true);
+        else text(c,name,cx-w/2,32,16,color,true);
+    }
     private static String tabLabel(int page){
         switch(page){
             case DashboardPage.F1:return "F1";
@@ -523,6 +637,35 @@ public final class PitRenderer {
             if(anim)c.restore();
         }
     }
+    // Let the text engine reuse ten digit layouts instead of caching thousands of RPM strings.
+    // Preserve the individual advances of proportional digits on the head unit.
+    private final float[] rpmWidths=new float[10];
+    private float rpmSize;
+    private void drawRpm(Canvas c,String value,float cx,float baseline,float size,int color){
+        paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(size);
+        if(rpmSize!=size){
+            for(int i=0;i<10;i++)rpmWidths[i]=paint.measureText(DIGIT[i]);
+            rpmSize=size;
+        }
+        float width=0,room=173;
+        int n=0;
+        for(;n<value.length();n++){
+            int digit=value.charAt(n)-'0';
+            if(digit<0||digit>9)break;
+            width+=rpmWidths[digit];
+        }
+        if(n!=value.length()||width>room){
+            fittedCentered(c,value,cx,baseline,size,room,color,true);
+            return;
+        }
+        float x=cx-width/2;
+        paint.setColor(color);
+        for(int i=0;i<value.length();i++){
+            int digit=value.charAt(i)-'0';
+            c.drawText(DIGIT[digit],x,baseline,paint);
+            x+=rpmWidths[digit];
+        }
+    }
     private void instrument(Canvas c,int i){
         int style=overviewLayout.style(i);
         float l=overviewLayout.left(i),t=overviewLayout.top(i),w=overviewLayout.width(i),x=l+w/2;
@@ -539,7 +682,7 @@ public final class PitRenderer {
         }
         if(i==0){
             text(c,"RPM",l+15,t+30,14,BLUE,true);
-            fittedCentered(c,number,x+28,t+(style==1?57:98),style==1?50:60,173,ink,true);
+            drawRpm(c,number,x+28,t+(style==1?57:98),style==1?50:60,ink);
             if(style==1)rpmScale(c,l+16,t+76,w-32);
             else if(style==0)dial(c,i,l+41,t+85,30,BLUE);
             return;
@@ -592,9 +735,14 @@ public final class PitRenderer {
         if(style==0)dial(c,i,l+29,t+51,17,BLUE);
         if(style==1)bar(c,i,l+11,t+67,w-22,4,BLUE);
         String val=value(PREFIX[i]);
-        paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(32);
-        float size=32*Math.min(1,(ux-start-5)/Math.max(1,paint.measureText(val)));
-        DialArt.label(c,val,(start+ux)/2,t+60,size+4,T(samples[i].valid?WHITE:MUTED),ux-start-6);
+        // DialArt fits the value with the actual dial typeface. Only the compact
+        // style also leaves space beside the small dial using the original cap.
+        float size=36;
+        if(style==0){
+            paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(32);
+            size=4+32*Math.min(1,(ux-start-5)/Math.max(1,paint.measureText(val)));
+        }
+        DialArt.label(c,val,(start+ux)/2,t+60,size,T(samples[i].valid?WHITE:MUTED),ux-start-6);
     }
     private static final String[] CORNERS={"FL","FR","RL","RR"};
     private void groupCard(Canvas c,int i,float l,float t,float w){

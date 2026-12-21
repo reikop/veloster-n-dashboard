@@ -20,7 +20,9 @@ import com.veloster.neondrive.DriveSignals;
 import java.io.InputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import javax.microedition.khronos.egl.EGL10;
 import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.egl.EGLContext;
 import javax.microedition.khronos.opengles.GL10;
 
 /**
@@ -51,7 +53,8 @@ final class CarView extends FrameLayout implements Runnable {
     private final Hud hud;
     private final SharedPreferences prefs;
     private Runnable onExit;
-    private boolean running, feedAvailable;
+    private volatile boolean running;
+    private boolean feedAvailable;
     private final CarFrameGate frameGate = new CarFrameGate();
     private volatile boolean meshPrepared;
     private boolean environmentPrepared;
@@ -249,6 +252,12 @@ final class CarView extends FrameLayout implements Runnable {
     void pause() {
         if (!running) return;
         running = false; removeCallbacks(this);
+        // queueEvent runs on the GL thread even when the surface has already gone.
+        gl.queueEvent(new Runnable() { public void run() {
+            EGL10 egl = (EGL10) EGLContext.getEGL();
+            EGLContext context = egl.eglGetCurrentContext();
+            if (context != null && !EGL10.EGL_NO_CONTEXT.equals(context)) renderer.releaseMesh();
+        }});
         gl.onPause();
         frameGate.paused();
         prefs.edit().putFloat("yaw", yaw).putFloat("pitch", pitch).putFloat("dist", dist).putInt("paint", paint).apply();
@@ -341,6 +350,7 @@ final class CarView extends FrameLayout implements Runnable {
         }
         @Override public void onSurfaceChanged(GL10 g, int w, int h) { if (!broken) try { renderer.onSurfaceChanged(g, w, h); } catch (RuntimeException e) { fail(e); } }
         @Override public void onDrawFrame(GL10 g) {
+            if (!running) return;   // a pending frame must not upload the mesh again after release
             if (broken) { android.opengl.GLES20.glClearColor(0.035f, 0.04f, 0.055f, 1); android.opengl.GLES20.glClear(android.opengl.GLES20.GL_COLOR_BUFFER_BIT); return; }
             try {
                 final int drawnScene = renderer.drawFrame();

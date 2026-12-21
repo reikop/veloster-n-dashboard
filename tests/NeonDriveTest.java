@@ -1,6 +1,6 @@
+import com.veloster.neondrive.DriveFeed;
 import com.veloster.neondrive.DriveModel;
 import com.veloster.neondrive.DriveSignals;
-import com.veloster.neondrive.HscanFrames;
 
 /** Synthetic decoding/blinker/model checks for Neon Drive; no vehicle capture required. */
 public final class NeonDriveTest {
@@ -114,22 +114,25 @@ public final class NeonDriveTest {
         s.clear();
         check(!s.snapshot(t).live, "clear forgets readings");
 
-        // Frame decoder forwards only the accepted functions from a valid ALL_C batch.
-        final int[] got = new int[2];
-        HscanFrames frames = new HscanFrames(new HscanFrames.Sink() {
-            public void record(int function, byte[] data, long at) { if (function == DriveSignals.CGW1 && data.length == 8) got[0]++; else got[1]++; }
-        });
-        byte[] f = new byte[264];
-        int[] header = {255, 11, 142, 1, 139, 199, 1, 0, 199, 2, 0};
-        for (int i = 0; i < header.length; i++) f[i] = (byte) header[i];
-        f[11] = 0x09; f[12] = 8; System.arraycopy(on, 0, f, 13, 8);
-        f[21] = 0x07; f[22] = 8;
-        for (int i = 0; i < 263; i++) f[263] ^= f[i];
-        frames.accept(f, 0, 100, t); frames.accept(f, 100, 164, t);
-        check(got[0] == 1 && got[1] == 0, "frame decoder routes CGW1 only");
-        f[40] ^= 1;
-        frames.accept(f, 0, f.length, t);
-        check(got[0] == 1, "bad checksum rejected");
+        // One input for all pages. A handover may start the next page before stopping the old one.
+        DriveFeed neon = new DriveFeed(), car = new DriveFeed();
+        DriveSignals shared = DriveFeed.signals();
+        byte[] gear = new byte[40]; gear[4] = 4;
+        shared.gearInfo(gear, t); shared.rearView(1);
+        DriveFeed.record(DriveSignals.CGW1, on, t);
+        check(!shared.snapshot(t).live && !DriveFeed.active(), "extra HSCAN fields idle before visiting a page");
+        neon.start(); neon.start(); car.start(); neon.stop(); neon.stop();
+        check(DriveFeed.active() && shared.snapshot(t).gear == DriveSignals.GEAR_R, "camera state survives page handover");
+        shared.rearView(0);
+        DriveFeed.record(DriveSignals.CGW1, on, t);
+        DriveFeed.record(0x07, on, t);
+        n = shared.snapshot(t);
+        check(n.live && n.records == 1 && n.gear == 4 && n.lampsKnown, "shared input filters unrelated records");
+        car.stop();
+        DriveFeed.record(DriveSignals.CGW1, on, t + DriveSignals.FRESH_MS);
+        check(!DriveFeed.active() && !shared.snapshot(t + DriveSignals.FRESH_MS).live, "last page releases extra fields");
+        gear[4] = 7; shared.gearInfo(gear, t); shared.clear();
+        check(!shared.dctSeen() && shared.snapshot(t).gear == DriveSignals.GEAR_UNKNOWN, "ignition resets shared state");
 
         // Model: live braking ramps the brake light, waiting/demo modes, lift-off pops.
         DriveModel m = new DriveModel();

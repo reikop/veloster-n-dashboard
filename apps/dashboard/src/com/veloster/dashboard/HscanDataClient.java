@@ -3,6 +3,7 @@ package com.veloster.dashboard;
 import android.net.LocalSocket;
 import android.net.LocalSocketAddress;
 import android.os.SystemClock;
+import com.veloster.neondrive.DriveFeed;
 import com.veloster.vehicle.VehicleDash;
 import java.io.InputStream;
 import java.io.IOException;
@@ -31,17 +32,21 @@ final class HscanDataClient {
     }
 
     private static final class Chunk {
-        final byte[] bytes;
-        final long time, sequence;
-        Chunk(byte[] source, int count, long time, long sequence) {
-            bytes = new byte[count]; System.arraycopy(source, 0, bytes, 0, count);
-            this.time = time; this.sequence = sequence;
+        byte[] bytes;
+        int length;
+        long time, sequence;
+        void fill(byte[] source, int count, long time, long sequence) {
+            if (bytes == null || bytes.length < count) bytes = new byte[count];
+            System.arraycopy(source, 0, bytes, 0, count);
+            length = count; this.time = time; this.sequence = sequence;
         }
     }
 
     private final class Session {
         private final Object delivery = new Object(), socketLock = new Object();
         private final ArrayDeque<Chunk> queue = new ArrayDeque<Chunk>();
+        // Both deques use the queue lock. Keep only four idle buffers after a burst of long reads.
+        private final ArrayDeque<Chunk> spare = new ArrayDeque<Chunk>(4);
         private volatile boolean active = true;
         private LocalSocket socket;
         private long sequence;
@@ -82,11 +87,13 @@ final class HscanDataClient {
                             catch (SocketTimeoutException idle) { continue; }
                             if (n < 0) break;
                             if (n == 0) continue;
-                            Chunk chunk = new Chunk(buffer, n, SystemClock.elapsedRealtime(), ++sequence);
+                            long time = SystemClock.elapsedRealtime();
                             synchronized (queue) {
                                 if (!active) break;
                                 // Never wait for model/rendering work. Sequence gaps reset partial frames.
-                                if (queue.size() == 32) queue.removeFirst();
+                                Chunk chunk = queue.size() == 32 ? queue.removeFirst() : spare.pollFirst();
+                                if (chunk == null) chunk = new Chunk();
+                                chunk.fill(buffer, n, time, ++sequence);
                                 queue.addLast(chunk); queue.notifyAll();
                             }
                         }
@@ -113,17 +120,20 @@ final class HscanDataClient {
                 }
             });
             long previous = -1;
+            Chunk chunk = null;
             try {
                 while (active) {
-                    Chunk chunk;
                     synchronized (queue) {
+                        // The parser and its synchronous sink have finished with the previous read.
+                        if (chunk != null && spare.size() < 4) spare.addFirst(chunk);
                         while (active && queue.isEmpty()) queue.wait();
                         if (!active) break;
                         chunk = queue.removeFirst();
                     }
                     if (chunk.sequence != previous + 1) parser.reset();
                     previous = chunk.sequence;
-                    parser.accept(chunk.bytes, 0, chunk.bytes.length, chunk.time);
+                    parser.setDriveActive(DriveFeed.active());
+                    parser.accept(chunk.bytes, 0, chunk.length, chunk.time);
                 }
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt();

@@ -321,11 +321,20 @@ public class PerformancePreview {
   DashboardPage.setCurrent(DashboardPage.OVERVIEW);
  }
  public static void main(String[] args)throws Exception{
-  for(String lang:new String[]{"ko","en"}){
-   UiText.configure(lang,lang);Canvas header=new Canvas(800,480);PitRenderer nav=new PitRenderer();
-   nav.draw(header,800,480,false,new Telemetry(),1000);
-   check(!header.texts.contains("KO")&&!header.texts.contains("EN"),"language choice lives in settings, not the header");
+  {
+   PitRenderer nav=new PitRenderer();
+   for(String lang:new String[]{"ko","en","ko","en"}){
+    UiText.configure(lang,lang);
+    for(boolean twelve:new boolean[]{false,true,true,false}){
+     Canvas header=new Canvas(800,480);nav.setClock12(twelve);
+     nav.draw(header,800,480,false,new Telemetry(),1000);
+     check(!header.texts.contains("KO")&&!header.texts.contains("EN"),"language choice lives in settings, not the header");
+     check(header.texts.contains(UiText.t("게이지")),"tab follows language changes");
+     check((header.texts.contains("AM")||header.texts.contains("PM"))==twelve,"clock responds immediately to format switch");
+    }
+   }
   }
+  EntryChecks.lazyOverview();
   eco(args[0]);
   check(android.graphics.BitmapFactory.reads==0&&!TpmsCar.hasSide(),"ECO works without car artwork");
   UiText.configure("en","en");
@@ -802,9 +811,10 @@ public class PerformancePreview {
     r.setGaugeLayout(page==2?gauges:null);
     Telemetry data=fixture();
     Canvas live=new Canvas(800,480);r.draw(live,800,480,page==1,data,1000);
-    check(live.texts.contains("2190")&&live.texts.contains("75"),"live rpm and speed, page "+page);
+    java.util.List<String> rpm=page==0?java.util.Arrays.asList("RPM","2","1","9","0"):java.util.Arrays.asList("2190");
+    check(java.util.Collections.indexOfSubList(live.texts,rpm)>=0&&live.texts.contains("75"),"live rpm and speed, page "+page);
     Canvas stale=new Canvas(800,480);r.draw(stale,800,480,page==1,data,61000);
-    check(stale.texts.contains("—")&&!stale.texts.contains("2190")&&!stale.texts.contains("75"),"no stale value");
+    check(stale.texts.contains("—")&&java.util.Collections.indexOfSubList(stale.texts,rpm)<0&&!stale.texts.contains("2190")&&!stale.texts.contains("75"),"no stale value");
     for(String text:live.texts){
      if(lang.equals("en"))check(!text.matches(".*[가-힣].*"),"untranslated: "+text);
      check(!text.contains("NaN")&&!text.contains("Infinity"),"valid formatted values");
@@ -864,6 +874,25 @@ ENTRY_CHECKS = '''package com.veloster.vehicle;
 import static com.veloster.vehicle.DashboardPage.*;
 import android.graphics.Canvas;
 public class EntryChecks {
+ public static void lazyOverview()throws Exception{
+  // The overview, an entry animation, an empty tap and cleanup must not initialize another tab.
+  PitRenderer idle=new PitRenderer();
+  idle.setRetroAssets(new android.content.Context().getAssets());idle.setTurns(false,false);
+  idle.setPage(DashboardPage.OVERVIEW);idle.enter(DashboardPage.OVERVIEW);
+  idle.draw(new Canvas(800,480),800,480,false,new Telemetry(),1000);
+  idle.screenTap(DashboardPage.OVERVIEW,0,0);
+  check(!idle.racerPicking()&&!idle.dismissDragNotice()&&!idle.dismissFormula(),"unused page controls");
+  String[] fields={"eco","graphRenderer","gaugeRenderer","drag","racer","formula",
+      "lambda","tacho","hud","gcircle","night","circuit","retro","warp","apex","showRenderer",
+      "raceRenderer","recordsRenderer","cassette","taxiRenderer","performanceRenderer"};
+  for(int phase=0;phase<2;phase++){
+   if(phase==1)idle.trim(-1);
+   for(String field:fields){
+    java.lang.reflect.Field f=PitRenderer.class.getDeclaredField(field);f.setAccessible(true);
+    check(f.get(idle)==null,(phase==0?"overview":"cleanup")+" initialized "+field);
+   }
+  }
+ }
  static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
  static Canvas dragFrame(PitRenderer dial,int speed,long now){
   return pedalFrame(dial,speed,speed==0?80:0,speed==0?0:180,0,now);
@@ -1403,7 +1432,7 @@ public class EntryChecks {
  static void formulaWheel(Telemetry data){
   android.content.Context context=new android.content.Context();
   PitRenderer dial=new PitRenderer();dial.setPage(F1);
-  FormulaCluster face=dial.formula;
+  FormulaCluster face=dial.formula();
   face.restore("unknown");
   check("wheel".equals(face.skin().id)&&FormulaSkin.ALL.length==12,"default and eleven teams");
   face.load(context);
@@ -1622,20 +1651,20 @@ public class EntryChecks {
  }
  static void dfGauges(Telemetry data){
   PitRenderer r=new PitRenderer();
-  r.racer.bind(new android.content.res.AssetManager(),new android.content.SharedPreferences(){
+  r.racer().bind(new android.content.res.AssetManager(),new android.content.SharedPreferences(){
    public String getString(String k,String d){return d;}
    public Editor edit(){throw new AssertionError("preview must not write");}
   });
   r.setPage(RACER);r.enter(RACER);
   Canvas c=new Canvas(800,480);r.draw(c,800,480,false,data,1000);
-  check(r.racer.full()&&c.texts.isEmpty()&&c.pixel(90,20)==0xff000000,"DF gauges start without header");
-  r.racer.tap(400,210,400,210);
+  check(r.racer().full()&&c.texts.isEmpty()&&c.pixel(90,20)==0xff000000,"DF gauges start without header");
+  r.racer().tap(400,210,400,210);
   r.draw(new Canvas(800,480),800,480,false,data,1100);
-  check(r.racer.picking(),"DF edit on first touch");
-  r.racer.tap(100,442,100,442);
-  check(!r.racer.full()&&!r.racer.picking(),"DF exit to header");
+  check(r.racer().picking(),"DF edit on first touch");
+  r.racer().tap(100,442,100,442);
+  check(!r.racer().full()&&!r.racer().picking(),"DF exit to header");
   r.enter(RACER);
-  check(r.racer.full()&&r.racer.back()&&!r.racer.full(),"DF re-entry and back");
+  check(r.racer().full()&&r.racer().back()&&!r.racer().full(),"DF re-entry and back");
  }
  static void ecoGoals(){
   EcoCluster e=new EcoCluster();

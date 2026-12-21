@@ -3,63 +3,87 @@ package com.veloster.vehicle;
 import java.util.Arrays;
 
 /**
- * Which taxi business area (TaxiZoneData) a position is in: a box check, then even-odd over all of the area's rings,
- * so holes need no flag. The rings are decoded on first use (about 23,000 points). Simplified to 200 m, so within a
- * couple of hundred metres of a border the answer can be the neighbour; TaxiCluster waits for a few agreeing fixes.
- * No Android: host-tested.
+ * GPS taxi business areas. The generator bounds each ring (including islands and holes)
+ * in the same units as the point-in-polygon test. Keep the original 200 m simplification,
+ * zone precedence and even-odd rule; the grid only selects candidates, never the answer.
  */
 public final class TaxiZones {
     private TaxiZones(){}
-    /** Area, ring, then latitude and longitude interleaved in 1e-5 degrees. */
-    private static int[][][] rings;
-    /** Area: min latitude, min longitude, max latitude, max longitude. */
-    private static int[][] box;
+    // Circuits also uses polyline(). Do not initialize the taxi index on that path.
+    private static Local local;
 
-    public static String name(int z){return TaxiZoneData.ZONES[z][1];}
-    /** The fare-table name (TaxiTariff.of). */
-    public static String tariff(int z){return TaxiZoneData.ZONES[z][0];}
+    public static String name(int z){return TaxiZoneData.name(z);}
+    public static String tariff(int z){return TaxiZoneData.TARIFFS[z];}
 
     /** The area at this position in degrees, or -1 (sea, abroad). */
     public static synchronized int at(double lat,double lon){
-        if(rings==null)decode();
         int y=(int)Math.round(lat*1e5),x=(int)Math.round(lon*1e5);
-        for(int z=0;z<rings.length;z++){
-            int[] b=box[z];if(y<b[0]||y>b[2]||x<b[1]||x>b[3])continue;
-            boolean in=false;
-            for(int[] r:rings[z])for(int i=0,j=r.length-2;i<r.length;j=i,i+=2){
-                int yi=r[i],xi=r[i+1],yj=r[j],xj=r[j+1];
-                if((yi>y)!=(yj>y)&&x<(double)(xj-xi)*(y-yi)/(yj-yi)+xi)in=!in;
-            }
-            if(in)return z;
+        if(y<TaxiZoneData.SOUTH||y>TaxiZoneData.NORTH||x<TaxiZoneData.WEST||x>TaxiZoneData.EAST)return -1;
+        if(local==null)local=new Local();
+        // Stationary fixes may repeat. Still call TaxiMeter.place every second for surcharge timing.
+        if(local.lastY!=y||local.lastX!=x){
+            local.lastZone=local.find(y,x);
+            local.lastY=y;local.lastX=x;
         }
-        return -1;
+        return local.lastZone;
     }
-    /** The rings are decoded (at() answers without the few hundred ms of decoding). */
-    public static synchronized boolean ready(){return rings!=null;}
-    /** Lets go of the decoded rings (about 0.2 MB) while the dashboard is out of sight; the next at() decodes again. */
-    public static synchronized void release(){rings=null;box=null;}
-    private static void decode(){
-        String[][] zs=TaxiZoneData.ZONES;int[][][] rs=new int[zs.length][][];int[][] bs=new int[zs.length][];
-        for(int z=0;z<zs.length;z++){
-            String[] parts=zs[z][2].split(" ");rs[z]=new int[parts.length][];
-            int[] b={Integer.MAX_VALUE,Integer.MAX_VALUE,Integer.MIN_VALUE,Integer.MIN_VALUE};
-            for(int k=0;k<parts.length;k++){
-                int[] r=rs[z][k]=polyline(parts[k]);
-                for(int i=0;i<r.length;i+=2){b[0]=Math.min(b[0],r[i]);b[1]=Math.min(b[1],r[i+1]);b[2]=Math.max(b[2],r[i]);b[3]=Math.max(b[3],r[i+1]);}
+    /** Diagnostics can reuse an active lookup without loading the map just to log it. */
+    public static synchronized boolean ready(){return local!=null;}
+    public static synchronized void release(){local=null;}
+
+    private static final class Local {
+        // Only rebuild the short candidate list on crossing a 0.01-degree cell.
+        private static final int CELL=1000, STRIDE=TaxiZoneData.STRIDE;
+        private final int[] bounds=TaxiZoneData.BOXES;
+        private final int[][] rings=new int[bounds.length/STRIDE][];
+        private final int[] candidates=new int[rings.length];
+        private int lastY,lastX,lastZone;
+        private int south=-1,west=-1,count;
+
+        private void select(int y,int x){
+            south=y-y%CELL;west=x-x%CELL;count=0;
+            for(int i=0;i<rings.length;i++){
+                int b=i*STRIDE;
+                if(bounds[b+1]>=south+CELL||bounds[b+2]>=west+CELL||bounds[b+3]<south||bounds[b+4]<west){
+                    rings[i]=null; // Drop distant rings, keep shared ones when crossing into the next cell.
+                }else candidates[count++]=i;
             }
-            bs[z]=b;
         }
-        box=bs;rings=rs;
+        int find(int y,int x){
+            if(y<south||y>=south+CELL||x<west||x>=west+CELL)select(y,x);
+            int zone=-1;
+            boolean inside=false;
+            for(int k=0;k<count;k++){
+                int i=candidates[k],b=i*STRIDE;
+                if(inside&&bounds[b]!=zone)return zone;
+                zone=bounds[b];
+                if(y<bounds[b+1]||x<bounds[b+2]||y>bounds[b+3]||x>bounds[b+4])continue;
+                int[] ring=rings[i];
+                if(ring==null)ring=rings[i]=polyline(TaxiZoneData.ring(i),new int[2*bounds[b+5]]);
+                if(contains(ring,y,x))inside=!inside;
+            }
+            return inside?zone:-1;
+        }
+    }
+
+    private static boolean contains(int[] r,int y,int x){
+        boolean in=false;
+        for(int i=0,j=r.length-2;i<r.length;j=i,i+=2){
+            int yi=r[i],xi=r[i+1],yj=r[j],xj=r[j+1];
+            if((yi>y)!=(yj>y)&&x<(double)(xj-xi)*(y-yi)/(yj-yi)+xi)in=!in;
+        }
+        return in;
     }
     /** Google's polyline coding: zig-zag deltas, 5 bits a character from '?', latitude then longitude. */
-    static int[] polyline(String s){
-        int[] out=new int[s.length()];int n=0,i=0,lat=0,lon=0;
+    static int[] polyline(String s){return polyline(s,new int[s.length()]);}
+    private static int[] polyline(String s,int[] out){
+        int n=0,i=0,lat=0,lon=0;
         while(i<s.length())for(int k=0;k<2;k++){
             int v=0,shift=0,b;
             do{b=s.charAt(i++)-63;v|=(b&0x1f)<<shift;shift+=5;}while(b>=0x20);
             int d=(v&1)!=0?~(v>>1):v>>1;
             if(k==0)out[n++]=lat+=d;else out[n++]=lon+=d;
         }
-        return Arrays.copyOf(out,n);
+        return n==out.length?out:Arrays.copyOf(out,n);
     }
 }

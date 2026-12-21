@@ -30,9 +30,10 @@ public final class DriveBoard {
     private final Run forward=new Run(false),backward=new Run(true);
 
     public synchronized void attach(Store s){store=s;totals.clear();}
-    static String key(DriveRoad r,boolean reverse){return r.id+(reverse?"_ba":"_ab");}
+    static String key(DriveRoad r,boolean reverse){return key(r.id,reverse);}
+    private static String key(String id,boolean reverse){return id+(reverse?"_ba":"_ab");}
     public static int size(String id){
-        for(DriveRoad r:DriveRoad.ALL)if(key(r,false).equals(id)||key(r,true).equals(id))return r.boundaries.length;
+        for(DriveRoad.Info r:DriveRoad.LIST)if(key(r.id,false).equals(id)||key(r.id,true).equals(id))return r.gateCount;
         return 0;
     }
     private int[] values(String id){
@@ -65,10 +66,10 @@ public final class DriveBoard {
     /** Round robin. Acknowledge exactly the snapshot sent, even if the next gate was crossed during upload. */
     public synchronized String pending(){
         if(store==null)return null;
-        int n=DriveRoad.ALL.length*2;
+        int n=DriveRoad.LIST.length*2;
         for(int i=0;i<n;i++){
             int candidate=pendingIndex++%n;
-            String id=key(DriveRoad.ALL[candidate/2],candidate%2!=0);
+            String id=key(DriveRoad.LIST[candidate/2].id,candidate%2!=0);
             String local=store.read("drive."+id);
             if(local!=null&&!local.equals(store.read("drive.sent."+id)))return id;
         }
@@ -126,8 +127,9 @@ public final class DriveBoard {
     public synchronized void fix(double lat,double lon,float accuracy,long at){
         if(at<=lastAt)return;
         DriveRoad r=null;
-        if(accuracy>=0&&accuracy<=35)for(DriveRoad road:DriveRoad.ALL){
-            if(Math.abs(lat-road.lat)>.11||Math.abs(lon-road.lon)>.15)continue;
+        if(accuracy>=0&&accuracy<=35)for(DriveRoad.Info info:DriveRoad.LIST){
+            if(!info.near(lat,lon))continue;
+            DriveRoad road=info.path();
             if(road.locate(lat,lon,accuracy,point)){r=road;break;}
         }
         long elapsed=at-lastAt;
