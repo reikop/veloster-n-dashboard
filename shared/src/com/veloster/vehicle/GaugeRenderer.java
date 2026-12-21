@@ -62,6 +62,7 @@ public final class GaugeRenderer {
         text(c,unit,cx,149,15,BLUE);
         text(c,axis(lo),cx-62,182,13,MUTED);text(c,axis(hi),cx+62,182,13,MUTED);
     }
+    final Tiles.TyreView tyres=new Tiles.TyreView(GaugeLayout.SLOTS);
     void draw(Canvas c,Telemetry.Sample[] samples,long now,GaugeLayout layout,DashMotion motion){
         int save=c.save();c.clipRect(0,52,800,480);
         text(c,UiText.t("게이지를 길게 눌러 항목 · 모양 · 위치 편집"),300,71,13,MUTED);
@@ -80,7 +81,8 @@ public final class GaugeRenderer {
             }else DialArt.plate(c,l,t+4,l+layout.width(),t+layout.height()-3,14,Theme.current().map(0xff0e1c25),Theme.current().map(LINE));
             int cardSave=c.save();float scale=layout.dense()?124f/190:1;
             c.translate(cx-126*scale,t);c.scale(scale,scale);
-            face(c,i,style,samples[i],now,motion);
+            if(layout.dense())i=tyres.signal(slot,i,samples);
+            face(c,i,style,samples,now,motion,layout.dense());
             c.restoreToCount(cardSave);
             if(motion.entering(DashboardPage.GAUGES))c.restore();
         }
@@ -88,8 +90,12 @@ public final class GaugeRenderer {
     }
 
     /** Shared by the live cards and the three shape previews, in 252 x 190 coordinates. */
-    void face(Canvas c,int i,int style,Telemetry.Sample s,long now,DashMotion motion){
-        String u=Telemetry.UNITS[i];
+    void face(Canvas c,int i,int style,Telemetry.Sample[] samples,long now,DashMotion motion){
+        face(c,i,style,samples,now,motion,false);
+    }
+    private void face(Canvas c,int i,int style,Telemetry.Sample[] samples,long now,DashMotion motion,boolean compact){
+        Telemetry.Sample s=samples[i];
+        String u=Telemetry.UNITS[i],legend=compact?u:Tiles.unit(i,samples);
         if(style!=0){
             line(c,17,42,234,42,LINE,1);
             line(c,17,42,56,42,BLUE,3);
@@ -97,14 +103,14 @@ public final class GaugeRenderer {
         number(c,UiText.t(Telemetry.LABELS[i]),126,29,18,222,0xffc5ddeb);
         boolean ok=s.valid&&!Float.isNaN(s.value)&&!Float.isInfinite(s.value);
         float displayed=Telemetry.displayValue(i,s.value);
-        String value=ok?(i==8?Telemetry.gearLabel((int)s.value):Fmt.f("rpm".equals(u)||"km/h".equals(u)?"%.0f":"G".equals(u)?"%+.2f":i==Telemetry.STEERING?"%+.1f":"%.1f",displayed)):"—";
+        String value=ok?(i==8?Telemetry.gearLabel((int)s.value):Fmt.f("rpm".equals(u)||"km/h".equals(u)||Telemetry.tyreTemperature(i)||Telemetry.tyrePressure(i)?"%.0f":"G".equals(u)?"%+.2f":i==Telemetry.STEERING?"%+.1f":"%.1f",displayed)):"—";
         float lo=min(i,u),hi=max(i,u);
         float f=ok?Math.max(0,Math.min(1,(displayed-lo)/(hi-lo))):Float.NaN;
         if(style!=2)f=motion.gauge(i,f,now);
-        if(style==0)dial(c,f,lo,hi,value,u);
+        if(style==0)dial(c,f,lo,hi,value,legend);
         else{
             DialArt.label(c,value,126,style==1?103:126,style==1?63:78,Theme.current().map(ok?WHITE:MUTED),214);
-            text(c,u,126,style==1?127:163,18,BLUE);
+            text(c,legend,126,style==1?127:163,18,BLUE);
             if(style==1){
                 for(int j=0;j<32;j++){
                     float x=17+j*6.8f;

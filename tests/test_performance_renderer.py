@@ -361,9 +361,21 @@ public class PerformancePreview {
   FloatPanel.skin=FloatPanel.N_STYLE;
   Canvas oneCell=new Canvas(248,128);
   FloatPanel.drawCell(oneCell,FloatPanel.CARD,3,FloatPanel.example(),FloatPanel.QUAD_P,FloatPanel.NUM,0,1000);
-  check(oneCell.texts.contains("37")&&oneCell.texts.contains("35"),"compact tyre readings");
+  check(oneCell.texts.contains("37")&&oneCell.texts.contains("35")&&!oneCell.texts.contains("32°"),"compact tyre readings");
   oneCell.write(args[0]+"/tpms-card.png");
   check((oneCell.pixel(124,53)&255)>160&&(oneCell.pixel(124,88)&255)<120,"compact tyre illustration");
+  int oldShape=FloatPanel.shape,oldN=FloatPanel.count,oldSize=FloatPanel.size,oldContent=FloatPanel.content;
+  FloatPanel.shape=FloatPanel.CARD;FloatPanel.count=1;FloatPanel.size=3;FloatPanel.content=FloatPanel.CUSTOM;
+  FloatPanel.cells[0]=FloatPanel.QUAD_P;
+  Telemetry.Sample[] testTyres=FloatPanel.example();
+  check(!FloatPanel.tapTyre(50,4,prof,testTyres)&&FloatPanel.tapTyre(50,69,prof,testTyres),"tap float readings only");
+  check(FloatPanel.shownSignal(0,prof,testTyres)==FloatPanel.QUAD_T,"float heat");
+  Canvas compactHeat=new Canvas(248,128);
+  FloatPanel.draw(compactHeat,FloatPanel.CARD,1,3,testTyres,prof,1000);
+  check(compactHeat.texts.contains("32")&&compactHeat.texts.contains("28"),"float temperature grid");
+  compactHeat.write(args[0]+"/tpms-temperature.png");
+  check(FloatPanel.tapTyre(50,69,prof,testTyres)&&FloatPanel.shownSignal(0,prof,testTyres)==FloatPanel.QUAD_P,"float back");
+  FloatPanel.shape=oldShape;FloatPanel.count=oldN;FloatPanel.size=oldSize;FloatPanel.content=oldContent;
   FloatPanel.cells[0]=Telemetry.BAT_VOLTAGE;
   int[][] presets={{Telemetry.BAT_VOLTAGE},{7,0,8,Telemetry.BOOST},{1,2,Telemetry.INTAKE,Telemetry.AMBIENT},
                    {Telemetry.TPMS_FL,Telemetry.TPMS_FR,Telemetry.TPMS_RL,Telemetry.TPMS_RR}};
@@ -381,7 +393,7 @@ public class PerformancePreview {
      FloatPanel.drawStill(preview,shape,n,z,FloatPanel.example(),prof,1000);
      check(preview.save()==1,"balanced floating canvas");preview.restore();
      if(i==FloatPanel.TYRES){
-      check(preview.texts.contains("35")&&preview.texts.contains("37"),"all wheel pressures");
+      check(preview.texts.toString().contains("35")&&preview.texts.toString().contains("37"),"all wheel pressures");
       if(n==1)check(FloatPanel.signal(0,prof)==FloatPanel.QUAD_P,"mini fits four wheels");
      }
      Canvas live=new Canvas(w,h);
@@ -552,6 +564,89 @@ public class PerformancePreview {
    Canvas missing=new Canvas(800,480);tyreView.draw(missing,800,480,false,new Telemetry(),80000);
    check(missing.texts.contains("—")&&!missing.texts.contains("24")&&!missing.texts.contains("29"),"no invented tyre data");
   }
+  Telemetry warm=fixture();
+  warm.enableTyreTemperature(true);
+  byte[] heat=new byte[23];heat[0]=98;heat[1]=(byte)192;heat[2]=11;
+  heat[3]=heat[4]=(byte)255;
+  for(int k=0;k<4;k++){heat[7+k*4]=(byte)165;heat[8+k*4]=(byte)(84-2*k);heat[9+k*4]=1;}
+  check(warm.tyreReply(warm.tyreSession(),heat,1000),"temperature sample");
+  UiText.configure("ko","ko");
+  for(int x:new int[]{574,656,738}){
+   tyreView.screenTap(DashboardPage.APEX,x,143);
+   Canvas liveTyres=new Canvas(800,480);tyreView.draw(liveTyres,800,480,false,warm,1000);
+   check(liveTyres.texts.contains("34°C")&&liveTyres.texts.contains("28°C")&&liveTyres.texts.contains("37"),"temperatures with pressures "+liveTyres.texts);
+   liveTyres.write(args[0]+"/tyre-heat-"+x+".png");
+  }
+  PitRenderer controlsView=new PitRenderer();
+  controlsView.setPage(DashboardPage.OVERVIEW);
+  for(int flags:new int[]{0,2,64,4,66,70,-1,-2,-3}){
+   Telemetry controls=fixture();
+   byte[] frame=new byte[8];
+   if(flags==-2)java.util.Arrays.fill(frame,(byte)255);
+   else frame[1]=(byte)(flags==-3?70:flags);
+   if(flags!=-1)controls.hscanJsn(0xc7,0x5a,frame,1000);
+   if(flags==0)controls.hscanJsn(0xc7,0x5d,new byte[]{3,0,0,0},1000);
+   Canvas overviewControls=new Canvas(800,480);
+   controlsView.draw(overviewControls,800,480,false,controls,flags==-3?3000:1000);
+   int[] masks={2,64,4};
+   for(int k=0;k<3;k++){
+    String name=Telemetry.LABELS[Telemetry.TCS+k];
+    int row=overviewControls.texts.indexOf(name);
+    String want=flags<0?"—":(flags&masks[k])!=0?"작동":"비작동";
+    check(row>=0&&want.equals(overviewControls.texts.get(row+1)),name+" flags "+flags+" "+overviewControls.texts);
+   }
+   if(flags==66)overviewControls.write(args[0]+"/overview-controls.png");
+  }
+  PitRenderer heatOverview=new PitRenderer();
+  heatOverview.setPage(DashboardPage.OVERVIEW);
+  Canvas allWheels=new Canvas(800,480);heatOverview.draw(allWheels,800,480,false,warm,1000);
+  check(allWheels.texts.contains("psi")&&!allWheels.texts.contains("28°"),"overview pressure first");
+  allWheels.write(args[0]+"/tyre-overview-psi.png");
+  check(heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"overview to temperature");
+  allWheels=new Canvas(800,480);heatOverview.draw(allWheels,800,480,false,warm,1000);
+  check(allWheels.texts.contains("°C")&&allWheels.texts.contains("28")&&allWheels.texts.contains("34"),"overview heat");
+  check(heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"overview back");
+  allWheels.write(args[0]+"/tyre-overview.png");
+  GaugeLayout wheels=new GaugeLayout();
+  for(int k=0;k<4;k++)wheels.set(k,Telemetry.TPMS_FL+k,k%3);
+  wheels.set(4,Telemetry.TIRE_TEMP_RL,2);wheels.set(5,Telemetry.TIRE_TEMP_RR,2);
+  Canvas cardHeat=new Canvas(800,480);heatOverview.setPage(DashboardPage.GAUGES);heatOverview.setGaugeLayout(wheels);heatOverview.draw(cardHeat,800,480,false,warm,1000);
+  check(cardHeat.texts.contains("psi  ·  28°C")&&cardHeat.texts.contains("psi  ·  30°C"),"gauge temperatures");
+  cardHeat.write(args[0]+"/tyre-gauges.png");
+  wheels.dense(true);
+  check(heatOverview.tyreTap(DashboardPage.GAUGES,0,Telemetry.TPMS_FL),"dense gauge tap");
+  Canvas denseHeat=new Canvas(800,480);heatOverview.draw(denseHeat,800,480,false,warm,1000);
+  check(denseHeat.texts.contains("34")&&denseHeat.texts.contains("psi")&&!denseHeat.texts.contains("psi  ·  32°C"),"dense gauge heat");
+  denseHeat.write(args[0]+"/tyre-dense.png");
+  GraphLayout lines=new GraphLayout();lines.signal(0,Telemetry.TPMS_FR);lines.signal(1,Telemetry.TIRE_TEMP_RL);
+  Canvas graphHeat=new Canvas(800,480);new GraphRenderer().draw(graphHeat,warm,1000,lines);
+  check(graphHeat.texts.contains("psi  ·  32°C"),"graph temperatures");
+  graphHeat.write(args[0]+"/tyre-graphs.png");
+  for(int layout:new int[]{Tiles.F1,Tiles.RACE}){
+   int page=layout==Tiles.F1?DashboardPage.F1:DashboardPage.RACE,old=Tiles.picked[layout][0];
+   Tiles.picked[layout][0]=Tiles.TIRES;
+   PitRenderer compact=new PitRenderer();compact.setPage(page);
+   compact.draw(new Canvas(800,480),800,480,layout==Tiles.F1,warm,1000);
+   check(compact.tyreTap(page,0,Tiles.TIRES),"tap four tyres "+page);
+   if(layout==Tiles.RACE)check(compact.screenTap(page,612,252),"right TPMS to heat");
+   Canvas switched=new Canvas(800,480);compact.draw(switched,800,480,layout==Tiles.F1,warm,1000);
+   check(switched.texts.contains("28")&&switched.texts.contains("34"),"four temperatures "+page);
+   switched.write(args[0]+"/tyre-"+(layout==Tiles.F1?"f1":"race")+".png");
+   if(layout==Tiles.RACE){
+    check(compact.screenTap(page,604,127),"music on");
+    Canvas musicHeat=new Canvas(800,480);compact.draw(musicHeat,800,480,false,warm,1000);
+    check(musicHeat.texts.contains("TPMS °C 34 32 28 30"),"compact music tyre line");
+    check(!compact.screenTap(page,612,300)&&compact.screenTap(page,612,252),"tap only in music header");
+   }
+   Tiles.picked[layout][0]=old;
+  }
+  heatOverview.setGaugeLayout(null);heatOverview.setPage(DashboardPage.OVERVIEW);
+  check(heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"temperature before expiry");
+  Canvas expired=new Canvas(800,480);heatOverview.draw(expired,800,480,false,warm,31000);
+  check(expired.texts.contains("psi")&&expired.texts.contains("37")&&!heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"pressure after expiry");
+  Canvas staleTyres=new Canvas(800,480);tyreView.draw(staleTyres,800,480,false,warm,31000);
+  check(!staleTyres.texts.contains("34°C")&&staleTyres.texts.contains("37"),"stale temperatures removed independently");
+  UiText.configure("en","en");
   // circuit and winding share the header and the ranking panel
   final java.util.Map<String,String> prefs=new java.util.HashMap<String,String>();
   prefs.put("token","0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
@@ -834,6 +929,31 @@ public class PerformancePreview {
      c.write(args[0]+"/retro-"+style+".png");
     }
    }
+   Telemetry lamps=fixture();
+   lamps.hscanJsn(0xc7,0x5a,new byte[]{0,0x46,0,0,0,0,0,0},1000);
+   lamps.rpm(new byte[]{0,0x60,(byte)0xe0,0,0,0,0,0},1000); // 6200 rpm, above the selected 6000
+   byte[] braked=new byte[40];braked[4]=3;braked[1]=60;braked[22]=1;
+   braked[29]=28;braked[31]=37;braked[33]=36;braked[35]=35;lamps.additional(braked,1000);
+   retro.setTurns(true,true);
+   Canvas control=new Canvas(800,480);retro.draw(control,800,480,false,lamps,1000);
+   check(!control.texts.contains("TCS OFF")&&!control.texts.contains("ESC OFF")&&!control.texts.contains("ABS WARN"),"control activity is not OFF or a fault "+style);
+   control.write(args[0]+"/activity-"+style+".png");
+   if(style==DashboardPage.RETRO_VFD){
+    Canvas later=new Canvas(800,480);retro.draw(later,800,480,false,lamps,1000,6500);
+    int shiftPixels=0;
+    for(int x=244;x<294;x++)for(int y=328;y<344;y++)if(control.pixel(x,y)!=later.pixel(x,y))shiftPixels++;
+    check(shiftPixels>6,"VFD follows shift target");
+   }
+   lamps=fixture();
+   lamps.hscanJsn(0xc7,0x5a,new byte[8],1000);
+   lamps.hscanJsn(0xc7,0x5d,new byte[]{3,0,0,0},1000);
+   lamps.hscanJsn(0xc7,0x12,new byte[]{1,0,0,0,0,0,0,0},1000);
+   lamps.hscanJsn(0xc7,0x22,new byte[]{2,0,0,0,0,0,0,0},1000);
+   Canvas lit=new Canvas(800,480);retro.draw(lit,800,480,false,lamps,1000);
+   for(String key:new String[]{"TCS OFF","ABS WARN","CHECK ENGINE","LOW FUEL"})
+    check(lit.texts.contains(key),"live lamp: "+key+" on "+style);
+   lit.write(args[0]+"/lamps-"+style+".png");
+   retro.setTurns(false,false);
    check(android.graphics.BitmapFactory.reads==faceReads+style+1,"load only the active retro face, once");
    check(retro.screenTap(DashboardPage.RETRO,400,300),"a tap changes the retro style");
   }
@@ -1556,6 +1676,10 @@ public class EntryChecks {
   check(!available.contains(com.veloster.i18n.UiText.t(Telemetry.LABELS[Telemetry.ELSD])),"no unavailable e-LSD");
   choose(picker,7,203);
   check(!picker.active()&&result[0]==-1,"outside tap dismisses without changing a reading");
+  picker.open("Float",data.profile(),false,true,FloatPanel.QUAD_P,save);
+  picker.draw(new Canvas(800,480),0xffaadbff,data.snapshot(1000),null,1000);
+  choose(picker,600,120);
+  check(!picker.active()&&result[0]==FloatPanel.QUAD_T,"four temperatures in the float picker");
  }
  static void taxiPower(Telemetry data){
   for(int state:new int[]{TaxiMeter.RESERVED,TaxiMeter.OFF_DUTY,TaxiMeter.HIRED,TaxiMeter.PAID}){

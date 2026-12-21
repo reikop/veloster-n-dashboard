@@ -194,6 +194,8 @@ public final class FloatService extends Service implements Runnable {
                         handler.removeCallbacks(longPress);
                         if(held)return true;
                         if(moved){rememberPosition();showTools();}
+                        else if(!VehicleDash.rearCamera()&&FloatPanel.tapTyre(e.getX()/bounds.scale,e.getY()/bounds.scale,
+                                VehicleDash.profileNow(),VehicleDash.floatSamples(FloatPanel.count)))view.invalidate();
                         else view.performClick();
                         return true;
                     case MotionEvent.ACTION_CANCEL:handler.removeCallbacks(longPress);return true;

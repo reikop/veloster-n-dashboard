@@ -12,9 +12,8 @@ import com.veloster.neondrive.DriveSignals;
  * headlamps or the low beam on (auto); tail lamps = DriveSignals.lamps; stop lamps = brake switch; reversing lamps =
  * the rear camera view up (reverse, inferred); steering = SAS11 wheel angle.
  *
- * Doors, bonnet, hatch and mirror fold: test buttons only for now. No car signal for them is decoded yet (the CGW1
- * door / tailgate bits are expected but unconfirmed: every capture so far had them closed); a capture opening each one
- * comes first, then the signals join here.
+ * Body switches come from passive CGW1/CGW2 frames. Open positions still need confirmation on a JSN.
+ * Tests are additive and never enter the live indicator. Mirror folding is preview-only.
  */
 public final class CarState {
     /** Lamp groups (vertex attribute of the mesh). */
@@ -61,6 +60,8 @@ public final class CarState {
     public static final float ROLL_CAP_DPS = 600f;
     /** How far each hinged part is open, 0 (shut) .. 1, moving at a steady pace (the renderer eases it). */
     public final float[] open = new float[OPENINGS];
+    /** Physical openings only, using the corresponding controls' bit positions. */
+    public int liveOpen;
     private final boolean[] openTarget = new boolean[OPENINGS];
     /** Shown values. */
     public boolean live, left, right, leftActive, rightActive, hazard, tail, head, stop, reverse;
@@ -145,11 +146,20 @@ public final class CarState {
         float b = clamp((dps - BLUR_FROM_DPS) / (BLUR_FULL_DPS - BLUR_FROM_DPS), 0f, 1f);
         blur = b * b * (3 - 2 * b);
         suspension(gLong, gLat, dt);   // the body follows the G sensor only (test buttons never tilt it)
-        openTarget[CarModel.DOOR_L] = (tests & TEST_DOOR_L) != 0;
-        openTarget[CarModel.DOOR_RF] = (tests & TEST_DOOR_RF) != 0;
-        openTarget[CarModel.DOOR_RR] = (tests & TEST_DOOR_RR) != 0;
-        openTarget[CarModel.BONNET] = (tests & TEST_BONNET) != 0;
-        openTarget[CarModel.HATCH] = (tests & TEST_HATCH) != 0;
+        liveOpen = 0;
+        if (live) {
+            if (s.driverOpen) liveOpen |= TEST_DOOR_L;
+            if (s.passengerOpen) liveOpen |= TEST_DOOR_RF;
+            if (s.rearRightOpen) liveOpen |= TEST_DOOR_RR;
+            if (s.bonnetOpen) liveOpen |= TEST_BONNET;
+            if (s.hatchOpen) liveOpen |= TEST_HATCH;
+        }
+        int shown = liveOpen | tests;
+        openTarget[CarModel.DOOR_L] = (shown & TEST_DOOR_L) != 0;
+        openTarget[CarModel.DOOR_RF] = (shown & TEST_DOOR_RF) != 0;
+        openTarget[CarModel.DOOR_RR] = (shown & TEST_DOOR_RR) != 0;
+        openTarget[CarModel.BONNET] = (shown & TEST_BONNET) != 0;
+        openTarget[CarModel.HATCH] = (shown & TEST_HATCH) != 0;
         openTarget[CarModel.MIRROR_L] = openTarget[CarModel.MIRROR_R] = (tests & TEST_MIRRORS) != 0;
         for (int h = 0; h < OPENINGS; h++) {
             float step = dt / (h >= CarModel.MIRROR_L ? FOLD_S : OPEN_S), to = openTarget[h] ? 1f : 0f;

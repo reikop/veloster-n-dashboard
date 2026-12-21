@@ -39,7 +39,12 @@ public final class GraphRenderer {
         String value=current.valid?number(signal,Telemetry.displayValue(signal,current.value)):"—";
         if(current.valid&&signal>=Telemetry.TCS&&signal<=Telemetry.ABS)value=Telemetry.label(signal,current.value);
         DialArt.label(c,value,105,top+79,47,Theme.current().map(WHITE),157);
-        DialArt.label(c,Telemetry.UNITS[signal],105,top+105,16,tint,120);
+        String legend=Telemetry.UNITS[signal];
+        if(Telemetry.tyrePressure(signal)){
+            Telemetry.Sample temp=model.sample(Telemetry.TIRE_TEMP_FL+signal-Telemetry.TPMS_FL,now);
+            if(temp.valid)legend+="  ·  "+Tiles.tyreTemp(temp.value)+"°C";
+        }
+        DialArt.label(c,legend,105,top+105,16,tint,150);
         Telemetry.Series series=model.history(signal,now,layout.window());
         float lo=Float.POSITIVE_INFINITY,hi=Float.NEGATIVE_INFINITY;
         for(int i=0;i<series.size();i++)if(series.valid[i]){float v=Telemetry.displayValue(signal,series.values[i]);lo=Math.min(lo,v);hi=Math.max(hi,v);}

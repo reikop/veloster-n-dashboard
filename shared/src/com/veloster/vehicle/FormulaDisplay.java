@@ -64,7 +64,7 @@ abstract class FormulaDisplay extends ClusterKit {
         gearPlate(c,skin.layout.gear(media));
         c.restore();
         Box[] fields=skin.layout.fields(media);
-        for(int i=0;i<fields.length;i++)field(c,fields[i],signal(i,prof));
+        for(int i=0;i<fields.length;i++)field(c,fields[i],signal(i,prof),i);
     }
 
     private void carbon(Canvas c){
@@ -104,10 +104,11 @@ abstract class FormulaDisplay extends ClusterKit {
         round(c,left,269,right,330,4,0xff142331);
         int key=signal(i,prof);
         if(key==Tiles.TIRES){
-            tyreGroup(c,x,269,w,61,MU,TX);
+            tyreGroup(c,x,269,w,61,MU,TX,tyresView.heat(i,key,s));
             c.restore();
             return;
         }
+        key=tyresView.signal(i,key,s);
         float reading=Tiles.value(key,s,st);
         int level=Tiles.level(key,reading);
         int ink=level==2?danger():level==1?0xffffc76b:TX;
@@ -174,7 +175,7 @@ abstract class FormulaDisplay extends ClusterKit {
                 break;
             case WILLIAMS:
                 boolean pressures=true;
-                for(int i=0;i<4;i++)pressures&=signal(i,prof)==Telemetry.TPMS_FL+i;
+                for(int i=0;i<4;i++)pressures&=tyresView.signal(i,signal(i,prof),s)==Telemetry.TPMS_FL+i;
                 bold(c,pressures?"TYRE PRESSURE":"TELEMETRY",226,146,14,a,C);
                 fill(c,225,156,227,388,LINE);
                 row(c,7,507,132,186,123,78);
@@ -354,7 +355,8 @@ abstract class FormulaDisplay extends ClusterKit {
         int level=Tiles.level(id,value);
         return level==2?danger():level==1?0xffffc76b:normal;
     }
-    private void field(Canvas c,Box b,int id){
+    final Tiles.TyreView tyresView=new Tiles.TyreView(12);
+    private void field(Canvas c,Box b,int id,int slot){
         int x=b.x,y=b.y,w=b.w,h=b.h,cx=b.cx(),a=skin.accent();
         int text=TX,title=MU,bg=0xff12212d;
         boolean tyres=!media&&skin.layout==FormulaLayout.WILLIAMS;
@@ -376,7 +378,8 @@ abstract class FormulaDisplay extends ClusterKit {
         round(c,x,y,x+w,y+h,tyres?14:3,bg);
         if(tyres)outline(c,x,y,x+w,y+h,14,2,0xff2e64b3);
         if(skin.layout==FormulaLayout.AUDI)fill(c,x,y,x+4,y+h,a);
-        if(id==Tiles.TIRES){tyreGroup(c,cx,y,w,h,title,text);return;}
+        if(id==Tiles.TIRES){tyreGroup(c,cx,y,w,h,title,text,tyresView.heat(slot,id,s));return;}
+        id=tyresView.signal(slot,id,s);
         float value=Tiles.value(id,s,st);
         int ink=readingColor(id,value,text);
         String unit=Tiles.unit(id);
@@ -397,12 +400,13 @@ abstract class FormulaDisplay extends ClusterKit {
             }
         }
     }
-    private void tyreGroup(Canvas c,float x,float y,float w,float h,int title,int text){
-        bold(c,"TPMS   psi",x,y+h*.25f,13,title,C);
+    private void tyreGroup(Canvas c,float x,float y,float w,float h,int title,int text,boolean heat){
+        bold(c,heat?"TPMS   °C":"TPMS   psi",x,y+h*.25f,13,title,C);
         for(int j=0;j<4;j++){
-            int id=Telemetry.TPMS_FL+j;
+            int id=(heat?Telemetry.TIRE_TEMP_FL:Telemetry.TPMS_FL)+j;
             float value=v(id);
-            DialArt.label(c,Tiles.text(id,value),x+(j%2==0?-1:1)*w*.22f,
+            String reading=Tiles.text(id,value);
+            DialArt.label(c,reading,x+(j%2==0?-1:1)*w*.22f,
                 y+h*(j<2?.57f:.9f),h*.28f,readingColor(id,value,text),w*.41f);
         }
     }

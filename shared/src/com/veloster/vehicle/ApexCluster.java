@@ -334,17 +334,21 @@ final class ApexCluster {
             int color=warn(id,psi,ICE);
             String speed=fmt("%.1f",v(3+i))+" km/h";
             String pressure=fmt("%.0f",psi);
+            float temperature=v(Telemetry.TIRE_TEMP_FL+i);
+            String heat=Float.isNaN(temperature)?null:fmt("%.0f",temperature)+"°C";
             if(view==0){
                 float x=left?424:605,y=front?166:321;
                 box(c,x,y,x+173,y+56,8,INK);
                 dot(c,x+14,y+16,4,color);
                 text(c,CORNERS[i],x+24,y+22,17,MUTED,45,Paint.Align.LEFT,true);
+                if(heat!=null)center(c,heat,x+77,y+22,16,ICE,52);
                 text(c,speed,x+10,y+45,14,WHITE,91,Paint.Align.LEFT,true);
                 center(c,pressure,x+134,y+43,43,color,68);
             }else{
                 float x=view==1?(left?479:723):(left?510:692),y=front?167:276,w=view==1?108:172;
                 DialArt.plate(c,x-w/2,y,x+w/2,y+101,11,INK,EDGE);
-                center(c,CORNERS[i],x,y+20,16,MUTED,75);
+                center(c,CORNERS[i],heat==null?x:x-25,y+20,16,MUTED,38);
+                if(heat!=null)center(c,heat,x+17,y+20,16,ICE,56);
                 center(c,pressure,x,y+66,view==1?45:54,color,w-8);
                 center(c,speed,x,y+91,view==1?15:17,WHITE,w-10);
                 if(view==1){

@@ -11,7 +11,7 @@ import java.util.ArrayList;
 final class TilePicker {
     interface Pick { void pick(int value); }
     private enum Mode { MENU, SIGNAL, STYLE, SLOT, RESET }
-    private static final int CLOSE=-2,BACK=-3,DEFAULT=-1,GROUP=2000;
+    private static final int CLOSE=-2,BACK=-3,DEFAULT=-1,GROUP=3000;
     private static final int WHITE=0xfff0f6fd,DIM=0xffaac0d0,BASE=0xff0a151f,
         CARD=0xff172837,LINE=0xff30475a,RED=0xffff6778;
     private static final class Item {
@@ -89,7 +89,7 @@ final class TilePicker {
         page.add(0,UiText.t("복원"),406,281,204,64);
     }
 
-    // Gauges and graphs use just the original CORE list. Tiles can also show bundles and session records.
+    // Gauges and graphs use individual picker signals. Tiles can also show bundles and session records.
     void open(String title,VehicleProfile profile,boolean tiles,boolean reset,int current,Pick pick){
         start(Mode.SIGNAL,title,pick);
         page.current=current;page.reset=reset;
@@ -97,14 +97,16 @@ final class TilePicker {
         page.members=new int[page.groups.length][];
         int initial=0;
         for(int i=0;i<page.groups.length;i++){
-            int[] ids=Tiles.group(page.groups[i],profile,tiles);
+            int group=page.groups[i];
+            boolean tyreCells=!tiles&&reset&&group==Tiles.groupOf(Telemetry.TPMS_FL);
+            int[] ids=tyreCells?FloatPanel.group(group,profile):Tiles.group(group,profile,tiles);
             if(!tiles&&!reset){
                 int n=0;
-                for(int id:ids)if(id<Telemetry.CORE)ids[n++]=id;
+                for(int id:ids)if(Telemetry.pickerRow(id)>=0)ids[n++]=id;
                 ids=java.util.Arrays.copyOf(ids,n);
             }
             page.members[i]=ids;
-            if(page.groups[i]==Tiles.groupOf(current))initial=i;
+            if(page.groups[i]==FloatPanel.groupOf(current))initial=i;
         }
         selectGroup(initial);
     }
@@ -118,7 +120,7 @@ final class TilePicker {
         int height=Math.min(96,(page.reset?297:351)/Math.max(1,rows));
         for(int i=0;i<ids.length;i++){
             int id=ids[i];
-            page.add(id,UiText.t(Tiles.label(id)),242+i%2*257,93+i/2*height,249,height-6);
+            page.add(id,UiText.t(id==FloatPanel.QUAD_P?Tiles.label(Tiles.TIRES):id==FloatPanel.QUAD_T?"타이어 온도 (4바퀴 묶음)":Tiles.label(id)),242+i%2*257,93+i/2*height,249,height-6);
         }
         if(page.reset)page.add(DEFAULT,UiText.t("기본값으로 되돌리기"),242,393,506,49);
     }
@@ -217,11 +219,11 @@ final class TilePicker {
             }else box(c,x,y,w,h,9,fill);
             if(group){
                 text(c,item.label,x+15,cy+6,17,w-41,ink,Paint.Align.LEFT);
-                if(page.groups[key-GROUP]==Tiles.groupOf(page.current))box(c,x+w-20,cy-3,6,6,3,accent);
+                if(page.groups[key-GROUP]==FloatPanel.groupOf(page.current))box(c,x+w-20,cy-3,6,6,3,accent);
             }else if(key<0){
                 text(c,item.label,cx,cy+6,17,w-12,key==DEFAULT?accent:WHITE,Paint.Align.CENTER);
             }else if(page.mode==Mode.SIGNAL){
-                int level=Tiles.level(key,Tiles.value(key,samples,stats));
+                int level=FloatPanel.quad(key)?0:Tiles.level(key,Tiles.value(key,samples,stats));
                 text(c,item.label,x+14,cy-(h<60?3:5),h<60?15:17,w-42,chosen?accent:DIM,Paint.Align.LEFT);
                 // Centre both lines vertically, including the dense ten-reading motion group.
                 if(chosen)check(c,x+w-20,cy-9);
@@ -230,7 +232,7 @@ final class TilePicker {
             }else if(page.mode==Mode.STYLE){
                 int s=c.save();
                 c.translate(x+8,y+13);c.scale(210/252f,210/252f);
-                gauges.face(c,page.preview,key,samples[page.preview],now,previewMotion);
+                gauges.face(c,page.preview,key,samples,now,previewMotion);
                 c.restoreToCount(s);
                 line(c,x+12,y+182,x+w-12,y+182,1,LINE);
                 text(c,item.label,cx,y+224,20,w-38,ink,Paint.Align.CENTER);
@@ -249,14 +251,22 @@ final class TilePicker {
         }
     }
     private static String value(int id,Telemetry.Sample[] s,DriveStats stats){
+        if(FloatPanel.quad(id))return FloatPanel.inline(s,id)+(id==FloatPanel.QUAD_P?" psi":" °C");
         if(id==Tiles.TIRES){
             int fl=Telemetry.TPMS_FL;
-            return Tiles.text(fl,Tiles.value(fl,s,stats))+"  "+Tiles.text(fl+1,Tiles.value(fl+1,s,stats))+
-                "  /  "+Tiles.text(fl+2,Tiles.value(fl+2,s,stats))+"  "+Tiles.text(fl+3,Tiles.value(fl+3,s,stats))+" psi";
+            StringBuilder line=new StringBuilder();
+            for(int k=0;k<4;k++){
+                int wheel=fl+k;
+                if(k>0)line.append(k==2?"  /  ":"  ");
+                line.append(Tiles.text(wheel,Tiles.value(wheel,s,stats)));
+                String heat=Tiles.pairedHeat(wheel,s);
+                if(!heat.isEmpty())line.append('·').append(heat);
+            }
+            return line.append(" psi").toString();
         }
         float v=Tiles.value(id,s,stats);
         if(Float.isNaN(v))return "—";
-        String u=Tiles.unit(id);
+        String u=Tiles.unit(id,s);
         return Tiles.text(id,v)+(u.isEmpty()?"":" "+u);
     }
 }

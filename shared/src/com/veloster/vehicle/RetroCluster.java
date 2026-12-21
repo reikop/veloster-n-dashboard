@@ -40,6 +40,7 @@ final class RetroCluster extends ClusterKit {
         style=validStyle(style);
         tube.update(RetroFascia.screen(style),entryPhase,v(7),now);
         drawGlass(c);
+        warningStrip(c,model.warningLamps(now));
         // The style name shares the selector recess so it never covers a live warning or dial.
         if(now<bannerUntil){
             String name="‹  "+t(NAMES[style])+"  "+(style+1)+"/"+COUNT+"  ›";
@@ -79,7 +80,12 @@ final class RetroCluster extends ClusterKit {
             case 0:pods(c);break; case 1:arcs(c);break; case 2:curve(c);break; case 3:led(c);break;
             case 4:rainbow(c);break; case 5:road(c);break; case 6:amber(c);break; case 7:circles(c);break;
             case DashboardPage.RETRO_VFD:
-                vfd.frame(openScreen(c,RetroFascia.VFD),s,model,st,prof,now,null);
+                vfd.shiftNow=shiftNow;
+                vfd.brakeNow=braking();
+                vfd.lowPressure=tpmsLow();
+                Canvas screen=openScreen(c,RetroFascia.VFD);
+                vfd.frame(screen,s,model,st,prof,now,null);
+                turns(screen,383,644,341,11,0xff4ff3d3,false);
                 closeScreen(c);
                 break;
         }
@@ -167,24 +173,30 @@ final class RetroCluster extends ClusterKit {
     }
 
     // ---- values -------------------------------------------------------------------------------------------------
-    // Only what this car sends to the dashboard: rpm, oil / water temperature, speed, gear, throttle, brake pressure, G,
-    // steering, ambient and intake temperature, boost / power / torque (computed), TPMS, TCS / ESC / ABS and the battery.
-    // Fuel level, range, odometer, doors, lamps, turn signals and the engine warning lamp never arrive in Telemetry (Telemetry has
-    // slots for them from the i30 PD port, nothing fills them here), so no style shows them. Turn signals come separately
-    // (turnL / turnR, from Neon Drive's hscand feed).
+    // TCS11 reports control activity. Keep the separate physical lamp bits outside the dials.
+    private static final String[] LAMP_NAMES={"ABS WARN","TCS OFF","CHECK ENGINE","LOW FUEL"};
+    private static final int[] LAMP_BITS={Telemetry.ABS_WARN,Telemetry.TCS_OFF,Telemetry.ENGINE_LAMP,Telemetry.LOW_FUEL};
+    private void warningStrip(Canvas c,int lamps){
+        for(int i=0;i<LAMP_BITS.length;i++){
+            if((lamps&LAMP_BITS[i])==0)continue;
+            float x=i<2?16+126*i:536+126*(i-2);
+            round(c,x,451,x+120,477,5,0xff211607);
+            outline(c,x,451,x+120,477,5,1,0xffae6e15);
+            bold(c,LAMP_NAMES[i],x+60,469,14,0xffffbb48,Paint.Align.CENTER);
+        }
+    }
+    boolean shiftNow;
     private boolean on(int i){float x=v(i);return !Float.isNaN(x)&&x>0;}
-    private boolean shift(){float x=v(0);return !Float.isNaN(x)&&x>prof.redline-500;}
     private boolean tpmsLow(){for(int i=Telemetry.TPMS_FL;i<=Telemetry.TPMS_RR;i++){float x=v(i);if(!Float.isNaN(x)&&x<30)return true;}return false;}
     private boolean waterHot(){float x=v(2);return !Float.isNaN(x)&&x>=110;}
     private boolean oilHot(){float x=v(1);return !Float.isNaN(x)&&x>=130;}
     private boolean battLow(){float x=v(Telemetry.BAT_VOLTAGE);return !Float.isNaN(x)&&x<11.8f;}
-    private boolean braking(){float x=v(10);return !Float.isNaN(x)&&x>3;}
-    /** The warning words most styles carry: SHIFT, ABS, TCS OFF, ESC OFF, TPMS (ABS red, the rest amber). */
-    private static final String[] WARN={"SHIFT","ABS","TCS OFF","ESC OFF","TPMS"};
+    private boolean braking(){return s[10].ageMs<2000&&Telemetry.braking(Float.NaN,v(10));}
+    private static final String[] WARN={"SHIFT","ABS ACT","TCS ACT","ESC ACT","TPMS"};
     private final boolean[] warnOn=new boolean[WARN.length];
-    private boolean[] warn(){warnOn[0]=shift();warnOn[1]=on(Telemetry.ABS);warnOn[2]=on(Telemetry.TCS);warnOn[3]=on(Telemetry.ESC);warnOn[4]=tpmsLow();return warnOn;}
+    private boolean[] warn(){warnOn[0]=shiftNow;warnOn[1]=on(Telemetry.ABS);warnOn[2]=on(Telemetry.TCS);warnOn[3]=on(Telemetry.ESC);warnOn[4]=tpmsLow();return warnOn;}
     private String power(){float x=v(Telemetry.POWER);return num(x,3);}
-    /** Turn lamps lit this frame (VehicleDash: Neon Drive's hscand feed, the real lamp phase or a 0.75 s timer). */
+    /** Turn lamps lit this frame (VehicleDash: shared CGW1 stream, the real lamp phase or a 0.75 s timer). */
     boolean turnL,turnR;
     /** Turn arrows: tips at lx (pointing left) and rx (pointing right); the unlit pair in the glass layer (ghost). */
     private void turns(Canvas c,float lx,float rx,float y,float s,int col,boolean ghost){
@@ -428,7 +440,7 @@ final class RetroCluster extends ClusterKit {
     // =============================================================================================================
     // 2 곡선 타코: a bar tach rising on a curve across the glass, speed / temp / gear boxes above, wedge columns at the sides.
     private static final int Z_G=0xff5effb4,Z_GG=0xff0b221a,Z_L=0xff42bd88,Z_O=0xffff9b2e,Z_OG=0xff2b1c08,Z_R=0xffff3d30,Z_RG=0xff2c0b08,Z_B=0xff4aa3ff;
-    private static final String[] Z_LAMPS={"SHIFT","ABS","TCS OFF","ESC OFF","TPMS","BATT"};
+    private static final String[] Z_LAMPS={"SHIFT","ABS ACT","TCS ACT","ESC ACT","TPMS","BATT"};
     static float zx(int i){return 150+i*7.8f;}
     static float zh(int i){
         // A long sweep, with a knee that separates the upper part of the scale.
@@ -481,7 +493,7 @@ final class RetroCluster extends ClusterKit {
     // =============================================================================================================
     // 3 LED 매트릭스: orange dot-matrix digits in a black window, rows of keys either side whose lamps light.
     private static final int L_O=0xffff7b1c,L_OG=0xff241106,L_R=0xffff3a2a,L_RG=0xff2a0a07,L_KT=0xffc6c1b9,L_OL=0xffb25d27;
-    private static final String[] L_LEFT={"TCS","ESC","ABS","TPMS","WATER","OIL","BATT","SHIFT","BRAKE","LAUNCH"};
+    private static final String[] L_LEFT={"TCS ACT","ESC ACT","ABS ACT","TPMS","WATER","OIL","BATT","SHIFT","BRAKE","LAUNCH"};
     private static final String[] L_RIGHT={"OIL","WATER","AIR","VOLT","SOC","BOOST","OUT","PS","THR","BRK"};
     private static float lkx(boolean right,int i){return (right?606:20)+(i%2)*90;}
     private static float lky(int i){return 66+(i/2)*56;}
@@ -519,7 +531,7 @@ final class RetroCluster extends ClusterKit {
         dm(c,clock(),236,312,2.6f,2,L_O,false);
         turns(c,478,578,104,12,L_O,false);
         float vv=v(7),th=v(9);   // LAUNCH: standing (under 3 km/h) with the throttle past half
-        boolean[] w={on(Telemetry.TCS),on(Telemetry.ESC),on(Telemetry.ABS),tpmsLow(),waterHot(),oilHot(),battLow(),shift(),braking(),!Float.isNaN(vv)&&vv<3&&!Float.isNaN(th)&&th>50};
+        boolean[] w={on(Telemetry.TCS),on(Telemetry.ESC),on(Telemetry.ABS),tpmsLow(),waterHot(),oilHot(),battLow(),shiftNow,braking(),!Float.isNaN(vv)&&vv<3&&!Float.isNaN(th)&&th>50};
         for(int i=0;i<10;i++)if(w[i]){float l=lkx(false,i),t=lky(i);round(c,l+30,t+31,l+54,t+36,2.5f,i==0||i==1||i==7||i==9?L_O:L_R);glowing=false;mono(c,L_LEFT[i],l+42,t+20,13,0xffe8ddd0,Paint.Align.CENTER);glowing=true;}
         float[] val={v(1),v(2),v(Telemetry.INTAKE),v(Telemetry.BAT_VOLTAGE),v(Telemetry.BAT_SOC),v(Telemetry.BOOST),v(Telemetry.AMBIENT),v(Telemetry.POWER),v(9),v(10)};
         for(int i=0;i<10;i++){
@@ -528,7 +540,7 @@ final class RetroCluster extends ClusterKit {
         }
         float tq=v(Telemetry.TORQUE);
         dm(c,right("TQ "+(Float.isNaN(tq)?"---":Integer.toString(Math.round(tq)))+" NM",11),230,370,5,4,0xff50e6ff,false);
-        String alarm=on(Telemetry.ABS)?"ABS":tpmsLow()?"TPMS LOW":waterHot()?"WATER HOT":oilHot()?"OIL HOT":battLow()?"BATT LOW":null;
+        String alarm=tpmsLow()?"TPMS LOW":waterHot()?"WATER HOT":oilHot()?"OIL HOT":battLow()?"BATT LOW":null;
         dm(c,right(alarm!=null?alarm:"BOOST "+oneDec(v(Telemetry.BOOST)),11),230,416,5,4,alarm!=null&&blink(now,1000)?L_R:0xff50e6ff,false);
         float lat=v(11),lon=v(12);
         for(int i=0;i<2;i++){
@@ -546,7 +558,7 @@ final class RetroCluster extends ClusterKit {
     // =============================================================================================================
     // 4 레인보우: a concept pod: rainbow rpm columns, two wire hills (speed, throttle), colour tiles and level columns.
     private static final int W_G=0xff48ff98,W_GG=0xff0d2a1d,W_Y=0xffffe047,W_R=0xffff4b3b,W_PK=0xffff5fb4,W_BL=0xff49a6ff,W_OR=0xffff9a2e,W_PANEL=0xff0a1514,W_L=0xff84c4bb;
-    private static final String[] W_TILES={"TCS OFF","ESC OFF","ABS","TPMS","SHIFT","BRAKE"};
+    private static final String[] W_TILES={"TCS ACT","ESC ACT","ABS ACT","TPMS","SHIFT","BRAKE"};
     private static final int[] W_TILE_COL={W_BL,W_BL,W_R,W_PK,W_OR,W_Y};
     /** Level columns: boost, water, oil, volts. */
     private static final String[] W_COLS={"B","W","O","V"};
@@ -604,7 +616,7 @@ final class RetroCluster extends ClusterKit {
         }
         closeScreen(target);
         c=target;
-        boolean[] w={on(Telemetry.TCS),on(Telemetry.ESC),on(Telemetry.ABS),tpmsLow(),shift(),braking()};
+        boolean[] w={on(Telemetry.TCS),on(Telemetry.ESC),on(Telemetry.ABS),tpmsLow(),shiftNow,braking()};
         for(int i=0;i<6;i++){float t=70+i*58;lamp(c,24,t,136,t+50,W_TILES[i],w[i],W_TILE_COL[i]);}
         int[] n={lit(v(Telemetry.BOOST),-0.7f,boostTop(),18),lit(v(2),40,130,18),lit(v(1),40,150,18),lit(v(Telemetry.BAT_VOLTAGE),10,16,18)};
         for(int j=0;j<4;j++)for(int i=0;i<n[j];i++)fill(c,672+j*27,380-i*16-12,692+j*27,380-i*16,W_COL_COL[j]);
@@ -615,7 +627,7 @@ final class RetroCluster extends ClusterKit {
     // =============================================================================================================
     // 5 원근 도로: rpm as rungs of a road running to the horizon, speed and gear below it, warning keys on the right.
     private static final int R_G=0xff52ffa3,R_GG=0xff0c2519,R_L=0xff49bd84,R_A=0xffffb02e,R_AG=0xff2b1d07,R_R=0xffff3b30,R_RG=0xff2c0b08;
-    private static final String[] R_KEYS={"STOP","ABS","TPMS","WATER","OIL","BATT"};
+    private static final String[] R_KEYS={"STOP","ABS ACT","TPMS","WATER","OIL","BATT"};
     private static final int R_N=22;
     private static final float R_VX=301,R_VY=98,R_BASE=322,R_HALF=236;
     private static float rz(int k){return 1+k*0.17f;}
@@ -671,8 +683,8 @@ final class RetroCluster extends ClusterKit {
         closeScreen(target);
         c=target;
         turns(c,56,546,82,11,R_G,false);
-        // STOP: something to stop for: water past 115 °C, oil past 140 °C, ABS warning
-        boolean stop=!Float.isNaN(cool)&&cool>=115||!Float.isNaN(oil)&&oil>=140||on(Telemetry.ABS);
+        // STOP: something to stop for: water past 115 °C, oil past 140 °C
+        boolean stop=!Float.isNaN(cool)&&cool>=115||!Float.isNaN(oil)&&oil>=140;
         boolean[] w={stop,on(Telemetry.ABS),tpmsLow(),waterHot(),oilHot(),battLow()};
         for(int i=0;i<6;i++)if(w[i]){float t=66+i*60;boolean g=glowing;glowing=false;round(c,592,t+2,772,t+50,6,0xff241010);fill(c,600,t+2.5f,764,t+3.5f,0xff4a2522);glowing=g;
             round(c,608,t+21,632,t+31,3,R_R);glowing=false;bold(c,R_KEYS[i],694,t+32,15,0xffffe2de,Paint.Align.CENTER);glowing=g;}

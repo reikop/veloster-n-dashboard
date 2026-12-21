@@ -211,9 +211,12 @@ final class FloatMusic {
                 FloatPanel.quadTexts(q,sig);
                 float cell=(right-side-x-8*k)*.5f;
                 say(c,fit(FloatPanel.label(sig)+" · "+unit,9*k,sFace,2*cell),x,75*k,9*k,sMut,Paint.Align.LEFT,sFace);
-                for(int wheel=0;wheel<4;wheel++)
-                    say(c,FloatPanel.QV[wheel],x+cell*(wheel%2),k*(92+16*(wheel/2)),15*k,
+                for(int wheel=0;wheel<4;wheel++){
+                    String reading=FloatPanel.QV[wheel];
+                    float size=15*k*Math.min(1,(cell-2*k)/Math.max(1,width(reading,15*k,sFace)));
+                    say(c,reading,x+cell*(wheel%2),k*(92+16*(wheel/2)),size,
                         FloatSkin.warn(FloatPanel.QL[wheel],sInk,FloatSkin.light(sk)),Paint.Align.LEFT,sFace);
+                }
             }else if(j==0){say(c,FloatPanel.label(sig),x,76*k,10*k,sMut,Paint.Align.LEFT,sFace);
                 float pk=FloatPanel.peak(first+j,sig);   // the peak (최고값) after the name, clear of the gear's column, where it fits
                 if(!Float.isNaN(pk)){String ps="▲ "+Tiles.text(f,pk);float lx=x+width(FloatPanel.label(sig),10*k,sFace)+8*k;

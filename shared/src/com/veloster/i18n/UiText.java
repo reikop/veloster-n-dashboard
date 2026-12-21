@@ -181,6 +181,8 @@ public final class UiText {
         EN.put("곡명 · 가수 · 앨범 표지","Title · Artist · Cover");
         EN.put("곡선 타코","Curved tach");
         EN.put("곧 출발","Get ready");
+        EN.put("공기압 수신 대기","Waiting for tyre pressure");
+        EN.put("공기압 수신 후 BCM에 조회합니다","Queries BCM after pressure arrives");
         EN.put("공장 출고 설정","Factory setting");
         EN.put("공회전 시간","Idle time");
         EN.put("과속 단속","Speed camera");
@@ -689,6 +691,7 @@ public final class UiText {
         EN.put("연속 커브 (왼쪽)","Curves ahead (left)");
         EN.put("연타 · 5번","Rapid · 5 taps");
         EN.put("연하게","Light");
+        EN.put("열림","Open");
         EN.put("영수증","RECEIPT");
         EN.put("영업용","Commercial");
         EN.put("옆","Side");
@@ -707,6 +710,8 @@ public final class UiText {
         EN.put("옥타브 위로","Up an octave");
         EN.put("온도","Temperatures");
         EN.put("온도 / Temps","Temps");
+        EN.put("온도 수신 중","Receiving temperatures");
+        EN.put("온도 응답 대기","Waiting for temperature");
         EN.put("옵티멀","Optimal");
         EN.put("와이퍼","Wiper");
         EN.put("와인","Wine");
@@ -767,6 +772,7 @@ public final class UiText {
         EN.put("음악이 잠깐 작아질 수 있습니다","the music may dip briefly");
         EN.put("음원팩 받기","Get recording pack");
         EN.put("음원팩 받는 중","Downloading recording pack");
+        EN.put("응답이 있을 때만 °C로 표시합니다","Shows °C only on a valid reply");
         EN.put("이 USB 업데이트는 쓸 수 없습니다","This USB update cannot be used");
         EN.put("이 글꼴은 적용할 수 없습니다","This font cannot be applied");
         EN.put("이 글꼴은 한글이 모자라 빠진 글자는 기존 대체 글꼴로 보입니다.","This font lacks some Korean characters; those show in the existing fallback font.");
@@ -864,6 +870,7 @@ public final class UiText {
         EN.put("조향 속도","Steering rate");
         EN.put("조향 토크","Steering torque");
         EN.put("조향각","Steering angle");
+        EN.put("조회 중단 · 다시 켜면 재시도","Stopped · toggle off and on to retry");
         EN.put("종가속","Longitudinal G");
         EN.put("좋음","Good");
         EN.put("좌","Left");
@@ -1002,6 +1009,9 @@ public final class UiText {
         EN.put("타이어 공기압","Tire pressure");
         EN.put("타이어 공기압 (4바퀴 묶음)","Tyre pressures (all four)");
         EN.put("타이어 공기압 낮음","Low tire pressure");
+        EN.put("타이어 온도","Tyre temperature");
+        EN.put("타이어 온도 (4바퀴 묶음)","Tyre temperatures (4 wheels)");
+        EN.put("타이어 온도 (시험)","Tyre temperature (trial)");
         EN.put("타코","Tacho");
         EN.put("탑뷰","Top");
         EN.put("태백 스피드웨이","Taebaek Speedway");

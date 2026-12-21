@@ -275,12 +275,12 @@ final class FloatLayouts extends ClusterKit {
             float R=vrRow(),rk=k*R/VR_ROW;   // rows shorter than VR_ROW (the larger sizes) scale their insides
             for(int i=0;i<Math.min(n,6);i++){FloatSkin.Cell a=d[i];float y=(4+i*R)*k;
                 if(st){if(i>0)fill(c,8*k,y,(VR_COL-6)*k,y+1,div);fit(c,nm(a),8*k,y+12*rk,8*rk,(VR_COL-16)*k,mut,Paint.Align.LEFT,Typeface.DEFAULT);}
-                if(dy){if(a.quad!=null&&!pix)FloatPanel.tyres(c,2*k,y+14*rk,(VR_COL-4)*k,(VR_ROW-15)*rk,rk,a.quad,a.l4,a.t4,txt,div,bold);   // the wheels as a car seen from above
+                if(dy){if(a.quad!=null)FloatPanel.tyres(c,2*k,y+14*rk,(VR_COL-4)*k,(VR_ROW-15)*rk,rk,a.quad,a.l4,txt,div,bold);   // the wheels as a car seen from above
                     else{vu(c,a,8*k,y+50*rk,28*rk,(VR_COL-14)*k,rk,Paint.Align.LEFT);peakTag(c,a,8*k,(VR_COL-8)*k,y+12*rk,8*rk,true,k,Typeface.DEFAULT);}}}   // the value as large as the row allows (the name sits small above it)
             {float by=vrBox()*k,bh=H-4*k-by;if(st)fill(c,8*k,by,(VR_COL-6)*k,by+1,div);
                 if(n>6&&!vrMusic){FloatSkin.Cell a=d[6];   // no track: the seventh reading, larger than a row's
                     if(st)fit(c,nm(a),8*k,by+16*k,9*k,(VR_COL-16)*k,mut,Paint.Align.LEFT,Typeface.DEFAULT);
-                    if(dy){if(a.quad!=null&&!pix)FloatPanel.tyres(c,2*k,by+20*k,(VR_COL-4)*k,bh-24*k,k,a.quad,a.l4,a.t4,txt,div,bold);
+                    if(dy){if(a.quad!=null)FloatPanel.tyres(c,2*k,by+20*k,(VR_COL-4)*k,bh-24*k,k,a.quad,a.l4,txt,div,bold);
                         else{vu(c,a,8*k,by+Math.min(bh-12*k,20*k+(bh-20*k)/2+13*k),Math.min(34*k,bh*.4f),(VR_COL-14)*k,k,Paint.Align.LEFT);peakTag(c,a,8*k,(VR_COL-8)*k,by+16*k,9*k,true,k,Typeface.DEFAULT);}}}}
             break;}
         case TOWER:{   // a narrow column for the screen's side: the gear box on top, readings stacked under it, the rpm as a lit lane on the right
@@ -309,7 +309,7 @@ final class FloatLayouts extends ClusterKit {
                 if(st&&i>1&&!(vrMusic&&i==n-1))fill(c,8*k,y,C-4*k,y+1,div);   // the track box (FloatPanel draws it) takes the last two rows
                 if(vrMusic&&i>=n-2)continue;
                 if(st){fit(c,nm(b),10*k,y+14*rk,8*rk,C-16*k,mut,Paint.Align.LEFT,Typeface.DEFAULT);}
-                if(dy){if(b.quad!=null&&!pix)FloatPanel.tyres(c,2*k,y+14*rk,C-6*k,R*k-16*rk,rk,b.quad,b.l4,b.t4,txt,div,bold);   // the wheels as a car seen from above
+                if(dy){if(b.quad!=null)FloatPanel.tyres(c,2*k,y+14*rk,C-6*k,R*k-16*rk,rk,b.quad,b.l4,txt,div,bold);   // the wheels as a car seen from above
                     else{vu(c,b,10*k,y+44*rk,24*rk,C-16*k,rk,Paint.Align.LEFT);peakTag(c,b,10*k,C-6*k,y+14*rk,8*rk,true,k,Typeface.DEFAULT);}}}
             if(dy)fit(c,gear,W/2,H-16*k,(pix?14:26)*k,W-24*k,txt,Paint.Align.CENTER,bold);
             break;}

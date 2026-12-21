@@ -124,6 +124,8 @@ public final class PerformanceRenderer {
             int color=level==2?Theme.current().danger:level==1?0xffffb84d:valid(id)?WHITE:MUTED;
             fit(c,labels[n],x,y,12,49,MUTED,Paint.Align.CENTER);
             fit(c,value(id,"%.0f"),x,y+28,29,47,color,Paint.Align.CENTER);
+            int temp=Telemetry.TIRE_TEMP_FL+n;
+            if(valid(temp))fit(c,value(temp,"%.0f")+"°C",x,y+46,15,49,BLUE,Paint.Align.CENTER);
         }
         text(c,"VELOSTER N",689,427,14,MUTED,Paint.Align.CENTER,false);
         line(c,648,442,730,442,BLUE,2);

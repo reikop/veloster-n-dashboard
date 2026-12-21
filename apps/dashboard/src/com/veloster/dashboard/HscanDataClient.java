@@ -4,6 +4,7 @@ import android.net.LocalSocket;
 import android.net.LocalSocketAddress;
 import android.os.SystemClock;
 import com.veloster.vehicle.VehicleDash;
+import com.veloster.vehicle.Telemetry;
 import java.io.InputStream;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
@@ -46,6 +47,33 @@ final class HscanDataClient {
         private LocalSocket socket;
         private long sequence;
         final Thread reader, decoder;
+        private volatile Thread tyreWorker;
+        private long lastTrial=-1;
+
+        // Start only alongside live HSCAN traffic. Never block the receiver or UI on an OEM call.
+        private void checkTyres(long now){
+            final Telemetry data=VehicleDash.webTelemetry();
+            final long trial=data.tyreSession();
+            if(trial<0||trial==lastTrial||!active||!gate.accepts()||!data.hasTyrePressure(now)
+                ||(tyreWorker!=null&&tyreWorker.isAlive()))return;
+            lastTrial=trial;
+            if(!"eng.vmadmin.20250902.081552".equals(android.os.Build.VERSION.INCREMENTAL)){
+                data.endTyreTrial(trial);return;
+            }
+            final Gate live=new Gate(){public boolean accepts(){return active&&gate.accepts()&&data.tyreSession()==trial;}};
+            Thread worker=new Thread(new Runnable(){public void run(){
+                try{
+                    if(live.accepts())new TyreReader(live,data,trial).runSession();
+                }catch(InterruptedException stop){Thread.currentThread().interrupt();}
+                catch(android.os.RemoteException e){android.util.Log.w("VehicleDash","TPMS BCM disconnected",e);}
+                catch(RuntimeException e){android.util.Log.w("VehicleDash","TPMS BCM unavailable",e);}
+                catch(LinkageError e){android.util.Log.w("VehicleDash","TPMS BCM unsupported",e);}
+                finally{data.endTyreTrial(trial);}
+            }},"n-tyre-temperature");
+            worker.setDaemon(true);
+            tyreWorker=worker;
+            worker.start();
+        }
 
         Session() {
             reader = new Thread(new Runnable() { public void run() { receive(); } }, "n-hscan-read");
@@ -59,6 +87,7 @@ final class HscanDataClient {
             synchronized (queue) { queue.clear(); queue.notifyAll(); }
             synchronized (socketLock) { closeSocket(socket); socket = null; }
             reader.interrupt(); decoder.interrupt();
+            Thread worker=tyreWorker;if(worker!=null)worker.interrupt();
         }
 
         private void receive() {
@@ -112,7 +141,7 @@ final class HscanDataClient {
                     }
                 }
             });
-            long previous = -1;
+            long previous = -1,nextCheck=0;
             try {
                 while (active) {
                     Chunk chunk;
@@ -124,6 +153,7 @@ final class HscanDataClient {
                     if (chunk.sequence != previous + 1) parser.reset();
                     previous = chunk.sequence;
                     parser.accept(chunk.bytes, 0, chunk.bytes.length, chunk.time);
+                    if(chunk.time>=nextCheck){nextCheck=chunk.time+1000;checkTyres(SystemClock.elapsedRealtime());}
                 }
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt();

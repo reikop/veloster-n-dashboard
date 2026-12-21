@@ -84,7 +84,7 @@ public final class PitRenderer {
     /** 레트로: nine 1980s-style dashboards in one tab (RetroCluster). */
     private final RetroCluster retro=new RetroCluster();
     public void setRetroAssets(android.content.res.AssetManager assets){retro.assets=assets;}
-    /** 레트로's turn arrows this frame (VehicleDash reads them from Neon Drive's hscand feed). */
+    /** 레트로's turn arrows this frame (VehicleDash reads CGW1). */
     public void setTurns(boolean left,boolean right){retro.turnL=left;retro.turnR=right;}
     /** The ported ClusterKit screen on a page, or null. */
     private ClusterKit kit(int p){
@@ -115,6 +115,8 @@ public final class PitRenderer {
         if(p==DashboardPage.DRAG&&drag.noticeTap(x,y,downX,downY))return true;
         if(p==DashboardPage.ECO)return eco.tap(x,y,downX,downY);
         if(p==DashboardPage.APEX)return apex.tap(x,y);
+        if(p==DashboardPage.RACE&&RaceRenderer.tyreHit(x,y,raceMusic)&&RaceRenderer.tyreHit(downX,downY,raceMusic))
+            return raceRenderer.rightTyres.toggle(0,Tiles.TIRES,samples);
         if(p==DashboardPage.RACE&&RaceRenderer.musicToggle(x,y)){raceMusic=!raceMusic;return true;}
         ClusterKit k=kit(p);
         if(k==null||!k.tap(x,y))return false;
@@ -280,7 +282,10 @@ public final class PitRenderer {
                 drag.entryPhase=entering?motion.phase():1;
                 drag.shift=cue;
             }
-            if(page==DashboardPage.RETRO)retro.entryPhase=entering?motion.phase():1;
+            if(page==DashboardPage.RETRO){
+                retro.entryPhase=entering?motion.phase():1;
+                retro.shiftNow=cue.shift;
+            }
             if(page==DashboardPage.CASSETTE)cassette.entryPhase=entering?motion.phase():1;
             kit(page).frame(c,samples,model,stats,model.profile(),now,page==DashboardPage.CASSETTE?music:null);
         }
@@ -597,23 +602,42 @@ public final class PitRenderer {
         DialArt.label(c,val,(start+ux)/2,t+60,size+4,T(samples[i].valid?WHITE:MUTED),ux-start-6);
     }
     private static final String[] CORNERS={"FL","FR","RL","RR"};
+    private final Tiles.TyreView overviewTyres=new Tiles.TyreView(1);
+    public boolean tyreTap(int page,int slot,int signal){
+        if(page==DashboardPage.OVERVIEW)return overviewTyres.toggle(0,Tiles.TIRES,samples);
+        if(page==DashboardPage.GAUGES)return gaugeRenderer.tyres.toggle(slot,signal,samples);
+        if(page==DashboardPage.F1)return formula.tyresView.toggle(slot,signal,samples);
+        if(page==DashboardPage.RACE)return raceRenderer.tyresView.toggle(slot,signal,samples);
+        return false;
+    }
     private void groupCard(Canvas c,int i,float l,float t,float w){
         if(i==Telemetry.TPMS_FL){
-            fitted(c,UiText.t("타이어 공기압"),l+11,t+20,13,w-45,0xffaebfc8);
-            text(c,"psi",l+w-30,t+20,12,BLUE,true);
+            boolean heat=overviewTyres.heat(0,Tiles.TIRES,samples);
+            if(Tiles.TyreView.ready(Tiles.TIRES,samples)){
+                fitted(c,UiText.t("타이어"),l+10,t+20,14,w-84,0xffaebfc8);
+                text(c,"psi",l+w-67,t+19,14,heat?MUTED:BLUE,true);
+                text(c,"°C",l+w-31,t+19,14,heat?BLUE:MUTED,true);
+                float start=l+w-(heat?33:69);
+                box(c,start,t+23,start+26,t+25,BLUE);
+            }else{
+                fitted(c,UiText.t("타이어 공기압"),l+10,t+20,14,w-49,0xffaebfc8);
+                text(c,"psi",l+w-31,t+20,14,BLUE,true);
+            }
             for(int n=0;n<4;n++){
-                float x=l+11+(n%2)*70,y=t+44+(n/2)*23;
-                text(c,CORNERS[n],x,y-2,11,MUTED,true);
-                fittedCentered(c,value(PREFIX[i+n]),x+40,y,20,38,WHITE,true);
+                float x=l+11+(n%2)*70,y=t+45+(n/2)*23;
+                text(c,CORNERS[n],x-3,y-2,12,MUTED,true);
+                Telemetry.Sample temp=samples[Telemetry.TIRE_TEMP_FL+n];
+                String reading=heat?(temp.valid?Tiles.tyreTemp(temp.value):"—"):value(PREFIX[i+n]);
+                fittedCentered(c,reading,x+40,y,21,42,heat?BLUE:WHITE,true);
             }
         }else{
             for(int n=0;n<3;n++){
                 float y=t+20+n*23;
                 Telemetry.Sample s=samples[i+n];
                 text(c,UiText.t(Telemetry.LABELS[i+n]),l+11,y,13,MUTED,true);
-                boolean warning=s.valid&&s.value==1;
-                String state=s.valid?(warning?UiText.t(n==2?"경고":"꺼짐"):UiText.t("정상")):"—";
-                int ink=warning?Theme.current().danger:s.valid?Theme.current().calm(BLUE):T(MUTED);
+                boolean active=s.valid&&s.value==1;
+                String state=s.valid?UiText.t(active?"작동":"비작동"):"—";
+                int ink=active?Theme.current().calm(BLUE):T(MUTED);
                 paint.setRawColor(ink);c.drawCircle(l+65,y-5,3,paint);
                 paint.setTextSize(15);paint.setTypeface(Typeface.DEFAULT_BOLD);
                 float tw=paint.measureText(state);

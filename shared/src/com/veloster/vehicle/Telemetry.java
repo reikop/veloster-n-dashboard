@@ -18,8 +18,10 @@ public final class Telemetry {
     public static final int MIL=78,ENGINE_RUNTIME=79,ENGINE_IDLE=80,ENGINE_DRIVE=81;
     /** Stable ID range used for saved telemetry selections. ELSD is reserved. */
     public static final int CORE=30;
-    /** No reception path in this build. */
-    public static boolean noSource(int s){return s!=DRIVE_MODE&&(s<0||s>=CORE||s==ELSD);}   // the drive mode comes from the N-mode service (DriveModes)
+    public static boolean tyreTemperature(int id){return id>=TIRE_TEMP_FL&&id<=TIRE_TEMP_RR;}
+    public static boolean tyrePressure(int id){return id>=TPMS_FL&&id<=TPMS_RR;}
+    /** Picker availability is independent of the local BCM opt-in. */
+    public static boolean noSource(int s){return s!=DRIVE_MODE&&!tyreTemperature(s)&&(s<0||s>=CORE||s==ELSD);}   // the drive mode comes from the N-mode service (DriveModes)
     public static final float CLUTCH_WARM=150,CLUTCH_HOT=180;
     public static int clutchLevel(float t){return Float.isNaN(t)?0:t>=CLUTCH_HOT?2:t>=CLUTCH_WARM?1:0;}
     /** GPS speed calibration factor of the i30 PD build; always 1 here. */
@@ -29,10 +31,10 @@ public final class Telemetry {
     public static final String[] LABELS = {"엔진 회전수", "오일 온도", "냉각수 온도", "앞 왼쪽 휠", "앞 오른쪽 휠", "뒤 왼쪽 휠", "뒤 오른쪽 휠", "차량 속도", "EMS 기어", "스로틀", "브레이크 압력", "횡가속", "종가속", "조향각", "외기 온도", "출력", "토크", "부스트", "앞 왼쪽 공기압", "앞 오른쪽 공기압", "뒤 왼쪽 공기압", "뒤 오른쪽 공기압", "TCS", "ESC", "ABS", "배터리 SOC", "배터리 전압", "조향 속도", "e-LSD 수치", "흡기 온도", "변속 레버", "주행거리", "엔진 부하", "요레이트", "주행 모드", "주차 브레이크", "스로틀 개도", "순간 연료소모", "주행가능거리", "평균 연비", "보정 토크", "마찰 토크", "점화 시기", "브레이크 스위치", "조향 토크", "운전석 문", "와이퍼", "조수석 문", "트렁크", "후드", "좌 방향지시등", "우 방향지시등", "변속 권장", "전조등", "미등", "상향등", "클러치 (수동)", "연료 잔량", "촉매 온도", "절대 부하", "DPF 차압", "DPF 온도", "DPF 재생", "DPF 재생 트리거", "DPF 재생 후 거리", "DPF 평균 재생 간격", "DCT 홀수단 클러치 온도", "DCT 짝수단 클러치 온도", "DPF 포집량", "산화촉매 앞 배기 온도", "앞 왼쪽 타이어 온도", "앞 오른쪽 타이어 온도", "뒤 왼쪽 타이어 온도", "뒤 오른쪽 타이어 온도", "DCT 잔량 후보 A 홀수단", "DCT 잔량 후보 A 짝수단", "DCT 잔량 후보 B 홀수단", "DCT 잔량 후보 B 짝수단", "엔진 경고등", "엔진 가동 시간", "공회전 시간", "주행 시간"};
     public static final String[] UNITS = {"rpm", "°C", "°C", "km/h", "km/h", "km/h", "km/h", "km/h", "", "%", "bar", "G", "G", "°", "°C", "PS", "N·m", "bar", "psi", "psi", "psi", "psi", "", "", "", "%", "V", "°/s", "", "°C", "", "km", "%", "°/s", "", "", "%", "L/h", "km", "km/L", "%", "%", "°", "", "Nm", "", "", "", "", "", "", "", "", "", "", "", "", "%", "°C", "%", "kPa", "°C", "", "%", "km", "km", "°C", "°C", "g", "°C", "°C", "°C", "°C", "°C", "%", "%", "%", "%", "", "", "", ""};
     // Keep persisted IDs stable. e-LSD has an experimental CAN decoder, but no subscription on JSN.
-    public static final String[] CORE_LABELS=new String[CORE-1];
+    public static final String[] CORE_LABELS=new String[CORE-1+4];
     static{for(int i=0;i<CORE_LABELS.length;i++)CORE_LABELS[i]=LABELS[pickerSignal(i)];}
-    public static int pickerSignal(int row){return row<ELSD?row:row+1;}
-    public static int pickerRow(int id){return id<0||id>=CORE||id==ELSD?-1:id<ELSD?id:id-1;}
+    public static int pickerSignal(int row){return row>=CORE-1?TIRE_TEMP_FL+row-(CORE-1):row<ELSD?row:row+1;}
+    public static int pickerRow(int id){return tyreTemperature(id)?CORE-1+id-TIRE_TEMP_FL:id<0||id>=CORE||id==ELSD?-1:id<ELSD?id:id-1;}
     public static final long STALE_MS = 60000; // UI freshness threshold, not an OEM timeout.
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
     private final History[] history=new History[LABELS.length];
@@ -121,6 +123,8 @@ public final class Telemetry {
     }
     private void clearSignals(){
         speedUnit=-1; rearView=0; rawSpeed=0;
+        lamps=0;
+        tyreGeneration++;
         epoch++;ptValid=false;gfValid=false;stdSeen=false;lastComputedPt=-1;lastComputedGf=-1;
         calculation.remove();
         observedPreviousRpm=-1;observedTorqueValid=false;
@@ -142,7 +146,8 @@ public final class Telemetry {
     private static final Sample NEVER=new Sample(0,false,false,false,false,Long.MAX_VALUE);
     public synchronized Sample sample(int i, long now) {
         if(!seen[i])return NEVER;
-        boolean stale=seen[i] && now-times[i]>=STALE_MS && !onChange(i);
+        long limit=tyreTemperature(i)?TYRE_STALE_MS:i>=TCS&&i<=ABS?CONTROL_MS:STALE_MS;
+        boolean stale=seen[i] && now-times[i]>=limit && !onChange(i);
         return new Sample(values[i], valid[i] && !stale, changed[i] && !stale, seen[i], stale,seen[i]?Math.max(0,now-times[i]):Long.MAX_VALUE);
     }
     public synchronized Sample[] snapshot(long now) {
@@ -166,8 +171,7 @@ public final class Telemetry {
     /** Text for enumerated signals; null means a plain number. */
     public static String label(int signal,float value) {
         if(signal==8)return gearLabel((int)value);
-        if(signal==TCS||signal==ESC)return value>0?"OFF":"ON";
-        if(signal==ABS)return value>0?"WARN":"OK";
+        if(signal==TCS||signal==ESC||signal==ABS)return value>0?"ACT":"IDLE";
         if(signal==GEAR_SELECTOR)return selectorLabel((int)value);
         if(signal==SHIFT_HINT)return value==0?"—":shiftHint(value);
         if(signal==DRIVE_MODE)return driveModeLabel((int)value);
@@ -263,11 +267,36 @@ public final class Telemetry {
             put(STEERING,(short)angle*0.1f,true,now);
         }
     }
-    /** Only new IL frames from the verified JSN HSCAN bridge. No cached getter polling. */
+    public static final int ABS_WARN=1,TCS_OFF=2,ENGINE_LAMP=4,LOW_FUEL=8;
+    private static final long CONTROL_MS=2000;
+    private int lamps;
+    private long absAt,engineLampAt,fuelLampAt;
+    /** The JSN gateway's separate lamp messages. Zero also covers an unavailable signal. */
+    public synchronized int warningLamps(long now){
+        int result=0;
+        if(now>=absAt&&now-absAt<CONTROL_MS)result|=lamps&(ABS_WARN|TCS_OFF);
+        if(now>=engineLampAt&&now-engineLampAt<CONTROL_MS)result|=lamps&ENGINE_LAMP;
+        if(now>=fuelLampAt&&now-fuelLampAt<CONTROL_MS)result|=lamps&LOW_FUEL;
+        return result;
+    }
+    /** Only new IL frames from the JSN HSCAN bridge. No cached getter polling. */
     public synchronized void hscanJsn(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||(funcLow&0x80)!=0||b==null)return;
         eco.accept(funcLow,b,now);
-        if(funcLow==0x07&&b.length==8){
+        if(funcLow==0x5d&&b.length==4){ // TCS15: ABS_W_LAMP and TCS_OFF_LAMP. Never use TCS11 activity as a fault.
+            lamps&=~(ABS_WARN|TCS_OFF);
+            if((b[0]&255)!=255){
+                if((b[0]&1)!=0)lamps|=ABS_WARN;
+                if((b[0]&6)==2)lamps|=TCS_OFF;
+            }
+            absAt=now;
+        }else if(funcLow==0x22&&b.length==8){ // EMS14 L_MIL
+            lamps=(lamps&~ENGINE_LAMP)|((b[0]&255)!=255&&(b[0]&2)!=0?ENGINE_LAMP:0);
+            engineLampAt=now;
+        }else if(funcLow==0x12&&b.length==8){ // CLU13 LowfuelWarn is not a volume.
+            lamps=(lamps&~LOW_FUEL)|((b[0]&3)==1?LOW_FUEL:0);
+            fuelLampAt=now;
+        }else if(funcLow==0x07&&b.length==8){
             int soc=b[2]&255,voltage=((b[4]&63)<<8)|(b[3]&255);
             boolean sensorOk=(b[6]&0x80)==0&&(b[7]&0x80)==0;
             put(BAT_SOC,soc,sensorOk&&soc<=100,now);
@@ -296,6 +325,49 @@ public final class Telemetry {
         int raw=(b[1]&255)|((b[2]&255)<<8);
         put(ELSD,raw*0.1f,raw!=65535,now);
     }
+    // The experimental BCM read is local to this car. A generation change cancels pending replies.
+    private boolean tyreEnabled;
+    private long tyreGeneration,tyreStopped=-1;
+    public synchronized void endTyreTrial(long session){
+        if(session==tyreGeneration)tyreStopped=session;
+    }
+    public synchronized boolean tyreStopped(){return tyreStopped==tyreGeneration;}
+    public synchronized boolean hasTyreTemperature(long now){
+        for(int i=TIRE_TEMP_FL;i<=TIRE_TEMP_RR;i++)
+            if(seen[i]&&valid[i]&&now>=times[i]&&now-times[i]<TYRE_STALE_MS)return true;
+        return false;
+    }
+    private static final long TYRE_STALE_MS=30000;
+    public synchronized void enableTyreTemperature(boolean enabled){
+        if(tyreEnabled==enabled)return;
+        tyreEnabled=enabled;
+        tyreGeneration++;
+        for(int i=TIRE_TEMP_FL;i<=TIRE_TEMP_RR;i++){
+            valid[i]=seen[i]=changed[i]=false;
+            history[i]=null;
+        }
+    }
+    public synchronized boolean tyreEnabled(){return tyreEnabled;}
+    public synchronized long tyreSession(){return tyreEnabled?tyreGeneration:-1;}
+    public synchronized boolean hasTyrePressure(long now){
+        for(int i=TPMS_FL;i<=TPMS_RR;i++)
+            if(seen[i]&&valid[i]&&values[i]>0&&now>=times[i]&&now-times[i]<STALE_MS)return true;
+        return false;
+    }
+    /** Veloster 23-byte BCM C00B layout. Offsets after the positive response header are
+     *  5/9/13/17 in FL, FR, RR, RL order. Never substitute pressure or ambient temperature. */
+    public synchronized boolean tyreReply(long session,byte[] b,long now){
+        if(!tyreEnabled||session!=tyreGeneration||b==null||b.length!=23||
+            b[0]!=0x62||(b[1]&255)!=0xc0||b[2]!=0x0b)return false;
+        for(int wheel=0;wheel<4;wheel++){
+            int offset=8+4*(wheel<2?wheel:5-wheel);
+            int raw=b[offset]&255;
+            boolean ok=raw!=0&&raw!=255;
+            put(TIRE_TEMP_FL+wheel,ok?raw-50:0,ok,now);
+        }
+        return true;
+    }
+
     private void pressures(byte[] b,long now){
         // Captured NAdd40: status22, unit23, FL/FR/RL/RR BE16 at28..35.
         // Only status1/unit0 has been corroborated against this vehicle's cluster (psi).

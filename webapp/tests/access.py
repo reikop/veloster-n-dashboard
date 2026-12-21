@@ -14,6 +14,7 @@ def request(status,route='/live',**changes):
     c.request('GET',route,headers=headers)
     r=c.getresponse()
     assert r.status==status,(status,r.status)
+    if status==101:assert r.getheader('Sec-WebSocket-Protocol')==headers['Sec-WebSocket-Protocol'].split(',')[0]
     data=r.read()
     if route=='/' and status==200:
         policy=r.getheader('Content-Security-Policy')
@@ -82,7 +83,11 @@ for file in ['car-view.bin','car-art.bin']:
     request(403,'/'+file,Origin='https://reikop.io')
     request(404,'/'+file+'?version=old')
 print('OK: tiny private launcher, hashed session-free compressed parts and strict origins')
-request(200,'/sample',Host=fixed,Origin=named,**{'X-N-Code':code})
+legacy=json.loads(request(200,'/sample',Host=fixed,Origin=named,**{'X-N-Code':code}))
+extended=json.loads(request(200,'/sample',Host=fixed,Origin=named,**{'X-N-Code':code,'X-N-Tyres':'1'}))
+assert len(legacy)==32 and extended==legacy[:29]+[34,32,28,30]+legacy[29:]
+for version in ('n-live-v1','n-live-v2'):
+    request(101,Host=fixed,Origin=named,**{'Sec-WebSocket-Protocol':version+', session-'+code})
 request(403,'/circuit')
 request(403,'/circuit',Host=fixed,Origin=url,**{'X-N-Code':code})
 request(200,'/circuit',Host=fixed,Origin=named,**{'X-N-Code':code})
