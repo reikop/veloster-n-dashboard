@@ -16,7 +16,7 @@ final class NightCluster extends ClusterKit {
         DialArt.halo(c,400,237,195);
         DialArt.arc(c,400,237,163,134,272,2,0xff213d4c);
         DialArt.ticks(c,400,237,157,134,272,48,6,11,0xff375666);
-        DialArt.arc(c,400,237,163,134,272*f,4,tint);
+        DialArt.sweep(c,400,237,163,134,272*f,4,tint);
         if(!Float.isNaN(rpm)){
             double angle=Math.toRadians(134+272*f);
             dot(c,400+163*(float)Math.cos(angle),237+163*(float)Math.sin(angle),5,tint);

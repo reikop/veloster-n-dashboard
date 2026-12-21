@@ -1714,14 +1714,14 @@ public class EntryChecks {
  }
 }'''
 
-def render(folder):
+def render(folder, graphics=GRAPHICS, harness=HARNESS, main='PerformancePreview', args=()):
     java, javac = java_tools()
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='vn-render-') as tmp:
         root = Path(tmp)
         sources = []
-        for name, body in GRAPHICS.items():
+        for name, body in graphics.items():
             p = root / 'android/graphics' / (name + '.java')
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text('package android.graphics;\n' + body)
@@ -1769,19 +1769,19 @@ public class LruCache<K,V> extends java.util.LinkedHashMap<K,V> {
 }'''),
                           ('android/os/SystemClock.java','package android.os; public class SystemClock {public static long elapsedRealtime(){return 1000L;}}'),
                           ('android/util/Log.java','package android.util; public class Log {public static int e(String a,String b,Throwable t){return 0;}public static int w(String a,String b){return 0;}public static int w(String a,String b,Throwable t){return 0;}public static int i(String a,String b){return 0;}}'),
-                          ('com/veloster/vehicle/EntryChecks.java',ENTRY_CHECKS),
+                          ('com/veloster/vehicle/EntryChecks.java',ENTRY_CHECKS if harness is HARNESS else 'package com.veloster.vehicle; class EntryChecks {}'),
                           ('com/veloster/vehicle/PhoneLink.java','package com.veloster.vehicle; final class PhoneLink {void icon(android.graphics.Canvas c,float x,float y,long now){}}'),
                           ('com/veloster/vehicle/Fonts.java','package com.veloster.vehicle; public final class Fonts {public static volatile android.graphics.Typeface MEDIUM,BOLD;}'),
                           ('com/veloster/vehicle/ShiftBeep.java','package com.veloster.vehicle; final class ShiftBeep {static final int LATCH=1,UP=2,TAP=3;}')):   # the cassette keys' sound ids only
             q = root / rel; q.parent.mkdir(parents=True, exist_ok=True); q.write_text(body); sources.append(q)
-        p = root / 'PerformancePreview.java'
-        p.write_text(HARNESS)
+        p = root / (main.split('.')[-1] + '.java')
+        p.write_text(harness)
         sources.append(p)
         sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','DragBoard','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','DriveRoad','DriveBoard','DriveData','LapBoard','LapLog','CourseRecorder','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)
-        result = subprocess.run([java,'-Djava.awt.headless=true','-Dvn.assets='+str(ROOT/'apps/dashboard/assets'),'-cp',str(root),'PerformancePreview',str(folder.resolve())],capture_output=True,text=True,timeout=40)
+        result = subprocess.run([java,'-Djava.awt.headless=true','-Dvn.assets='+str(ROOT/'apps/dashboard/assets'),'-cp',str(root),main,str(folder.resolve()),*args],capture_output=True,text=True,timeout=40)
         if result.returncode: raise AssertionError(result.stdout + result.stderr)
         return result.stdout.strip()
 

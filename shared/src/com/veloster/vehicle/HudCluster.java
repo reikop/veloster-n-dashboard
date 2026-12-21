@@ -28,7 +28,10 @@ final class HudCluster extends ClusterKit {
         float theta=(float)Math.toDegrees(Math.asin(split));
         r.set(CX-157,CY-157,CX+157,CY+157);
         p.setColor(0xff191c25);p.setStyle(Paint.Style.FILL);
-        c.drawArc(r,KeyPath.arc(theta+(float)Math.toDegrees(roll)),KeyPath.arc(180-2*theta),false,p);
+        // Rolled by the canvas, so the ground is one kept shape per pitch.
+        float edge=KeyPath.arc(theta);
+        path.reset();path.arcTo(r,edge,180-2*edge);path.close();
+        c.save();c.rotate((float)Math.toDegrees(roll),CX,CY);c.drawPath(path.kept(),p);c.restore();
         ring(c,CX,CY,158,2,0xff4889aa);
         DialArt.ticks(c,CX,CY,163,20,140,28,4,8,GD);
         for(int x=176;x<700;x+=376){

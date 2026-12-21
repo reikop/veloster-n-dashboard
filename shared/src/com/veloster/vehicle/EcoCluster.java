@@ -21,7 +21,8 @@ final class EcoCluster {
     private static final String[] KEYS={"−100","−10","+10","+100"};
     private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect=new RectF();
-    private final Path shape=new Path();
+    private final KeyPath shape=new KeyPath();
+    private final float[] outline=new float[4*BARS];
     private final Frame frame=new Frame();
     private final float[] v=frame.value;
     private final EcoGraphs graphs=new EcoGraphs();
@@ -210,12 +211,12 @@ final class EcoCluster {
         c.save();c.rotate(288*fraction-144);
         shape.reset();shape.moveTo(0,-125);shape.lineTo(9,-92);
         shape.lineTo(0,-82);shape.lineTo(-9,-92);shape.close();
-        pen.setColor(0xff061018);c.drawPath(shape,pen);
+        pen.setColor(0xff061018);c.drawPath(shape.kept(),pen);
         shape.reset();shape.moveTo(0,-121);shape.lineTo(6,-92);
         shape.lineTo(0,-86);shape.lineTo(-6,-92);shape.close();
-        pen.setColor(WHITE);c.drawPath(shape,pen);
+        pen.setColor(WHITE);c.drawPath(shape.kept(),pen);
         shape.reset();shape.moveTo(0,-121);shape.lineTo(6,-92);shape.lineTo(0,-86);shape.close();
-        pen.setColor(0xffafd6e5);c.drawPath(shape,pen);
+        pen.setColor(0xffafd6e5);c.drawPath(shape.kept(),pen);
         c.restore();
     }
     private void gauge(Canvas c,Telemetry.Sample gear,float aspect){
@@ -371,21 +372,22 @@ final class EcoCluster {
         }
     }
     private void rateChart(Canvas c,float scale){
-        // Bar tops and the outline use the same one-second observations. Break the path across gaps.
+        // Bar tops and the outline use the same one-second observations. Break the line across gaps.
+        // Lines, not a Path: 4.2 would rasterise the whole outline again every frame.
         boolean connected=false;
         float endX=0,endY=0;
-        shape.reset();
+        int n=0;
         pen.setColor(WHITE);pen.setShader(barFill);
         for(int i=0;i<BARS;i++){
             float value=frame.bars[i];
             if(Float.isNaN(value)){connected=false;continue;}
             float x=57+i*458f/(BARS-1),y=442-68*value/scale;
             c.drawRect(x-1.35f,Math.min(y,440),x+1.35f,442,pen);
-            if(connected)shape.lineTo(x,y);else shape.moveTo(x,y);
+            if(connected){outline[n++]=endX;outline[n++]=endY;outline[n++]=x;outline[n++]=y;}
             connected=true;endX=x;endY=y;
         }
         pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(2.1f);
-        pen.setShader(trace);c.drawPath(shape,pen);
+        pen.setShader(trace);c.drawLines(outline,0,n,pen);
         pen.setShader(null);pen.setStyle(Paint.Style.FILL);
         float y=442-frame.averageRate*68/scale;
         for(int x=57;x<515;x+=10)line(c,x,y,x+5,y,1,0x99ffffff);

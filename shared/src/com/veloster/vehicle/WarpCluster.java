@@ -38,11 +38,16 @@ final class WarpCluster extends ClusterKit {
         float cx=400,cy=222,f=280;boolean blue=!Float.isNaN(boost)&&boost>0.5f;
         DialArt.halo(c,cx,cy,155);
         for(int j=0;j<3;j++){
+            // One short arc a ring, turned by the canvas: an arc at a new angle would be a new texture each time.
             float radius=86+30*j;
+            r.set(-radius,-radius,radius,radius);path.reset();path.arcTo(r,0,43);
+            android.graphics.Path piece=path.kept();
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(j==1?4:1.5f);p.setColor(j==1?0x8058cafa:0x624690ff);
             for(int k=0;k<6;k++){
                 float a=60*k+((j==1?-1:1)*sweep*.12f)%360;
-                DialArt.arc(c,cx,cy,radius,a,43,j==1?4:1.5f,j==1?0x8058cafa:0x624690ff);
+                c.save();c.translate(cx,cy);c.rotate(a);c.drawPath(piece,p);c.restore();
             }
+            p.setStyle(Paint.Style.FILL);
         }
         for(int i=0;i<N;i++){
             float x=cx+sx[i]/sz[i]*f,y=cy+sy[i]/sz[i]*f,z2=Math.min(1,sz[i]+sp*0.22f),x2=cx+sx[i]/z2*f,y2=cy+sy[i]/z2*f;

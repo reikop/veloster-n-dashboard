@@ -14,7 +14,8 @@ final class HscanFrameDecoder {
         if (offset < 0 || length < 0 || offset > data.length - length) throw new IndexOutOfBoundsException();
         for (int i = offset; i < offset + length; i++) {
             frame[used++] = data[i];
-            while (used > 0 && !prefix()) discardFirst();
+            // Past the header the prefix cannot change until bytes are dropped, and that path checks it below.
+            if (used <= HEADER.length) while (used > 0 && !prefix()) discardFirst();
             if (used != frame.length) continue;
             int checksum = 0;
             for (byte b : frame) checksum ^= b & 255;

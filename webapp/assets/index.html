@@ -167,6 +167,9 @@ nav button[aria-current]{color:var(--blue);background:linear-gradient(180deg,#84
 nav button[aria-current]:before{content:"";position:absolute;top:-1px;width:42px;height:3px;background:var(--blue);border-radius:0 0 3px 3px;box-shadow:0 2px 12px #70cbff55}
 nav button[aria-current] .i{stroke-width:2;fill:#85d6ff28}
 #linkInfo{display:flex;flex-direction:column;gap:18px}
+/* 설정 grows with the connection steps and buttons: it scrolls instead of running under the tab bar. */
+body[data-tab=connection] #content{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body[data-tab=connection] #content,body[data-tab=connection] #content *{touch-action:pan-y}
 #linkCard{padding:22px 18px;background:linear-gradient(125deg,#1a3047,#112032);border:1px solid #344b63;border-radius:18px}
 #linkCard .row{justify-content:flex-start;gap:12px}
 #linkCard .mark{background:#9addff18;color:var(--blue)}
@@ -1157,8 +1160,8 @@ for(const event of ['gesturestart','gesturechange','gestureend','dblclick','cont
  document.addEventListener(event,e=>{if(event!=='contextmenu'||!e.target.matches?.('input'))e.preventDefault()},{passive:false});
 }
 document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
-document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.target!==field&&!e.target.closest('.ocrSettings,#homeGuide,#placeEditor,#lapHistory,#matches,#fieldPicker .meterScroll,#book[data-view=welcome]')))e.preventDefault()},{passive:false});
-document.addEventListener('wheel',e=>{if(!e.target.closest('#homeGuide,.ocrSettings,#placeEditor,#lapHistory,#matches,#fieldPicker .meterScroll,#book[data-view=welcome]'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.target!==field&&!e.target.closest('.ocrSettings,#homeGuide,#placeEditor,#lapHistory,#matches,#fieldPicker .meterScroll,#book[data-view=welcome],body[data-tab=connection] #content')))e.preventDefault()},{passive:false});
+document.addEventListener('wheel',e=>{if(!e.target.closest('#homeGuide,.ocrSettings,#placeEditor,#lapHistory,#matches,#fieldPicker .meterScroll,#book[data-view=welcome],body[data-tab=connection] #content'))e.preventDefault()},{passive:false});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});
 if(fixed.startsWith('http://veloster.local:')){$('fixed').href=fixed;$('fixed').hidden=false}
 $('linkHostLabel').textContent=preview?'차량에서 접속할 주소':'접속 주소';

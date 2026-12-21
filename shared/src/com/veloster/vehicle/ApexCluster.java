@@ -2,7 +2,6 @@ package com.veloster.vehicle;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
@@ -38,7 +37,12 @@ final class ApexCluster {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final RectF r=new RectF();
     private final Path needle=new Path();
-    private final Shader band=new LinearGradient(34,284,346,108,0xff008dd9,0xffbbf4ff,Shader.TileMode.CLAMP);
+    /** The rpm band runs from blue at the lower left to ice at the upper right. */
+    private static int bandColor(float degrees){
+        double a=Math.toRadians(degrees);
+        float dx=312,dy=-176,x=X+181*(float)Math.cos(a)-34,y=Y+181*(float)Math.sin(a)-284;
+        return ClusterKit.mix(0xffbbf4ff,0xff008dd9,clamp((x*dx+y*dy)/(dx*dx+dy*dy)));
+    }
     private Bitmap plate;
     private static final String[] TYRE_VIEWS={"측면","탑뷰","숫자"};
     private static final int VIEW_X=533,VIEW_Y=124,VIEW_W=82,VIEW_H=38;
@@ -177,8 +181,12 @@ final class ApexCluster {
         float rpm=v(0),f=motion.gauge(0,clamp(rpm/MAX_RPM),now);
         if(!Float.isNaN(f)){
             float stop=SWEEP*target/MAX_RPM,sweep=SWEEP*f;
-            p.setShader(band);arc(c,X,Y,181,START,Math.min(stop,sweep),11,WHITE);p.setShader(null);
-            if(sweep>stop)arc(c,X,Y,181,START+stop,sweep-stop,11,RED);
+            float end=Math.min(stop,sweep);
+            for(float a=0;a<end;a+=6){
+                float from=Math.max(0,a-.3f);
+                DialArt.sweep(c,X,Y,181,START+from,Math.min(end,a+6)-from,11,bandColor(START+a+3));
+            }
+            if(sweep>stop)DialArt.sweep(c,X,Y,181,START+stop,sweep-stop,11,RED);
         }
         p.setStrokeWidth(1.6f);p.setColor(INK);c.drawLines(DIVIDERS,0,DIVIDERS.length,p);
         if(!Float.isNaN(f)){

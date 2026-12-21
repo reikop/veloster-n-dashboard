@@ -3,7 +3,6 @@ package com.veloster.vehicle;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import com.veloster.i18n.UiText;
@@ -22,7 +21,8 @@ final class EcoGraphs {
     private static final String[] AGE={"−30 s","−25","−20","−15","−10","−5","0 s"};
     private static final Paint.Align L=Paint.Align.LEFT, C=Paint.Align.CENTER, R=Paint.Align.RIGHT;
     private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path path=new Path();
+    private final Paint fill=new Paint();   // no smoothing: the columns of a wash meet edge to edge
+    private final float[] points=new float[4*POINTS],columns=new float[4*(RIGHT-LEFT)/2+8];
     private final Frame frame=new Frame();
     private final float[] v=frame.value;
     private final Shader[] wash=new Shader[5];
@@ -84,24 +84,29 @@ final class EcoGraphs {
         while(i<=last){
             if(Float.isNaN(data[i])){i++;continue;}
             int start=i;
-            float y=0;
-            path.reset();
+            float y=0,py=0;
+            int n=0,m=0;
             while(i<POINTS && !Float.isNaN(data[i])){
                 y=bottom-(ROW-12)*(data[i]-low)/(high-low);
-                if(i==start)path.moveTo(x(i),y);
-                else path.lineTo(x(i),y);
+                if(i>start){
+                    float a=x(i-1),b=x(i);
+                    points[n++]=a;points[n++]=py;points[n++]=b;points[n++]=y;
+                    if(row<wash.length)for(float at=LEFT+2*(float)Math.ceil((a-LEFT)/2);at<b;at+=2){
+                        columns[m++]=at+1;columns[m++]=py+(y-py)*(at-a)/(b-a);columns[m++]=at+1;columns[m++]=bottom;
+                    }
+                }
+                py=y;
                 i++;
             }
             float end=x(i-1);
             pen.setColor(ink);
             if(i-start==1)c.drawCircle(end,y,1.9f,pen);
             else{
-                pen.setStrokeWidth(2.4f);pen.setStyle(Paint.Style.STROKE);
-                c.drawPath(path,pen);pen.setStyle(Paint.Style.FILL);
+                // Every trace moves each frame. As Paths 4.2 rasterised twelve screen-wide textures a frame.
                 if(row<wash.length){
-                    path.lineTo(end,bottom);path.lineTo(x(start),bottom);path.close();
-                    pen.setShader(wash[row]);c.drawPath(path,pen);pen.setShader(null);
+                    fill.setStrokeWidth(2);fill.setShader(wash[row]);c.drawLines(columns,0,m,fill);
                 }
+                pen.setStrokeWidth(2.4f);c.drawLines(points,0,n,pen);
             }
             if(i-1==last && !Float.isNaN(v[id])){
                 pen.setColor(ink);c.drawCircle(end,y,4,pen);

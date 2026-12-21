@@ -30,6 +30,33 @@ final class DialArt {
         ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(w);ink.setColor(color);
         c.drawArc(bounds,KeyPath.arc(start),KeyPath.arc(sweep),false,ink);
     }
+    private static final int SEGMENTS=240;
+    private static final float[] segments=new float[4*SEGMENTS];
+    /** An arc whose length follows a reading. 4.2 rasterises every new drawArc into a texture as large as the whole
+     *  circle, on the UI thread, and its 1 MB cache holds seven of the big ones. Short lines need no texture. The
+     *  joints overlap under an opaque colour and only meet under a translucent one. The ends are square. */
+    static void sweep(Canvas c,float x,float y,float r,float start,float sweep,float w,Paint pen){
+        if(Float.isNaN(sweep)||Math.abs(sweep)<.25f)return;
+        if(sweep<0){start+=sweep;sweep=-sweep;}
+        // Three degrees at most, and no straight piece longer than 5 px on a large dial.
+        int n=Math.max(1,Math.min(SEGMENTS,(int)Math.ceil(sweep*Math.max(1/3f,Math.toRadians(r)/5))));
+        double step=Math.toRadians(sweep/n),a=Math.toRadians(start),half=step/2;
+        float over=pen.getColor()>>>24==255?(float)(w/2*Math.tan(half))+.3f:0;
+        float px=x+r*(float)Math.cos(a),py=y+r*(float)Math.sin(a);
+        for(int i=0,k=0;i<n;i++){
+            double b=a+step*(i+1),m=b-half;
+            float qx=x+r*(float)Math.cos(b),qy=y+r*(float)Math.sin(b);
+            float tx=-(float)Math.sin(m)*over,ty=(float)Math.cos(m)*over;
+            segments[k++]=i==0?px:px-tx;segments[k++]=i==0?py:py-ty;
+            segments[k++]=i==n-1?qx:qx+tx;segments[k++]=i==n-1?qy:qy+ty;
+            px=qx;py=qy;
+        }
+        pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(w);
+        c.drawLines(segments,0,4*n,pen);
+    }
+    static void sweep(Canvas c,float x,float y,float r,float start,float sweep,float w,int color){
+        ink.setColor(color);sweep(c,x,y,r,start,sweep,w,ink);
+    }
     static void plate(Canvas c,float l,float t,float r,float b,float cut,int face,int edge){
         plate.reset();plate.moveTo(l+cut,t);plate.lineTo(r,t);plate.lineTo(r,b-cut);
         plate.lineTo(r-cut,b);plate.lineTo(l,b);plate.lineTo(l,t+cut);plate.close();

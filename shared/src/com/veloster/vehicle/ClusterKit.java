@@ -78,7 +78,17 @@ abstract class ClusterKit {
     protected static boolean blink(long now,long period){return now%period<period/2;}
 
     protected void fill(Canvas c,float l,float t,float rr,float b,int color){p.setStyle(Paint.Style.FILL);p.setColor(col(color));c.drawRect(l,t,rr,b,p);}
-    protected void round(Canvas c,float l,float t,float rr,float b,float rad,int color){p.setStyle(Paint.Style.FILL);p.setColor(col(color));r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);}
+    protected void round(Canvas c,float l,float t,float rr,float b,float rad,int color){
+        p.setStyle(Paint.Style.FILL);p.setColor(col(color));
+        if((rr-l)*(b-t)<60000){r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);return;}
+        // 4.2 keeps 1 MB of round rectangles, about six of these, and 10 MB of paths.
+        path.reset();
+        for(int i=0;i<4;i++){
+            float x=i==0||i==3?l:rr-2*rad,y=i<2?t:b-2*rad;
+            r.set(x,y,x+2*rad,y+2*rad);path.arcTo(r,180+90*i,90);
+        }
+        path.close();c.drawPath(path.kept(),p);
+    }
     protected void outline(Canvas c,float l,float t,float rr,float b,float rad,float width,int color){
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setColor(col(color));r.set(l+width/2,t+width/2,rr-width/2,b-width/2);
         if(rad>0)c.drawRoundRect(r,rad,rad,p);else c.drawRect(r.left,r.top,r.right,r.bottom,p);p.setStyle(Paint.Style.FILL);
