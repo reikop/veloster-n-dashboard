@@ -178,6 +178,15 @@ The right side shows fuel used since launch, the last two minutes, the share use
 
 Economy and engine values are estimates calculated from car signals. They count from app launch and reset when the app is closed.
 
+### N-Amp(beta)
+
+Open **N-Amp(beta)** under Style in the screen list. Tap below the playback timer to switch between a white waveform and a 32-band spectrum. EQ and PL expand the spectrum into the corresponding panel. The horizontal sliders adjust display sensitivity and decay.
+
+- The EQ panel shows RPM, speed, accelerator, brake pressure, boost, power, torque, oil, coolant and intake temperatures. Tap a gauge to see its name and unit. LIVE shows current readings, PEAK shows maxima observed in this panel and RESET clears them. Audio tone and volume stay unchanged.
+- Tap ESC, TCS, ABS, BRK or TPMS for read-only details. TPMS cycles through pressure, temperature and close. Temperature depends on the existing trial feature.
+- On iPod, the dashboard lists up to eight upcoming titles when it can verify the playback order and match a unique current title in a queue of up to 256 songs. Bluetooth and USB show recent tracks. iPod and USB wheel previews appear separately. Tap a row to scroll a long title. Shuffle and repeat are decorative.
+- N-Amp reads only the selected playback session while visible. Graphs stay blank without a signal. Playback capture and iPod queue access still need testing on the vehicle.
+
 ### Cassette and Taxi
 
 **Cassette** requests the current track when you open or return to the deck. It picks one of 14 colour families when the source supplies cover art. As the song advances, tape moves from the left reel to the right. The left needle shows accelerator position (%) and the right shows calculated boost (bar). The boost scale starts at 1.0 bar and expands in 0.5 bar steps when needed.

@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.dashboard" android:versionCode="55" android:versionName="1.20.2">
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Visualizer waveform and FFT on the selected OEM music session only. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
@@ -15,6 +17,7 @@
     <!-- 설정 → 글꼴: the reboot a system font change needs (the same request as My Apps → 강제 재시작) -->
     <uses-permission android:name="android.permission.REBOOT" />
     <application android:name="com.veloster.diagnostics.DiagnosticApplication" android:label="@string/app_name" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:debuggable="true" android:theme="@android:style/Theme.Holo.NoActionBar" android:largeHeap="true">
+        <uses-library android:name="com.tcc.iap2" android:required="false" />
         <uses-library android:name="automotive" android:required="true" />
         <!-- Optional stock odometer adapter on JSN. Other head units retain manual entry. -->
         <uses-library android:name="com.hkmc.ext.hcan" android:required="false" />

@@ -16,7 +16,17 @@ public final class MediaReceiver extends BroadcastReceiver {
     private static final String[] PLAYERS={"com.daudio.av.app.usbmusic","com.daudio.av.app.btaudio.ui",
         "com.daudio.av.app.ipodmusic","com.daudio.app.dipo","com.google.android.projection.sink"};
     private final Handler handler=new Handler(Looper.getMainLooper());
-    private boolean cassette;
+    private boolean cassette,amp;
+    private int previewSource=-1;
+    private String preview="";
+    private long previewUntil;
+    void ampVisible(boolean on){
+        amp=on;
+        if(!on)previewSource=-1;
+    }
+    String preview(String source,long now){
+        return previewSource>=0&&now<previewUntil&&MediaState.modeForSource(source)==(previewSource==0?0x31:0x34)?preview:"";
+    }
     private final Runnable retry=new Runnable(){public void run(){requestTrack(false);}};
     private final MediaState state;
     private Context registered;
@@ -75,6 +85,7 @@ public final class MediaReceiver extends BroadcastReceiver {
             int mode=intent.getIntExtra("com.hkmc.mode.EXTRA_MODE_TYPE",-1);
             if(mode<0)return;
             state.mode(mode);
+            if(before!=state.selectedSource())previewSource=-1;
             if(cassette&&before!=state.selectedSource()){
                 handler.removeCallbacks(retry);
                 requestTrack(true);
@@ -88,6 +99,16 @@ public final class MediaReceiver extends BroadcastReceiver {
             String duration=source==4?"end_time":"audio_total_time";
             String title=intent.getStringExtra("filename");
             boolean hidden=intent.getBooleanExtra("invisible",false);
+            // While browsing with TUNE the OEM sends a temporary candidate on the track action.
+            if(amp&&(source==2||source==0)){
+                if(!hidden&&intent.getBooleanExtra("color",false)&&title!=null){
+                    preview=title.length()>256?title.substring(0,256):title;
+                    previewUntil=SystemClock.elapsedRealtime()+5000;
+                    previewSource=source;
+                    return;
+                }
+                if(source==previewSource&&(hidden||title!=null||intent.hasExtra("color")))previewSource=-1;
+            }
             state.update(source,intent.hasExtra("filename"),title,
                 intent.hasExtra("artist"),intent.getStringExtra("artist"),
                 intent.hasExtra(position),intent.getLongExtra(position,-1),

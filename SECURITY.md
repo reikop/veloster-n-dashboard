@@ -59,6 +59,7 @@ N Dashboard (`com.veloster.dashboard`)
 | `INTERNET` | N Drive and app updates |
 | `BLUETOOTH`, `BLUETOOTH_ADMIN` | List bonded devices and reconnect the selected PAN |
 | `INSTALL_PACKAGES` | Apply verified dashboard and My Apps updates after a local tap with the ignition on |
+| `RECORD_AUDIO` | Android requires this for the N-Amp spectrum. The player reads waveform and frequency data from the selected playback session while visible. It never opens a microphone, saves audio or sends audio over the network. |
 | `ACCESS_FINE_LOCATION` | Regional taxi fares, circuit lap timer, day/night |
 | `SYSTEM_ALERT_WINDOW` | Floating window |
 | `RECEIVE_BOOT_COMPLETED` | Start N Drive and resume enabled PAN and floating window options |

@@ -20,6 +20,18 @@ public final class VehicleDash extends View implements Runnable {
     private static WeakReference<VehicleDash> current=new WeakReference<VehicleDash>(null);
     private final Activity activity;
     private final PitRenderer renderer=new PitRenderer();
+    private final AmpCapture ampCapture=new AmpCapture();
+    private final IpodQueueReader ampQueue=new IpodQueueReader();
+    private boolean adjustingAmp,ampActive;
+    private void stopAmp(){
+        if(!ampActive)return;
+        ampActive=adjustingAmp=false;
+        mediaReceiver.ampVisible(false);
+        renderer.amp.spectrum=ampCapture.select(0);
+        renderer.amp.next=null;
+        renderer.amp.preview="";
+        ampQueue.clear();
+    }
     private PhoneLink phone;
     /** One track for the process: the floating window reads it while the dashboard is away (floatMusic). */
     private static final MediaState mediaState=new MediaState();
@@ -328,7 +340,8 @@ public final class VehicleDash extends View implements Runnable {
         if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,TAXI.region());
         if(page==before&&page==DashboardPage.RACER&&save&&!settings&&!renderer.racer.full())renderer.racer.enter();
         if(page!=before){
-            if(resumed)mediaReceiver.cassetteVisible(page==DashboardPage.CASSETTE);
+            if(before==DashboardPage.NAMP)stopAmp();
+            if(resumed)mediaReceiver.cassetteVisible(page==DashboardPage.CASSETTE||page==DashboardPage.NAMP);
             cellPicker.dismiss();removeCallbacks(tileHold);removeCallbacks(editHold);touching=false;
             renderer.trim(page);
             if(resumed&&getVisibility()==VISIBLE&&!settings){
@@ -444,14 +457,14 @@ public final class VehicleDash extends View implements Runnable {
         if(d.page==DashboardPage.TAXI)d.renderer.loadTaxi(a,TAXI.region());
         if(d.phone!=null)d.phone.resume();
         d.resumed=true;d.artwork.open();mediaReceiver.start(a.getApplicationContext());
-        mediaReceiver.cassetteVisible(d.page==DashboardPage.CASSETTE);
+        mediaReceiver.cassetteVisible(d.page==DashboardPage.CASSETTE||d.page==DashboardPage.NAMP);
         d.policy(false,"standalone-resume");d.setVisibility(VISIBLE);
         if(d.page==DashboardPage.NEON)d.showNeon();
         if(d.page==DashboardPage.CAR3D)d.showCar();
     }
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
-        mediaReceiver.cassetteVisible(false);   // the floating music window may keep the subscription
+        d.stopAmp();mediaReceiver.cassetteVisible(false);   // the floating music window may keep the subscription
         if(d.phone!=null)d.phone.pause();
         d.resumed=false;d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.hideNeon();
         // A singleTop relaunch can pause and resume in the same frame. Replacing the SurfaceView
@@ -466,7 +479,7 @@ public final class VehicleDash extends View implements Runnable {
         if(d!=null&&d.activity==a&&!d.resumed)d.hideCar();
     }
     private void showDashboard(){setVisibility(VISIBLE);if(entry!=null)entry.setVisibility(GONE);bringToFront();}
-    private void close() { renderer.cancelEntry();renderer.dismissDragNotice();renderer.formula.dismiss();listOpen=false;entryRequestUntil=0;removeCallbacks(editHold);touching=false;cellPicker.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
+    private void close() { stopAmp();renderer.cancelEntry();renderer.dismissDragNotice();renderer.formula.dismiss();listOpen=false;entryRequestUntil=0;removeCallbacks(editHold);touching=false;cellPicker.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
     public static void consumeEntryIntent(Activity a){entryIntent(a,a.getIntent());}
     /** Explicit opt-in only; consume once and require a live unrestricted OEM response. */
     public static void entryIntent(Activity a,android.content.Intent intent){
@@ -557,10 +570,11 @@ public final class VehicleDash extends View implements Runnable {
         else DATA.hscanJsn(cid,funcLow,data,receivedAt);
     }
     protected void onAttachedToWindow() { super.onAttachedToWindow(); Gps.start(activity.getApplicationContext()); artwork.open();mediaReceiver.start(activity.getApplicationContext()); post(this); }
-    protected void onDetachedFromWindow() { Gps.stop();removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(stripHold);touching=false;cellPicker.dismiss();if(floatArt==null)mediaReceiver.stop();artwork.close();super.onDetachedFromWindow(); }
+    protected void onDetachedFromWindow() { stopAmp();Gps.stop();removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(stripHold);touching=false;cellPicker.dismiss();if(floatArt==null)mediaReceiver.stop();artwork.close();super.onDetachedFromWindow(); }
     public void run() {
         long delay=100;
         long tick=SystemClock.elapsedRealtime();
+        if(ampActive&&(!resumed||!isShown()||getWindowVisibility()!=VISIBLE||settings||listOpen||blocked))stopAmp();
         if(resumed&&!standalone&&tick-lastPolicyCheck>=1000){lastPolicyCheck=tick;int status=RegulationState.read(activity);if(status>=0)policy(status==1,"service");}
         tryRequestedEntry();
         // The taxi meter runs whenever a ride is on, whatever page is shown.
@@ -595,7 +609,14 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setGraphLayout(graphs?graphLayout:null);
         renderer.setOverviewLayout(overviewLayout);
         retroTurns(now);
+        if(page==DashboardPage.NAMP&&resumed&&isShown()&&getWindowVisibility()==VISIBLE&&!settings&&!listOpen&&!blocked){
+            ampActive=true;
+            mediaReceiver.ampVisible(true);
+            renderer.amp.preview=mediaReceiver.preview(track.source,now);
+            renderer.amp.next=ampQueue.update(activity.getApplicationContext(),track,now);
+        }else stopAmp();
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
+        if(ampActive)renderer.amp.spectrum=ampCapture.select(renderer.amp.session());
         if(page==DashboardPage.DRAG){
             int cue=renderer.dragCue(now);
             if(cue!=0){
@@ -669,6 +690,17 @@ public final class VehicleDash extends View implements Runnable {
     private boolean overviewCovered(float y){return y>=347&&mediaState.snapshot(SystemClock.elapsedRealtime()).notice;}
     public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
+        if(ampActive&&page==DashboardPage.NAMP&&!settings&&!listOpen&&!blocked){
+            if(event.getAction()==MotionEvent.ACTION_DOWN){
+                adjustingAmp=renderer.amp.beginAdjust(x,y);
+                if(adjustingAmp){downY=y;touching=false;}
+            }
+            if(adjustingAmp){
+                if(event.getAction()!=MotionEvent.ACTION_CANCEL)renderer.amp.adjust(x);
+                if(event.getAction()==MotionEvent.ACTION_UP||event.getAction()==MotionEvent.ACTION_CANCEL)adjustingAmp=false;
+                invalidate();return true;
+            }
+        }
         boolean racer=page==DashboardPage.RACER&&!settings&&!listOpen;
         boolean full=racer&&renderer.racer.full();
         if(cellPicker.active()){
@@ -751,6 +783,10 @@ public final class VehicleDash extends View implements Runnable {
                 ui().edit().putBoolean("drag_audio",renderer.dragAudio()).apply();
             if(page==DashboardPage.RETRO||page==DashboardPage.APEX&&renderer.apexPanel()!=oldPanel)
                 renderer.enter(page);
+            if(page==DashboardPage.NAMP){
+                int command=renderer.amp.consume();
+                if(command!=NAmpCluster.NONE)requestMedia(command);
+            }
             int kc=CassetteCluster.consumeKeyCmd();if(kc==-1||kc==1)requestMedia(kc);else if(kc!=0)requestMedia(0);   // ▶ / ■ / ❚❚: play-pause (no stop or mute here)
             if(page==DashboardPage.ECO){
                 playSoundEffect(android.view.SoundEffectConstants.CLICK);
