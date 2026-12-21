@@ -40,7 +40,9 @@ final class CassetteCluster extends ClusterKit {
     private static Bitmap read(Context context,String name){
         try{
             InputStream stream=context.getAssets().open("deck/"+name+".png");
-            try{return BitmapFactory.decodeStream(stream);}finally{stream.close();}
+            // The tape shell keeps its translucent plastic and cut-outs, including when recoloured.
+            try{return "tape".equals(name)?BitmapFactory.decodeStream(stream):decodeOpaque(stream,false);}
+            finally{stream.close();}
         }catch(IOException e){android.util.Log.w("Cassette","Cannot load "+name,e);return null;}
     }
     @Override void trim(){
@@ -255,7 +257,7 @@ final class CassetteCluster extends ClusterKit {
         // both rotating spindles still follow the unrounded motion on every frame.
         int left=Math.round(motion.leftRadius()*2),right=Math.round(motion.rightRadius()*2);
         if(tapeWindow==null){
-            tapeWindow=bitmap(150,64);
+            tapeWindow=opaqueBitmap(150,64);
             tapeCanvas=new Canvas(tapeWindow);
             tapeCanvas.translate(-198,-167);
             leftSize=rightSize=-1;
@@ -335,7 +337,7 @@ final class CassetteCluster extends ClusterKit {
     private static final float CX=122,CY=106,RAD=68,SWEEP=126;
     private static float angle(float fraction){return (fraction-.5f)*SWEEP;}
     private Bitmap dial(boolean pedal,float limit){
-        Bitmap face=bitmap(244,118);
+        Bitmap face=opaqueBitmap(244,118);
         Canvas c=new Canvas(face);
         blit(c,meter,0,0,244,118,0,0,244,118);
         scaleMarks(c,pedal,limit);

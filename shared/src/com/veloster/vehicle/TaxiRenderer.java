@@ -85,7 +85,7 @@ public final class TaxiRenderer {
     private static Bitmap loadBitmap(android.content.Context context, String asset) {
         try {
             java.io.InputStream stream = context.getAssets().open(asset);
-            try { return android.graphics.BitmapFactory.decodeStream(stream); }
+            try { return ClusterKit.decodeOpaque(stream,false); }
             finally { stream.close(); }
         } catch (java.io.IOException e) {
             android.util.Log.w("TaxiMeter",asset,e);

@@ -99,6 +99,10 @@ public class PerformancePreview {
   check(shortScreen.texts.contains("--:--")&&!shortScreen.texts.contains("-0:00"),"no borrowed timing");
   shortScreen.write(folder+"/tape-cover.png");
   Canvas cover=tapeFrame(deck,audio,1820);
+  for(String layer:new String[]{"pedalFace","boostFace","tapeWindow"})
+   EntryChecks.checkLayer(deck,"cassette",layer,android.graphics.Bitmap.Config.RGB_565);
+  for(String layer:new String[]{"shell","printed"})
+   EntryChecks.checkLayer(deck,"cassette",layer,android.graphics.Bitmap.Config.ARGB_8888);
   deck.setArtwork(null);
   Canvas noCover=tapeFrame(deck,audio,1820);
   check(cover.pixel(590,385)!=noCover.pixel(590,385),"cover on the lower right");
@@ -994,6 +998,15 @@ ENTRY_CHECKS = '''package com.veloster.vehicle;
 import static com.veloster.vehicle.DashboardPage.*;
 import android.graphics.Canvas;
 public class EntryChecks {
+ public static void checkLayer(PitRenderer renderer,String page,String layer,android.graphics.Bitmap.Config expected)throws Exception{
+  java.lang.reflect.Field rendererField=PitRenderer.class.getDeclaredField(page);
+  rendererField.setAccessible(true);
+  Object owner=rendererField.get(renderer);
+  java.lang.reflect.Field bitmapField=owner.getClass().getDeclaredField(layer);
+  bitmapField.setAccessible(true);
+  android.graphics.Bitmap bitmap=(android.graphics.Bitmap)bitmapField.get(owner);
+  check(bitmap!=null&&!bitmap.isRecycled()&&bitmap.getConfig()==expected,page+"."+layer+" must use "+expected);
+ }
  public static void lazyOverview()throws Exception{
   // The overview, an entry animation, an empty tap and cleanup must not initialize another tab.
   PitRenderer idle=new PitRenderer();
@@ -1036,6 +1049,13 @@ public class EntryChecks {
   check(restored!=background&&!restored.isRecycled(),"rebuild the N-Amp face after trim");
   idle.trim(-1);
   check(restored.isRecycled(),"release the restored N-Amp face when hidden");
+  idle.setPage(TACHO);
+  idle.draw(new Canvas(800,480),800,480,false,new Telemetry(),1800);
+  checkLayer(idle,"tacho","face",android.graphics.Bitmap.Config.RGB_565);
+  idle.setPage(APEX);idle.trim(APEX);
+  idle.draw(new Canvas(800,480),800,480,false,new Telemetry(),2000);
+  checkLayer(idle,"apex","plate",android.graphics.Bitmap.Config.RGB_565);
+  idle.trim(-1);
  }
  static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
  static Canvas dragFrame(PitRenderer dial,int speed,long now){
@@ -1569,7 +1589,8 @@ public class EntryChecks {
   for(int x:new int[]{team.decalX,800-team.decalX}){
    int vinyl=0;
    for(int i=x-21;i<=x+21;i++)for(int j=team.decalY-15;j<=team.decalY+15;j++)
-    if(screen.pixel(i,j)==0xfff3f1e7)vinyl++;
+    // Compare the 5/6/5 colour bits saved in the wheel, including the full alpha after blitting.
+    if((screen.pixel(i,j)&0xfff8fcf8)==(0xfff3f1e7&0xfff8fcf8))vinyl++;
    check(vinyl>100,"printed label at "+x+" on "+team.name);
   }
  }
@@ -1910,22 +1931,45 @@ public class Context {
 }'''),
                           ('android/content/res/AssetManager.java','''package android.content.res;
 public class AssetManager {
- public java.io.InputStream open(String name)throws java.io.IOException{
-  return new java.io.FileInputStream(new java.io.File(System.getProperty("vn.assets"),name));
+ public static class Asset extends java.io.FileInputStream {
+  public final String path;
+  Asset(String name)throws java.io.IOException{
+   super(new java.io.File(System.getProperty("vn.assets"),name));
+   path=name;
+  }
  }
+ public java.io.InputStream open(String name)throws java.io.IOException{return new Asset(name);}
 }'''),
                           ('android/graphics/BitmapFactory.java','''package android.graphics;
 public class BitmapFactory {
- public static class Options { public boolean inMutable; }
- public static Bitmap decodeStream(java.io.InputStream in,Rect pad,Options opts)throws java.io.IOException{
-  if(!opts.inMutable)throw new AssertionError("face must be writable");
-  return decodeStream(in);
+ public static class Options {
+  public boolean inMutable,inDither;
+  public Bitmap.Config inPreferredConfig=Bitmap.Config.ARGB_8888;
  }
  public static int reads;
  public static Bitmap decodeStream(java.io.InputStream in)throws java.io.IOException{
+  return decodeStream(in,null,new Options());
+ }
+ public static Bitmap decodeStream(java.io.InputStream in,Rect pad,Options opts)throws java.io.IOException{
   reads++;
+  boolean compact=opts.inPreferredConfig==Bitmap.Config.RGB_565;
+  if(in instanceof android.content.res.AssetManager.Asset){
+   String path=((android.content.res.AssetManager.Asset)in).path;
+   boolean wheel=path.startsWith("formula/")&&path.endsWith(".jpg")&&!path.startsWith("formula/thumb/");
+   boolean writable=wheel||path.startsWith("retro/");
+   boolean opaque=writable||path.startsWith("formula/thumb/")||path.startsWith("taxi/")||
+      path.startsWith("drag/")||path.startsWith("racer/")||path.startsWith("deck/")&&!path.equals("deck/tape.png");
+   if(opaque!=compact)throw new AssertionError("Unexpected background format for "+path);
+   if(writable&&!opts.inMutable)throw new AssertionError("Cannot bake the face on "+path);
+  }
   java.awt.image.BufferedImage data=javax.imageio.ImageIO.read(in);
   if(data==null)return null;
+  if(compact){
+   if(data.getColorModel().hasAlpha())throw new AssertionError("16-bit decode would lose alpha");
+   Bitmap b=Bitmap.createBitmap(data.getWidth(),data.getHeight(),opts.inPreferredConfig);
+   java.awt.Graphics2D g=b.image.createGraphics();g.drawImage(data,0,0,null);g.dispose();
+   return b;
+  }
   Bitmap b=new Bitmap(data.getWidth(),data.getHeight());
   b.image=data;
   return b;

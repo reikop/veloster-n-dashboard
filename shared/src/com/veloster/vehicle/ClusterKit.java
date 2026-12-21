@@ -1,6 +1,7 @@
 package com.veloster.vehicle;
 
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -101,6 +102,16 @@ abstract class ClusterKit {
     static void recycle(Bitmap[] bs){if(bs!=null)for(int i=0;i<bs.length;i++)bs[i]=recycle(bs[i]);}
     static void recycle(java.util.Map<?,Bitmap> m){for(Bitmap b:m.values())recycle(b);m.clear();}
     protected static Bitmap bitmap(int w,int h){return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);}
+    /** Only use for layers whose entire rectangle is painted before compositing. */
+    static Bitmap opaqueBitmap(int w,int h){return Bitmap.createBitmap(w,h,Bitmap.Config.RGB_565);}
+    /** Decode directly to the compact format. The caller owns the input stream. */
+    static Bitmap decodeOpaque(java.io.InputStream in,boolean mutable)throws java.io.IOException{
+        BitmapFactory.Options opts=new BitmapFactory.Options();
+        opts.inMutable=mutable;
+        opts.inDither=true;
+        opts.inPreferredConfig=Bitmap.Config.RGB_565;
+        return BitmapFactory.decodeStream(in,null,opts);
+    }
     /** Draws part of a cached bitmap into a screen rectangle, nearest neighbour. */
     protected void blit(Canvas c,Bitmap b,int sx,int sy,int sw,int sh,float l,float t,float rr,float bt){
         srcRect.set(sx,sy,sx+sw,sy+sh);r.set(l,t,rr,bt);c.drawBitmap(b,srcRect,r,bmpPaint);

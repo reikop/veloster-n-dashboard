@@ -5,7 +5,6 @@ import android.graphics.Bitmap;
 import android.graphics.LinearGradient;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -34,7 +33,7 @@ final class RacerDial {
         if(image!=null)return image;
         try{
             InputStream in=assets.open(RacerGauges.asset(product,color,night,id));
-            try{image=BitmapFactory.decodeStream(in);}finally{in.close();}
+            try{image=ClusterKit.decodeOpaque(in,false);}finally{in.close();}
         }catch(IOException e){android.util.Log.e("Racer","Missing dial",e);}
         if(image==null)image=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
         plates.put(key,image);

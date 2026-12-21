@@ -236,6 +236,11 @@ final class CarView extends FrameLayout implements Runnable {
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inScaled = false;
+            // Opaque panorama and track surface. Keep the separate lamp maps at full precision.
+            if (name.endsWith(".jpg")) {
+                o.inPreferredConfig = Bitmap.Config.RGB_565;
+                o.inDither = true;
+            }
             Bitmap image = BitmapFactory.decodeStream(in, null, o);
             if (image == null) throw new java.io.IOException("Invalid texture " + name);
             return image;

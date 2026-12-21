@@ -209,7 +209,7 @@ final class NAmpCluster extends ClusterKit {
         update();
         if(face==null){
             // The dashboard draws its own 52 px header. Store only the area we blit.
-            face=android.graphics.Bitmap.createBitmap(800,428,android.graphics.Bitmap.Config.RGB_565);
+            face=opaqueBitmap(800,428);
             Canvas fixed=new Canvas(face);
             fixed.translate(0,-52);
             printFace(fixed);
