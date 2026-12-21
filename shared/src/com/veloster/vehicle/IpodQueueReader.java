@@ -62,8 +62,8 @@ final class IpodQueueReader {
         };
         Intent intent=new Intent("com.remote.service.IAP2SERVICE")
                 .setClassName("com.tcc.iap2server","com.tcc.iap2server.Iap2Service");
-        if(!context.bindService(intent,connection,0))return null;
         try{
+            if(!context.bindService(intent,connection,0))return null;
             if(!ready.await(1200,TimeUnit.MILLISECONDS)||service[0]==null)return null;
             Object player=Class.forName(api.getName()+"$Stub").getMethod("asInterface",IBinder.class).invoke(null,service[0]);
             java.lang.reflect.Method ids=api.getMethod("Iap2SvcGetIdListPlayBack");
@@ -80,6 +80,9 @@ final class IpodQueueReader {
             }
             if(!Arrays.equals(order,(long[])ids.invoke(player)))return null;
             return AmpQueue.following(title,order,names);
-        }finally{context.unbindService(connection);}
+        }finally{
+            try{context.unbindService(connection);}
+            catch(IllegalArgumentException notRegistered){} // rejected before registration
+        }
     }
 }
