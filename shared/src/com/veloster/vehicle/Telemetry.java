@@ -138,7 +138,10 @@ public final class Telemetry {
     }
     /** Sent only when it changes (the N-mode service's notice): it holds until the next notice or a reset, not an age. */
     private static boolean onChange(int i){return i==DRIVE_MODE;}
+    // Half the signals have no source on this car. They share one sample instead of a new object each, every frame.
+    private static final Sample NEVER=new Sample(0,false,false,false,false,Long.MAX_VALUE);
     public synchronized Sample sample(int i, long now) {
+        if(!seen[i])return NEVER;
         boolean stale=seen[i] && now-times[i]>=STALE_MS && !onChange(i);
         return new Sample(values[i], valid[i] && !stale, changed[i] && !stale, seen[i], stale,seen[i]?Math.max(0,now-times[i]):Long.MAX_VALUE);
     }

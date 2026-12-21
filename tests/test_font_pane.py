@@ -106,7 +106,7 @@ def render(folder):
         sources = []
         for name, body in GRAPHICS.items():
             if name == 'Paint':
-                body = body.replace('public void setStrokeCap(Cap c){}', 'public void setStrokeCap(Cap c){}public void setFakeBoldText(boolean b){}')
+                body = body.replace('public void setStrokeCap(', 'public void setFakeBoldText(boolean b){}public void setStrokeCap(')
             p = root / 'android/graphics' / (name + '.java')
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text('package android.graphics;\n' + body)

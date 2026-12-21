@@ -234,7 +234,6 @@ final class CircuitCluster extends ClusterKit {
     private Path[] sectorLines;
     private boolean reverseRoad,ranking,roadAhead;
     private final DriveRoad.Ahead ahead=new DriveRoad.Ahead();
-    private final Path ribbon=new Path();
     private DriveRoad projected;
     private double projectedAt;
     private boolean projectedReverse;
@@ -319,27 +318,35 @@ final class CircuitCluster extends ClusterKit {
         bold(c,"N",35,143,13,ACC,Paint.Align.CENTER);
         line(c,35,149,35,165,2,ACC);line(c,30,155,35,149,2,ACC);line(c,40,155,35,149,2,ACC);
     }
-    private void band(Canvas c,float half,int ink){
-        ribbon.reset();
-        for(int i=0;i<ahead.size;i++){
-            float x=ahead.x[i]+half*ahead.nx[i],y=ahead.y[i]+half*ahead.ny[i];
-            if(i==0)ribbon.moveTo(x,y);else ribbon.lineTo(x,y);
+    private final Path[] ribbons={new Path(),new Path(),new Path()};
+    private static final float[] RIBBON={1.25f,1,.68f};
+    /** Built only when the position moves (once a GPS fix): 4.2 rasterises a Path again after any change to it. */
+    private void buildRibbons(){
+        for(int k=0;k<ribbons.length;k++){
+            Path ribbon=ribbons[k];float half=RIBBON[k];
+            ribbon.reset();
+            for(int i=0;i<ahead.size;i++){
+                float x=ahead.x[i]+half*ahead.nx[i],y=ahead.y[i]+half*ahead.ny[i];
+                if(i==0)ribbon.moveTo(x,y);else ribbon.lineTo(x,y);
+            }
+            for(int i=ahead.size-1;i>=0;i--)
+                ribbon.lineTo(ahead.x[i]-half*ahead.nx[i],ahead.y[i]-half*ahead.ny[i]);
+            ribbon.close();
         }
-        for(int i=ahead.size-1;i>=0;i--)
-            ribbon.lineTo(ahead.x[i]-half*ahead.nx[i],ahead.y[i]-half*ahead.ny[i]);
-        ribbon.close();p.setStyle(Paint.Style.FILL);p.setColor(col(ink));c.drawPath(ribbon,p);
     }
+    private void ribbon(Canvas c,int k,int ink){p.setStyle(Paint.Style.FILL);p.setColor(col(ink));c.drawPath(ribbons[k],p);}
     private void forwardRoad(Canvas c,DriveRoad road,boolean live){
         double at=live?car.metres:reverseRoad?road.metres:0;
         if(projected!=road||at!=projectedAt||reverseRoad!=projectedReverse){
             ahead.project(road,at,reverseRoad);
             projected=road;projectedAt=at;projectedReverse=reverseRoad;
+            buildRibbons();
         }
         c.save();c.clipRect(ML+7,114,MR-7,334);
         fill(c,ML+7,114,MR-7,334,0xff081b29);
         for(int x=22;x<464;x+=44)line(c,x,114,x,334,1,0xff123044);
         for(int y=114;y<335;y+=44)line(c,22,y,463,y,1,0xff123044);
-        band(c,1.25f,0xff224b64);band(c,1,0xffc8f2ff);band(c,.68f,0xff12617b);
+        ribbon(c,0,0xff224b64);ribbon(c,1,0xffc8f2ff);ribbon(c,2,0xff12617b);
         int o=ahead.origin,last=ahead.size-1;
         double left=road.courseLeft(at,reverseRoad);
         for(int j=1;j<road.boundaries.length-1;j++){
@@ -355,9 +362,9 @@ final class CircuitCluster extends ClusterKit {
         if(live){
             float x=ahead.x[o],y=ahead.y[o];
             dot(c,x,y,18,0xff0a2536);dot(c,x,y,15,0xff19c4d3);
-            ribbon.reset();ribbon.moveTo(x,y-10);ribbon.lineTo(x+9,y+8);
-            ribbon.lineTo(x,y+4);ribbon.lineTo(x-9,y+8);ribbon.close();
-            p.setColor(col(0xffffffff));p.setStyle(Paint.Style.FILL);c.drawPath(ribbon,p);
+            path.reset();path.moveTo(0,-10);path.lineTo(9,8);
+            path.lineTo(0,4);path.lineTo(-9,8);path.close();
+            c.save();c.translate(x,y);poly(c,0xffffffff);c.restore();
         }
         String label=(live?"":t("미리보기")+"  ")+Math.round(Math.min(DriveRoad.Ahead.RANGE,left))+" m";
         round(c,26,121,45+width(label,14,Typeface.DEFAULT_BOLD),147,7,0xee112e43);

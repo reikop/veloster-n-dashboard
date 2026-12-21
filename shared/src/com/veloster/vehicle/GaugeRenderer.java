@@ -47,7 +47,7 @@ public final class GaugeRenderer {
         rect.set(cx-r,cy-r,cx+r,cy+r);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(6);p.setColor(LINE);
         c.drawArc(rect,140,260,false,p);
-        if(f>0){p.setColor(BLUE);c.drawArc(rect,140,KeyPath.arc(260*f),false,p);}
+        if(f>0){p.setColor(BLUE);DialArt.sweep(c,cx,cy,r,140,260*f,6,p);}
         for(int j=0;j<DX.length;j++){
             float inner=j%4==0?54:60;
             line(c,cx+DX[j]*inner,cy+DY[j]*inner,cx+DX[j]*65,cy+DY[j]*65,j/32f<=f?WHITE:MUTED,j%4==0?2:1);

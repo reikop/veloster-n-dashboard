@@ -130,9 +130,8 @@ public final class VehicleDash extends View implements Runnable {
             if(dashboardUp&&CassetteCluster.clickSound)beep.playCassette(mix(),ck,fxVol/100f);}}
         sound.play(soundOn&&(dashboardUp||floatUp&&floatSound)?0:-1);
         if(!dashboardUp&&!(floatUp&&floatBeep))return;
-        Telemetry.Sample[] s=DATA.snapshot(now);
-        if(beepEdge.fire(ShiftGuide.evaluate(s,savedShift).shift,now)&&beepOn)beep.play(mix(),beepSound,beepVol/100f);
         Telemetry.Sample sp=DATA.sample(7,now);
+        if(beepEdge.fire(ShiftGuide.evaluate(DATA.sample(0,now),sp,DATA.sample(8,now),savedShift).shift,now)&&beepOn)beep.play(mix(),beepSound,beepVol/100f);
         if(SpeedChime.kmh>0&&chime.due(sp.valid?sp.value:Float.NaN,now)&&beep.playChime(mix(),SpeedChime.sound,fxVol/100f))chime.rang(now);
     }
     /** Long press on the tab strip opens the list of every screen (as the list button does). */
@@ -558,7 +557,7 @@ public final class VehicleDash extends View implements Runnable {
         if(resumed&&!standalone&&tick-lastPolicyCheck>=1000){lastPolicyCheck=tick;int status=RegulationState.read(activity);if(status>=0)policy(status==1,"service");}
         tryRequestedEntry();
         // The taxi meter runs whenever a ride is on, whatever page is shown.
-        int taxiHour=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        int taxiHour=hour();
         if(tick-taxiPlaceAt>=1000){taxiPlaceAt=tick;taxiPlace();}
         if(TAXI.autoStart(taxiSpeed(tick),taxiHour)){taxiReceipt=false;taxiTick=tick;}   // the car moved off: a new trip
         if(taxiTick>=0)TAXI.update(taxiSpeed(tick),tick-taxiTick,taxiHour);
@@ -583,7 +582,7 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setPage(page);renderer.setRecords(STATS);renderer.setSettingsOpen(settings);
         renderer.setPerformancePage(performance);
         renderer.setTabScroll(tabScroll);renderer.setClock12(clock12);renderer.setListOpen(listOpen);
-        renderer.setTaxi(taxiPage?TAXI:null,taxiSpeed(now),java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),taxiReceipt,taxiPressed);
+        renderer.setTaxi(taxiPage?TAXI:null,taxiSpeed(now),hour(),taxiReceipt,taxiPressed);
         renderer.setArtwork(artwork.bitmap());
         renderer.setGaugeLayout(gauges?gaugeLayout:null);
         renderer.setGraphLayout(graphs?graphLayout:null);
@@ -620,6 +619,13 @@ public final class VehicleDash extends View implements Runnable {
             cellPicker.draw(c,color,renderer.currentSamples(),STATS,now);
             c.restoreToCount(saved);
         }
+    }
+    private static long hourSecond=-1;private static int hourNow;
+    /** The wall-clock hour for the taxi tariff, read once a second: a Calendar is costly to build every tick and frame. */
+    private static int hour(){
+        long second=System.currentTimeMillis()/1000;
+        if(second!=hourSecond){hourSecond=second;hourNow=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);}
+        return hourNow;
     }
     private long taxiPlaceAt;
     /** Once a second: the GPS business area for the meter's table and out-of-area surcharge; a new area table is saved. */

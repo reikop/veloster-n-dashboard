@@ -3,7 +3,6 @@ package com.veloster.vehicle;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
-import android.graphics.RectF;
 import android.graphics.Shader;
 
 import static com.veloster.vehicle.DashboardPage.*;
@@ -17,7 +16,6 @@ import static com.veloster.vehicle.DashMotion.sweep;
 final class PageCeremony {
     private static final int WHITE=0xfff4fbff, ICE=0xff86dcff, MINT=0xff57f8cf, GOLD=0xffffbf57;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF rect=new RectF();
     // One small batch of trailing dashes. No per-frame bitmap, path or blur-mask allocations.
     private final float[] ticks=new float[24*4];
     private int accent;
@@ -389,9 +387,8 @@ final class PageCeremony {
     }
     private void arc(Canvas c,float x,float y,float r,float a,float length,float w,int ink,float strength){
         if(Math.abs(length)<.5f)return;
-        p.setStyle(Paint.Style.STROKE);p.setColor(color(ink,strength));p.setStrokeWidth(w);
-        rect.set(x-r,y-r,x+r,y+r);
-        c.drawArc(rect,KeyPath.arc(a),KeyPath.arc(length),false,p);
+        p.setColor(color(ink,strength));
+        DialArt.sweep(c,x,y,r,a,length,w,p);
     }
 
     /** Tapered light on the outer bezel, then a cooler, shorter return stroke. */
@@ -402,7 +399,6 @@ final class PageCeremony {
         float trail=Math.min(dir>0?end:angle-end,dir>0?88:55);
         float w=r<75?2.5f:4;
         arc(c,x,y,r,start,end,1.5f,ink,.6f);
-        // Rotate the canvas so Android 4.2 can reuse the fixed-length trail arcs as the head moves.
         c.save();c.translate(x,y);c.rotate(head);
         if(r>=90&&trail>5){
             double step=Math.toRadians(-dir*trail/24f);

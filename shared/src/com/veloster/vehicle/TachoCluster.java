@@ -80,7 +80,7 @@ final class TachoCluster extends ClusterKit {
         DialArt.lens(c,CX,CY,83);
         ring(c,CX,CY,82,match?4:2,match?GRN:mix(acc,BG,.55f));
         DialArt.arc(c,CX,CY,88,A0,SW,5,0xff263645);
-        if(!Float.isNaN(rpm))DialArt.arc(c,CX,CY,88,A0,ang(rpm)-A0,5,rpm>=prof.redline?RED:acc);
+        if(!Float.isNaN(rpm))DialArt.sweep(c,CX,CY,88,A0,ang(rpm)-A0,5,rpm>=prof.redline?RED:acc);
         bold(c,"GEAR",CX,CY-49,13,MUT,Paint.Align.CENTER);
         String gs=neutral||g==0&&mt?"N":gear();if(manualGate(gs))gs=gs.substring(1);
         text(c,gs,CX,CY+22,84,match?GRN:flash&&on?BLUE:FG,Paint.Align.CENTER,num());
@@ -118,9 +118,8 @@ final class TachoCluster extends ClusterKit {
     }
     private void sector(Canvas c,float d0,float d1,String val,String unit,float frac,boolean fromEnd,int acc){
         float r=AR1-8,p0=d0+3.5f,p1=d1-3.5f,f=Float.isNaN(frac)?0:clamp(frac,0,1);
-        if(f>.01f){float s0=KeyPath.arc(fromEnd?p1-(p1-p0)*f:p0),s1=KeyPath.arc(fromEnd?p1:p0+(p1-p0)*f);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(8);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(acc);this.r.set(CX-r,CY-r,CX+r,CY+r);
-            c.drawArc(this.r,s0,s1-s0,false,p);p.setStrokeCap(Paint.Cap.BUTT);p.setStyle(Paint.Style.FILL);
+        if(f>.01f){float s0=fromEnd?p1-(p1-p0)*f:p0,s1=fromEnd?p1:p0+(p1-p0)*f;
+            DialArt.sweep(c,CX,CY,r,s0,s1-s0,8,acc);dot(c,px(s0,r),py(s0,r),4,acc);dot(c,px(s1,r),py(s1,r),4,acc);
             float tip=fromEnd?s0:s1;dot(c,px(tip,r),py(tip,r),4.5f,FG);}
         float am=(d0+d1)/2,tx=px(am,AR0+28),ty=py(am,AR0+28);
         c.save();c.rotate(tilt(am),tx,ty);   // the reading leans with the round dial

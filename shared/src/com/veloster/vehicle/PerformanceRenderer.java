@@ -49,7 +49,7 @@ public final class PerformanceRenderer {
             DialArt.arc(c,x,193,90,127,286,7,LINE);
             DialArt.ticks(c,x,193,83,127,286,40,5,10,MUTED);
             float f=clamp(number(id)/(i==0?8000:300),0,1);
-            if(valid(id))DialArt.arc(c,x,193,90,127,f*286,7,ink);
+            if(valid(id))DialArt.sweep(c,x,193,90,127,f*286,7,ink);
             DialArt.label(c,i==0?"ENGINE":"SPEED",x,159,14,ink,115);
             DialArt.label(c,value(id,i==0?"%,.0f":"%.0f"),x,219,i==0?52:75,Theme.current().map(WHITE),140);
             DialArt.label(c,i==0?"rpm":"km/h",x,249,17,MUTED,115);

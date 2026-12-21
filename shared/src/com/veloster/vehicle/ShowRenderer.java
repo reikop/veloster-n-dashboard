@@ -67,8 +67,9 @@ public final class ShowRenderer {
         if(now-turnRAt<900&&blinkOn)sideGlow(c,false);
     }
     private void border(Canvas c,int color,float intensity){
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);
-        for(int i=0;i<12;i++){float a=intensity*(1-i/12f);p.setColor(T(withAlpha(color,(int)(a*150))));float ins=1.5f+i*2.3f;c.drawRect(ins,48+ins,800-ins,480-ins,p);}
+        // Four filled sides: a stroked rectangle is a full-screen texture on 4.2, and twelve of them never fit its cache.
+        for(int i=0;i<12;i++){float a=intensity*(1-i/12f);p.setColor(T(withAlpha(color,(int)(a*150))));float o=i*2.3f,n=o+3;
+            c.drawRect(o,48+o,800-o,48+n,p);c.drawRect(o,480-n,800-o,480-o,p);c.drawRect(o,48+n,n,480-n,p);c.drawRect(800-n,48+n,800-o,480-n,p);}
         p.setStyle(Paint.Style.FILL);
     }
     private void sideGlow(Canvas c,boolean left){
@@ -121,6 +122,12 @@ public final class ShowRenderer {
         return Math.max(0,Math.min(1,rise*fall));
     }
 
+    /** A boost band with round ends. */
+    private void fill(Canvas c,float x,float y,float r,float start,float sweep,float w,int color){
+        DialArt.sweep(c,x,y,r,start,sweep,w,color);
+        p.setStyle(Paint.Style.FILL);p.setColor(color);
+        for(int i=0;i<2;i++){double a=Math.toRadians(start+i*sweep);c.save();c.translate(x+r*(float)Math.cos(a),y+r*(float)Math.sin(a));c.scale(w/14,w/14);c.drawCircle(0,0,7,p);c.restore();}
+    }
     // ---- B: analogue turbo boost gauge with peak hold ------------------------------------------
     private void boostGauge(Canvas c,float l,float t,float r,float b,int accent,long dt){
         panel(c,l,t,r,b);
@@ -147,11 +154,11 @@ public final class ShowRenderer {
         if(!Float.isNaN(nb)&&nb>0){
             float a=SW*((nb-0)/(bmax-BMIN));
             float glow=Math.max(0,Math.min(1,nb/bmax));
-            p.setStrokeWidth(Math.round((14+10*glow)*2)/2f);p.setColor(T(withAlpha(accent,0x33)));   /* half-pixel steps: the glow width is part of the arc texture key */c.drawArc(oval,KeyPath.arc(A0+SW*zf),KeyPath.arc(a),false,p);
-            p.setStrokeWidth(14);p.setColor(T(accent));c.drawArc(oval,KeyPath.arc(A0+SW*zf),KeyPath.arc(a),false,p);
+            fill(c,cx,cy,rad,A0+SW*zf,a,14+10*glow,ClusterKit.mix(T(accent),T(PANEL),.2f));
+            fill(c,cx,cy,rad,A0+SW*zf,a,14,T(accent));
         }else if(!Float.isNaN(nb)&&nb<0){
             float a=SW*((0-nb)/(bmax-BMIN));
-            p.setStrokeWidth(14);p.setColor(T(0xff4a5a63));c.drawArc(oval,KeyPath.arc(A0+SW*zf-a),KeyPath.arc(a),false,p);
+            fill(c,cx,cy,rad,A0+SW*zf-a,a,14,T(0xff4a5a63));
         }
         p.setStrokeCap(Paint.Cap.BUTT);
         // ticks + labels every 0.5 bar
