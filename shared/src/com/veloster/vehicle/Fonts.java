@@ -8,9 +8,12 @@ import android.graphics.Typeface;
 public final class Fonts {
     private Fonts(){}
     public static volatile Typeface MEDIUM,BOLD;
+    static void loadBold(Context c){
+        if(BOLD==null)BOLD=raw(c,"chakra_petch_bold");
+    }
     public static void load(Context c){
-        if(MEDIUM!=null)return;
-        MEDIUM=raw(c,"chakra_petch_medium");BOLD=raw(c,"chakra_petch_bold");
+        loadBold(c);
+        if(MEDIUM==null)MEDIUM=raw(c,"chakra_petch_medium");
     }
     private static Typeface raw(Context c,String name){
         try{int id=c.getResources().getIdentifier(name,"raw",c.getPackageName());if(id==0)return null;

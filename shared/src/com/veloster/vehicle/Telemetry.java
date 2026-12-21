@@ -18,8 +18,10 @@ public final class Telemetry {
     public static final int MIL=78,ENGINE_RUNTIME=79,ENGINE_IDLE=80,ENGINE_DRIVE=81;
     /** Stable ID range used for saved telemetry selections. ELSD is reserved. */
     public static final int CORE=30;
-    /** No reception path in this build. */
-    public static boolean noSource(int s){return s!=DRIVE_MODE&&(s<0||s>=CORE||s==ELSD);}   // the drive mode comes from the N-mode service (DriveModes)
+    public static boolean tyreTemperature(int id){return id>=TIRE_TEMP_FL&&id<=TIRE_TEMP_RR;}
+    public static boolean tyrePressure(int id){return id>=TPMS_FL&&id<=TPMS_RR;}
+    /** Picker availability is independent of the local BCM opt-in. */
+    public static boolean noSource(int s){return s!=DRIVE_MODE&&!tyreTemperature(s)&&(s<0||s>=CORE||s==ELSD);}   // the drive mode comes from the N-mode service (DriveModes)
     public static final float CLUTCH_WARM=150,CLUTCH_HOT=180;
     public static int clutchLevel(float t){return Float.isNaN(t)?0:t>=CLUTCH_HOT?2:t>=CLUTCH_WARM?1:0;}
     /** GPS speed calibration factor of the i30 PD build; always 1 here. */
@@ -29,10 +31,10 @@ public final class Telemetry {
     public static final String[] LABELS = {"엔진 회전수", "오일 온도", "냉각수 온도", "앞 왼쪽 휠", "앞 오른쪽 휠", "뒤 왼쪽 휠", "뒤 오른쪽 휠", "차량 속도", "EMS 기어", "스로틀", "브레이크 압력", "횡가속", "종가속", "조향각", "외기 온도", "출력", "토크", "부스트", "앞 왼쪽 공기압", "앞 오른쪽 공기압", "뒤 왼쪽 공기압", "뒤 오른쪽 공기압", "TCS", "ESC", "ABS", "배터리 SOC", "배터리 전압", "조향 속도", "e-LSD 수치", "흡기 온도", "변속 레버", "주행거리", "엔진 부하", "요레이트", "주행 모드", "주차 브레이크", "스로틀 개도", "순간 연료소모", "주행가능거리", "평균 연비", "보정 토크", "마찰 토크", "점화 시기", "브레이크 스위치", "조향 토크", "운전석 문", "와이퍼", "조수석 문", "트렁크", "후드", "좌 방향지시등", "우 방향지시등", "변속 권장", "전조등", "미등", "상향등", "클러치 (수동)", "연료 잔량", "촉매 온도", "절대 부하", "DPF 차압", "DPF 온도", "DPF 재생", "DPF 재생 트리거", "DPF 재생 후 거리", "DPF 평균 재생 간격", "DCT 홀수단 클러치 온도", "DCT 짝수단 클러치 온도", "DPF 포집량", "산화촉매 앞 배기 온도", "앞 왼쪽 타이어 온도", "앞 오른쪽 타이어 온도", "뒤 왼쪽 타이어 온도", "뒤 오른쪽 타이어 온도", "DCT 잔량 후보 A 홀수단", "DCT 잔량 후보 A 짝수단", "DCT 잔량 후보 B 홀수단", "DCT 잔량 후보 B 짝수단", "엔진 경고등", "엔진 가동 시간", "공회전 시간", "주행 시간"};
     public static final String[] UNITS = {"rpm", "°C", "°C", "km/h", "km/h", "km/h", "km/h", "km/h", "", "%", "bar", "G", "G", "°", "°C", "PS", "N·m", "bar", "psi", "psi", "psi", "psi", "", "", "", "%", "V", "°/s", "", "°C", "", "km", "%", "°/s", "", "", "%", "L/h", "km", "km/L", "%", "%", "°", "", "Nm", "", "", "", "", "", "", "", "", "", "", "", "", "%", "°C", "%", "kPa", "°C", "", "%", "km", "km", "°C", "°C", "g", "°C", "°C", "°C", "°C", "°C", "%", "%", "%", "%", "", "", "", ""};
     // Keep persisted IDs stable. e-LSD has an experimental CAN decoder, but no subscription on JSN.
-    public static final String[] CORE_LABELS=new String[CORE-1];
+    public static final String[] CORE_LABELS=new String[CORE-1+4];
     static{for(int i=0;i<CORE_LABELS.length;i++)CORE_LABELS[i]=LABELS[pickerSignal(i)];}
-    public static int pickerSignal(int row){return row<ELSD?row:row+1;}
-    public static int pickerRow(int id){return id<0||id>=CORE||id==ELSD?-1:id<ELSD?id:id-1;}
+    public static int pickerSignal(int row){return row>=CORE-1?TIRE_TEMP_FL+row-(CORE-1):row<ELSD?row:row+1;}
+    public static int pickerRow(int id){return tyreTemperature(id)?CORE-1+id-TIRE_TEMP_FL:id<0||id>=CORE||id==ELSD?-1:id<ELSD?id:id-1;}
     public static final long STALE_MS = 60000; // UI freshness threshold, not an OEM timeout.
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
     private final History[] history=new History[LABELS.length];
@@ -42,41 +44,103 @@ public final class Telemetry {
         public final long[] times;
         public final float[] values;
         public final boolean[] valid,breakBefore;
-        Series(int n){times=new long[n];values=new float[n];valid=new boolean[n];breakBefore=new boolean[n];}
-        public int size(){return times.length;}
+        private int count;
+        Series(int n){count=n;times=new long[n];values=new float[n];valid=new boolean[n];breakBefore=new boolean[n];}
+        public int size(){return count;}
     }
     private static final class History {
         private static final int CAPACITY=(int)(HISTORY_MS/HISTORY_STEP_MS)+1;
-        final long[] times=new long[CAPACITY];
-        final float[] values=new float[CAPACITY];
-        final boolean[] valid=new boolean[CAPACITY],breakBefore=new boolean[CAPACITY];
+        // Allocate 16 seconds per signal at a time. Keep blocks around on wrap so a
+        // long trip never has to grow, copy or discard a running history.
+        private static final int SIZE=Long.SIZE;
+        private static final boolean[] VALID=new boolean[SIZE],CONTINUOUS=new boolean[SIZE];
+        static { java.util.Arrays.fill(VALID,true); }
+        private static final class Block {
+            final long[] times;
+            final float[] values;
+            // One bit per slot. A valid update can still have a break inside its 250 ms bucket.
+            long invalid,breaks;
+            Block(int n){times=new long[n];values=new float[n];}
+            void put(int i,long now,float value,boolean ok,boolean gap){
+                times[i]=now;values[i]=value;
+                long bit=1L<<i;
+                invalid=ok?invalid&~bit:invalid|bit;
+                breaks=gap||!ok?breaks|bit:breaks&~bit;
+            }
+            void copy(Series out,int from,int to,int n){
+                System.arraycopy(times,from,out.times,to,n);
+                System.arraycopy(values,from,out.values,to,n);
+                System.arraycopy(VALID,0,out.valid,to,n);
+                System.arraycopy(CONTINUOUS,0,out.breakBefore,to,n);
+                // The common case is an unbroken block. Patch only the exceptional points.
+                for(long bits=breaks>>>from;bits!=0;bits&=bits-1){
+                    int i=Long.numberOfTrailingZeros(bits);
+                    if(i>=n)break;
+                    out.breakBefore[to+i]=true;
+                    out.valid[to+i]=(invalid&(1L<<(from+i)))==0;
+                }
+            }
+        }
+        private final Block[] blocks=new Block[(CAPACITY+SIZE-1)/SIZE];
         int start,count;
+        private long time(int i){return blocks[i/SIZE].times[i%SIZE];}
         void add(float value,boolean ok,long now){
             ok=ok&&!Float.isNaN(value)&&!Float.isInfinite(value);
-            int last=(start+count-1+CAPACITY)%CAPACITY;
-            if(count>0&&now<times[last])return;
-            if(count>0&&now/HISTORY_STEP_MS==times[last]/HISTORY_STEP_MS){
-                breakBefore[last]|=!ok||!valid[last];times[last]=now;values[last]=value;valid[last]=ok;return;
+            boolean gap=false;
+            if(count>0){
+                int last=(start+count-1)%CAPACITY,i=last%SIZE;
+                Block prev=blocks[last/SIZE];
+                long t=prev.times[i];
+                if(now<t)return;
+                if(now/HISTORY_STEP_MS==t/HISTORY_STEP_MS){
+                    prev.put(i,now,value,ok,(prev.breaks&(1L<<i))!=0);
+                    return;
+                }
+                gap=(prev.invalid&(1L<<i))!=0;
             }
-            boolean gap=count>0&&!valid[last];
-            int at=(start+count)%CAPACITY;
-            if(count==CAPACITY){start=(start+1)%CAPACITY;}else count++;
-            times[at]=now;values[at]=value;valid[at]=ok;breakBefore[at]=gap||!ok;
-            while(count>0&&times[start]<now-HISTORY_MS){start=(start+1)%CAPACITY;count--;}
+            int at=(start+count)%CAPACITY,b=at/SIZE;
+            if(blocks[b]==null)blocks[b]=new Block(Math.min(SIZE,CAPACITY-b*SIZE));
+            blocks[b].put(at%SIZE,now,value,ok,gap);
+            if(count==CAPACITY)start=(start+1)%CAPACITY;else count++;
+            while(count>0&&time(start)<now-HISTORY_MS){start=(start+1)%CAPACITY;count--;}
         }
-        Series snapshot(long now,long window){
-            int n=0;long left=now-window;
-            for(int i=0;i<count;i++){int at=(start+i)%CAPACITY;if(times[at]>=left&&times[at]<=now)n++;}
-            Series result=new Series(n);n=0;
-            for(int i=0;i<count;i++){int at=(start+i)%CAPACITY;if(times[at]<left||times[at]>now)continue;
-                result.times[n]=times[at];result.values[n]=values[at];result.valid[n]=valid[at];result.breakBefore[n]=breakBefore[at];n++;
+        // Receipt times are monotone. Find the inclusive window even when the ring has
+        // wrapped or a packet arrived between reading the frame clock and taking the lock.
+        private int bound(long time,boolean upper){
+            int lo=0,hi=count;
+            while(lo<hi){
+                int mid=(lo+hi)>>>1;
+                long t=time((start+mid)%CAPACITY);
+                if(t<time||(upper&&t==time))lo=mid+1;
+                else hi=mid;
             }
-            return result;
+            return lo;
+        }
+        Series snapshot(long now,long window,Series out){
+            int first=bound(now-window,false),n=bound(now,true)-first;
+            if(out==null)out=new Series(n);
+            int from=(start+first)%CAPACITY,to=0;
+            while(to<n){
+                Block block=blocks[from/SIZE];
+                int offset=from%SIZE,span=Math.min(n-to,block.times.length-offset);
+                block.copy(out,offset,to,span);
+                to+=span;from=(from+span)%CAPACITY;
+            }
+            out.count=n;
+            return out;
         }
     }
-    public synchronized Series history(int signal,long now,long window){
+    /** Public snapshots always own exact-sized arrays. The renderer reuses one buffer across plots. */
+    public Series history(int signal,long now,long window){
+        return history(signal,now,window,null);
+    }
+    static Series plotBuffer(){return new Series(History.CAPACITY);}
+    synchronized Series history(int signal,long now,long window,Series out){
         if(signal<0||signal>=LABELS.length||window<=0||window>HISTORY_MS)throw new IllegalArgumentException("history range");
-        return history[signal]==null?new Series(0):history[signal].snapshot(now,window);
+        if(history[signal]!=null)return history[signal].snapshot(now,window,out);
+        if(out==null)return new Series(0);
+        out.count=0;
+        return out;
     }
     private int speedUnit=-1, rearView, rawSpeed;
     private final long[] counts=new long[LABELS.length];
@@ -121,6 +185,8 @@ public final class Telemetry {
     }
     private void clearSignals(){
         speedUnit=-1; rearView=0; rawSpeed=0;
+        lamps=0;
+        tyreGeneration++;
         epoch++;ptValid=false;gfValid=false;stdSeen=false;lastComputedPt=-1;lastComputedGf=-1;
         calculation.remove();
         observedPreviousRpm=-1;observedTorqueValid=false;
@@ -141,14 +207,22 @@ public final class Telemetry {
     // Half the signals have no source on this car. They share one sample instead of a new object each, every frame.
     private static final Sample NEVER=new Sample(0,false,false,false,false,Long.MAX_VALUE);
     public synchronized Sample sample(int i, long now) {
+        return sampleLocked(i,now);
+    }
+    private Sample sampleLocked(int i,long now){
         if(!seen[i])return NEVER;
-        boolean stale=seen[i] && now-times[i]>=STALE_MS && !onChange(i);
+        long limit=tyreTemperature(i)?TYRE_STALE_MS:i>=TCS&&i<=ABS?CONTROL_MS:STALE_MS;
+        boolean stale=seen[i] && now-times[i]>=limit && !onChange(i);
         return new Sample(values[i], valid[i] && !stale, changed[i] && !stale, seen[i], stale,seen[i]?Math.max(0,now-times[i]):Long.MAX_VALUE);
     }
-    public synchronized Sample[] snapshot(long now) {
+    public Sample[] snapshot(long now) {
         Sample[] result=new Sample[LABELS.length];
-        for(int i=0;i<result.length;i++)result[i]=sample(i,now);
+        snapshot(now,result);
         return result;
+    }
+    /** Renderer-owned array. Published Sample objects stay immutable. */
+    synchronized void snapshot(long now,Sample[] result){
+        for(int i=0;i<LABELS.length;i++)result[i]=sampleLocked(i,now);
     }
     public static String gearLabel(int raw) { return raw>=1&&raw<=6?String.valueOf(raw):"—"; }
     /** GEAR_SELECTOR value: 0=P 1=R 2=N 3=D 4=M. Never received on the Veloster N JSN path. */
@@ -166,8 +240,7 @@ public final class Telemetry {
     /** Text for enumerated signals; null means a plain number. */
     public static String label(int signal,float value) {
         if(signal==8)return gearLabel((int)value);
-        if(signal==TCS||signal==ESC)return value>0?"OFF":"ON";
-        if(signal==ABS)return value>0?"WARN":"OK";
+        if(signal==TCS||signal==ESC||signal==ABS)return value>0?"ACT":"IDLE";
         if(signal==GEAR_SELECTOR)return selectorLabel((int)value);
         if(signal==SHIFT_HINT)return value==0?"—":shiftHint(value);
         if(signal==DRIVE_MODE)return driveModeLabel((int)value);
@@ -263,11 +336,36 @@ public final class Telemetry {
             put(STEERING,(short)angle*0.1f,true,now);
         }
     }
-    /** Only new IL frames from the verified JSN HSCAN bridge. No cached getter polling. */
+    public static final int ABS_WARN=1,TCS_OFF=2,ENGINE_LAMP=4,LOW_FUEL=8;
+    private static final long CONTROL_MS=2000;
+    private int lamps;
+    private long absAt,engineLampAt,fuelLampAt;
+    /** The JSN gateway's separate lamp messages. Zero also covers an unavailable signal. */
+    public synchronized int warningLamps(long now){
+        int result=0;
+        if(now>=absAt&&now-absAt<CONTROL_MS)result|=lamps&(ABS_WARN|TCS_OFF);
+        if(now>=engineLampAt&&now-engineLampAt<CONTROL_MS)result|=lamps&ENGINE_LAMP;
+        if(now>=fuelLampAt&&now-fuelLampAt<CONTROL_MS)result|=lamps&LOW_FUEL;
+        return result;
+    }
+    /** Only new IL frames from the JSN HSCAN bridge. No cached getter polling. */
     public synchronized void hscanJsn(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||(funcLow&0x80)!=0||b==null)return;
         eco.accept(funcLow,b,now);
-        if(funcLow==0x07&&b.length==8){
+        if(funcLow==0x5d&&b.length==4){ // TCS15: ABS_W_LAMP and TCS_OFF_LAMP. Never use TCS11 activity as a fault.
+            lamps&=~(ABS_WARN|TCS_OFF);
+            if((b[0]&255)!=255){
+                if((b[0]&1)!=0)lamps|=ABS_WARN;
+                if((b[0]&6)==2)lamps|=TCS_OFF;
+            }
+            absAt=now;
+        }else if(funcLow==0x22&&b.length==8){ // EMS14 L_MIL
+            lamps=(lamps&~ENGINE_LAMP)|((b[0]&255)!=255&&(b[0]&2)!=0?ENGINE_LAMP:0);
+            engineLampAt=now;
+        }else if(funcLow==0x12&&b.length==8){ // CLU13 LowfuelWarn is not a volume.
+            lamps=(lamps&~LOW_FUEL)|((b[0]&3)==1?LOW_FUEL:0);
+            fuelLampAt=now;
+        }else if(funcLow==0x07&&b.length==8){
             int soc=b[2]&255,voltage=((b[4]&63)<<8)|(b[3]&255);
             boolean sensorOk=(b[6]&0x80)==0&&(b[7]&0x80)==0;
             put(BAT_SOC,soc,sensorOk&&soc<=100,now);
@@ -296,6 +394,49 @@ public final class Telemetry {
         int raw=(b[1]&255)|((b[2]&255)<<8);
         put(ELSD,raw*0.1f,raw!=65535,now);
     }
+    // The experimental BCM read is local to this car. A generation change cancels pending replies.
+    private boolean tyreEnabled;
+    private long tyreGeneration,tyreStopped=-1;
+    public synchronized void endTyreTrial(long session){
+        if(session==tyreGeneration)tyreStopped=session;
+    }
+    public synchronized boolean tyreStopped(){return tyreStopped==tyreGeneration;}
+    public synchronized boolean hasTyreTemperature(long now){
+        for(int i=TIRE_TEMP_FL;i<=TIRE_TEMP_RR;i++)
+            if(seen[i]&&valid[i]&&now>=times[i]&&now-times[i]<TYRE_STALE_MS)return true;
+        return false;
+    }
+    private static final long TYRE_STALE_MS=30000;
+    public synchronized void enableTyreTemperature(boolean enabled){
+        if(tyreEnabled==enabled)return;
+        tyreEnabled=enabled;
+        tyreGeneration++;
+        for(int i=TIRE_TEMP_FL;i<=TIRE_TEMP_RR;i++){
+            valid[i]=seen[i]=changed[i]=false;
+            history[i]=null;
+        }
+    }
+    public synchronized boolean tyreEnabled(){return tyreEnabled;}
+    public synchronized long tyreSession(){return tyreEnabled?tyreGeneration:-1;}
+    public synchronized boolean hasTyrePressure(long now){
+        for(int i=TPMS_FL;i<=TPMS_RR;i++)
+            if(seen[i]&&valid[i]&&values[i]>0&&now>=times[i]&&now-times[i]<STALE_MS)return true;
+        return false;
+    }
+    /** Veloster 23-byte BCM C00B layout. Offsets after the positive response header are
+     *  5/9/13/17 in FL, FR, RR, RL order. Never substitute pressure or ambient temperature. */
+    public synchronized boolean tyreReply(long session,byte[] b,long now){
+        if(!tyreEnabled||session!=tyreGeneration||b==null||b.length!=23||
+            b[0]!=0x62||(b[1]&255)!=0xc0||b[2]!=0x0b)return false;
+        for(int wheel=0;wheel<4;wheel++){
+            int offset=8+4*(wheel<2?wheel:5-wheel);
+            int raw=b[offset]&255;
+            boolean ok=raw!=0&&raw!=255;
+            put(TIRE_TEMP_FL+wheel,ok?raw-50:0,ok,now);
+        }
+        return true;
+    }
+
     private void pressures(byte[] b,long now){
         // Captured NAdd40: status22, unit23, FL/FR/RL/RR BE16 at28..35.
         // Only status1/unit0 has been corroborated against this vehicle's cluster (psi).

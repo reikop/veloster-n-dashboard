@@ -8,7 +8,7 @@ public class TilesTest {
     public static void main(String[] a){
         VehicleProfile p=VehicleProfile.VELOSTER_N;
         check(!Tiles.available(Telemetry.ELSD,p)&&Telemetry.pickerRow(Telemetry.ELSD)==-1,"e-LSD has no live source");
-        check(Telemetry.CORE_LABELS.length==29&&Telemetry.pickerSignal(28)==Telemetry.INTAKE,"intake retains id 29");
+        check(Telemetry.CORE_LABELS.length==33&&Telemetry.pickerSignal(28)==Telemetry.INTAKE,"intake retains id 29");
         for(int row=0;row<Telemetry.CORE_LABELS.length;row++){
             int id=Telemetry.pickerSignal(row);
             check(!Telemetry.noSource(id)&&Telemetry.pickerRow(id)==row,"gauge and graph signal mapping");
@@ -16,7 +16,7 @@ public class TilesTest {
         }
         int n=0;
         for(int g:Tiles.groups(p,false))for(int s:Tiles.group(g,p,false)){n++;
-            check(s>=0&&s<Telemetry.CORE||s==Telemetry.DRIVE_MODE,"only received signals are offered: "+s);}
+            check(Telemetry.pickerRow(s)>=0||s==Telemetry.DRIVE_MODE,"only received signals are offered: "+s);}
         check(n>=20,"most received signals are offered: "+n);
         check(Tiles.available(Telemetry.BOOST,p)&&Tiles.available(Telemetry.TPMS_FL,p)&&Tiles.available(Telemetry.INTAKE,p),"boost, tyres and intake are there");
         check(!Tiles.available(Telemetry.CLUTCH,p),"no clutch pedal signal reaches this build");

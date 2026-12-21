@@ -20,7 +20,9 @@ import com.veloster.neondrive.DriveSignals;
 import java.io.InputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import javax.microedition.khronos.egl.EGL10;
 import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.egl.EGLContext;
 import javax.microedition.khronos.opengles.GL10;
 
 /**
@@ -37,7 +39,7 @@ final class CarView extends FrameLayout implements Runnable {
     private static final int[] CHIP_TESTS = {CarState.TEST_LEFT, CarState.TEST_HAZARD, CarState.TEST_TAIL, CarState.TEST_HEAD,
         CarState.TEST_STOP, CarState.TEST_REVERSE, CarState.TEST_STEER, CarState.TEST_RIGHT};
     private static final String[] CHIP_NAMES = {"좌", "비상", "미등", "전조등", "브레이크", "후진", "핸들", "우"};
-    /** Second row: open / shut each hinged part by hand (no car signal for them yet). */
+    /** Second row: open / shut each hinged part in the preview, independent of vehicle switches. */
     private static final int[] OPEN_TESTS = {CarState.TEST_DOOR_L, CarState.TEST_DOOR_RF, CarState.TEST_DOOR_RR, CarState.TEST_BONNET,
         CarState.TEST_HATCH, CarState.TEST_MIRRORS};
     private static final int[] OPEN_PART = {CarModel.DOOR_L, CarModel.DOOR_RF, CarModel.DOOR_RR, CarModel.BONNET, CarModel.HATCH, CarModel.MIRROR_L};
@@ -51,7 +53,8 @@ final class CarView extends FrameLayout implements Runnable {
     private final Hud hud;
     private final SharedPreferences prefs;
     private Runnable onExit;
-    private boolean running, feedAvailable;
+    private volatile boolean running;
+    private boolean feedAvailable;
     private final CarFrameGate frameGate = new CarFrameGate();
     private volatile boolean meshPrepared;
     private boolean environmentPrepared;
@@ -233,6 +236,11 @@ final class CarView extends FrameLayout implements Runnable {
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inScaled = false;
+            // Opaque panorama and track surface. Keep the separate lamp maps at full precision.
+            if (name.endsWith(".jpg")) {
+                o.inPreferredConfig = Bitmap.Config.RGB_565;
+                o.inDither = true;
+            }
             Bitmap image = BitmapFactory.decodeStream(in, null, o);
             if (image == null) throw new java.io.IOException("Invalid texture " + name);
             return image;
@@ -249,6 +257,12 @@ final class CarView extends FrameLayout implements Runnable {
     void pause() {
         if (!running) return;
         running = false; removeCallbacks(this);
+        // queueEvent runs on the GL thread even when the surface has already gone.
+        gl.queueEvent(new Runnable() { public void run() {
+            EGL10 egl = (EGL10) EGLContext.getEGL();
+            EGLContext context = egl.eglGetCurrentContext();
+            if (context != null && !EGL10.EGL_NO_CONTEXT.equals(context)) renderer.releaseMesh();
+        }});
         gl.onPause();
         frameGate.paused();
         prefs.edit().putFloat("yaw", yaw).putFloat("pitch", pitch).putFloat("dist", dist).putInt("paint", paint).apply();
@@ -275,6 +289,7 @@ final class CarView extends FrameLayout implements Runnable {
         if (Float.isNaN(snap.steerDeg)) snap.steerDeg = readings[3];
         snap.speedKmh = speed;
         snap.live |= !Float.isNaN(speed) || !Float.isNaN(snap.steerDeg);
+        int previousOpen = state.liveOpen;
         state.update(snap.live ? snap : null, readings[0], readings[1], tests, now);
         int previous = tour.shot;
         boolean tracking = tour.update(auto && frameGate.ready() && !chipsShown && !snap.parkBrake && snap.gear != DriveSignals.GEAR_R, speed, readings[1], now);
@@ -301,7 +316,7 @@ final class CarView extends FrameLayout implements Runnable {
         }
         // The GL scene can move without recreating the toolbar and text on every frame.
         boolean showTitle = now < titleUntil;
-        if ((hudDirty && chipsShown) || titleVisible != showTitle || cinematic != cinemaReady(now) || (!tracking && now - lastHud >= 500)) {
+        if (previousOpen != state.liveOpen || (hudDirty && chipsShown) || titleVisible != showTitle || cinematic != cinemaReady(now) || (!tracking && now - lastHud >= 500)) {
             titleVisible = showTitle; hud.invalidate(); lastHud = now; hudDirty = false;
         }
         // At 60 Hz wait for the second vsync. A 33 ms timer after the work finishes drifts
@@ -341,6 +356,7 @@ final class CarView extends FrameLayout implements Runnable {
         }
         @Override public void onSurfaceChanged(GL10 g, int w, int h) { if (!broken) try { renderer.onSurfaceChanged(g, w, h); } catch (RuntimeException e) { fail(e); } }
         @Override public void onDrawFrame(GL10 g) {
+            if (!running) return;   // a pending frame must not upload the mesh again after release
             if (broken) { android.opengl.GLES20.glClearColor(0.035f, 0.04f, 0.055f, 1); android.opengl.GLES20.glClear(android.opengl.GLES20.GL_COLOR_BUFFER_BIT); return; }
             try {
                 final int drawnScene = renderer.drawFrame();
@@ -444,6 +460,7 @@ final class CarView extends FrameLayout implements Runnable {
             if (!chipsShown && (loadingScene < 0 || SystemClock.elapsedRealtime() < sceneProgressAt)) caption(c);
             // chips
             if (chipsShown) { for (int i = 0; i < CHIP_TESTS.length; i++) chip(c, i); for (int i = 0; i < OPEN_TESTS.length; i++) openChip(c, i); }
+            if (state.liveOpen != 0 && !sceneOpen && !paletteOpen) openings(c);
             if (paletteOpen) palette(c);
             if (sceneOpen) scenes(c);
             if (!sceneOpen && !paletteOpen) sceneProgress(c, SystemClock.elapsedRealtime());
@@ -522,6 +539,26 @@ final class CarView extends FrameLayout implements Runnable {
             if (index == CONTROLS && tests != 0) {
                 p.setColor(AMBER); c.drawCircle(x + width - 8, TOP + 8, 4, p);
             }
+        }
+
+        /** Identify a real opening even if it is on the far side of the current view. */
+        private void openings(Canvas c) {
+            StringBuilder names = new StringBuilder();
+            for (int i = 0; i < OPEN_TESTS.length; i++) {
+                if ((state.liveOpen & OPEN_TESTS[i]) == 0) continue;
+                if (names.length() > 0) names.append("  ·  ");
+                names.append(UiText.t(OPEN_NAMES[i]));
+            }
+            String label = names.toString(), status = UiText.t("열림");
+            p.setTextSize(16);
+            float tag = p.measureText(status) + 24, width = Math.min(754, p.measureText(label) + tag + 34);
+            float x = (800 - width) / 2, y = cinematic ? 34 : BAR_H + 9;
+            r.set(x, y, x + width, y + 36);
+            p.setColor(0xf5091521); c.drawRoundRect(r, 10, 10, p);
+            r.set(x + 4, y + 4, x + tag, y + 32);
+            p.setColor(AMBER); c.drawRoundRect(r, 7, 7, p);
+            text(c, status, x + (tag + 4) / 2, y + 24, 16, 0xff131921, Paint.Align.CENTER);
+            fit(c, label, 400 + tag / 2, y + 24, width - tag - 20, WHITE);
         }
 
         private void caption(Canvas c) {

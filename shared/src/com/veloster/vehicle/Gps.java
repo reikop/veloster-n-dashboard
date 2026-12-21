@@ -35,10 +35,6 @@ final class Gps implements LocationListener {
     }
     private static void ensure(Context c){
         if(running!=null)return;
-        // The taxi areas (23,000 points) and circuits decode on first use, a few hundred ms on the head unit: do it now, off
-        // the UI thread, rather than at the first fix inside a frame. Their decode is synchronized, so a frame that needs
-        // them sooner waits for this one instead of decoding twice.
-        new Thread("gps-areas"){public void run(){TaxiZones.at(0,0);Circuits.pick(0,0,-1);}}.start();
         Gps g=new Gps();g.startAt=g.logAt=SystemClock.elapsedRealtime();
         try{
             g.lm=(LocationManager)c.getSystemService(Context.LOCATION_SERVICE);
@@ -48,13 +44,19 @@ final class Gps implements LocationListener {
             android.util.Log.i("VehicleDash","GPS requested (gps provider enabled="+g.lm.isProviderEnabled(LocationManager.GPS_PROVIDER)+")");
         }catch(RuntimeException e){android.util.Log.w("VehicleDash","GPS unavailable: "+e);if(g.thread!=null)g.thread.quit();}   // no permission in a host app, no provider
     }
-    static void stop(){dashboard=false;release();}
+    static void stop(){dashboard=false;TaxiZones.release();release();}
     private static void release(){
         if(dashboard||web)return;
         Gps g=running;running=null;
         if(g!=null){try{g.lm.removeUpdates(g);}catch(RuntimeException e){/* already gone */}g.thread.quit();}
     }
-    @Override public void onLocationChanged(final Location l){ui.post(new Runnable(){public void run(){fix(l);}});}
+    @Override public void onLocationChanged(final Location l){
+        // DriveBoard.fix uses the winding roads only for an accurate fix from the head unit.
+        if(!GpsFix.externalActive()&&l.hasAccuracy()&&l.getAccuracy()>=0&&l.getAccuracy()<=35){
+            DriveRoad.prepareNear(l.getLatitude(),l.getLongitude());
+        }
+        ui.post(new Runnable(){public void run(){fix(l);}});
+    }
     private void fix(Location l){
         if(running!=this)return;
         if(GpsFix.externalActive())return;   // 외부 GPS delivers: its 10 Hz fixes stand in for these
@@ -69,7 +71,7 @@ final class Gps implements LocationListener {
         if(speed.valid&&speed.ageMs<2000)CircuitSession.LIVE.speed(speed.value);
         if(!extrasLogged){extrasLogged=true;logExtras(l);}
         if(now-logAt>=60000){
-            int z=TaxiZones.ready()?TaxiZones.at(GpsFix.lat,GpsFix.lon):-1;   // not decoded again just for this line while the dashboard is away
+            int z=dashboard&&TaxiZones.ready()?TaxiZones.at(GpsFix.lat,GpsFix.lon):-1;
             android.util.Log.i("VehicleDash","GPS "+fixes+" fixes in "+(now-logAt)/1000+" s, accuracy "+Math.round(GpsFix.accuracy)+" m, speed "+(Float.isNaN(GpsFix.speedKmh)?"none":Math.round(GpsFix.speedKmh)+" km/h")+", fare table "+(z<0?"none":TaxiZones.tariff(z)));
             fixes=0;logAt=now;
         }

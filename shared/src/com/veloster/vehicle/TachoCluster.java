@@ -135,7 +135,7 @@ final class TachoCluster extends ClusterKit {
     // ---- the still parts, drawn once ----
     @Override void trim(){super.trim();face=recycle(face);faceKey="";}
     private Bitmap buildFace(int acc){
-        Bitmap b=bitmap((int)W,(int)H);Canvas c=new Canvas(b);
+        Bitmap b=opaqueBitmap((int)W,(int)H);Canvas c=new Canvas(b);
         fill(c,0,0,W,H,BG);
         boolean mt=prof.trans==VehicleProfile.Trans.MT;
         cell(c,TL,false,true);cell(c,TL,true,true);cell(c,MID,false,false);cell(c,MID,true,false);cell(c,BL,false,true);cell(c,BL,true,true);

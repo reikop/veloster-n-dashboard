@@ -1,3 +1,5 @@
+package com.veloster.dashboard;
+
 import com.veloster.car3d.CarModel;
 import com.veloster.car3d.CarFrameGate;
 import com.veloster.car3d.CarScene;
@@ -14,7 +16,66 @@ import java.nio.file.Paths;
 public class Car3DTest {
     static void check(boolean v, String message) { if (!v) throw new AssertionError(message); }
 
+    /** Synthetic switch changes in otherwise stationary JSN frames. Bits 0..4 follow the model hinges. */
+    private static byte[] openings(int mask) {
+        byte[] packet = new byte[264];
+        byte[] records = {(byte)255,11,(byte)142,1,(byte)139,(byte)199,1,0,(byte)199,2,0,
+            9,8,3,0x40,(byte)0x81,0,0,0,0,0x10,
+            10,8,0,0,0x11,2,1,0,(byte)0x80,0};
+        if ((mask & 1) != 0) records[14] |= 1;
+        if ((mask & 2) != 0) records[17] |= 8;
+        if ((mask & 4) != 0) records[25] |= 0x80;
+        if ((mask & 8) != 0) records[15] |= 2;
+        if ((mask & 16) != 0) records[14] |= 0x10;
+        System.arraycopy(records,0,packet,0,records.length);
+        for (byte b : records) packet[263] ^= b;
+        return packet;
+    }
+
+    private static void switches() {
+        final DriveSignals data = new DriveSignals();
+        HscanFrameDecoder frames = new HscanFrameDecoder(new HscanFrameDecoder.Sink() {
+            public void record(int function, byte[] bytes, long at) { data.record(function,bytes,at); }
+        });
+        frames.setDriveActive(true);
+        DriveSignals.Snapshot snap = new DriveSignals.Snapshot();
+        for (int mask = 0; mask < 32; mask++) {
+            byte[] packet = openings(mask);
+            frames.accept(packet,0,24,1000);
+            frames.accept(packet,24,240,1000);
+            CarState body = new CarState();
+            body.update(data.snapshot(1000,snap),0,1000);
+            for (int i = 0; i < CarState.OPENINGS; i++)
+                check(body.open[i] == ((mask >> i) & 1), "hinge " + i + " in " + mask);
+            check(!snap.hazardSwitch && !snap.leftActive && !snap.rightActive && snap.parkBrake, "other switches unchanged");
+        }
+        CarState body = new CarState();
+        body.update(data.snapshot(1100,snap),CarState.TEST_MIRRORS,1100);
+        check(body.open[CarModel.MIRROR_R] == 1 && (body.liveOpen & CarState.TEST_MIRRORS) == 0,"mirror test stays separate");
+        data.record(10,new byte[7],1500);
+        data.record(9,new byte[8],2300);
+        body.update(data.snapshot(2300,snap),CarState.TEST_DOOR_L,2300);
+        check(body.liveOpen == CarState.TEST_DOOR_RR && body.open[CarModel.DOOR_L] == 1,"rear live plus driver preview");
+        body.update(data.snapshot(2500,snap),0,2500);
+        check(snap.live && body.liveOpen == 0 && body.animating(),"rear expires even with front data");
+        data.record(10,new byte[]{0,0,(byte)128,0,0,0,0,0},3000);
+        data.record(9,new byte[]{0,1,0,0,0,0,0,0},3000);
+        data.record(10,new byte[]{0,0,0,1,0,0,0,0},3200);
+        body.update(data.snapshot(3200,snap),0,3200);
+        check(body.liveOpen == CarState.TEST_DOOR_L,"no phantom left rear door");
+        data.record(9,new byte[]{0,0x32,6,0,0,0,0,0},3300);
+        byte[] invalid = new byte[8]; java.util.Arrays.fill(invalid,(byte)255);
+        data.record(9,invalid,3310); data.record(10,invalid,3310);
+        for (long t=3300;t<=4300;t+=100) body.update(data.snapshot(t,snap),0,t);
+        check(body.liveOpen == 0 && body.open[CarModel.DOOR_L] == 0,"unknown states and close animation");
+        frames.accept(openings(31),0,264,4400);
+        data.clear();
+        body.update(data.snapshot(4401,snap),0,4401);
+        check(!snap.live && !snap.rearRightOpen && !snap.hatchOpen && !snap.driverOpen && body.liveOpen == 0,"reused snapshot reset");
+    }
+
     public static void main(String[] args) throws Exception {
+        switches();
         CarFrameGate gate = new CarFrameGate();
         gate.surfaceCreated();
         check(!gate.ready() && gate.drawn(-1) < 0, "partial scene stays behind loader");

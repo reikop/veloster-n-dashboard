@@ -29,11 +29,6 @@ final class CircuitCluster extends ClusterKit {
     private static final float ROW=44,LIST_T=MT+58;
     { themed=true; }
 
-    @Override protected void tick(){
-        session.sync();
-        if(!GpsFix.fresh())session.expire();
-        else if(s[7].ageMs<2000)session.speed(v(7));
-    }
     /**
      * Where to draw the car now: moved on from the last fix at the speed between the last two, for up to LEAD_MS, along
      * the track (it keeps to the corners); off a circuit in a straight line. A slower car shows a small step back when
@@ -82,7 +77,7 @@ final class CircuitCluster extends ClusterKit {
         else if(session.circuit>=0){
             map(c);
             if(GpsFix.any()&&!GpsFix.fresh())hint(c,t("GPS 끊김"),MB-16);
-            else if(GpsFix.any()&&session.dist[session.circuit]>1000)hint(c,String.format(Locale.US,t("서킷까지 %s"),km(session.dist[session.circuit])),MB-16);
+            else if(GpsFix.any()&&session.dist[session.circuit]>CircuitSession.MAP_DOT_METRES)hint(c,String.format(Locale.US,t("서킷까지 %s"),km(session.dist[session.circuit])),MB-16);
             else if(CourseRecorder.LIVE.recording())hint(c,String.format(Locale.US,t("내 코스 기록 중 · %d m · 출발점으로 돌아오면 저장"),CourseRecorder.LIVE.metres()),MB-16);
             else if(lap.state()==CircuitLap.WAIT)hint(c,GpsFix.any()?t("출발선을 지나면 1랩이 시작됩니다"):t("GPS 신호를 기다리는 중"),MB-16);
         }else{
@@ -190,11 +185,12 @@ final class CircuitCluster extends ClusterKit {
     }
     /** The circuit's track and line (a stamped bitmap), the lap so far over it, and the car. */
     private void map(Canvas c){
+        if(session.track==null)session.prepareTrack();
         if(trackBmp==null||bmpFor!=session.circuit||bmpTheme!=Theme.current())drawTrack();
         blit(c,trackBmp,0,0,(int)(MR-ML),(int)(MB-MT),ML,MT,MR,MB);
         float[] b=lap.curPath();int bn=lap.curPoints();
         for(int i=1;i<bn;i++)line(c,sx(b[i*2-2]),sy(b[i*2-1]),sx(b[i*2]),sy(b[i*2+1]),3,ACC);
-        double[] d=!GpsFix.fresh()||Double.isNaN(lap.x())||session.dist[session.circuit]>1000?null:dot();   // far off (on the way there): no dot
+        double[] d=!GpsFix.fresh()||Double.isNaN(lap.x())||session.dist[session.circuit]>CircuitSession.MAP_DOT_METRES?null:dot();   // far off (on the way there): no dot
         if(d==null)return;
         if(bn>0)line(c,sx(b[bn*2-2]),sy(b[bn*2-1]),sx(d[0]),sy(d[1]),3,ACC);   // the lap's line runs on to the dot
         float px=clamp(sx(d[0]),ML+10,MR-10),py=clamp(sy(d[1]),MT+34,MB-30);   // off the map (paddock, the road in): pinned to its edge
@@ -253,8 +249,8 @@ final class CircuitCluster extends ClusterKit {
         bold(c,label,x,y+5,15,0xff081420,Paint.Align.CENTER);
     }
     private void drive(Canvas c){
-        DriveRoad[] roads=DriveRoad.ALL;
-        DriveRoad road=roads[roadIndex];
+        DriveRoad.Info[] roads=DriveRoad.LIST;
+        DriveRoad road=roads[roadIndex].path();
         fitLabel(c,t(road.name),28,86,21,219,TX);
         fitLabel(c,t(road.region)+"  ·  "+t(road.road),28,105,14,219,MU);
         switchMode(c);
@@ -484,7 +480,7 @@ final class CircuitCluster extends ClusterKit {
             trim();return true;
         }
         if(winding){
-            DriveRoad road=DriveRoad.ALL[roadIndex];
+            DriveRoad road=DriveRoad.LIST[roadIndex].path();
             if(x>=250&&x<350&&y>=MT&&y<MT+52){
                 reverseRoad=!reverseRoad;
                 if(ranking)DriveBoard.LIVE.request(DriveBoard.key(road,reverseRoad));
@@ -502,7 +498,7 @@ final class CircuitCluster extends ClusterKit {
                 if(x>=480&&x<790&&y>=104&&y<150)rankTab=(int)((x-480)*road.boundaries.length/310);
                 return true;
             }
-            if(x<480||x>790||y<104||y>=104+61*DriveRoad.ALL.length)return false;
+            if(x<480||x>790||y<104||y>=104+61*DriveRoad.LIST.length)return false;
             int next=(int)((y-104)/61);
             if(next!=roadIndex){reverseRoad=false;roadAhead=false;}
             roadIndex=next;roadFix=-1;

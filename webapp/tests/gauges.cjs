@@ -8,7 +8,7 @@ const readings=[87,4620,3,.82,99,91,64,12.5,-34.7,.23,-.09,22,38,14.2,81,88,162,
 const noop=()=>{}
 const storage=new Map()
 function open(){
- const text=[],elements={},sockets=[],turns=[],lamps=[],frames=[]
+ const ink={},text=[],elements={},sockets=[],turns=[],lamps=[],frames=[]
  let track=false,now=1000
  const showTrack=on=>{track=on;instruments.activate(true)}
  const liveSocket=()=>{
@@ -21,7 +21,7 @@ function open(){
   rotate(angle){turns.push(angle)},
   fill(){if(this.fillStyle==='#ff2a0c')lamps.push('warning')},
   stroke(){if(this.strokeStyle==='#205bff')lamps.push('peak')},
-  fillText(value){text.push(String(value).trim())},
+  fillText(value){ink[String(value).trim()]=this.fillStyle;text.push(String(value).trim())},
   createRadialGradient(){return {addColorStop:noop}},
   createLinearGradient(){return {addColorStop:noop}}
  },{get:(obj,key)=>obj[key]??noop})
@@ -48,18 +48,18 @@ function open(){
  instruments.activate(true)
  const send=(v,ms=100)=>{now+=ms;sockets.at(-1).onmessage({data:JSON.stringify(v)})}
  send(readings)
- return {$,text,send,sockets,showTrack,turns,lamps,advance,face:i=>{$('face').click();$('faces').children[i].click();$('meterApply').click()},tap:(x,y)=>$('meters').onclick({clientX:x,clientY:y})}
+ return {$,text,ink,send,sockets,showTrack,turns,lamps,advance,face:i=>{$('face').click();$('faces').children[i].click();$('meterApply').click()},tap:(x,y)=>$('meters').onclick({clientX:x,clientY:y})}
 }
-const {$,text,send,face,tap}=open()
+const {$,text,ink,send,face,tap}=open()
 const expected=[
- ['전체 조망','브레이크','12.5 bar','TPMS · psi','33','ESC','OFF','14.20','162','261'],
+ ['전체 조망','브레이크','12.5 bar','TPMS · psi','33','ESC','작동','14.20','162','261'],
  ['F1','GEAR','BRK','12.5 bar','오일 온도','냉각수 온도','N  CARBON    /    6000 rpm'],
  ['게이지','엔진 회전수','차량 속도','스로틀','오일 온도','냉각수 온도','브레이크 압력'],
  ['그래프','오일 온도','냉각수 온도','조향각','-34.7','−1분'],
  ['퍼포먼스','TPMS · psi','32','33','34','35','조향각','-34.7°','G FORCE','0.23 G','-0.09 G','12.5 bar','14.20 V'],
  ['타코','0.82 bar','흡기 온도','배터리 SOC','조향 속도','12.5 bar'],
  ['나이트','14.20 V','km/h','RPM','오일','냉각수'],
- ['레트로 VFD','14.20 V','TCS OFF','ESC OFF','BRAKE','SHIFT','ABS','TURBO'],
+ ['레트로 VFD','14.20 V','TCS ACT','ESC ACT','BRAKE','SHIFT','ABS ACT','TURBO','TPMS'],
  ['DF게이지','TURBO','OIL','WATER','TEMP','×100kPa','°C','1.5','0.8','0','130','100']
 ]
 assert.equal($('faces').children.length,expected.length)
@@ -77,6 +77,33 @@ face(6)
 const hot=readings.slice();hot[5]=110;send(hot)
 assert(text.includes('냉각수 과열'))
 hot[18]=28;send(hot);assert(text.includes('타이어 공기압 낮음'))
+face(7);send(hot)
+assert(text.includes('ABS ACT')&&!text.includes('TCS OFF')&&!text.includes('ESC OFF'))
+const vfdOn={...ink}
+const quiet=readings.slice();quiet[7]=3;quiet[1]=6600;quiet[23]=0;send(quiet)
+for(const key of ['BRAKE','ESC ACT','TPMS'])assert.notEqual(ink[key],vfdOn[key],key)
+const off=ink.SHIFT;quiet[30]=1;send(quiet);assert.notEqual(off,ink.SHIFT)
+const thermal=[...readings.slice(0,29),34,32,28,30,...readings.slice(29)]
+face(0)
+for(const packet of [readings,thermal]){
+ for(const states of [[0,0,0],[1,0,0],[0,1,0],[0,0,1],[1,1,0],[null,null,null]]){
+  const sample=packet.slice()
+  sample.splice(22,3,...states)
+  send(sample)
+  for(const [k,name] of ['TCS','ESC','ABS'].entries()){
+   const row=text.indexOf(name)
+   assert(row>=0,name)
+   assert.equal(text[row+1],states[k]==null?'—':states[k]?'작동':'비작동',name)
+  }
+  if(states.includes(1))assert.notEqual(ink['작동'],ink['비작동'])
+ }
+}
+send(thermal);assert(text.includes('TPMS · psi'))
+tap(240,493);assert(text.includes('TPMS · °C')&&text.includes('28'))
+tap(240,493);assert(text.includes('TPMS · psi'))
+tap(240,493);send(readings);assert(text.includes('TPMS · psi'))
+face(4);send(thermal);assert(text.includes('28°C'))
+send(readings);assert(!text.includes('28°C'))
 face(1);hot[30]=1;hot[31]=6400;send(hot)
 assert(text.includes('SHIFT ↑')&&text.includes('N  CARBON    /    6400 rpm'))
 send(readings)
@@ -88,16 +115,25 @@ function pick(index,style){
   group.click()
   for(const b of $('signalChoices').children)fields.set(b.textContent,b)
  }
- assert.equal(fields.size,29)
+ assert.equal(fields.size,33)
  fields.get(index).click()
  $('meterApply').click()
  assert(!$('fieldPicker').open)
 }
-tap(90,431);pick('배터리 전압');assert(text.includes('14.20 V'))
+tap(90,431);pick('앞 오른쪽 공기압');send(thermal)
+tap(90,431);assert(text.includes('32 °C')&&!$('fieldPicker').open)
+tap(90,431);assert(text.includes('33 psi'))
+tap(90,409);pick('배터리 전압');send(readings);assert(text.includes('14.20 V'))
 face(2);$('gaugeCount').children[1].click()
 assert(text.includes('토크'))
 tap(260,460);pick('앞 왼쪽 공기압',1);assert(text.includes('앞 왼쪽 공기압'))
-face(3);$('windowSize').children[1].click();tap(10,450);pick('횡가속')
+send(thermal);assert(!text.includes('psi · 34°C'))
+tap(260,460);assert(text.includes('앞 왼쪽 타이어 온도')&&!$('fieldPicker').open)
+tap(260,460);assert(text.includes('앞 왼쪽 공기압'))
+face(3);$('windowSize').children[1].click()
+tap(10,450);pick('뒤 왼쪽 타이어 온도');send(thermal)
+assert(text.includes('뒤 왼쪽 타이어 온도')&&text.includes('28'))
+send(readings);tap(10,450);pick('횡가속')
 assert(text.includes('−5분')&&text.includes('횡가속'))
 const again=open()
 assert(again.text.includes('−5분')&&again.text.includes('횡가속'))
@@ -268,6 +304,9 @@ expected.forEach(([name,...fields],i)=>{
  wide.face(i)
  for(const field of fields)assert(wide.text.includes(field),name+' landscape missing '+field)
 })
+wide.face(0);wide.send(thermal);wide.tap(672,312)
+assert(wide.text.includes('TPMS · °C')&&wide.text.includes('28'))
+wide.send(readings);assert(wide.text.includes('TPMS · psi'))
 wide.face(1);wide.tap(600,285)
 assert.equal(wide.$('previewIndex').textContent,'02 / 02')
 wide.$('meterCancel').click()

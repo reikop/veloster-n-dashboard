@@ -25,7 +25,8 @@ final class EcoCluster {
     private final float[] outline=new float[4*BARS];
     private final Frame frame=new Frame();
     private final float[] v=frame.value;
-    private final EcoGraphs graphs=new EcoGraphs();
+    private EcoGraphs graphs;
+    void trim(){graphs=null;}
     private static final class DialStyle {
         final int ink;
         final String label;
@@ -60,7 +61,7 @@ final class EcoCluster {
     private static int clampGoal(int tenths){return Math.max(10,Math.min(999,tenths));}
     void goal(int tenths){goalTenths=tenths==clampGoal(tenths)?tenths:0;}
     int goal(){return goalTenths;}
-    void leave(){settingGoal=editing=engine=false;efficiency=Efficiency.NONE;}
+    void leave(){trim();settingGoal=editing=engine=false;efficiency=Efficiency.NONE;}
     boolean back(){
         if(editing || settingGoal){editing=settingGoal=false;return true;}
         if(!engine)return false;
@@ -397,7 +398,10 @@ final class EcoCluster {
         }
     }
     void draw(Canvas c,Telemetry data,Telemetry.Sample[] samples,long now,float aspect){
-        if(engine){graphs.draw(c,data,now);return;}
+        if(engine){
+            if(graphs==null)graphs=new EcoGraphs();
+            graphs.draw(c,data,now);return;
+        }
         data.ecoFrame(frame,now);
         pen.setColor(BG);c.drawRect(0,52,800,480,pen);
         gauge(c,samples[8],aspect);

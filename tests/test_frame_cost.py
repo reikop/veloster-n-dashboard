@@ -25,7 +25,7 @@ PATH = '''public class Path {
  public void arcTo(RectF o,float start,float sweep){for(int i=0;i<=24;i++){double a=Math.toRadians(start+sweep*i/24);at(o.centerX()+o.width()/2*(float)Math.cos(a),o.centerY()+o.height()/2*(float)Math.sin(a));}}
 }'''
 PAINT = '''public class Paint {
- public static int ANTI_ALIAS_FLAG=1,FILTER_BITMAP_FLAG=2;int color=0xff000000;float size=12,width=1;Typeface type=Typeface.DEFAULT;
+ public static int ANTI_ALIAS_FLAG=1,FILTER_BITMAP_FLAG=2,DITHER_FLAG=4;int color=0xff000000;float size=12,width=1;Typeface type=Typeface.DEFAULT;
  public enum Align{LEFT,CENTER,RIGHT}public enum Style{FILL,STROKE}public enum Cap{BUTT,ROUND,SQUARE}public enum Join{MITER,ROUND,BEVEL}
  Style style=Style.FILL;Cap cap=Cap.BUTT;Join join=Join.MITER;
  public Paint(){}public Paint(int f){}
@@ -37,7 +37,7 @@ PAINT = '''public class Paint {
  public float measureText(String s){Canvas.measures++;float n=0;for(int i=0;i<s.length();i++)n+=s.charAt(i)>0x2e80?1:s.charAt(i)==' '?.3f:.56f;return n*size;}
 }'''
 CANVAS = '''public class Canvas {
- public static long area,shapes,glyphs,calls,measures;public static java.util.Map<String,Long> by;
+ public static long area,shapes,glyphs,calls,measures,software;public static java.util.Map<String,Long> by;
  private static final java.util.Set<String> SEEN=new java.util.HashSet<String>();
  // AOSP 4.2 hwui defaults: 1 MB of alpha per shape kind and 10 MB for paths, least recently used out first.
  private static final java.util.Map<String,java.util.LinkedHashMap<String,Long>> KEPT=new java.util.HashMap<String,java.util.LinkedHashMap<String,Long>>();
@@ -51,12 +51,16 @@ CANVAS = '''public class Canvas {
  }
  public static void forget(){KEPT.clear();HELD.clear();SEEN.clear();}
  public java.util.List<String> texts=new java.util.ArrayList<String>();private int depth;
- public Canvas(Bitmap b){}public Canvas(int w,int h){}
+ private final boolean bitmap;
+ public Canvas(Bitmap b){bitmap=true;}public Canvas(int w,int h){bitmap=false;}
  // The doubles' own keys are not the dashboard's garbage: this subtracts them from the allocation count.
  public static long own;static final com.sun.management.ThreadMXBean MX=(com.sun.management.ThreadMXBean)java.lang.management.ManagementFactory.getThreadMXBean();
  public static long bytes(){return MX.getThreadAllocatedBytes(Thread.currentThread().getId());}
- private static void shape(String kind,Paint p,String key,float w,float h){
-  calls++;float s=p.style==Paint.Style.FILL?0:p.width;
+ private void shape(String kind,Paint p,String key,float w,float h){
+  calls++;
+  // A software canvas paints into an existing bitmap. Count each shape, without touching HWUI's mask caches.
+  if(bitmap){software++;return;}
+  float s=p.style==Paint.Style.FILL?0:p.width;
   long a=(long)((w+s+2)*(h+s+2));
   if(hit(kind,key+p.style+s+p.cap+p.join,a))return;
   shapes++;area+=a;
@@ -117,17 +121,17 @@ public final class FrameCost {
   r.setTabScroll(DashboardPage.reveal(page,0));
   r.setPerformancePage(page==DashboardPage.PERFORMANCE);
   r.setGraphLayout(page==DashboardPage.GRAPHS?new GraphLayout():null);r.setGaugeLayout(page==DashboardPage.GAUGES?new GaugeLayout():null);
-  if(page==DashboardPage.F1)r.formula.load(context);
+  if(page==DashboardPage.F1)r.formula().load(context);
   if(page==DashboardPage.DRAG)r.loadDrag(context);
   if(page==DashboardPage.CASSETTE)r.loadDeck(context);
   if(page==DashboardPage.TAXI)r.loadTaxi(context,TaxiMeter.KOREA);
-  if(page==DashboardPage.RACER)r.racer.bind(context.getAssets(),new android.content.SharedPreferences(){
+  if(page==DashboardPage.RACER)r.racer().bind(context.getAssets(),new android.content.SharedPreferences(){
    public String getString(String k,String d){return d;}public Editor edit(){throw new AssertionError();}});
   return r;
  }
  public static void main(String[] args)throws Exception{
   com.veloster.i18n.UiText.configure("ko","ko");boolean why=args.length>1;
-  String[] names={"overview","f1","gauges","graphs","performance","taxi","records","race","lambda","tacho","neon","night","","hud","gcircle","warp","drag","cassette","show","circuit","car3d","retro","apex","racer","eco"};
+  String[] names={"overview","f1","gauges","graphs","performance","taxi","records","race","lambda","tacho","neon","night","","hud","gcircle","warp","drag","cassette","show","circuit","car3d","retro","apex","racer","eco","namp"};
   java.util.List<String> runs=new java.util.ArrayList<String>();
   for(int i=0;i<names.length;i++)if(i!=DashboardPage.NEON&&i!=DashboardPage.CAR3D&&names[i].length()>0)runs.add(names[i]);
   for(int i=2;i<=9;i++)runs.add("retro-"+i);
@@ -152,27 +156,37 @@ public final class FrameCost {
    int warm=Math.max(40,130000/step),frames=60;long now=100000,bytes=0,cpu=0;
    if(page!=DashboardPage.ECO&&page!=DashboardPage.GRAPHS)warm=200;
    Canvas canvas=new Canvas(800,480);
+   PageCeremony entryEffect=new PageCeremony();
+   Canvas face=new Canvas(800,480){
+    public void scale(float x,float y){throw new AssertionError("entry rescales every glyph");}
+   };
+   for(int i=0;i<10;i++){entryEffect.begin(face,page,i*.1f);face.restore();}
    for(int n=0;n<warm+frames;n++){
     now+=step;double s=now/1000.0;
     if(now%100==0||step>=100)feed(t,s,now);
     stats.update(now,f(t,5,now),now,f(t,0,now),f(t,Telemetry.BOOST,now),f(t,11,now),f(t,12,now),now,f(t,2,now),f(t,9,now));
     if(base.equals("circuit")&&n%Math.max(1,1000/step)==0){GpsFix.set(38.089075+4e-6*n,128.426802+3e-6*n,5);GpsFix.speedKmh=kmh(s);}
     meter.update(kmh(s),step,12);if(page==DashboardPage.TAXI)r.setTaxi(meter,kmh(s),12,false,-1);
-    MediaState.Snapshot track=audio.snapshot(1000+(now-100000));
-    if(n==warm){Canvas.shapes=Canvas.area=Canvas.glyphs=Canvas.calls=Canvas.measures=Canvas.own=0;bytes=cpu=0;Canvas.by=why?new java.util.HashMap<String,Long>():null;}
+    // A static track never exercises the changing tape radii. Advance the widget position once a second.
+    long elapsed=now-100000;
+    if(page==DashboardPage.CASSETTE&&elapsed%1000<step)
+     audio.update(1,false,null,false,null,true,94000+elapsed,false,0,false,1000+elapsed);
+    MediaState.Snapshot track=audio.snapshot(1000+elapsed);
+    if(n==warm){Canvas.shapes=Canvas.area=Canvas.glyphs=Canvas.calls=Canvas.measures=Canvas.own=Canvas.software=0;bytes=cpu=0;Canvas.by=why?new java.util.HashMap<String,Long>():null;}
     canvas.texts.clear();long m=Canvas.bytes(),c=System.nanoTime();
     r.draw(canvas,800,480,page==DashboardPage.F1,t,now,6500,false,track);
     cpu+=System.nanoTime()-c;bytes+=Canvas.bytes()-m;
    }
    double shapes1=Canvas.shapes/(double)frames,area1=Canvas.area/1000.0/frames,glyphs1=Canvas.glyphs/(double)frames,kb=(bytes-Canvas.own)/1024.0/frames;
    long calls1=Canvas.calls/frames,measures1=Canvas.measures/frames;
+   double software1=Canvas.software/(double)frames;
    java.util.Map<String,Long> steady=Canvas.by;
    // The tab's entry sweep over an already drawn screen.
    Canvas.shapes=Canvas.area=0;if(why)Canvas.by=new java.util.HashMap<String,Long>();r.enter(page);int sweep=0;
    for(;sweep<40;sweep++){now+=30;canvas.texts.clear();r.draw(canvas,800,480,page==DashboardPage.F1,t,now,6500,false,audio.snapshot(1000+(now-100000)));}
    double entry=Canvas.area/1000.0/sweep;
-   System.out.println(String.format(java.util.Locale.US,"%-14s shapes %6.1f  kpx %7.1f  entry kpx %7.1f  glyphs %5.1f  calls %4d  measures %4d  KB %6.1f",
-    name,shapes1,area1,entry,glyphs1,calls1,measures1,kb));
+   System.out.println(String.format(java.util.Locale.US,"%-14s shapes %6.1f  kpx %7.1f  entry kpx %7.1f  glyphs %5.1f  calls %4d  measures %4d  KB %6.1f  software %5.1f",
+    name,shapes1,area1,entry,glyphs1,calls1,measures1,kb,software1));
    if(why)for(java.util.Map<String,Long> by:java.util.Arrays.asList(steady,Canvas.by)){System.out.println(by==steady?"   steady":"   entry");java.util.List<java.util.Map.Entry<String,Long>> top=new java.util.ArrayList<java.util.Map.Entry<String,Long>>(by.entrySet());
     java.util.Collections.sort(top,new java.util.Comparator<java.util.Map.Entry<String,Long>>(){public int compare(java.util.Map.Entry<String,Long> a,java.util.Map.Entry<String,Long> b){return b.getValue().compareTo(a.getValue());}});
     for(int i=0;i<Math.min(8,top.size());i++)System.out.println("    "+top.get(i).getKey()+"  "+top.get(i).getValue()/frames);}
@@ -196,11 +210,20 @@ class FrameCostTests(unittest.TestCase):
     def test_screens_reuse_their_shapes(self):
         """A full 800 x 480 screen is 384 kpx. Before this check three screens redrew 1,000 to 2,900 kpx every frame."""
         rows = [line.split() for line in measure().splitlines()]
-        self.assertEqual(35, len(rows))
+        self.assertEqual(36, len(rows))
         for row in rows:
             name, steady, entry = row[0], float(row[4]), float(row[7])
             self.assertLess(steady, 10, name + ': new shapes every frame')
             self.assertLess(entry, 30, name + ': new shapes in every entry frame')
+            measures = int(row[row.index('measures') + 1])
+            if name == 'overview':
+                self.assertLess(measures, 75, 'avoid measuring the same card values twice')
+            if name == 'graphs':
+                self.assertLess(measures, 16, 'reuse header and tab widths across frames')
+                # The default three one-minute histories alone used to allocate over 10 KiB per draw.
+                self.assertLess(float(row[row.index('KB') + 1]), 8, 'reuse the plot buffer across graphs and frames')
+            if name == 'cassette':
+                self.assertLess(float(row[-1]), 4, 'tape should not repaint every ring into a bitmap each frame')
 
 
 if __name__ == '__main__':

@@ -104,6 +104,9 @@ final class CarRenderer {
 
     // ---- GL thread -----------------------------------------------------------------------------------------------
     void onSurfaceCreated(GL10 unused, EGLConfig config) {
+        // A new context can reuse the previous one's numeric handles.
+        vbo = ibo = motionIbo = null;
+        texBase = texGlow = 0;
         synchronized (lock) { uploaded = false; skyUploaded = false; plateUploaded = false; texSky = texEnvCube = texPlate = texAsphalt = 0; }   // a new context: every buffer and texture is gone
         body = new Program(cubeVS(BODY_VS), cubeFS(BODY_FS)); lamp = new Program(cubeVS(LAMP_VS), cubeFS(LAMP_FS));
         glass = new Program(cubeVS(BODY_VS), cubeFS(GLASS_FS)); floor = new Program(FLOOR_VS, cubeFS(FLOOR_FS)); halo = new Program(HALO_VS, HALO_FS); rim = new Program(RIM_VS, RIM_FS); sky = new Program(SKY_VS, SKY_FS);
@@ -243,6 +246,19 @@ final class CarRenderer {
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
         return sc;
+    }
+
+    /** GL thread, before pausing. Some drivers keep a host copy of every glBufferData
+     * upload past context teardown. A retained context can upload the same mesh on resume. */
+    void releaseMesh() {
+        if (vbo == null) return;
+        GLES20.glDeleteBuffers(vbo.length, vbo, 0);
+        GLES20.glDeleteBuffers(ibo.length, ibo, 0);
+        GLES20.glDeleteBuffers(motionIbo.length, motionIbo, 0);
+        vbo = ibo = motionIbo = null;
+        GLES20.glDeleteTextures(2, new int[] {texBase, texGlow}, 0);
+        texBase = texGlow = 0;
+        synchronized (lock) { uploaded = false; }
     }
 
     private void upload(CarModel m, Bitmap base, Bitmap glowMap) {

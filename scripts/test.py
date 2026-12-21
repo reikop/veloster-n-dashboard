@@ -23,19 +23,20 @@ def main():
     sources = [ROOT / "shared/src/com/veloster/vehicle/Telemetry.java", ROOT / "shared/src/com/veloster/vehicle/Fmt.java",
                ROOT / "shared/src/com/veloster/i18n/UiText.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/HscanFrameDecoder.java",
+               ROOT / "apps/dashboard/src/com/veloster/dashboard/TyrePoll.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/NaviOsdRequest.java", ROOT / "apps/dashboard/src/com/veloster/dashboard/OsdSlots.java",
                ROOT / "shared/src/com/veloster/vehicle/OsdSkin.java", ROOT / "shared/src/com/veloster/vehicle/NaviTurn.java",
                ROOT / "shared/src/com/veloster/vehicle/NaviLanes.java", ROOT / "shared/src/com/veloster/vehicle/NaviSafety.java",
                ROOT / "shared/src/com/veloster/vehicle/RoadAhead.java"]
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
-    sources += [neon / (name + ".java") for name in ("DriveSignals", "DriveModel", "HscanFrames", "CarPaint", "Theme", "SolarClock", "PixelFont")]
+    sources += [neon / (name + ".java") for name in ("DriveSignals", "DriveModel", "DriveFeed", "CarPaint", "Theme", "SolarClock", "PixelFont")]
     sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "RebootRequest", "QuickEntryPolicy")]
     tests = sorted((ROOT / "tests").glob("*Test.java"))
     sources += [ROOT / "shared/src/com/veloster/diagnostics/ErrorLog.java", ROOT / "shared/src/com/veloster/vehicle/DashboardPage.java", ROOT / "shared/src/com/veloster/vehicle/HeaderClock.java",
                 ROOT / "shared/src/com/veloster/vehicle/TaxiMeter.java"]
     # Pure-Java parts ported from the i30 PD build (sung9155/i30-pd-dashboard, MIT) and their tests.
     sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in
-                ("NaviTrip", "RacerGauges", "EcoReadings", "DashMotion", "DragTrace", "DragBoard", "DeckMotion", "TapePalette", "GuideLayout", "MediaState", "FloatBounds", "OverviewLayout", "VehicleProfile", "ShiftGuide", "Theme", "Records", "SettingsBackup", "DriveStats", "GearRatios", "ShiftCoach", "RevMatch", "DayNight", "DayPhase", "Tiles", "TaxiTariff", "TaxiZones", "TaxiZoneData", "DriveModes", "SpeedChime")]
+                ("NaviTrip", "RacerGauges", "EcoReadings", "DashMotion", "DragTrace", "DragBoard", "DeckMotion", "AmpSpectrum", "AmpQueue", "TapePalette", "GuideLayout", "MediaState", "FloatBounds", "OverviewLayout", "VehicleProfile", "ShiftGuide", "Theme", "Records", "SettingsBackup", "DriveStats", "GearRatios", "ShiftCoach", "RevMatch", "DayNight", "DayPhase", "Tiles", "TaxiTariff", "TaxiZones", "TaxiZoneData", "DriveModes", "SpeedChime")]
     # 설정 → 글꼴: the font reader and the system font change (FontManager runs it on the head unit).
     sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in ("FontFile", "SystemFonts", "BundledFonts", "RecordedEngine", "EngineSamplePack", "EnginePackZip", "SoundYield")]
     # Circuit screen: the circuits (OpenStreetMap, ODbL), lap detection and the lap clock (i30 PD build v1.17.7).

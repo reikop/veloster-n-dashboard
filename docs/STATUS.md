@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-20**. Both car apps and all installers use **1.20.2**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-22**. Both car apps and all installers use **1.20.3**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -18,6 +18,10 @@ Reviewed **2026-12-20**. Both car apps and all installers use **1.20.2**. The la
 The installer checks the live product, SDK and incremental build. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.20.3 (56) and My Apps 1.20.3 (42)](releases/v1.20.3.md) add N-Amp (beta), opt-in tyre temperatures and door status to the dashboard. Screens share telemetry, defer loading and store opaque backgrounds in 16-bit colour. Artwork stays visible until the home screen takes over. N-Amp uses Android’s audio recording permission for playback visualisation while visible. It does not open the microphone or save or send audio. Host tests and emulator checks do not establish in-car performance, audio and iPod support, wheel order, or door and warning lamp behaviour. My Apps receives a version bump only.
+
+## Previous releases
 
 [N Dashboard 1.20.2 (55) and My Apps 1.20.2 (41)](releases/v1.20.2.md) give the circuit screen the winding roads' header and ranking panel (lap and sector tabs, this car's place, the first six) and open circuit standings in N Drive's shared ranking dialog. One opt-in now covers the circuit, winding and drag rankings (and 공유 중지 stops all three); before, a winding or drag claim also posted circuit laps without asking. The head unit fetches a board only while its panel is open, and the app-link route now carries the circuit commands. Host tests and rendered screens only; not yet in the car. My Apps receives a version bump only.
 
@@ -70,6 +74,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-22 · [1.20.3 변경 내역](releases/v1.20.3.md)**
+
+N 계기판 1.20.3(56)에 N앰프(beta), 선택형 타이어 온도와 문 열림 표시를 추가했습니다. 여러 화면이 차량 데이터 수신 경로를 공유하고 필요한 시점에 자원을 불러옵니다. 불투명한 고정 배경은 16비트로 보관하며 홈 전환까지 그림을 유지합니다. N앰프는 화면에 보일 때 재생 신호를 시각화하기 위해 Android 오디오 녹음 권한을 사용합니다. 마이크를 열거나 소리를 저장·전송하지 않습니다. 호스트와 에뮬레이터에서 점검했으며 실차 성능, 오디오·iPod, 타이어 온도와 뒷바퀴 좌우 순서, 문·경고등 신호는 미확인입니다. 내 앱 1.20.3(42)은 버전만 변경했습니다.
 
 **2026-12-20 · [1.20.2 변경 내역](releases/v1.20.2.md)**
 

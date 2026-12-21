@@ -9,6 +9,8 @@ import java.util.Locale;
 final class VfdCluster extends ClusterKit {
     private static final int ON=0xff4ff3d3,GHOST=0xff0b211d,AMB=0xffffb23e,AMB_GHOST=0xff261b09,RED=0xffff4b3a,DIM=0xff44ac96,BOX=0xff163a33;
 
+    boolean brakeNow,shiftNow,lowPressure;
+    private static final String[] STATUS={"TCS ACT","ESC ACT","BRAKE","SHIFT","ABS ACT"};
     void windows(Canvas c,RetroFascia fascia){
         fascia.window(c,34,184,322,323,9,0xff031410);
         fascia.window(c,334,184,766,323,9,0xff02100e);
@@ -37,9 +39,9 @@ final class VfdCluster extends ClusterKit {
         seg7(c,sp,269,193,117,ON,GHOST,false);
         mono(c,"KM/H",315,309,15,DIM,Paint.Align.RIGHT);
         // warning words, lit only while on
-        String[] w={"TCS OFF","ESC OFF","BRAKE","SHIFT","ABS"};
-        boolean[] on={v(Telemetry.TCS)>0,v(Telemetry.ESC)>0,v(10)>35,rpm>prof.redline-500,v(Telemetry.ABS)>0};
-        for(int i=0;i<w.length;i++)mono(c,w[i],63+i*65,346,13,on[i]?AMB:0xff604830,Paint.Align.CENTER);
+        boolean[] on={v(Telemetry.TCS)>0,v(Telemetry.ESC)>0,brakeNow,shiftNow,v(Telemetry.ABS)>0};
+        for(int i=0;i<STATUS.length;i++)mono(c,STATUS[i],63+i*65,346,13,on[i]?AMB:0xff604830,Paint.Align.CENTER);
+        mono(c,"TPMS",515,346,13,lowPressure?AMB:0xff604830,Paint.Align.CENTER);
         seg7(c,Float.isNaN(rpm)?"----":Fmt.f("%4d",Math.round(rpm/10f)*10),670,196,73,AMB,AMB_GHOST,false);
         mono(c,"RPM",736,266,18,AMB,Paint.Align.RIGHT);
         for(int i=0;i<40;i++){
@@ -71,19 +73,11 @@ final class VfdCluster extends ClusterKit {
         seg7(c,Float.isNaN(boost)?"---":(boost<0?"-":" ")+Fmt.f("%.1f",Math.abs(boost)),584,428,24,ON,GHOST,false);
         float volts=v(Telemetry.BAT_VOLTAGE);
         seg7(c,fmt("%.1f",volts).replace("—","--.-"),764,384,22,ON,GHOST,false);mono(c,"V",612,400,12,DIM,Paint.Align.LEFT);
-        seg7(c,st==null?"---.-":Fmt.f("%.1f",trip()),764,412,22,ON,GHOST,false);mono(c,"TRIP",612,428,12,DIM,Paint.Align.LEFT);
+        seg7(c,st==null?"---.-":Fmt.f("%.1f",tripKm),764,412,22,ON,GHOST,false);mono(c,"TRIP",612,428,12,DIM,Paint.Align.LEFT);
         Calendar k=Calendar.getInstance();
         seg7(c,Fmt.f("%02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),764,438,18,AMB,AMB_GHOST,false);
     }
-    private float tripKm;
-    private long tripAt;
-    /** Distance since the app started, from the speed seen between frames (every frame, whatever page shows). */
-    @Override protected void tick(){
-        float v=v(7);
-        if(tripAt!=0&&!Float.isNaN(v)&&now-tripAt<2000)tripKm+=v*(now-tripAt)/3600000f;
-        tripAt=now;
-    }
-    private float trip(){return tripKm;}
+    float tripKm;
     private void box(Canvas c,float x,float w,String label){outline(c,x,358,x+w,462,6,1,BOX);mono(c,label,x+10,376,13,DIM,Paint.Align.LEFT);}
     /** 16-cell bar; cells below lowWarn or from highWarn up turn amber / red. */
     private void hbar(Canvas c,float x,float frac,int lowWarn,int highWarn){

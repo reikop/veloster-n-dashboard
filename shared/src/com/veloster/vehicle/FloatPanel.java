@@ -207,7 +207,7 @@ public final class FloatPanel {
     /** Records the cells without drawing (the dashboard's own frame, while the window is down), so a peak reached there
      *  counts and the line graph has no hole. */
     public static void track(int n,Telemetry.Sample[] q,VehicleProfile prof,long now){
-        for(int i=0;i<n;i++){int sig=signal(i,prof);record(i,sig,value(q,sig),now);}
+        for(int i=0;i<n;i++){int sig=shownSignal(i,prof,q);record(i,sig,value(q,sig),now);}
     }
     private static int lastLook;
     /** Every frame tick: records the line graphs and says whether the window would look different from the last tick
@@ -216,12 +216,12 @@ public final class FloatPanel {
     private static int key(int sig,float v){long k=Tiles.textKey(fmt(sig),v);return (int)(k^(k>>>32));}
     public static boolean tick(int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
         int h=17;h=h*31+skinNow();h=h*31+alpha;h=h*31+color;h=h*31+corner;h=h*31+Theme.current().id.hashCode();
-        for(int i=0;i<n;i++){int sig=signal(i,prof);float v=value(q,sig),f=frac(sig,v);record(i,sig,v,now);
+        for(int i=0;i<n;i++){int sig=shownSignal(i,prof,q);float v=value(q,sig),f=frac(sig,v);record(i,sig,v,now);
             h=h*31+sig;h=h*31+key(sig,v);if(sig==DCT2)h=h*31+valText(q,sig,v).hashCode();h=h*31+Tiles.level(fmt(sig),v);h=h*31+graphs[i];
             h=h*31+(Float.isNaN(f)?-1:Math.round(Math.max(0,Math.min(1,f))*cellW(CARD,size)));
             if(graphs[i]==LINE)h=h*31+histHead[i]*64+histN[i];
             float pk=peak(i,sig);if(!Float.isNaN(pk))h=h*31+key(sig,pk);
-            if(quad(sig)){quadTexts(q,sig);for(int w=0;w<4;w++)h=h*31+QV[w].hashCode()+QL[w]+QT[w].hashCode()*7;}}
+            if(quad(sig)){quadTexts(q,sig);for(int w=0;w<4;w++)h=h*31+QV[w].hashCode()+QL[w];}}
         int s=shape==OFF?lastShape:shape;
         if(!musicOnly(s,n))h=h*31+shiftStep(q,prof,now);   // the shift light on the window's edge
         if(s==PILL||s==GEARBOX||s==SHIFT||s==WEDGE||s==TOWER||s==VRPM||s==VCAP){Telemetry.Sample rm=q[0],gm=q[8];float rf=rm!=null&&rm.valid?Tiles.fraction(0,rm.value):Float.NaN;
@@ -269,6 +269,24 @@ public final class FloatPanel {
             java.util.Arrays.fill(gAt,0);
         }
     }
+    private static final Tiles.TyreView tyresView=new Tiles.TyreView(MAX_CELLS);
+    public static int shownSignal(int k,VehicleProfile p,Telemetry.Sample[] q){
+        int sig=signal(k,p);
+        if(sig==QUAD_P)return tyresView.heat(k,Tiles.TIRES,q)?QUAD_T:QUAD_P;
+        return tyresView.signal(k,sig,q);
+    }
+    /** Leave the heading and the rest of the window available to open the dashboard. */
+    public static boolean tapTyre(float x,float y,VehicleProfile p,Telemetry.Sample[] q){
+        float[][] rects=cellRects(shape,count,size);
+        for(int i=0;i<rects.length;i++){
+            float[] a=rects[i];
+            if(x<a[0]||x>=a[2]||y<a[1]+(a[3]-a[1])*.25f||y>=a[3])continue;
+            if(vrMusic(shape)&&i>=count-(shape==VCAP?2:1))return false;
+            int sig=signal(i,p);
+            return tyresView.toggle(i,sig==QUAD_P?Tiles.TIRES:sig,q);
+        }
+        return false;
+    }
     public static int signal(int k,VehicleProfile p){
         int s=cells[k];
         switch(content){
@@ -302,14 +320,19 @@ public final class FloatPanel {
     static String valText(Telemetry.Sample[] q,int sig,float v){
         if(sig!=DCT2||q==null)return Tiles.text(fmt(sig),v);
         return Tiles.text(Telemetry.CLUTCH_ODD,value(q,Telemetry.CLUTCH_ODD))+"·"+Tiles.text(Telemetry.CLUTCH_EVEN,value(q,Telemetry.CLUTCH_EVEN));}
-    static final String[] QV=new String[4];static final int[] QL=new int[4];
-    /** With the pressures (QUAD_P): each wheel's temperature ("21°"), or "" until the BCM has answered. */
-    static final String[] QT=new String[4];
-    /** The four wheels' texts and levels into QV / QL. */
-    static void quadTexts(Telemetry.Sample[] q,int sig){for(int w=0;w<4;w++){int s=quadSig(sig,w);Telemetry.Sample m=q[s];float v=m!=null&&m.valid?m.value:Float.NaN;QV[w]=Tiles.text(s,v);QL[w]=Tiles.level(s,v);
-        Telemetry.Sample t=sig==QUAD_P?q[Telemetry.TIRE_TEMP_FL+w]:null;QT[w]=t!=null&&t.valid&&!Float.isNaN(t.value)?Tiles.tyreTemp(t.value)+"°":"";}}
+    static final String[] QV=new String[4];
+    static final int[] QL=new int[4];
+    static void quadTexts(Telemetry.Sample[] q,int sig){
+        for(int w=0;w<4;w++){
+            int id=quadSig(sig,w);
+            Telemetry.Sample m=q[id];
+            float v=m!=null&&m.valid?m.value:Float.NaN;
+            QV[w]=Tiles.text(id,v);
+            QL[w]=Tiles.level(id,v);
+        }
+    }
     /** The four wheels on one line (FL FR RL RR), for small places. */
-    public static String inline(Telemetry.Sample[] q,int sig){quadTexts(q,sig);return QV[0]+" "+QV[1]+" · "+QV[2]+" "+QV[3];}
+    public static String inline(Telemetry.Sample[] q,int sig){quadTexts(q,sig);return QV[0]+" "+QV[1]+" / "+QV[2]+" "+QV[3];}
     /** 세로 띠 + RPM's own 자동 (it has the rpm as its bar, so no rpm row): boost, coolant, the four tyres, intake (diesel: soot),
      *  battery, outside air, and in the box under them (shown while no track plays) the range left, short enough for the large box. */
     public static final int[] AUTO_VR_PETROL={Telemetry.BOOST,2,QUAD_P,QUAD_T,DCT2,Telemetry.INTAKE,Telemetry.RANGE,Telemetry.ENGINE_LOAD,Telemetry.AVG_FUEL},
@@ -317,7 +340,7 @@ public final class FloatPanel {
     public static int resolve(int c,int k,VehicleProfile p){boolean diesel=p!=null&&p.fuel==VehicleProfile.Fuel.DIESEL;
         if(c>=0&&(p==null||available(c,p)))return c;
         int s=shape==OFF?lastShape:shape;int[] a=s==VRPM?(diesel?AUTO_VR_DIESEL:AUTO_VR_PETROL):s==VCAP?(diesel?AUTO_VC_DIESEL:AUTO_VC_PETROL):diesel?AUTO_DIESEL:AUTO_PETROL;
-        int j=0;for(int x:a)if(p==null||available(x,p)){if(j==k)return x;j++;}   // a reading this car lacks (no DCT clutches on a 6MT) gives its place to the next
+        int j=0;for(int x:a)if(x!=QUAD_T&&(p==null||available(x,p))){if(j==k)return x;j++;}   // a reading this car lacks (no DCT clutches on a 6MT) gives its place to the next
         return a[Math.min(k,a.length-1)];}
     /** 세로 캡슐's own 자동: boost in the dial, then coolant, tyre pressures, both DCT clutches, tyre temperatures, intake (diesel: soot); a playing track takes the last two rows. */
     public static final int[] AUTO_VC_PETROL={Telemetry.BOOST,2,QUAD_P,DCT2,QUAD_T,Telemetry.INTAKE,Telemetry.ENGINE_LOAD,Telemetry.AVG_FUEL,Telemetry.RANGE},
@@ -402,7 +425,7 @@ public final class FloatPanel {
         d.val=valText(LAST_Q,sig,v);String u=Telemetry.UNITS[fmt(sig)];d.unit=u==null?"":u;d.f=glide(i,frac(sig,v));d.lv=Tiles.level(fmt(sig),v);
         d.zero=zero(sig);d.pk=Float.isNaN(pk)?null:Tiles.text(fmt(sig),pk);d.pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
         d.first=first;d.bar=g!=NUM;d.quad=null;
-        if(quad(sig)){quadTexts(LAST_Q,sig);System.arraycopy(QV,0,d.q4,0,4);System.arraycopy(QL,0,d.l4,0,4);System.arraycopy(QT,0,d.t4,0,4);d.quad=d.q4;d.val=QV[0]+" "+QV[1]+" · "+QV[2]+" "+QV[3];d.f=Float.NaN;d.lv=0;}}
+        if(quad(sig)){quadTexts(LAST_Q,sig);System.arraycopy(QV,0,d.q4,0,4);System.arraycopy(QL,0,d.l4,0,4);d.quad=d.q4;d.val=QV[0]+" "+QV[1]+" / "+QV[2]+" "+QV[3];d.f=Float.NaN;d.lv=0;}}
     /** Draws the window (shape, n cells, size) at 0,0 from the samples (index = signal). */
     private static VehicleProfile gearProf;
     /** The gear as the dashboard pages show it (P / R / N from the selector, M4 in the manual gate), "-" for none. */
@@ -424,7 +447,7 @@ public final class FloatPanel {
         dnSource=DayNight.source(dim,il,lamp,phase);}
     public static void draw(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
         dayNight(q,now);
-        for(int i=0;i<n;i++){SIG[i]=signal(i,prof);G[i]=graphs[i];}
+        for(int i=0;i<n;i++){SIG[i]=shownSignal(i,prof,q);G[i]=graphs[i];}
         gearProf=prof;
         draw(c,shape,n,size,q,SIG,G,0,true,now);
         float sl=shape>OFF&&!musicOnly(shape,n)?shiftLevel(q,prof):Float.NaN;
@@ -444,6 +467,7 @@ public final class FloatPanel {
         for(int i=0;i<d.length;i++){float f0=Tiles.fraction(i,0),f1=Tiles.fraction(i,1),v=Float.isNaN(f0)||Float.isNaN(f1)||f1==f0?0:(.55f-f0)/(f1-f0);
             if(i==0)v=3500;else if(i==1)v=96;else if(i==2)v=88;
             else if(i>=Telemetry.TPMS_FL&&i<=Telemetry.TPMS_RR)v=i==Telemetry.TPMS_FR?37:i==Telemetry.TPMS_RL?35:36;
+            else if(Telemetry.tyreTemperature(i))v=34-(i-Telemetry.TIRE_TEMP_FL)*2;
             else if(Telemetry.noSource(i))v=Float.NaN;else if(i==7)v=87;else if(i==8)v=3;else if(i==9)v=35;else if(i==Telemetry.BOOST)v=.42f;
             else if(i==Telemetry.INTAKE)v=34;else if(i==Telemetry.BAT_VOLTAGE)v=13.8f;else if(i==Telemetry.AMBIENT)v=14;
             d[i]=new Telemetry.Sample(v,!Float.isNaN(v),false,true,false,0);}
@@ -528,20 +552,24 @@ public final class FloatPanel {
             if(!Float.isNaN(pk)&&g!=LINE){String ps="▲ "+Tiles.text(fmt(sig),pk);   // the peak, small, top right (left out when the name leaves no room)
                 if(width(label(sig),12*k,Typeface.DEFAULT_BOLD)+width(ps,10*k,Typeface.DEFAULT)+20*k<=cw)text(c,ps,x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);}
             if(Float.isNaN(f)||g==NUM||g==LINE&&!drawn(i,sig)){   // nothing to graph (no value yet, or the line has no history): the value alone, large, in the middle
-                float vw=width(val,30*k,Typeface.DEFAULT_BOLD),uw=width(unit,12*k,Typeface.DEFAULT),x0=x+(cw-(vw+3*k+uw))/2;
-                text(c,val,x0,y+ch-13*k,30*k,Float.isNaN(v)?MUT:col,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);text(c,unit,x0+vw+3*k,y+ch-13*k,12*k,MUT,Paint.Align.LEFT,Typeface.DEFAULT);continue;}
+                float uw=width(unit,12*k,Typeface.DEFAULT),fontSize=30*k;
+                float vw=width(val,fontSize,Typeface.DEFAULT_BOLD);
+                fontSize*=Math.min(1,(cw-15*k-uw)/Math.max(1,vw));
+                vw=width(val,fontSize,Typeface.DEFAULT_BOLD);
+                float x0=x+(cw-(vw+3*k+uw))/2;
+                text(c,val,x0,y+ch-13*k,fontSize,Float.isNaN(v)?MUT:col,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);text(c,unit,x0+vw+3*k,y+ch-13*k,12*k,MUT,Paint.Align.LEFT,Typeface.DEFAULT);continue;}
             if(g==LINE){   // the value on the name's line (the unit gives way to a long name), the last 30 s below it
                 float nw=width(label(sig),12*k,Typeface.DEFAULT_BOLD),vw=width(val,21*k,Typeface.DEFAULT_BOLD),uw=width(unit,10*k,Typeface.DEFAULT);
                 boolean fits=nw+vw+uw+26*k<=cw;float right=x+cw-8*k;
                 if(fits){text(c,unit,right,y+20*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);right-=uw+3*k;}
-                text(c,val,right,y+21*k,21*k,col,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
+                text(c,val,right,y+21*k,21*k*Math.min(1,Math.max(28*k,right-x-nw-12*k)/Math.max(1,vw)),col,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
                 line(c,i,sig,x+8*k,y+29*k,x+cw-8*k,y+ch-7*k,k,lv);
                 if(!Float.isNaN(pf)){float t2=y+29*k,b2=y+ch-7*k,py=b2-Math.max(0,Math.min(1,pf))*(b2-t2);p.setColor(0x99ffffff);   // the peak as a dotted line across the graph
                     for(float xx=x+8*k;xx<x+cw-8*k;xx+=5*k)c.drawRect(xx,py-.5f,Math.min(xx+2.5f*k,x+cw-8*k),py+.5f,p);}
                 continue;}
             float uw=width(unit,11*k,Typeface.DEFAULT);
             text(c,unit,x+cw-10*k,y+ch-15*k,11*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
-            text(c,val,x+cw-10*k-uw-3*k,y+ch-15*k,26*k,col,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
+            text(c,val,x+cw-10*k-uw-3*k,y+ch-15*k,26*k*Math.min(1,(cw-uw-20*k)/Math.max(1,width(val,26*k,Typeface.DEFAULT_BOLD))),col,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
             float bl=x+8*k,br=x+cw-8*k;
             if(g==LED){   // lit segments, the top fifth amber
                 int segs=Math.max(8,Math.round((br-bl)/(8*k)));float sw=(br-bl)/segs,bt=y+ch-11*k,bb=bt+6*k;float z0=zero(sig),fc=Float.isNaN(f)?z0:Math.max(0,Math.min(1,f));int litA=Math.round(Math.min(z0,fc)*segs),lit=Math.round(Math.max(z0,fc)*segs);
@@ -563,7 +591,11 @@ public final class FloatPanel {
         if(quad(sig)){if(st()){p.setStyle(Paint.Style.FILL);p.setColor(BG);c.drawCircle(cx,cy,rad,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(EDGE);c.drawCircle(cx,cy,rad-.5f,p);p.setStyle(Paint.Style.FILL);
                 p.setColor(DIV);c.drawRect(cx-.5f,cy-d*.2f,cx+.5f,cy+d*.2f,p);text(c,label(sig),cx,cy+ar*.84f,10*k,MUT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
             if(!dy())return;quadTexts(LAST_Q,sig);float s2=Math.min(15*k,d*.14f);
-            for(int w=0;w<4;w++)text(c,QV[w],cx+(w%2==0?-1:1)*d*.2f,cy+(w<2?-d*.06f:d*.16f),s2,QL[w]==2?HOT:QL[w]==1?WARM:TXT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+            for(int w=0;w<4;w++){
+                String reading=QV[w];
+                float scale=Math.min(1,d*.38f/Math.max(1,width(reading,s2,Typeface.DEFAULT_BOLD)));
+                text(c,reading,cx+(w%2==0?-1:1)*d*.21f,cy+(w<2?-d*.06f:d*.16f),s2*scale,QL[w]==2?HOT:QL[w]==1?WARM:TXT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+            }
             return;}
         int lv=Tiles.level(fmt(sig),v),col=lv==2?HOT:lv==1?WARM:TXT;float f=glide(slot,frac(sig,v));
         r.set(cx-ar,cy-ar,cx+ar,cy+ar);
@@ -605,29 +637,26 @@ public final class FloatPanel {
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f*s);p.setColor(lv==2?HOT:lv==1?WARM:ACC);c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
         p.setColor(0xffffffff);c.drawCircle(lastX,lastY,2.2f*s,p);
     }
-    /** The four wheels (QV / QL, QT) in the cell under its name, as a car seen from above (FloatPanel.tyres). */
+    /** The four wheels (QV / QL) in the cell under its name, as a car seen from above (FloatPanel.tyres). */
     static void quad(Canvas c,float x,float y,float cw,float ch,float k,int ink,int line,Typeface face){
-        tyres(c,x+4*k,y+20*k,cw-8*k,ch-22*k,k,QV,QL,QT,ink,line,face);
+        tyres(c,x+4*k,y+20*k,cw-8*k,ch-22*k,k,QV,QL,ink,line,face);
     }
     /** Four pressures beside the projected wheels. Low readings use the skin's warning colours. */
-    static void tyres(Canvas c,float x,float y,float w,float h,float k,String[] v,int[] lv,String[] t,int ink,int line,Typeface face){
-        boolean lt=FloatSkin.light(skinNow());boolean temps=t!=null&&(t[0].length()+t[1].length()+t[2].length()+t[3].length())>0;
+    static void tyres(Canvas c,float x,float y,float w,float h,float k,String[] v,int[] lv,int ink,int line,Typeface face){
+        boolean lt=FloatSkin.light(skinNow());
         float s=Math.min(18*k,h/2.35f),height=Math.min(h,w*.44f),aw=height*.25f;
-        // fit the width: the temperatures go first (a narrow column), then the numbers shrink
         float room=(w-2*aw)*.5f-2*k,required=0;
         for(int i=0;i<4;i++)required=Math.max(required,width(v[i],s,face));
-        float tws=0;if(temps)for(int i=0;i<4;i++)tws=Math.max(tws,width(t[i],s*.62f,Typeface.DEFAULT));
-        if(temps&&required+tws+2*k>room)temps=false;
         if(required>room&&required>0)s*=Math.max(0,room)/required;
-        float ts=s*.62f,cx=x+w/2;
+        float cx=x+w/2;
         TpmsCar.draw(c,cx,y+(h-height)/2,height);
         for(int i=0;i<4;i++){
             boolean right=i%2==1;
             int col=lt?FloatSkin.warn(lv[i],ink,true):lv[i]==2?HOT:lv[i]==1?WARM:ink;
-            float lx=cx+(right?1:-1)*(aw+2*k),base=y+h*(i<2?.27f:.74f)+s*.36f,pw=width(v[i],s,face);
+            float lx=cx+(right?1:-1)*(aw+2*k),base=y+h*(i<2?.27f:.74f)+s*.36f;
             Paint.Align al=right?Paint.Align.LEFT:Paint.Align.RIGHT;
             text(c,v[i],lx,base,s,col,al,face);
-            if(temps&&!t[i].isEmpty())text(c,t[i],right?lx+pw+2*k:lx-pw-2*k,base,ts,lt?0xff6e6e73:MUT,al,Typeface.DEFAULT);}
+        }
     }
     private static void fill(Canvas c,float l,float tp,float rr,float bt,int color){p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawRect(l,tp,rr,bt,p);}
     private static void text(Canvas c,String s,float x,float y,float size,int color,Paint.Align a,Typeface face){

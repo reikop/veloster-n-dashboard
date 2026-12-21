@@ -99,6 +99,10 @@ public class PerformancePreview {
   check(shortScreen.texts.contains("--:--")&&!shortScreen.texts.contains("-0:00"),"no borrowed timing");
   shortScreen.write(folder+"/tape-cover.png");
   Canvas cover=tapeFrame(deck,audio,1820);
+  for(String layer:new String[]{"pedalFace","boostFace","tapeWindow"})
+   EntryChecks.checkLayer(deck,"cassette",layer,android.graphics.Bitmap.Config.RGB_565);
+  for(String layer:new String[]{"shell","printed"})
+   EntryChecks.checkLayer(deck,"cassette",layer,android.graphics.Bitmap.Config.ARGB_8888);
   deck.setArtwork(null);
   Canvas noCover=tapeFrame(deck,audio,1820);
   check(cover.pixel(590,385)!=noCover.pixel(590,385),"cover on the lower right");
@@ -321,11 +325,20 @@ public class PerformancePreview {
   DashboardPage.setCurrent(DashboardPage.OVERVIEW);
  }
  public static void main(String[] args)throws Exception{
-  for(String lang:new String[]{"ko","en"}){
-   UiText.configure(lang,lang);Canvas header=new Canvas(800,480);PitRenderer nav=new PitRenderer();
-   nav.draw(header,800,480,false,new Telemetry(),1000);
-   check(!header.texts.contains("KO")&&!header.texts.contains("EN"),"language choice lives in settings, not the header");
+  {
+   PitRenderer nav=new PitRenderer();
+   for(String lang:new String[]{"ko","en","ko","en"}){
+    UiText.configure(lang,lang);
+    for(boolean twelve:new boolean[]{false,true,true,false}){
+     Canvas header=new Canvas(800,480);nav.setClock12(twelve);
+     nav.draw(header,800,480,false,new Telemetry(),1000);
+     check(!header.texts.contains("KO")&&!header.texts.contains("EN"),"language choice lives in settings, not the header");
+     check(header.texts.contains(UiText.t("게이지")),"tab follows language changes");
+     check((header.texts.contains("AM")||header.texts.contains("PM"))==twelve,"clock responds immediately to format switch");
+    }
+   }
   }
+  EntryChecks.lazyOverview();
   eco(args[0]);
   check(android.graphics.BitmapFactory.reads==0&&!TpmsCar.hasSide(),"ECO works without car artwork");
   UiText.configure("en","en");
@@ -361,9 +374,21 @@ public class PerformancePreview {
   FloatPanel.skin=FloatPanel.N_STYLE;
   Canvas oneCell=new Canvas(248,128);
   FloatPanel.drawCell(oneCell,FloatPanel.CARD,3,FloatPanel.example(),FloatPanel.QUAD_P,FloatPanel.NUM,0,1000);
-  check(oneCell.texts.contains("37")&&oneCell.texts.contains("35"),"compact tyre readings");
+  check(oneCell.texts.contains("37")&&oneCell.texts.contains("35")&&!oneCell.texts.contains("32°"),"compact tyre readings");
   oneCell.write(args[0]+"/tpms-card.png");
   check((oneCell.pixel(124,53)&255)>160&&(oneCell.pixel(124,88)&255)<120,"compact tyre illustration");
+  int oldShape=FloatPanel.shape,oldN=FloatPanel.count,oldSize=FloatPanel.size,oldContent=FloatPanel.content;
+  FloatPanel.shape=FloatPanel.CARD;FloatPanel.count=1;FloatPanel.size=3;FloatPanel.content=FloatPanel.CUSTOM;
+  FloatPanel.cells[0]=FloatPanel.QUAD_P;
+  Telemetry.Sample[] testTyres=FloatPanel.example();
+  check(!FloatPanel.tapTyre(50,4,prof,testTyres)&&FloatPanel.tapTyre(50,69,prof,testTyres),"tap float readings only");
+  check(FloatPanel.shownSignal(0,prof,testTyres)==FloatPanel.QUAD_T,"float heat");
+  Canvas compactHeat=new Canvas(248,128);
+  FloatPanel.draw(compactHeat,FloatPanel.CARD,1,3,testTyres,prof,1000);
+  check(compactHeat.texts.contains("32")&&compactHeat.texts.contains("28"),"float temperature grid");
+  compactHeat.write(args[0]+"/tpms-temperature.png");
+  check(FloatPanel.tapTyre(50,69,prof,testTyres)&&FloatPanel.shownSignal(0,prof,testTyres)==FloatPanel.QUAD_P,"float back");
+  FloatPanel.shape=oldShape;FloatPanel.count=oldN;FloatPanel.size=oldSize;FloatPanel.content=oldContent;
   FloatPanel.cells[0]=Telemetry.BAT_VOLTAGE;
   int[][] presets={{Telemetry.BAT_VOLTAGE},{7,0,8,Telemetry.BOOST},{1,2,Telemetry.INTAKE,Telemetry.AMBIENT},
                    {Telemetry.TPMS_FL,Telemetry.TPMS_FR,Telemetry.TPMS_RL,Telemetry.TPMS_RR}};
@@ -381,7 +406,7 @@ public class PerformancePreview {
      FloatPanel.drawStill(preview,shape,n,z,FloatPanel.example(),prof,1000);
      check(preview.save()==1,"balanced floating canvas");preview.restore();
      if(i==FloatPanel.TYRES){
-      check(preview.texts.contains("35")&&preview.texts.contains("37"),"all wheel pressures");
+      check(preview.texts.toString().contains("35")&&preview.texts.toString().contains("37"),"all wheel pressures");
       if(n==1)check(FloatPanel.signal(0,prof)==FloatPanel.QUAD_P,"mini fits four wheels");
      }
      Canvas live=new Canvas(w,h);
@@ -552,6 +577,89 @@ public class PerformancePreview {
    Canvas missing=new Canvas(800,480);tyreView.draw(missing,800,480,false,new Telemetry(),80000);
    check(missing.texts.contains("—")&&!missing.texts.contains("24")&&!missing.texts.contains("29"),"no invented tyre data");
   }
+  Telemetry warm=fixture();
+  warm.enableTyreTemperature(true);
+  byte[] heat=new byte[23];heat[0]=98;heat[1]=(byte)192;heat[2]=11;
+  heat[3]=heat[4]=(byte)255;
+  for(int k=0;k<4;k++){heat[7+k*4]=(byte)165;heat[8+k*4]=(byte)(84-2*k);heat[9+k*4]=1;}
+  check(warm.tyreReply(warm.tyreSession(),heat,1000),"temperature sample");
+  UiText.configure("ko","ko");
+  for(int x:new int[]{574,656,738}){
+   tyreView.screenTap(DashboardPage.APEX,x,143);
+   Canvas liveTyres=new Canvas(800,480);tyreView.draw(liveTyres,800,480,false,warm,1000);
+   check(liveTyres.texts.contains("34°C")&&liveTyres.texts.contains("28°C")&&liveTyres.texts.contains("37"),"temperatures with pressures "+liveTyres.texts);
+   liveTyres.write(args[0]+"/tyre-heat-"+x+".png");
+  }
+  PitRenderer controlsView=new PitRenderer();
+  controlsView.setPage(DashboardPage.OVERVIEW);
+  for(int flags:new int[]{0,2,64,4,66,70,-1,-2,-3}){
+   Telemetry controls=fixture();
+   byte[] frame=new byte[8];
+   if(flags==-2)java.util.Arrays.fill(frame,(byte)255);
+   else frame[1]=(byte)(flags==-3?70:flags);
+   if(flags!=-1)controls.hscanJsn(0xc7,0x5a,frame,1000);
+   if(flags==0)controls.hscanJsn(0xc7,0x5d,new byte[]{3,0,0,0},1000);
+   Canvas overviewControls=new Canvas(800,480);
+   controlsView.draw(overviewControls,800,480,false,controls,flags==-3?3000:1000);
+   int[] masks={2,64,4};
+   for(int k=0;k<3;k++){
+    String name=Telemetry.LABELS[Telemetry.TCS+k];
+    int row=overviewControls.texts.indexOf(name);
+    String want=flags<0?"—":(flags&masks[k])!=0?"작동":"비작동";
+    check(row>=0&&want.equals(overviewControls.texts.get(row+1)),name+" flags "+flags+" "+overviewControls.texts);
+   }
+   if(flags==66)overviewControls.write(args[0]+"/overview-controls.png");
+  }
+  PitRenderer heatOverview=new PitRenderer();
+  heatOverview.setPage(DashboardPage.OVERVIEW);
+  Canvas allWheels=new Canvas(800,480);heatOverview.draw(allWheels,800,480,false,warm,1000);
+  check(allWheels.texts.contains("psi")&&!allWheels.texts.contains("28°"),"overview pressure first");
+  allWheels.write(args[0]+"/tyre-overview-psi.png");
+  check(heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"overview to temperature");
+  allWheels=new Canvas(800,480);heatOverview.draw(allWheels,800,480,false,warm,1000);
+  check(allWheels.texts.contains("°C")&&allWheels.texts.contains("28")&&allWheels.texts.contains("34"),"overview heat");
+  check(heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"overview back");
+  allWheels.write(args[0]+"/tyre-overview.png");
+  GaugeLayout wheels=new GaugeLayout();
+  for(int k=0;k<4;k++)wheels.set(k,Telemetry.TPMS_FL+k,k%3);
+  wheels.set(4,Telemetry.TIRE_TEMP_RL,2);wheels.set(5,Telemetry.TIRE_TEMP_RR,2);
+  Canvas cardHeat=new Canvas(800,480);heatOverview.setPage(DashboardPage.GAUGES);heatOverview.setGaugeLayout(wheels);heatOverview.draw(cardHeat,800,480,false,warm,1000);
+  check(cardHeat.texts.contains("psi  ·  28°C")&&cardHeat.texts.contains("psi  ·  30°C"),"gauge temperatures");
+  cardHeat.write(args[0]+"/tyre-gauges.png");
+  wheels.dense(true);
+  check(heatOverview.tyreTap(DashboardPage.GAUGES,0,Telemetry.TPMS_FL),"dense gauge tap");
+  Canvas denseHeat=new Canvas(800,480);heatOverview.draw(denseHeat,800,480,false,warm,1000);
+  check(denseHeat.texts.contains("34")&&denseHeat.texts.contains("psi")&&!denseHeat.texts.contains("psi  ·  32°C"),"dense gauge heat");
+  denseHeat.write(args[0]+"/tyre-dense.png");
+  GraphLayout lines=new GraphLayout();lines.signal(0,Telemetry.TPMS_FR);lines.signal(1,Telemetry.TIRE_TEMP_RL);
+  Canvas graphHeat=new Canvas(800,480);new GraphRenderer().draw(graphHeat,warm,1000,lines);
+  check(graphHeat.texts.contains("psi  ·  32°C"),"graph temperatures");
+  graphHeat.write(args[0]+"/tyre-graphs.png");
+  for(int layout:new int[]{Tiles.F1,Tiles.RACE}){
+   int page=layout==Tiles.F1?DashboardPage.F1:DashboardPage.RACE,old=Tiles.picked[layout][0];
+   Tiles.picked[layout][0]=Tiles.TIRES;
+   PitRenderer compact=new PitRenderer();compact.setPage(page);
+   compact.draw(new Canvas(800,480),800,480,layout==Tiles.F1,warm,1000);
+   check(compact.tyreTap(page,0,Tiles.TIRES),"tap four tyres "+page);
+   if(layout==Tiles.RACE)check(compact.screenTap(page,612,252),"right TPMS to heat");
+   Canvas switched=new Canvas(800,480);compact.draw(switched,800,480,layout==Tiles.F1,warm,1000);
+   check(switched.texts.contains("28")&&switched.texts.contains("34"),"four temperatures "+page);
+   switched.write(args[0]+"/tyre-"+(layout==Tiles.F1?"f1":"race")+".png");
+   if(layout==Tiles.RACE){
+    check(compact.screenTap(page,604,127),"music on");
+    Canvas musicHeat=new Canvas(800,480);compact.draw(musicHeat,800,480,false,warm,1000);
+    check(musicHeat.texts.contains("TPMS °C 34 32 28 30"),"compact music tyre line");
+    check(!compact.screenTap(page,612,300)&&compact.screenTap(page,612,252),"tap only in music header");
+   }
+   Tiles.picked[layout][0]=old;
+  }
+  heatOverview.setGaugeLayout(null);heatOverview.setPage(DashboardPage.OVERVIEW);
+  check(heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"temperature before expiry");
+  Canvas expired=new Canvas(800,480);heatOverview.draw(expired,800,480,false,warm,31000);
+  check(expired.texts.contains("psi")&&expired.texts.contains("37")&&!heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"pressure after expiry");
+  Canvas staleTyres=new Canvas(800,480);tyreView.draw(staleTyres,800,480,false,warm,31000);
+  check(!staleTyres.texts.contains("34°C")&&staleTyres.texts.contains("37"),"stale temperatures removed independently");
+  UiText.configure("en","en");
   // circuit and winding share the header and the ranking panel
   final java.util.Map<String,String> prefs=new java.util.HashMap<String,String>();
   prefs.put("token","0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
@@ -576,7 +684,7 @@ public class PerformancePreview {
   check(cir.screenTap(DashboardPage.CIRCUIT,638,80),"winding ranking opens");
   Canvas roads=new Canvas(800,480);cir.draw(roads,800,480,false,fixture(),1000);roads.write(args[0]+"/winding-rank.png");
   check(roads.texts.contains(UiText.t("완주"))&&roads.texts.contains(UiText.t("코스")),"winding ranking panel");
-  cassette(args[0]);
+  cassette(args[0]);AmpPreview.render(args[0]);
   PitRenderer race=new PitRenderer();race.setRecords(new DriveStats());
   race.setPage(DashboardPage.RACE);
   check(race.screenTap(DashboardPage.RACE,740,142),"speed cell opens music");
@@ -802,9 +910,10 @@ public class PerformancePreview {
     r.setGaugeLayout(page==2?gauges:null);
     Telemetry data=fixture();
     Canvas live=new Canvas(800,480);r.draw(live,800,480,page==1,data,1000);
-    check(live.texts.contains("2190")&&live.texts.contains("75"),"live rpm and speed, page "+page);
+    java.util.List<String> rpm=page==0?java.util.Arrays.asList("RPM","2","1","9","0"):java.util.Arrays.asList("2190");
+    check(java.util.Collections.indexOfSubList(live.texts,rpm)>=0&&live.texts.contains("75"),"live rpm and speed, page "+page);
     Canvas stale=new Canvas(800,480);r.draw(stale,800,480,page==1,data,61000);
-    check(stale.texts.contains("—")&&!stale.texts.contains("2190")&&!stale.texts.contains("75"),"no stale value");
+    check(stale.texts.contains("—")&&java.util.Collections.indexOfSubList(stale.texts,rpm)<0&&!stale.texts.contains("2190")&&!stale.texts.contains("75"),"no stale value");
     for(String text:live.texts){
      if(lang.equals("en"))check(!text.matches(".*[가-힣].*"),"untranslated: "+text);
      check(!text.contains("NaN")&&!text.contains("Infinity"),"valid formatted values");
@@ -834,6 +943,31 @@ public class PerformancePreview {
      c.write(args[0]+"/retro-"+style+".png");
     }
    }
+   Telemetry lamps=fixture();
+   lamps.hscanJsn(0xc7,0x5a,new byte[]{0,0x46,0,0,0,0,0,0},1000);
+   lamps.rpm(new byte[]{0,0x60,(byte)0xe0,0,0,0,0,0},1000); // 6200 rpm, above the selected 6000
+   byte[] braked=new byte[40];braked[4]=3;braked[1]=60;braked[22]=1;
+   braked[29]=28;braked[31]=37;braked[33]=36;braked[35]=35;lamps.additional(braked,1000);
+   retro.setTurns(true,true);
+   Canvas control=new Canvas(800,480);retro.draw(control,800,480,false,lamps,1000);
+   check(!control.texts.contains("TCS OFF")&&!control.texts.contains("ESC OFF")&&!control.texts.contains("ABS WARN"),"control activity is not OFF or a fault "+style);
+   control.write(args[0]+"/activity-"+style+".png");
+   if(style==DashboardPage.RETRO_VFD){
+    Canvas later=new Canvas(800,480);retro.draw(later,800,480,false,lamps,1000,6500);
+    int shiftPixels=0;
+    for(int x=244;x<294;x++)for(int y=328;y<344;y++)if(control.pixel(x,y)!=later.pixel(x,y))shiftPixels++;
+    check(shiftPixels>6,"VFD follows shift target");
+   }
+   lamps=fixture();
+   lamps.hscanJsn(0xc7,0x5a,new byte[8],1000);
+   lamps.hscanJsn(0xc7,0x5d,new byte[]{3,0,0,0},1000);
+   lamps.hscanJsn(0xc7,0x12,new byte[]{1,0,0,0,0,0,0,0},1000);
+   lamps.hscanJsn(0xc7,0x22,new byte[]{2,0,0,0,0,0,0,0},1000);
+   Canvas lit=new Canvas(800,480);retro.draw(lit,800,480,false,lamps,1000);
+   for(String key:new String[]{"TCS OFF","ABS WARN","CHECK ENGINE","LOW FUEL"})
+    check(lit.texts.contains(key),"live lamp: "+key+" on "+style);
+   lit.write(args[0]+"/lamps-"+style+".png");
+   retro.setTurns(false,false);
    check(android.graphics.BitmapFactory.reads==faceReads+style+1,"load only the active retro face, once");
    check(retro.screenTap(DashboardPage.RETRO,400,300),"a tap changes the retro style");
   }
@@ -864,6 +998,65 @@ ENTRY_CHECKS = '''package com.veloster.vehicle;
 import static com.veloster.vehicle.DashboardPage.*;
 import android.graphics.Canvas;
 public class EntryChecks {
+ public static void checkLayer(PitRenderer renderer,String page,String layer,android.graphics.Bitmap.Config expected)throws Exception{
+  java.lang.reflect.Field rendererField=PitRenderer.class.getDeclaredField(page);
+  rendererField.setAccessible(true);
+  Object owner=rendererField.get(renderer);
+  java.lang.reflect.Field bitmapField=owner.getClass().getDeclaredField(layer);
+  bitmapField.setAccessible(true);
+  android.graphics.Bitmap bitmap=(android.graphics.Bitmap)bitmapField.get(owner);
+  check(bitmap!=null&&!bitmap.isRecycled()&&bitmap.getConfig()==expected,page+"."+layer+" must use "+expected);
+ }
+ public static void lazyOverview()throws Exception{
+  // The overview, an entry animation, an empty tap and cleanup must not initialize another tab.
+  PitRenderer idle=new PitRenderer();
+  idle.setRetroAssets(new android.content.Context().getAssets());idle.setTurns(false,false);
+  idle.setPage(DashboardPage.OVERVIEW);idle.enter(DashboardPage.OVERVIEW);
+  idle.draw(new Canvas(800,480),800,480,false,new Telemetry(),1000);
+  idle.screenTap(DashboardPage.OVERVIEW,0,0);
+  check(!idle.racerPicking()&&!idle.dismissDragNotice()&&!idle.dismissFormula(),"unused page controls");
+  String[] fields={"eco","graphRenderer","gaugeRenderer","drag","racer","formula",
+      "lambda","tacho","hud","gcircle","night","circuit","retro","warp","apex","showRenderer",
+      "raceRenderer","recordsRenderer","cassette","amp","taxiRenderer","performanceRenderer"};
+  for(int phase=0;phase<2;phase++){
+   if(phase==1)idle.trim(-1);
+   for(String field:fields){
+    java.lang.reflect.Field f=PitRenderer.class.getDeclaredField(field);f.setAccessible(true);
+    check(f.get(idle)==null,(phase==0?"overview":"cleanup")+" initialized "+field);
+   }
+  }
+  idle.setPage(F1);
+  idle.draw(new Canvas(800,480),800,480,true,new Telemetry(),1200);
+  idle.trim(F1);
+  check(idle.amp==null,"switching to F1 must not initialize N-Amp");
+  idle.setPage(NAMP);
+  idle.draw(new Canvas(800,480),800,480,false,new Telemetry(),1400);
+  NAmpCluster amp=idle.amp;
+  check(amp!=null,"N-Amp initialized on first draw");
+  java.lang.reflect.Field face=NAmpCluster.class.getDeclaredField("face");face.setAccessible(true);
+  android.graphics.Bitmap background=(android.graphics.Bitmap)face.get(amp);
+  check(background.getWidth()==800&&background.getHeight()==428&&
+        background.getConfig()==android.graphics.Bitmap.Config.RGB_565,"16-bit N-Amp face below the header");
+  amp.spectrum=new AmpSpectrum(15);amp.next=new String[]{"Song"};amp.preview="Next";amp.rate=48000;
+  idle.trim(NAMP);
+  check(amp.spectrum!=null&&amp.next!=null&&!background.isRecycled(),"keep the active N-Amp session");
+  idle.setPage(OVERVIEW);idle.trim(OVERVIEW);
+  check(amp.spectrum==null&&amp.next==null&&amp.preview.isEmpty()&&amp.rate==0,"release inactive N-Amp data");
+  check(face.get(amp)==null&&background.isRecycled(),"recycle the inactive N-Amp face");
+  idle.setPage(NAMP);
+  idle.draw(new Canvas(800,480),800,480,false,new Telemetry(),1600);
+  android.graphics.Bitmap restored=(android.graphics.Bitmap)face.get(idle.amp);
+  check(restored!=background&&!restored.isRecycled(),"rebuild the N-Amp face after trim");
+  idle.trim(-1);
+  check(restored.isRecycled(),"release the restored N-Amp face when hidden");
+  idle.setPage(TACHO);
+  idle.draw(new Canvas(800,480),800,480,false,new Telemetry(),1800);
+  checkLayer(idle,"tacho","face",android.graphics.Bitmap.Config.RGB_565);
+  idle.setPage(APEX);idle.trim(APEX);
+  idle.draw(new Canvas(800,480),800,480,false,new Telemetry(),2000);
+  checkLayer(idle,"apex","plate",android.graphics.Bitmap.Config.RGB_565);
+  idle.trim(-1);
+ }
  static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
  static Canvas dragFrame(PitRenderer dial,int speed,long now){
   return pedalFrame(dial,speed,speed==0?80:0,speed==0?0:180,0,now);
@@ -1081,6 +1274,17 @@ public class EntryChecks {
   check(dial.screenTap(DRAG,447,74)&&!dial.dragAudio(),"speaker mutes drag only");
   check(dial.screenTap(DRAG,447,74)&&dial.dragAudio(),"speaker restores drag audio");
   check(!dial.screenTap(DRAG,123,317),"ignore taps away from arm");
+  PitRenderer outgoing=new PitRenderer();
+  outgoing.setPage(DRAG);outgoing.loadDrag(new android.content.Context());
+  Canvas parked=dragFrame(outgoing,0,1000);
+  arm(outgoing);dragFrame(outgoing,0,2600);dragFrame(outgoing,0,3200);
+  check(outgoing.dragCue(3200)==DragCluster.AMBER,"pending countdown before pause");
+  outgoing.pauseDrag();
+  Canvas last=dragFrame(outgoing,0,3220);
+  check(last.texts.contains("Arm")&&outgoing.dragCue(3220)==0,"pause disarms and clears the pending cue");
+  check(last.pixel(26,200)==parked.pixel(26,200)&&last.pixel(26,330)==parked.pixel(26,330)
+        &&last.pixel(26,200)!=last.pixel(26,330),"track artwork survives the last visible frame");
+  outgoing.trim(-1);
   arm(dial);
   lightsOn(dragFrame(dial,0,2600),idle,-1);
   check(dial.dragCue(2600)==0,"staging is silent");
@@ -1396,14 +1600,15 @@ public class EntryChecks {
   for(int x:new int[]{team.decalX,800-team.decalX}){
    int vinyl=0;
    for(int i=x-21;i<=x+21;i++)for(int j=team.decalY-15;j<=team.decalY+15;j++)
-    if(screen.pixel(i,j)==0xfff3f1e7)vinyl++;
+    // Compare the 5/6/5 colour bits saved in the wheel, including the full alpha after blitting.
+    if((screen.pixel(i,j)&0xfff8fcf8)==(0xfff3f1e7&0xfff8fcf8))vinyl++;
    check(vinyl>100,"printed label at "+x+" on "+team.name);
   }
  }
  static void formulaWheel(Telemetry data){
   android.content.Context context=new android.content.Context();
   PitRenderer dial=new PitRenderer();dial.setPage(F1);
-  FormulaCluster face=dial.formula;
+  FormulaCluster face=dial.formula();
   face.restore("unknown");
   check("wheel".equals(face.skin().id)&&FormulaSkin.ALL.length==12,"default and eleven teams");
   face.load(context);
@@ -1556,6 +1761,10 @@ public class EntryChecks {
   check(!available.contains(com.veloster.i18n.UiText.t(Telemetry.LABELS[Telemetry.ELSD])),"no unavailable e-LSD");
   choose(picker,7,203);
   check(!picker.active()&&result[0]==-1,"outside tap dismisses without changing a reading");
+  picker.open("Float",data.profile(),false,true,FloatPanel.QUAD_P,save);
+  picker.draw(new Canvas(800,480),0xffaadbff,data.snapshot(1000),null,1000);
+  choose(picker,600,120);
+  check(!picker.active()&&result[0]==FloatPanel.QUAD_T,"four temperatures in the float picker");
  }
  static void taxiPower(Telemetry data){
   for(int state:new int[]{TaxiMeter.RESERVED,TaxiMeter.OFF_DUTY,TaxiMeter.HIRED,TaxiMeter.PAID}){
@@ -1622,20 +1831,20 @@ public class EntryChecks {
  }
  static void dfGauges(Telemetry data){
   PitRenderer r=new PitRenderer();
-  r.racer.bind(new android.content.res.AssetManager(),new android.content.SharedPreferences(){
+  r.racer().bind(new android.content.res.AssetManager(),new android.content.SharedPreferences(){
    public String getString(String k,String d){return d;}
    public Editor edit(){throw new AssertionError("preview must not write");}
   });
   r.setPage(RACER);r.enter(RACER);
   Canvas c=new Canvas(800,480);r.draw(c,800,480,false,data,1000);
-  check(r.racer.full()&&c.texts.isEmpty()&&c.pixel(90,20)==0xff000000,"DF gauges start without header");
-  r.racer.tap(400,210,400,210);
+  check(r.racer().full()&&c.texts.isEmpty()&&c.pixel(90,20)==0xff000000,"DF gauges start without header");
+  r.racer().tap(400,210,400,210);
   r.draw(new Canvas(800,480),800,480,false,data,1100);
-  check(r.racer.picking(),"DF edit on first touch");
-  r.racer.tap(100,442,100,442);
-  check(!r.racer.full()&&!r.racer.picking(),"DF exit to header");
+  check(r.racer().picking(),"DF edit on first touch");
+  r.racer().tap(100,442,100,442);
+  check(!r.racer().full()&&!r.racer().picking(),"DF exit to header");
   r.enter(RACER);
-  check(r.racer.full()&&r.racer.back()&&!r.racer.full(),"DF re-entry and back");
+  check(r.racer().full()&&r.racer().back()&&!r.racer().full(),"DF re-entry and back");
  }
  static void ecoGoals(){
   EcoCluster e=new EcoCluster();
@@ -1733,22 +1942,45 @@ public class Context {
 }'''),
                           ('android/content/res/AssetManager.java','''package android.content.res;
 public class AssetManager {
- public java.io.InputStream open(String name)throws java.io.IOException{
-  return new java.io.FileInputStream(new java.io.File(System.getProperty("vn.assets"),name));
+ public static class Asset extends java.io.FileInputStream {
+  public final String path;
+  Asset(String name)throws java.io.IOException{
+   super(new java.io.File(System.getProperty("vn.assets"),name));
+   path=name;
+  }
  }
+ public java.io.InputStream open(String name)throws java.io.IOException{return new Asset(name);}
 }'''),
                           ('android/graphics/BitmapFactory.java','''package android.graphics;
 public class BitmapFactory {
- public static class Options { public boolean inMutable; }
- public static Bitmap decodeStream(java.io.InputStream in,Rect pad,Options opts)throws java.io.IOException{
-  if(!opts.inMutable)throw new AssertionError("face must be writable");
-  return decodeStream(in);
+ public static class Options {
+  public boolean inMutable,inDither;
+  public Bitmap.Config inPreferredConfig=Bitmap.Config.ARGB_8888;
  }
  public static int reads;
  public static Bitmap decodeStream(java.io.InputStream in)throws java.io.IOException{
+  return decodeStream(in,null,new Options());
+ }
+ public static Bitmap decodeStream(java.io.InputStream in,Rect pad,Options opts)throws java.io.IOException{
   reads++;
+  boolean compact=opts.inPreferredConfig==Bitmap.Config.RGB_565;
+  if(in instanceof android.content.res.AssetManager.Asset){
+   String path=((android.content.res.AssetManager.Asset)in).path;
+   boolean wheel=path.startsWith("formula/")&&path.endsWith(".jpg")&&!path.startsWith("formula/thumb/");
+   boolean writable=wheel||path.startsWith("retro/");
+   boolean opaque=writable||path.startsWith("formula/thumb/")||path.startsWith("taxi/")||
+      path.startsWith("drag/")||path.startsWith("racer/")||path.startsWith("deck/")&&!path.equals("deck/tape.png");
+   if(opaque!=compact)throw new AssertionError("Unexpected background format for "+path);
+   if(writable&&!opts.inMutable)throw new AssertionError("Cannot bake the face on "+path);
+  }
   java.awt.image.BufferedImage data=javax.imageio.ImageIO.read(in);
   if(data==null)return null;
+  if(compact){
+   if(data.getColorModel().hasAlpha())throw new AssertionError("16-bit decode would lose alpha");
+   Bitmap b=Bitmap.createBitmap(data.getWidth(),data.getHeight(),opts.inPreferredConfig);
+   java.awt.Graphics2D g=b.image.createGraphics();g.drawImage(data,0,0,null);g.dispose();
+   return b;
+  }
   Bitmap b=new Bitmap(data.getWidth(),data.getHeight());
   b.image=data;
   return b;
@@ -1777,7 +2009,8 @@ public class LruCache<K,V> extends java.util.LinkedHashMap<K,V> {
         p = root / (main.split('.')[-1] + '.java')
         p.write_text(harness)
         sources.append(p)
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','DragBoard','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','DriveRoad','DriveBoard','DriveData','LapBoard','LapLog','CourseRecorder','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
+        if harness is HARNESS: sources.append(ROOT / 'tests/AmpPreview.java')
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','DragBoard','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','NAmpCluster','AmpSpectrum','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','DriveRoad','DriveBoard','DriveData','LapBoard','LapLog','CourseRecorder','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

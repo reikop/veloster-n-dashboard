@@ -3,7 +3,9 @@ package com.veloster.dashboard;
 import android.net.LocalSocket;
 import android.net.LocalSocketAddress;
 import android.os.SystemClock;
+import com.veloster.neondrive.DriveFeed;
 import com.veloster.vehicle.VehicleDash;
+import com.veloster.vehicle.Telemetry;
 import java.io.InputStream;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
@@ -31,21 +33,52 @@ final class HscanDataClient {
     }
 
     private static final class Chunk {
-        final byte[] bytes;
-        final long time, sequence;
-        Chunk(byte[] source, int count, long time, long sequence) {
-            bytes = new byte[count]; System.arraycopy(source, 0, bytes, 0, count);
-            this.time = time; this.sequence = sequence;
+        byte[] bytes;
+        int length;
+        long time, sequence;
+        void fill(byte[] source, int count, long time, long sequence) {
+            if (bytes == null || bytes.length < count) bytes = new byte[count];
+            System.arraycopy(source, 0, bytes, 0, count);
+            length = count; this.time = time; this.sequence = sequence;
         }
     }
 
     private final class Session {
         private final Object delivery = new Object(), socketLock = new Object();
         private final ArrayDeque<Chunk> queue = new ArrayDeque<Chunk>();
+        // Both deques use the queue lock. Keep only four idle buffers after a burst of long reads.
+        private final ArrayDeque<Chunk> spare = new ArrayDeque<Chunk>(4);
         private volatile boolean active = true;
         private LocalSocket socket;
         private long sequence;
         final Thread reader, decoder;
+        private volatile Thread tyreWorker;
+        private long lastTrial=-1;
+
+        // Start only alongside live HSCAN traffic. Never block the receiver or UI on an OEM call.
+        private void checkTyres(long now){
+            final Telemetry data=VehicleDash.webTelemetry();
+            final long trial=data.tyreSession();
+            if(trial<0||trial==lastTrial||!active||!gate.accepts()||!data.hasTyrePressure(now)
+                ||(tyreWorker!=null&&tyreWorker.isAlive()))return;
+            lastTrial=trial;
+            if(!"eng.vmadmin.20250902.081552".equals(android.os.Build.VERSION.INCREMENTAL)){
+                data.endTyreTrial(trial);return;
+            }
+            final Gate live=new Gate(){public boolean accepts(){return active&&gate.accepts()&&data.tyreSession()==trial;}};
+            Thread worker=new Thread(new Runnable(){public void run(){
+                try{
+                    if(live.accepts())new TyreReader(live,data,trial).runSession();
+                }catch(InterruptedException stop){Thread.currentThread().interrupt();}
+                catch(android.os.RemoteException e){android.util.Log.w("VehicleDash","TPMS BCM disconnected",e);}
+                catch(RuntimeException e){android.util.Log.w("VehicleDash","TPMS BCM unavailable",e);}
+                catch(LinkageError e){android.util.Log.w("VehicleDash","TPMS BCM unsupported",e);}
+                finally{data.endTyreTrial(trial);}
+            }},"n-tyre-temperature");
+            worker.setDaemon(true);
+            tyreWorker=worker;
+            worker.start();
+        }
 
         Session() {
             reader = new Thread(new Runnable() { public void run() { receive(); } }, "n-hscan-read");
@@ -59,6 +92,7 @@ final class HscanDataClient {
             synchronized (queue) { queue.clear(); queue.notifyAll(); }
             synchronized (socketLock) { closeSocket(socket); socket = null; }
             reader.interrupt(); decoder.interrupt();
+            Thread worker=tyreWorker;if(worker!=null)worker.interrupt();
         }
 
         private void receive() {
@@ -82,11 +116,13 @@ final class HscanDataClient {
                             catch (SocketTimeoutException idle) { continue; }
                             if (n < 0) break;
                             if (n == 0) continue;
-                            Chunk chunk = new Chunk(buffer, n, SystemClock.elapsedRealtime(), ++sequence);
+                            long time = SystemClock.elapsedRealtime();
                             synchronized (queue) {
                                 if (!active) break;
                                 // Never wait for model/rendering work. Sequence gaps reset partial frames.
-                                if (queue.size() == 32) queue.removeFirst();
+                                Chunk chunk = queue.size() == 32 ? queue.removeFirst() : spare.pollFirst();
+                                if (chunk == null) chunk = new Chunk();
+                                chunk.fill(buffer, n, time, ++sequence);
                                 queue.addLast(chunk); queue.notifyAll();
                             }
                         }
@@ -112,18 +148,22 @@ final class HscanDataClient {
                     }
                 }
             });
-            long previous = -1;
+            long previous = -1, nextCheck = 0;
+            Chunk chunk = null;
             try {
                 while (active) {
-                    Chunk chunk;
                     synchronized (queue) {
+                        // The parser and its synchronous sink have finished with the previous read.
+                        if (chunk != null && spare.size() < 4) spare.addFirst(chunk);
                         while (active && queue.isEmpty()) queue.wait();
                         if (!active) break;
                         chunk = queue.removeFirst();
                     }
                     if (chunk.sequence != previous + 1) parser.reset();
                     previous = chunk.sequence;
-                    parser.accept(chunk.bytes, 0, chunk.bytes.length, chunk.time);
+                    parser.setDriveActive(DriveFeed.active());
+                    parser.accept(chunk.bytes, 0, chunk.length, chunk.time);
+                    if(chunk.time>=nextCheck){nextCheck=chunk.time+1000;checkTyres(SystemClock.elapsedRealtime());}
                 }
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt();

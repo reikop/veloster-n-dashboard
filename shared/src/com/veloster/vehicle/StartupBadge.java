@@ -77,7 +77,7 @@ public final class StartupBadge {
         flare(c,400,377,233,13,blueGlow,.16f);
         flare(c,400,376,144,1.6f,blueGlow,.20f);
     }
-    private void emblem(Canvas c){
+    void emblem(Canvas c){
         // Dark extrusion and polished perimeter around the black enamel.
         c.save();c.translate(0,5);
         ink(null,0xff010306,0);c.drawPath(back,paint);
@@ -148,16 +148,17 @@ public final class StartupBadge {
         }
     }
 
+    static final float REVEAL=.81f;
     void draw(Canvas c,int width,int height,float t){
         if(t>=1||width<=0||height<=0)return;
         c.save();
         // Cross through black without a full-screen saveLayer on the head unit.
-        float fade=ease(t,.81f,1);
-        if(t>=.81f||width*480!=height*800){
+        float fade=ease(t,REVEAL,1);
+        if(t>=REVEAL||width*480!=height*800){
             ink(null,NIGHT,0);paint.setAlpha(Math.round(255*(1-fade)));
             c.drawRect(0,0,width,height,paint);
         }
-        if(t<.81f){
+        if(t<REVEAL){
             float ratio=Math.min(width/800f,height/480f);
             c.translate((width-800*ratio)*.5f,(height-480*ratio)*.5f);c.scale(ratio,ratio);
             backdrop(c,t);
@@ -187,7 +188,7 @@ public final class StartupBadge {
                 c.restore();
                 flare(c,213+380*reveal,334,60,3,blueGlow,4*reveal*(1-reveal));
             }
-            float shade=1-ease(t,0,.19f)+ease(t,.71f,.81f);
+            float shade=1-ease(t,0,.19f)+ease(t,.71f,REVEAL);
             if(shade>0){
                 ink(null,NIGHT,0);paint.setAlpha(Math.round(255*shade));
                 c.drawRect(0,0,800,480,paint);

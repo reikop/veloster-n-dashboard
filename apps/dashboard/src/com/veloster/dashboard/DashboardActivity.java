@@ -30,7 +30,7 @@ public final class DashboardActivity extends Activity {
         VehicleDash.attachStandalone(this);
         shortcut(getIntent());
         naviTurn=NaviTurnCard.attach(this);
-        naviOsd=NaviOsd.attach(this);
+        naviOsd=NaviOsd.attach(this,naviTurn);
         logs=new LogCleanup(this);
         naviTurn.follow(naviOsd);   // Neon Drive: the turn right under the alert
         // One car data client for the app: the floating window keeps it running while the dashboard is away.

@@ -14,8 +14,8 @@ public final class CarPage {
     private boolean running;
 
     public CarPage(Context context, Runnable onExit) {
-        feed = new DriveFeed(context);
-        view = new CarView(context, feed.signals(), DriveFeed.supported());
+        feed = new DriveFeed();
+        view = new CarView(context, DriveFeed.signals(), "jsn_kr".equals(android.os.Build.PRODUCT));
         view.setExit(onExit);
     }
 

@@ -35,6 +35,8 @@ public final class RaceRenderer {
     private boolean mediaOn;
     private MediaState.Snapshot music;
     private Bitmap artwork;
+    // Keep the tyre display choices between visits, but release the current song and cover.
+    void trim(){artwork=null;music=null;}
 
     private float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
     private static String fmt(String f,float x){return Float.isNaN(x)?"—":Telemetry.format(f,x);}
@@ -57,7 +59,7 @@ public final class RaceRenderer {
         bar(c,"BRAKE",fmt("%.1f",brake)+" bar",mt||dct?L+76:L,LC,brake/100,RED,true);
         boost(c,boost);
         // Four tiles, hold one to pick what it shows (Tiles): coolant, intake, throttle and spark by default (a diesel: the DPF).
-        for(int i=0;i<Tiles.RECTS[Tiles.RACE].length;i++)raceTile(c,Tiles.RECTS[Tiles.RACE][i],Tiles.signal(Tiles.RACE,i,prof));
+        for(int i=0;i<Tiles.RECTS[Tiles.RACE].length;i++)raceTile(c,Tiles.RECTS[Tiles.RACE][i],Tiles.signal(Tiles.RACE,i,prof),i);
         gear(c);gforce(c);
         // Shift point reached: the whole page edge blinks with the bar and the gear box.
         if(cue.shift&&blink()){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4);p.setColor(T(RED));c.drawRect(3,55,797,478,p);p.setStyle(Paint.Style.FILL);}
@@ -83,7 +85,10 @@ public final class RaceRenderer {
     private void mediaPanel(Canvas c){
         box(c,RC,232,R,BOT,0xff0c1a20);
         // TPMS and steering give up their cells to the music panel, so keep them as a compact header line.
-        text(c,"TPMS "+fmt("%.0f",v(Telemetry.TPMS_FL))+" "+fmt("%.0f",v(Telemetry.TPMS_FR))+" "+fmt("%.0f",v(Telemetry.TPMS_RL))+" "+fmt("%.0f",v(Telemetry.TPMS_RR))+tyreTempsLine(),RC+12,252,11,MUTED,Paint.Align.LEFT);
+        boolean heat=rightTyres.heat(0,Tiles.TIRES,s);
+        StringBuilder line=new StringBuilder(heat?"TPMS °C":"TPMS psi");
+        for(int k=0;k<4;k++)line.append(" ").append(fmt("%.0f",v((heat?Telemetry.TIRE_TEMP_FL:Telemetry.TPMS_FL)+k)));
+        text(c,line.toString(),RC+12,252,13,MUTED,Paint.Align.LEFT);
         text(c,"STEER "+fmt("%+.1f",v(13))+"°",R-12,252,11,MUTED,Paint.Align.RIGHT);
         box(c,RC+12,262,R-12,263,LINE);
         text(c,"♪ "+(music==null||music.source.length()==0?"MEDIA":music.source),RC+12,284,11,BLUE,Paint.Align.LEFT);
@@ -178,7 +183,7 @@ public final class RaceRenderer {
                 int id=SYSTEMS[i];float value=v(id);
                 String state=Float.isNaN(value)?"—":Telemetry.label(id,value);
                 name=Telemetry.LABELS[id]+"   "+state;
-                if(value>0)alert=i==0?AMBER:D();
+                if(value>0)alert=AMBER;
             }else if(i==3){
                 float brake=v(10);
                 boolean pressed=Telemetry.braking(Float.NaN,brake);
@@ -258,7 +263,9 @@ public final class RaceRenderer {
      * like BOOST on the left, so the right column's seams line up with the left one's. */
     private void tires(Canvas c){
         box(c,RC,232,R,STEER_TOP-4,PANEL);
-        text(c,"TPMS",RC+8,248,12,MUTED,Paint.Align.LEFT);text(c,"psi",R-8,248,12,MUTED,Paint.Align.RIGHT);
+        boolean heat=rightTyres.heat(0,Tiles.TIRES,s);
+        text(c,"TPMS",RC+8,248,12,MUTED,Paint.Align.LEFT);
+        text(c,heat?"°C":"psi",R-8,248,14,heat?BLUE:MUTED,Paint.Align.RIGHT);
         float cx=(RC+R)/2;
         TpmsCar.draw(c,cx,236,84);
         for(int i=0;i<4;i++){
@@ -269,30 +276,31 @@ public final class RaceRenderer {
             float x=cx+(right?27:-27),y=rear?298:254;
             p.setColor(T(ink));c.drawCircle(x,y,4,p);
             if(level==2)ThemeShapes.ring(c,p,x-7,y-7,x+7,y+7);
-            text(c,fmt("%.0f",val),cx+(right?44:-44),y+9,25,Float.isNaN(val)?MUTED:level>0?ink:WHITE,
+            // Dots always warn about pressure, even while the numbers show temperature.
+            float reading=heat?v(Telemetry.TIRE_TEMP_FL+i):val;
+            text(c,fmt("%.0f",reading),cx+(right?44:-44),y+9,25,Float.isNaN(reading)?MUTED:heat?BLUE:level>0?ink:WHITE,
                 right?Paint.Align.LEFT:Paint.Align.RIGHT);
         }
     }
-    /** " | 20 20 16 16C" once the BCM has answered with tyre temperatures, else nothing. */
-    private String tyreTempsLine(){
-        boolean any=false;StringBuilder b=new StringBuilder(" | ");
-        for(int k=0;k<4;k++){float t=v(Telemetry.TIRE_TEMP_FL+k);if(!Float.isNaN(t))any=true;b.append(k>0?" ":"").append(Tiles.tyreTemp(t));}
-        return any?b.append("C").toString():"";
+    final Tiles.TyreView rightTyres=new Tiles.TyreView(1),tyresView=new Tiles.TyreView(Tiles.RECTS[Tiles.RACE].length);
+    static boolean tyreHit(float x,float y,boolean music){
+        return x>=RC&&x<(music?RC+184:R)&&y>=232&&y<(music?263:STEER_TOP-4);
     }
-    private void raceTile(Canvas c,float[] r,int sig){
+    private void raceTile(Canvas c,float[] r,int sig,int slot){
+        boolean heat=tyresView.heat(slot,sig,s);
+        if(heat&&sig!=Tiles.TIRES)sig=Telemetry.TIRE_TEMP_FL+sig-Telemetry.TPMS_FL;
         float l=r[0],t=r[1],rr=r[2],b=r[3];
         if(sig==Tiles.DPF){dpf(c,l,t,rr,b);return;}
         if(sig==Tiles.TIRES||sig==Tiles.CLUTCH||sig==Tiles.EXHAUST){   // several values: two lines under the caption
             boolean tyres=sig==Tiles.TIRES,egt=sig==Tiles.EXHAUST;float o=v(Telemetry.CLUTCH_ODD),e=v(Telemetry.CLUTCH_EVEN);
             boolean hot=!tyres&&!egt&&(Telemetry.clutchLevel(o)==2||Telemetry.clutchLevel(e)==2);
             boolean regen=egt&&v(Telemetry.DPF_REGEN)>0;
-            box(c,l,t,rr,b,hot?D():PANEL);text(c,tyres?"TPMS psi":egt?"EXHAUST":"CLUTCH",l+8,t+16,12,hot?BG:MUTED,Paint.Align.LEFT);
+            box(c,l,t,rr,b,hot?D():PANEL);text(c,tyres?(heat?"TPMS °C":"TPMS psi"):egt?"EXHAUST":"CLUTCH",l+8,t+16,12,hot?BG:MUTED,Paint.Align.LEFT);
             for(int k=0;k<(tyres?4:2);k++){
-                int sigk=tyres?Telemetry.TPMS_FL+k:egt?(k==0?Telemetry.DPF_TEMP:Telemetry.EGT_CAT):k==0?Telemetry.CLUTCH_ODD:Telemetry.CLUTCH_EVEN;float val=v(sigk);int lv=regen?1:Tiles.level(sigk,val);
-                float x=tyres?(k%2==0?l+(rr-l)*0.45f:rr-10):rr-28,y=t+(tyres?(k<2?36:56):(k==0?36:56));   // temperatures: °C after the number
+                int sigk=tyres?(heat?Telemetry.TIRE_TEMP_FL:Telemetry.TPMS_FL)+k:egt?(k==0?Telemetry.DPF_TEMP:Telemetry.EGT_CAT):k==0?Telemetry.CLUTCH_ODD:Telemetry.CLUTCH_EVEN;float val=v(sigk);int lv=regen?1:Tiles.level(sigk,val);
+                float x=tyres?l+(rr-l)*((k%2)*.5f+.36f):rr-28,y=t+(tyres?(k<2?36:56):(k==0?36:56));
                 if(!tyres)text(c,egt?(k==0?"DPF":"CAT"):k==0?"ODD":"EVEN",l+8,y,11,hot?BG:MUTED,Paint.Align.LEFT);
                 text(c,fmt("%.0f",val),x,y,17,hot?BG:lv==2?D():lv==1?AMBER:WHITE,Paint.Align.RIGHT);
-                if(tyres){float tt=v(Telemetry.TIRE_TEMP_FL+k);if(!Float.isNaN(tt))text(c,fmt("%.0f",tt)+"°",x+4,y,10,MUTED,Paint.Align.LEFT);}   // °C right after the pressure
                 if(!tyres)text(c,"°C",rr-8,y,11,hot?BG:MUTED,Paint.Align.RIGHT);
             }
             return;

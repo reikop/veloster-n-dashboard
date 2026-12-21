@@ -75,7 +75,7 @@ final class FloatN {
             if(live())for(int j=0;j<4;j++){
                 float x=6+69*(j%2),y=37+19*(j/2);
                 text(c,WHEEL[j],x,y,10,14,MUTE,Paint.Align.LEFT,true);
-                text(c,d.q4[j],x+43,y,18,28,warn(d.l4[j],WHITE),Paint.Align.RIGHT,true);
+                text(c,d.q4[j],x+43,y,18,29,warn(d.l4[j],WHITE),Paint.Align.RIGHT,true);
             }
             return;
         }
@@ -115,7 +115,7 @@ final class FloatN {
             if(fixed()&&i>0)line(c,x-4,6,x-4,34,1,LINE);
             if(d.quad!=null){
                 if(live())for(int j=0;j<4;j++)
-                    text(c,d.q4[j],x+11+46*(j%2),18+15*(j/2),15,30,warn(d.l4[j],WHITE),Paint.Align.CENTER,true);
+                    text(c,d.q4[j]+("°C".equals(d.unit)&&!"—".equals(d.q4[j])?"°":""),x+11+46*(j%2),18+15*(j/2),15,34,warn(d.l4[j],WHITE),Paint.Align.CENTER,true);
                 if(fixed()){
                     line(c,x+34,6,x+34,14,1,LINE);line(c,x+34,26,x+34,34,1,LINE);
                     text(c,d.unit,x+34,23,9,16,MUTE,Paint.Align.CENTER,false);

@@ -3,6 +3,8 @@ package com.veloster.vehicle;
 import com.veloster.i18n.UiText;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.os.StatFs;
 import java.io.ByteArrayOutputStream;
@@ -29,11 +31,12 @@ import java.util.Set;
  */
 public final class FontManager {
     public static final String AMOSSU="/system/bin/amossu",PREFS="vn_fonts";
-    /** One row of the list. A font inside the app has bundled set and no family until it is applied; its typefaces load
-     *  when the row is picked (load), so the six of them are not all held in memory. */
+    /** Only the selected row holds a preview. Bundled fonts use a small alpha mask. */
     public static final class Entry{
-        public final SystemFonts.Family family;public final BundledFonts.Font bundled;public final String name,detail;public final boolean usable;
-        public volatile Typeface regular,bold;
+        public final SystemFonts.Family family;public final BundledFonts.Font bundled;public final String name;public String detail;public boolean usable;
+        public Typeface regular,bold;
+        public Bitmap image;
+        private boolean failed;
         Entry(SystemFonts.Family family,BundledFonts.Font bundled,String name,String detail,Typeface regular,Typeface bold,boolean usable){
             this.family=family;this.bundled=bundled;this.name=name;this.detail=detail;this.regular=regular;this.bold=bold;this.usable=usable;}
         public boolean stock(){return family!=null&&family.stock();}
@@ -42,7 +45,18 @@ public final class FontManager {
         public boolean variable(){return family!=null&&family.regular!=null&&family.regular.variable;}
         /** Stable across scans: the source and the regular file. */
         public String key(){return bundled!=null?"app:"+bundled.regular:family.source+":"+(family.regular==null?"":family.regular.path);}
-        public boolean needsLoad(){return bundled!=null&&regular==null;}
+        public boolean needsLoad(){return !failed&&(bundled!=null?image==null:family.regular!=null&&regular==null);}
+        Entry copy(){return new Entry(family,bundled,name,detail,regular,bold,usable);}
+        void preview(Typeface r,Typeface b,Bitmap sample){
+            if(bundled!=null){image=sample;failed=sample==null;return;}
+            regular=r;bold=r==null?null:b;failed=r==null;
+            if(!stock()){
+                boolean opened=r!=null;
+                if(opened!=usable)detail=FontManager.detail(family,opened);
+                usable=opened;
+            }
+        }
+        void release(){regular=null;bold=null;image=null;failed=false;}
     }
     /** What a scan found. */
     public static final class Snapshot{
@@ -83,7 +97,7 @@ public final class FontManager {
         File stockRegular=new File(SystemFonts.FONTS,SystemFonts.STOCK_REGULAR);FontFile stock=null;
         try{if(stockRegular.isFile())stock=FontFile.read(stockRegular);}catch(IOException e){android.util.Log.i("VehicleDash","stock font: "+e.getMessage());}
         SystemFonts.Family stockFamily=SystemFonts.stock(stock);
-        entries.add(new Entry(stockFamily,null,UiText.t("순정 글꼴 (Mobis · Roboto)"),UiText.t("공장 출고 설정"),load(stock),null,missingStock().isEmpty()));
+        entries.add(new Entry(stockFamily,null,UiText.t("순정 글꼴 (Mobis · Roboto)"),UiText.t("공장 출고 설정"),null,null,missingStock().isEmpty()));
         if(SystemFonts.STOCK_REGULAR.equals(now))current=0;
         for(BundledFonts.Font b:BundledFonts.FONTS){
             boolean alias=b.aliases.length>0&&new File(SystemFonts.FONTS,b.aliases[0]).isFile();
@@ -94,8 +108,7 @@ public final class FontManager {
         List<SystemFonts.Family> families=new ArrayList<SystemFonts.Family>();
         families.addAll(SystemFonts.group(read(new File(SystemFonts.FONTS),skip),SystemFonts.SYSTEM));
         for(SystemFonts.Family f:families){
-            Typeface r=load(f.regular),b=f.bold==null?null:load(f.bold);
-            entries.add(new Entry(f,null,f.name,detail(f,r!=null),r,b,r!=null));
+            entries.add(new Entry(f,null,f.name,detail(f,true),null,null,true));
             if(current<0&&now!=null&&f.source==SystemFonts.SYSTEM&&now.equals(f.installedName(f.regular)))current=entries.size()-1;
         }
         String currentName=current>=0?entries.get(current).name:now==null?UiText.t("확인 불가"):now;
@@ -118,14 +131,33 @@ public final class FontManager {
     private List<String> missingStock(){List<String> l=new ArrayList<String>();for(String n:SystemFonts.stockFiles())if(!new File(SystemFonts.FONTS,n).isFile())l.add(n);return l;}
     private static long free(){try{StatFs s=new StatFs("/system");return (long)s.getAvailableBlocks()*s.getBlockSize();}catch(RuntimeException e){return -1;}}
 
-    /** Loads a bundled row's typefaces straight from the APK and drops the other bundled rows' (one held at a time). */
-    public void load(Snapshot s,Entry e){
-        if(e.bundled==null||e.regular!=null)return;
-        for(Entry o:s.entries)if(o!=e&&o.bundled!=null){o.regular=null;o.bold=null;}
+    // Read only the pre-rendered sample. Opening the compressed TTF here can leave
+    // the entire font in Android's typeface cache even after the panel closes.
+    private Bitmap previewImage(BundledFonts.Font font)throws IOException{
+        InputStream in=context.getAssets().open("font-previews/"+font.regular+".png");
         try{
-            Typeface b=e.bundled.bold==null?null:Typeface.createFromAsset(context.getAssets(),BundledFonts.DIR+"/"+e.bundled.bold);
-            e.bold=b;e.regular=Typeface.createFromAsset(context.getAssets(),BundledFonts.DIR+"/"+e.bundled.regular);
-        }catch(RuntimeException x){android.util.Log.w("VehicleDash","bundled font "+e.bundled.regular+": "+x);}
+            Bitmap decoded=BitmapFactory.decodeStream(in);
+            if(decoded==null)return null;
+            // The panel supplies the text colour for the current theme.
+            try{return decoded.extractAlpha();}finally{decoded.recycle();}
+        }finally{in.close();}
+    }
+
+    /** Load into a detached row. The UI checks the selection before publishing it. */
+    void loadPreview(Entry e){
+        if(!e.needsLoad())return;
+        Typeface regular=null,bold=null;
+        Bitmap image=null;
+        try{
+            if(e.bundled!=null){
+                image=previewImage(e.bundled);
+            }else{
+                regular=load(e.family.regular);
+                if(regular!=null)bold=load(e.family.bold);
+            }
+        }catch(IOException x){android.util.Log.w("VehicleDash","font preview "+e.name+": "+x);}
+        catch(RuntimeException x){android.util.Log.w("VehicleDash","font preview "+e.name+": "+x);}
+        e.preview(regular,bold,image);
     }
 
     // ---- boots: a change shows after the next one; files the running system may open are kept -------------------

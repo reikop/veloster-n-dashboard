@@ -1,6 +1,7 @@
 package com.veloster.vehicle;
 
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -52,10 +53,6 @@ abstract class ClusterKit {
         music=track;s=samples;model=m;st=stats;if(profile!=null)prof=profile;now=frameTime;
         c.save();c.clipRect(0,52,800,480);draw(c);c.restore();   // never paint over the header
     }
-    /** Every dashboard frame on every page (PitRenderer.draw), so running totals keep counting off-screen. */
-    final void background(Telemetry.Sample[] samples,long frameTime){s=samples;now=frameTime;tick();}
-    /** Accumulate trip totals here, not in draw (draw only runs while this layout shows). */
-    protected void tick(){}
     protected abstract void draw(Canvas c);
     /** A tap on the body while this layout shows; true when it used it. */
     boolean tap(float x,float y){return false;}
@@ -98,13 +95,23 @@ abstract class ClusterKit {
     }
     /** Lets go of the bitmaps this screen keeps between frames (the dashboard is out of sight: only the floating window, or
      *  nothing, is drawn); each is made again the next time the screen draws. UI thread. */
-    void trim(){memo.clear();}
+    void trim(){memo.clear();music=null;}
     /** Frees a let-go bitmap's pixels now rather than at the next collections (a bitmap waits for its finalizer: on the
      *  V141 emulator 2.2 MB of trimmed bitmaps were still held a while after trim). Null-safe; returns null for the field. */
     static Bitmap recycle(Bitmap b){if(b!=null&&!b.isRecycled())b.recycle();return null;}
     static void recycle(Bitmap[] bs){if(bs!=null)for(int i=0;i<bs.length;i++)bs[i]=recycle(bs[i]);}
     static void recycle(java.util.Map<?,Bitmap> m){for(Bitmap b:m.values())recycle(b);m.clear();}
     protected static Bitmap bitmap(int w,int h){return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);}
+    /** Only use for layers whose entire rectangle is painted before compositing. */
+    static Bitmap opaqueBitmap(int w,int h){return Bitmap.createBitmap(w,h,Bitmap.Config.RGB_565);}
+    /** Decode directly to the compact format. The caller owns the input stream. */
+    static Bitmap decodeOpaque(java.io.InputStream in,boolean mutable)throws java.io.IOException{
+        BitmapFactory.Options opts=new BitmapFactory.Options();
+        opts.inMutable=mutable;
+        opts.inDither=true;
+        opts.inPreferredConfig=Bitmap.Config.RGB_565;
+        return BitmapFactory.decodeStream(in,null,opts);
+    }
     /** Draws part of a cached bitmap into a screen rectangle, nearest neighbour. */
     protected void blit(Canvas c,Bitmap b,int sx,int sy,int sw,int sh,float l,float t,float rr,float bt){
         srcRect.set(sx,sy,sx+sw,sy+sh);r.set(l,t,rr,bt);c.drawBitmap(b,srcRect,r,bmpPaint);

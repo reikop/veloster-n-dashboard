@@ -26,7 +26,7 @@ public final class SettingsPanel {
     public static final int NONE=-1,CAT=100,SCREEN_TOGGLE=200,SCREEN_UP=300,SCREEN_DOWN=400,THEME_PICK=600,
         F_ON=700,F_OFF=701,F_SHAPE=702,F_PRESET=710,F_COUNT=720,F_SIZE=730,F_ALPHA=740,F_FOLLOW=750,F_OWN=751,F_N_STYLE=752,F_CONTENT=790,F_DN=760,
         F_SKIN_DAY=770,F_SKIN_NIGHT=771,F_CELLS=772,F_MUSIC=780,F_HIDE=781,R_LIST=800,R_CLEAR=801,B_SAVE=900,B_RESTORE=901,
-        D_COLOR_ON=1000,D_COLOR_OFF=1001,D_SCREEN_ON=1002,D_SCREEN_OFF=1003,D_TARGET=1010,
+        D_COLOR_ON=1000,D_COLOR_OFF=1001,D_SCREEN_ON=1002,D_SCREEN_OFF=1003,D_TYRE_ON=1004,D_TYRE_OFF=1005,D_TARGET=1010,
         S_ENGINE_ON=1100,S_ENGINE_OFF=1101,S_ENGINE=1102,S_VOL=1110,S_BEEP_ON=1120,S_BEEP_OFF=1121,S_BEEP_SOUND=1122,S_BEEP_VOL=1130,
         S_CHIME_KMH=1140,S_CHIME_SOUND=1141,S_FX_VOL=1150,S_FLOAT_ENGINE=1160,S_FLOAT_BEEP=1161,S_TEST_BEEP=1170,S_TEST_CHIME=1171,S_YIELD=1172,S_BOOST=1173,S_PACK=1174,
         U_ON=1200,U_OFF=1201,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310,
@@ -127,6 +127,8 @@ public final class SettingsPanel {
                 if(in(x,y,PREVIEW_L,TOGGLE_T2,PANE_R,TOGGLE_T2+TOGGLE_H))return S_TEST_CHIME;
                 return NONE;}
             case DRIVE:{int a;
+                if(in(x,y,PREVIEW_L,TOGGLE_T1,PANE_R,TOGGLE_T1+TOGGLE_H))return D_TYRE_ON;
+                if(in(x,y,PREVIEW_L,TOGGLE_T2,PANE_R,TOGGLE_T2+TOGGLE_H))return D_TYRE_OFF;
                 if((a=chips(x,y,0,2,D_COLOR_ON))!=NONE)return a;
                 if((a=chips(x,y,1,2,D_SCREEN_ON))!=NONE)return a;
                 for(int k=0;k<DriveModes.NAMES.length;k++)if(in(x,y,F_CTRL_L,fRow(3+k),F_CTRL_R,fRow(3+k)+F_ROW_H))return D_TARGET+k;
@@ -209,7 +211,7 @@ public final class SettingsPanel {
         public String backupPath="",backupTime="",version="",usbStatus="";
         public String language="auto";
         /** 주행 모드: accent follows the mode, the mode opens its screen, the screen per mode (-1 원래 화면), the mode now (-1 none). */
-        public boolean modeColor,modeScreen;
+        public boolean modeColor,modeScreen,tyreTemperature;public String tyreStatus="";
         /** 사운드: switches, voices and volumes (percent). */
         public boolean engineOn,beepOn,floatEngine,floatBeep,enginePack;public String packState="",packSize="";public int packPercent=-1;public int engine,yield,boost,engineVol=70,beep,beepVol=70,chimeKmh,chime,fxVol=70;public int[] modeTargets=new int[DriveModes.NAMES.length];public int modeNow=-1;
         /** 글꼴: the last scan (null before the first one ends), the row picked, the first row shown, and work in progress. */
@@ -380,6 +382,12 @@ public final class SettingsPanel {
         text(c,now,PREVIEW_L+(PANE_R-PREVIEW_L)/2,PREVIEW_T+86,s.modeNow<0?18:38,s.modeNow<0?MUTED:WHITE,true,Paint.Align.CENTER);
         fitted(c,UiText.t("순정 N 모드 서비스의 주행 모드 알림을 읽기만 합니다"),PREVIEW_L+4,PREVIEW_T+150,11,PANE_R-PREVIEW_L-8,MUTED);
         fitted(c,UiText.t("모드 색: SPORT·N 빨강, N CUSTOM 보라, ECO 초록"),PREVIEW_L+4,PREVIEW_T+172,11,PANE_R-PREVIEW_L-8,MUTED);
+        panel(c,PREVIEW_L,PREVIEW_T+198,PANE_R-PREVIEW_L,110,0xff0b0f12,LINE);
+        fitted(c,UiText.t("타이어 온도 (시험)"),PREVIEW_L+12,PREVIEW_T+225,16,PANE_R-PREVIEW_L-24,WHITE);
+        fitted(c,UiText.t("공기압 수신 후 BCM에 조회합니다"),PREVIEW_L+12,PREVIEW_T+253,12,PANE_R-PREVIEW_L-24,MUTED);
+        fitted(c,s.tyreTemperature?s.tyreStatus:UiText.t("응답이 있을 때만 °C로 표시합니다"),PREVIEW_L+12,PREVIEW_T+277,12,PANE_R-PREVIEW_L-24,s.tyreTemperature?BLUE:MUTED);
+        button(c,UiText.t("켜기"),PREVIEW_L,TOGGLE_T1,PANE_R-PREVIEW_L,TOGGLE_H,s.tyreTemperature,15);
+        button(c,UiText.t("끄기"),PREVIEW_L,TOGGLE_T2,PANE_R-PREVIEW_L,TOGGLE_H,!s.tyreTemperature,15);
     }
     private void themes(Canvas c){
         for(int i=0;i<Theme.IDS.length;i++){
@@ -495,12 +503,17 @@ public final class SettingsPanel {
         button(c,UiText.t("새로고침"),PANE_L+128,FB_T,FL_R-PANE_L-128,FB_H,false,14);
         fitted(c,UiText.t("순정 · 앱에 포함된 글꼴 · 내비에 설치된 글꼴"),PANE_L+2,FA_T+18,11,FL_R-PANE_L-4,MUTED);
         fitted(c,UiText.t("적용하면 재부팅 뒤에 화면에 반영됩니다"),PANE_L+2,FA_T+36,11,FL_R-PANE_L-4,MUTED);
-        // preview of the picked row, in its own regular and bold
+        // Bundled samples are prepared offline. Only device fonts need live text.
         panel(c,FP_L,TOP+2,PANE_R-FP_L,FP_B-TOP-2,0xff0b0f12,LINE);
         text(c,UiText.t("미리보기"),FP_L+10,TOP+20,11,MUTED,true,Paint.Align.LEFT);
         FontManager.Entry pick=f!=null&&s.fontPick>=0&&s.fontPick<n?f.entries.get(s.fontPick):null;
         if(pick==null)text(c,UiText.t("왼쪽에서 글꼴을 고르세요"),FP_L+(PANE_R-FP_L)/2,TOP+130,14,MUTED,false,Paint.Align.CENTER);
         else if(pick.needsLoad())text(c,UiText.t("불러오는 중…"),FP_L+(PANE_R-FP_L)/2,TOP+130,14,MUTED,false,Paint.Align.CENTER);
+        else if(pick.image!=null){
+            p.setColor(WHITE);
+            c.drawBitmap(pick.image,FP_L+6,TOP+28,p);
+            fitted(c,pick.detail,FP_L+10,FP_B-12,11,PANE_R-FP_L-20,MUTED);
+        }
         else if(pick.regular==null)text(c,UiText.t("이 글꼴을 열지 못했습니다"),FP_L+(PANE_R-FP_L)/2,TOP+130,14,MUTED,false,Paint.Align.CENTER);
         else{
             float y=TOP+60,bw=PANE_R-FP_L-20;float[] sizes={26,21,16,16};

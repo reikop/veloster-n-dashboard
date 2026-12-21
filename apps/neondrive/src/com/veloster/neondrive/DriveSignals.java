@@ -1,19 +1,21 @@
 package com.veloster.neondrive;
 
 /**
- * Decodes the four hscand MICOM function records Neon Drive mirrors.
+ * Decodes passive hscand MICOM function records for Neon Drive, My Car and Retro.
  * Read-only observations; no Android dependency, no CAN writes.
  *
  * Function bytes come from the captured 250902 Can2B20JSNMessage table and bit
- * layouts from the OEM telematics parsers (Can2BCsm, Can2ACsmPHEV parseCGW1):
- *   0x09 CGW1  (0x541, 8 bytes)  turn lamps, hazard switch, low beam, light switch
+ * layouts from the OEM telematics parsers (Can2BCsm, Can2ACsmPHEV parseCGW1)
+ * and Hyundai CGW switch definitions (opendbc 8ce7a970).
+ *   0x09 CGW1  (0x541, 8 bytes)  turn lamps, hazard switch, lights, front doors, bonnet, hatch
+ *   0x0a CGW2  (0x553, 8 bytes)  right rear door (the Veloster has no left rear door)
  *   0x10 CLU11 (0x4F1, 4 bytes)  cluster speed, unit
  *   0x30 ESP12 (0x220, 8 bytes)  master cylinder pressure
  *   0x73 EMS12 (0x329, 8 bytes)  brake switch, accelerator pedal
  *   0x53 SAS11 (0x2B0, 5 bytes)  steering wheel angle (raw SAS: positive = left)
  */
 public final class DriveSignals {
-    public static final int CGW1 = 0x09, CLU11 = 0x10, ESP12 = 0x30, EMS12 = 0x73, SAS11 = 0x53;
+    public static final int CGW1 = 0x09, CGW2 = 0x0a, CLU11 = 0x10, ESP12 = 0x30, EMS12 = 0x73, SAS11 = 0x53;
     /** TCU11 / TCU12 (CAN 0x111 / 0x112 on the JSN map): all zero on the owner's 6MT (10/21, 10/28 captures); a DCT is
      *  expected to fill them. Used only to guess the gearbox (dctSeen), not decoded; unconfirmed on a DCT car. */
     public static final int TCU11 = 0x5e, TCU12 = 0x5f;
@@ -25,7 +27,7 @@ public final class DriveSignals {
     public static final int GEAR_UNKNOWN = -1, GEAR_NEUTRAL = 0, GEAR_R = 10;
 
     public static boolean accepts(int function, int size) {
-        return (function == CGW1 && size == 8) || (function == CLU11 && size == 4)
+        return ((function == CGW1 || function == CGW2) && size == 8) || (function == CLU11 && size == 4)
             || (function == ESP12 && size == 8) || (function == EMS12 && size == 8)
             || (function == SAS11 && size == 5) || ((function == TCU11 || function == TCU12) && size == 8);
     }
@@ -57,16 +59,19 @@ public final class DriveSignals {
         public int gear = GEAR_UNKNOWN;
         /** Parking brake switch (CGW1 ParkBrakeSw, b7 bit 4; 1 on the 10/28 parked capture). */
         public boolean parkBrake;
+        /** Only fresh, asserted switches animate the body. False does not certify a closed latch. */
+        public boolean driverOpen, passengerOpen, rearRightOpen, bonnetOpen, hatchOpen;
         /** Any accepted record within FRESH_MS. */
         public boolean live;
         public long records;
     }
 
     private long speedAt = Long.MIN_VALUE, pedalAt = Long.MIN_VALUE, brakeAt = Long.MIN_VALUE,
-        cylinderAt = Long.MIN_VALUE, cgwAt = Long.MIN_VALUE, lastAt = Long.MIN_VALUE, steerAt = Long.MIN_VALUE;
+        cylinderAt = Long.MIN_VALUE, cgwAt = Long.MIN_VALUE, cgw2At = Long.MIN_VALUE, lastAt = Long.MIN_VALUE, steerAt = Long.MIN_VALUE;
     private long leftOnAt = Long.MIN_VALUE, rightOnAt = Long.MIN_VALUE;
     private float speedKmh, pedal, cylinder, steerRaw;
     private boolean mph, speedValid, cylinderValid;
+    private boolean driverOpen, passengerOpen, rearRightOpen, bonnetOpen, hatchOpen;
     private int brakeAct, lampLeft, lampRight, hazard, lowBeam, stalkLeft, stalkRight, lightSw, parkSw;
     private long records;
     private long gearAt = Long.MIN_VALUE;
@@ -87,9 +92,9 @@ public final class DriveSignals {
     public synchronized void rearView(int view) { rearView = view; }
 
     public synchronized void clear() {
-        speedAt = pedalAt = brakeAt = cylinderAt = cgwAt = lastAt = leftOnAt = rightOnAt = steerAt = gearAt = Long.MIN_VALUE;
+        speedAt = pedalAt = brakeAt = cylinderAt = cgwAt = cgw2At = lastAt = leftOnAt = rightOnAt = steerAt = gearAt = Long.MIN_VALUE;
         rearView = -1;
-        records = 0;
+        records = 0; dctSeen = false; mph = false;
     }
 
     private boolean dctSeen;
@@ -99,6 +104,7 @@ public final class DriveSignals {
     public synchronized void record(int function, byte[] b, long now) {
         if (b == null || !accepts(function, b.length)) return;
         if (function == TCU11 || function == TCU12) { for (byte v : b) if (v != 0) dctSeen = true; return; }
+        if ((function == CGW1 || function == CGW2) && allUnavailable(b)) return;
         records++; lastAt = now;
         if (function == CLU11) {
             int raw = ((b[2] & 1) << 8) | (b[1] & 255);
@@ -120,7 +126,15 @@ public final class DriveSignals {
             cylinderValid = raw != 0xfff;
             cylinder = raw * 0.1f;
             cylinderAt = now;
-        } else {
+        } else if (function == CGW2) {
+            rearRightOpen = (b[2] & 0x80) != 0;
+            cgw2At = now;
+        } else if (function == CGW1) {
+            // For the two-bit switches only 01 means open. Do not light up on 10/11.
+            driverOpen = (b[1] & 3) == 1;
+            passengerOpen = (b[4] & 8) != 0;
+            hatchOpen = (b[1] & 0x30) == 0x10;
+            bonnetOpen = (b[2] & 6) == 2;
             lampLeft = (b[2] >> 3) & 3;
             lampRight = (b[7] >> 6) & 3;
             hazard = (b[4] >> 1) & 3;
@@ -133,6 +147,11 @@ public final class DriveSignals {
             if (lampRight == 1) rightOnAt = now;
             cgwAt = now;
         }
+    }
+
+    private static boolean allUnavailable(byte[] b) {
+        for (byte v : b) if (v != (byte) 0xff) return false;
+        return true;
     }
 
     private static boolean fresh(long at, long now) { return at != Long.MIN_VALUE && now - at >= 0 && now - at < FRESH_MS; }
@@ -156,6 +175,11 @@ public final class DriveSignals {
         s.lightSwitch = cgw ? lightSw : -1;
         s.lampsKnown = cgw;
         s.parkBrake = cgw && parkSw == 1;
+        s.driverOpen = cgw && driverOpen;
+        s.passengerOpen = cgw && passengerOpen;
+        s.hatchOpen = cgw && hatchOpen;
+        s.bonnetOpen = cgw && bonnetOpen;
+        s.rearRightOpen = fresh(cgw2At, now) && rearRightOpen;
         s.lamps = cgw && (lowBeam == 1 || lightSw == 1 || lightSw == 2);
         s.leftActive = leftBlink || (cgw && stalkLeft == 1) || s.hazardSwitch;
         s.rightActive = rightBlink || (cgw && stalkRight == 1) || s.hazardSwitch;

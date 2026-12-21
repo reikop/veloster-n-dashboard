@@ -1,6 +1,7 @@
 package com.veloster.vehicle;
 
 import android.content.Context;
+import android.content.res.AssetManager;
 import android.graphics.Bitmap;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
@@ -25,29 +26,40 @@ public final class OsdArt {
     private static final int PX = 3, DOT = 3;
     /** Galmuri11 Bold: 1200 units per em, 100 per pixel, so 12 px is its pixel grid; a line is 12 up and 2 down. */
     private static final int FONT_PX = 12, FONT_LINE = 15;
-    private static volatile Typeface pixelFace;
+    private static AssetManager pixelAssets;
+    private static Typeface pixelFace;
+    private static boolean pixelAttempted;
 
     private OsdArt() {}
 
-    /** Loads the pixel font from the app's assets once; without it the block looks fall back to the system font. */
-    public static void init(Context c) {
-        if (pixelFace != null) return;
+    /** Both navigation views attach at startup. Keep no Activity and do not open the font at attach. */
+    public static synchronized void init(Context c) {
+        if (!pixelAttempted && pixelAssets == null) pixelAssets = c.getAssets();
+    }
+
+    /** Only pixel text and rally guidance need Galmuri. A missing asset falls back once per process. */
+    private static synchronized Typeface pixelFont() {
+        if (pixelAssets == null) return pixelFace;
+        pixelAttempted = true;
         try {
-            pixelFace = Typeface.createFromAsset(c.getAssets(), OsdSkin.PIXEL_FONT);
+            pixelFace = Typeface.createFromAsset(pixelAssets, OsdSkin.PIXEL_FONT);
         } catch (RuntimeException e) {
             pixelFace = null;
+        } finally {
+            pixelAssets = null;
         }
+        return pixelFace;
     }
 
     /** Text in the block looks: the pixel font at its grid, or the system font drawn small. */
     private static void blockText(Paint p, int cell) {
-        Typeface f = pixelFace;
+        Typeface f = pixelFont();
         p.setTypeface(f != null ? f : Typeface.DEFAULT_BOLD);
         p.setTextSize(f != null ? FONT_PX : cell >= 3 ? 11 : 12);
         p.setAntiAlias(false);
     }
 
-    private static int blockLine(int cell) { return pixelFace != null ? FONT_LINE : cell >= 3 ? 12 : 14; }
+    private static int blockLine(int cell) { return pixelFont() != null ? FONT_LINE : cell >= 3 ? 12 : 14; }
 
     /** Blocks of 3 when the text fits the screen that way, else of 2. */
     private static int textCell(String[] lines, int style, int max) {
@@ -263,7 +275,7 @@ public final class OsdArt {
     private static Bitmap blocks(OsdSkin s, Bitmap image, String[] lines, int style, int max, int cell, boolean dots, float scale) {
         int lmax = max / cell;
         Paint p = new Paint();   // no anti-aliasing: hard pixel edges
-        int lw, lh, pad = 4, line = blockLine(cell);
+        int lw, lh, pad = 4, line = image == null ? blockLine(cell) : 0;
         Bitmap small = null;
         if (image != null) {
             int iw = Math.min((int) (image.getWidth() * scale / cell), lmax - 2 * pad);

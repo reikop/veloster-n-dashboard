@@ -12,9 +12,9 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.2 · Circuit rankings laid out like the winding roads, consent per ranking
+## v1.20.3 · N-Amp (beta), dashboard startup and home screen transitions
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.2) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 24 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.3) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
 **Use an installer for a first installation.** To upgrade both car apps from v1.18.1 or v1.19.2, use an installer or USB. Later releases download in the background; install them from the **phone icon → 앱 업데이트** on the head unit. From 1.20.0 on, unchanged parts are copied from the installed app and only the changes are downloaded. Mobile data charges may apply to automatic checks and downloads.
 
@@ -64,7 +64,7 @@ Owner-provided in-car photo. Missing readings display a dash. Location/camera me
 
 | N Dashboard | My Apps |
 | --- | --- |
-| 24 screens with entry animations, N APEX, 12 F1 wheels and nine Retro interiors | Dashboard tile, four apps per page and an editable list |
+| 25 screens with entry animations, N APEX, 12 F1 wheels and nine Retro interiors | Dashboard tile, four apps per page and an editable list |
 | 3D My Car, five Korean plate styles, automatic camera and lap timer for six Korean tracks | Default apps, tools, Bluetooth pairing and connection checks |
 | Editable gauges and graphs, 20 themes, favourites, screen order and drive-mode switching | Classic, Wide and Mini edge buttons and notification shortcut |
 | RPM, temperatures, TPMS, TCS/ESC/ABS, floating instruments, navigation and media controls | Star button status and USB update |
@@ -74,11 +74,11 @@ Floating window, settings backup, records room, themes, screen list, race/Λ/tac
 
 Special thanks to Threads [@trigger.1997](https://www.threads.com/@trigger.1997).
 
-Vehicle telemetry uses existing receive paths without adding ECU diagnostic requests. Missing or expired readings stay unknown. Bluetooth album-art reception, exhaust temperature and e-LSD remain unresolved. Wireless CarPlay is unavailable. Installation always needs confirmation. [Full limitations](docs/LIMITATIONS.md)
+Vehicle telemetry uses existing receive paths by default. If you enable experimental tyre temperatures on a supported vehicle, the dashboard requests temperatures from the body control module (BCM) after receiving tyre pressures. Missing or expired readings stay unknown. Bluetooth album-art reception, exhaust temperature and e-LSD remain unresolved. Wireless CarPlay is unavailable. Installation always needs confirmation. [Full limitations](docs/LIMITATIONS.md)
 
 ## Screens
 
-Version 1.20.2 includes 24 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+Version 1.20.3 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
 Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](docs/images/screens/ko/24-racer.png) on black. Tap once to add or remove dials (one to three) or leave full screen. Tap a dial to [preview its settings](docs/images/screens/en/24-racer-editor.png). The model, lighting and ceremony apply to all dials. Choose each scale separately. Lighting follows the head unit by default. The turbo dial shows calculated positive boost only.
 
@@ -144,15 +144,27 @@ After stopping, tap **Run details** or the lower graph to enlarge the 12-second 
 
 Road data © OpenStreetMap contributors (ODbL 1.0); the sections and sectors were chosen for the app. Closures and current conditions are not shown. Obey traffic laws on public roads.
 
+### Retro indicators
+
+**TCS ACT**, **ESC ACT** and **ABS ACT** indicate control activity. **SHIFT** follows the configured shift cue. **BRAKE** lights above 3 bar of brake pressure. **TPMS** indicates a reading below the app’s 30 psi threshold.
+
+All nine layouts show **ABS WARN**, **TCS OFF**, **CHECK ENGINE** and **LOW FUEL** along the bottom when the corresponding signals are active. **LOW FUEL** provides no measurement of remaining fuel or litres added. These signals still need confirmation against the Korean JSN cluster. Missing signals also clear the indicators. Check the factory cluster for vehicle warnings.
+
 ### My Car in 3D
 
-In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Racetrack or Han River. If you saved Pit garage, the outdoor Racetrack now opens in its place. During longer switches, the current scene stays visible with a loading indicator and the name of the next scene. **Controls** lets you test the doors and lights on the model.
+In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Racetrack or Han River. If you saved Pit garage, the outdoor Racetrack now opens in its place. During longer switches, the current scene stays visible with a loading indicator and the name of the next scene. When the driver’s door, front passenger door, right rear door, bonnet or hatch reports an open state, the model opens that part and a label identifies it above the car. The indication clears after 1.5 seconds without a fresh signal. Open states still need confirmation on the vehicle. **Controls** only changes the model and does not trigger the live indicator.
 
 Choose **Auto** for six moving camera views, including a low wheel shot and a view from the driver’s seat. The steering wheel follows the measured steering angle. The front wheels turn according to the steering ratio. The sequence starts at 4 km/h. Stopping, reversing, applying the parking brake or losing speed data returns you to the manual view until the conditions allow it to resume. Tap the screen when the toolbar is hidden, drag the car or select a fixed view to turn Auto off. The app remembers your choice. This feature controls the 3D camera only.
 
 ### N APEX and Race
 
 Open **N APEX** from the nine-dot screen list. Speed, gear and rpm stay on the left. Select Corner for the two-second G trace, steering angle, throttle and brake pressure. Engine shows ten seconds of boost, power, torque and four temperatures. Tyres pairs each wheel’s pressure with its speed and shows battery voltage and charge. On Tyres, choose **Side** (default), **Top** or **Number**. Number hides the car and enlarges the pressures. The app remembers your panel and tyre view. The smaller tyre displays on Performance, Race and the floating panel use the top view. Power, torque and boost are calculated. The red band on the tachometer follows the shift alert target set on F1.
+
+**Tyre temperature (trial)** is off by default. On the Korean JSN V141.250902 dashboard, enable it under **Settings → Drive mode**. Once pressure is available, the dashboard queries the body control module (BCM) and shows valid readings in °C for each wheel. The reading reflects the temperature near the TPMS sensor inside the tyre. Tread temperature can differ. Vehicle support and rear wheel order still need confirmation on the Korean JSN.
+
+When temperatures are available, tap the tyre readings in Overview, F1, Race, the 12-gauge grid or the floating window to switch between **psi and °C**. Pressure returns when the temperature feed expires. Tap the floating window heading to open the dashboard. N Apex, Performance, the six-gauge grid and graphs show both readings together. You can also select each wheel’s temperature separately in the field picker.
+
+The dashboard waits 10 seconds after a valid response before querying again. Readings expire after 30 seconds. Three consecutive failures stop the queries. Check the status in settings and switch the trial off and on to retry.
 
 On **Race**, tap the speed cell to open the music panel. Use previous, play/pause and next with supported sources. Tap speed again to return to the tyre and steering instruments.
 
@@ -165,6 +177,15 @@ In Retro, **Rainbow, Perspective road and VFD** flash once as the display powers
 The right side shows fuel used since launch, the last two minutes, the share used while moving or stopped, and the fuel cost (1,650 KRW/L by default; tap to change). The graph shows the last two minutes of fuel flow or efficiency against the average. Turn on a **target economy** to see progress. The engine graph button plots fuel flow, load, rail pressure, manifold pressure, ignition timing and fuel trims for the last 30 seconds.
 
 Economy and engine values are estimates calculated from car signals. They count from app launch and reset when the app is closed.
+
+### N-Amp(beta)
+
+Open **N-Amp(beta)** under Style in the screen list. Tap below the playback timer to switch between a white waveform and a 32-band spectrum. EQ and PL expand the spectrum into the corresponding panel. The horizontal sliders adjust display sensitivity and decay.
+
+- The EQ panel shows RPM, speed, accelerator, brake pressure, boost, power, torque, oil, coolant and intake temperatures. Tap a gauge to see its name and unit. LIVE shows current readings, PEAK shows maxima observed in this panel and RESET clears them. Audio tone and volume stay unchanged.
+- Tap ESC, TCS, ABS, BRK or TPMS for read-only details. TPMS cycles through pressure, temperature and close. Temperature depends on the existing trial feature.
+- On iPod, the dashboard lists up to eight upcoming titles when it can verify the playback order and match a unique current title in a queue of up to 256 songs. Bluetooth and USB show recent tracks. iPod and USB wheel previews appear separately. Tap a row to scroll a long title. Shuffle and repeat are decorative.
+- N-Amp reads only the selected playback session while visible. Graphs stay blank without a signal. Playback capture and iPod queue access still need testing on the vehicle.
 
 ### Cassette and Taxi
 

@@ -58,7 +58,7 @@ public final class WebSession extends Service implements Stream.Source,Runnable 
         worker.start();monitor=new Handler(worker.getLooper());monitor.post(this);
     }
     public int onStartCommand(Intent intent,int flags,int id){Wake.ensure(this);return START_STICKY;}
-    public String sample(){return readings.line(SystemClock.elapsedRealtime());}
+    public String sample(boolean tyres){return readings.line(SystemClock.elapsedRealtime(),tyres);}
     public String odometer(){
         String s=readings.requestState();
         if(!"READY".equals(s)){
