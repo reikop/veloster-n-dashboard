@@ -72,6 +72,7 @@ public final class PitRenderer {
     final RacerCluster racer=new RacerCluster();
     final FormulaCluster formula=new FormulaCluster();
     private final DragCluster drag=new DragCluster();
+    final NAmpCluster amp=new NAmpCluster();
     private final CassetteCluster cassette=new CassetteCluster();
     boolean dragAudio(){return drag.soundEnabled;}
     void dragAudio(boolean enabled){drag.soundEnabled=enabled;}
@@ -91,7 +92,7 @@ public final class PitRenderer {
         switch(p){
             case DashboardPage.NIGHT:return night;case DashboardPage.HUD:return hud;
             case DashboardPage.GCIRCLE:return gcircle;case DashboardPage.WARP:return warp;case DashboardPage.DRAG:return drag;
-            case DashboardPage.CASSETTE:return cassette;case DashboardPage.CIRCUIT:return circuit;case DashboardPage.RETRO:return retro;default:return null;
+            case DashboardPage.NAMP:return amp;case DashboardPage.CASSETTE:return cassette;case DashboardPage.CIRCUIT:return circuit;case DashboardPage.RETRO:return retro;default:return null;
         }
     }
     /** Screens other than `keep` let go of their cached bitmaps and shapes (타코 face 1.4 MB, the circuit map, the memos);
@@ -124,7 +125,7 @@ public final class PitRenderer {
         return true;
     }
     /** Ported screens that animate (needles, stars, the G tail): redraw about 20 times a second. */
-    public static boolean animated(int p){return p==DashboardPage.F1||p==DashboardPage.APEX||p==DashboardPage.HUD||p==DashboardPage.GCIRCLE||p==DashboardPage.WARP||p==DashboardPage.DRAG||p==DashboardPage.CASSETTE||p==DashboardPage.SHOW||p==DashboardPage.CIRCUIT||p==DashboardPage.RETRO;}
+    public static boolean animated(int p){return p==DashboardPage.F1||p==DashboardPage.APEX||p==DashboardPage.HUD||p==DashboardPage.GCIRCLE||p==DashboardPage.WARP||p==DashboardPage.DRAG||p==DashboardPage.NAMP||p==DashboardPage.CASSETTE||p==DashboardPage.SHOW||p==DashboardPage.CIRCUIT||p==DashboardPage.RETRO;}
     private final RecordsRenderer recordsRenderer=new RecordsRenderer();
     public void setRecords(DriveStats value){stats=value;}
     /** Settings open: the gear button is lit. */
@@ -287,7 +288,7 @@ public final class PitRenderer {
                 retro.shiftNow=cue.shift;
             }
             if(page==DashboardPage.CASSETTE)cassette.entryPhase=entering?motion.phase():1;
-            kit(page).frame(c,samples,model,stats,model.profile(),now,page==DashboardPage.CASSETTE?music:null);
+            kit(page).frame(c,samples,model,stats,model.profile(),now,(page==DashboardPage.CASSETTE||page==DashboardPage.NAMP)?music:null);
         }
         else if(taxiPage)taxiRenderer.draw(c,taxi,taxiSpeed,taxiHour,now,taxiReceipt,entering?motion.phase():1);
         else if(performancePage)performanceRenderer.draw(c,model,now);
@@ -316,14 +317,15 @@ public final class PitRenderer {
         for(int i=0;i<o.label.length;i++)text(c,UiText.t(DashboardPage.GROUP_NAMES[o.label[i]]),o.labelX[i],o.labelY[i],12,GROUP_COLORS[o.label[i]],true);
         for(int i=0;i<o.page.length;i++){
             int s=o.page[i];boolean own=DashboardPage.own(s);
-            float l=o.left[i],t=o.top[i],w=DashboardPage.TILE_W,h=DashboardPage.TILE_H;
+            float l=o.left[i],t=o.top[i],w=o.width(i),h=DashboardPage.TILE_H;
             int accent=GROUP_COLORS[DashboardPage.group(s)];
             DialArt.plate(c,l,t,l+w,t+h,10,T(s==page?0xff1b3848:own?OWN_TILE:0xff101c27),T(s==page?accent:0xff293944));
             if(DashboardPage.starred(s))star(c,l+w-9,t+8,5.5f,STAR);
             if(s==page)box(c,l+12,t+h-2,l+w-12,t+h+1,accent);
             int number=DashboardPage.number(s);
             DialArt.label(c,(number<10?"0":"")+number,l+18,t+26,16,T(accent),23);
-            fittedCentered(c,UiText.t(DashboardPage.NAMES[s]),l+w/2+10,t+28,18,w-49,s==page?accent:WHITE,true);
+            float inset=s==DashboardPage.NAMP?33:49;
+            fittedCentered(c,UiText.t(DashboardPage.NAMES[s]),l+w/2+(s==DashboardPage.NAMP?13:10),t+28,18,w-inset,s==page?accent:WHITE,true);
             fittedCentered(c,UiText.t(DashboardPage.DESC[s]),l+w/2,t+46,11,w-10,MUTED,false);
         }
         star(c,240,461,6,STAR);text(c,UiText.t("즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기"),252,466,12,MUTED,false);
@@ -364,7 +366,7 @@ public final class PitRenderer {
             case DashboardPage.TACHO:return UiText.t("타코");
             case DashboardPage.NEON:return UiText.t("네온 드라이브");
             case DashboardPage.NIGHT:case DashboardPage.HUD:case DashboardPage.GCIRCLE:case DashboardPage.WARP:
-            case DashboardPage.DRAG:case DashboardPage.CASSETTE:case DashboardPage.SHOW:case DashboardPage.CIRCUIT:case DashboardPage.CAR3D:case DashboardPage.RETRO:case DashboardPage.APEX:case DashboardPage.ECO:case DashboardPage.RACER:return UiText.t(DashboardPage.NAMES[page]);
+            case DashboardPage.DRAG:case DashboardPage.CASSETTE:case DashboardPage.NAMP:case DashboardPage.SHOW:case DashboardPage.CIRCUIT:case DashboardPage.CAR3D:case DashboardPage.RETRO:case DashboardPage.APEX:case DashboardPage.ECO:case DashboardPage.RACER:return UiText.t(DashboardPage.NAMES[page]);
             default:return UiText.t("전체 조망");
         }
     }

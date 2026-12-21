@@ -125,6 +125,11 @@ final class PageCeremony {
                 rail(c,286,782,193,delay(t,.12f),ICE);
                 rail(c,286,782,343,delay(t,.23f),accent);
                 break;
+            case NAMP:
+                rail(c,30,440,69,t,GOLD);
+                rail(c,512,746,69,delay(t,.11f),GOLD);
+                rail(c,30,440,278,delay(t,.21f),GOLD);
+                break;
             case CASSETTE:
                 if(t>.49f)glint(c,38,70,509,344,delay(t,.49f));
                 rim(c,662,168,90,207,126,delay(t,.12f),GOLD);

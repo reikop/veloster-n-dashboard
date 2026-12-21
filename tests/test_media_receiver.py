@@ -97,6 +97,14 @@ public class MediaReceiverHarness {
   r.cassetteVisible(false);r.cassetteVisible(true);assert c.requests==8;
   r.cassetteVisible(false);assert Handler.pending==null && c.receiver==r;
   r.onReceive(c,mode(49));assert c.requests==8;
+  r.ampVisible(true);
+  r.onReceive(c,mode(52));r.onReceive(c,track(2,"Playing"));
+  r.onReceive(c,track(2,"Candidate").put("color",true));
+  assert "Playing".equals(s.snapshot(100).title)&&"Candidate".equals(r.preview("iPod",100));
+  assert r.preview("USB",100).isEmpty()&&r.preview("iPod",5200).isEmpty();
+  r.onReceive(c,track(2,"Candidate").put("color",false));
+  assert "Candidate".equals(s.snapshot(100).title)&&r.preview("iPod",100).isEmpty();
+  r.ampVisible(false);r.onReceive(c,mode(49));
   c.denied=true;r.cassetteVisible(true);assert Handler.pending==null;
   r.onReceive(c,track(0,"Still listening"));assert "Still listening".equals(s.snapshot(100).title);
   r.stop();assert c.receiver==null;

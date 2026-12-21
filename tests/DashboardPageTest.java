@@ -3,7 +3,7 @@ public class DashboardPageTest {
  static void check(boolean v,String message){if(!v)throw new AssertionError(message);}
  public static void main(String[] args){
   DashboardPage.configure(null,0,DashboardPage.COUNT);   // every screen a favourite: every one has a tab
-  check(DashboardPage.COUNT==24&&DashboardPage.tabs().length==24,"24 active screens");
+  check(DashboardPage.COUNT==25&&DashboardPage.tabs().length==25,"25 active screens");
   int number=0;
   for(int i:DashboardPage.naturalOrder()){
    check(i!=12&&DashboardPage.number(i)==++number,"stable IDs and consecutive display numbers");
@@ -37,7 +37,7 @@ public class DashboardPageTest {
   check(DashboardPage.move(DashboardPage.naturalOrder(),0,-1)[0]==DashboardPage.OVERVIEW,"move at the end does nothing");
   int[] previous=new int[22];for(int i=0;i<22;i++)previous[i]=i;
   int[] upgraded=DashboardPage.validOrder(previous);
-  check(upgraded.length==24&&upgraded[12]==13&&upgraded[20]==21&&upgraded[21]==22&&upgraded[22]==23&&upgraded[23]==DashboardPage.ECO,"skip old VFD and append Apex, Racer and ECO");
+  check(upgraded.length==25&&upgraded[24]==DashboardPage.NAMP&&upgraded[12]==13&&upgraded[20]==21&&upgraded[21]==22&&upgraded[22]==23&&upgraded[23]==DashboardPage.ECO,"skip old VFD and append Apex, Racer and ECO");
   check(DashboardPage.normalize(12)==DashboardPage.RETRO&&DashboardPage.resolve(12)==DashboardPage.RETRO,"restore standalone VFD as Retro");
   int retro=DashboardPage.RETRO;
   DashboardPage.configureSaved(previous,0,13);
@@ -88,7 +88,7 @@ public class DashboardPageTest {
   check(lay.page.length==DashboardPage.COUNT&&lay.label.length==DashboardPage.GROUPS,"every screen and group in the list");
   check(lay.page[0]==DashboardPage.OVERVIEW&&lay.page[4]==DashboardPage.APEX&&lay.page[5]==DashboardPage.ECO&&DashboardPage.group(lay.page[6])==DashboardPage.G_RACE,"주행 데이터 first, then 레이스");
   for(int i=0;i<lay.page.length;i++){
-   check(lay.left[i]+DashboardPage.TILE_W<=800&&lay.top[i]+DashboardPage.TILE_H<=452&&lay.top[i]>=52,"tile on the screen above the hint: "+lay.page[i]);
+   check(lay.left[i]+lay.width(i)<=800&&lay.top[i]+DashboardPage.TILE_H<=452&&lay.top[i]>=52,"tile on the screen above the hint: "+lay.page[i]);
    check(DashboardPage.tileAt(lay.left[i]+5,lay.top[i]+5)==lay.page[i],"tile hit: "+lay.page[i]);
    for(int j=0;j<i;j++)check(lay.left[i]!=lay.left[j]||lay.top[i]!=lay.top[j],"no two tiles in one place");}
   check(DashboardPage.tileAt(5,5)==-1,"the header is no tile");
@@ -97,14 +97,15 @@ public class DashboardPageTest {
   check(DashboardPage.COUNT+1<=27,"설정 → 화면 fits every screen and the line in three columns of nine (SettingsPanel.ROWS)");
   // A screen added by an update joins the end of the favourites once.
   check(DashboardPage.configureSaved(null,0,-1,DashboardPage.KNOWN_BEFORE_ECO),"ECO is new to a default setup");
-  check(DashboardPage.fav()==8&&DashboardPage.order()[7]==DashboardPage.ECO&&DashboardPage.starred(DashboardPage.ECO),"ECO follows the seven default favourites");
+  check(DashboardPage.fav()==9&&DashboardPage.order()[8]==DashboardPage.NAMP&&DashboardPage.order()[7]==DashboardPage.ECO&&DashboardPage.starred(DashboardPage.ECO),"ECO follows the seven default favourites");
   check(DashboardPage.tabs()[7]==DashboardPage.ECO,"ECO has a tab");
   int[] mine={3,0,2,1,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23};
   check(DashboardPage.configureSaved(mine,1<<DashboardPage.TAXI,3,DashboardPage.KNOWN_BEFORE_ECO),"ECO is new to a saved order");
   int[] got=DashboardPage.order();
-  check(DashboardPage.fav()==4&&got[0]==3&&got[1]==0&&got[2]==2&&got[3]==DashboardPage.ECO&&got[4]==1&&DashboardPage.hidden()==1<<DashboardPage.TAXI,"the saved order and line stay, ECO joins after them");
+  check(DashboardPage.fav()==5&&got[0]==3&&got[1]==0&&got[2]==2&&got[3]==DashboardPage.ECO&&got[4]==DashboardPage.NAMP&&got[5]==1&&DashboardPage.hidden()==1<<DashboardPage.TAXI,"the saved order and line stay, ECO joins after them");
   check(!DashboardPage.configureSaved(DashboardPage.order(),0,1,DashboardPage.KNOWN)&&!DashboardPage.starred(DashboardPage.ECO),"once known, a screen moved under the line stays there");
-  check(!DashboardPage.configureSaved(null,1<<DashboardPage.ECO,-1,DashboardPage.KNOWN_BEFORE_ECO)&&!DashboardPage.starred(DashboardPage.ECO),"a hidden new screen is not added");
+  check(!DashboardPage.configureSaved(null,1<<DashboardPage.ECO,-1,DashboardPage.KNOWN&~(1<<DashboardPage.ECO))&&!DashboardPage.starred(DashboardPage.ECO),"a hidden new screen is not added");
+  check(DashboardPage.configureSaved(null,0,7,(1<<DashboardPage.NAMP)-1)&&DashboardPage.tabs()[7]==DashboardPage.NAMP,"N-Amp joins an existing setup");
   DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);DashboardPage.setCurrent(DashboardPage.OVERVIEW);
   System.out.println("PASS: header tabs (favourites + the screen on show), header buttons, screen list order/hide/favourites line, list grid, reveal, clamp and drag rejection");
  }

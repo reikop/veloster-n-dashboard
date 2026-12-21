@@ -89,6 +89,7 @@ public final class UiText {
         EN.put("N 에이펙스","N APEX");
         EN.put("N 퍼포먼스 화면","N Performance screen");
         EN.put("NEMESIS 녹음 음원 6종","Six NEMESIS recording profiles");
+        EN.put("N앰프(beta)","N-Amp(beta)");
         EN.put("OFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.","OFF: returns to normal USB mode and can drop the PC connection.");
         EN.put("OFF는 PC 연결을 끊을 수 있습니다 · 시동을 껐다 켜면 저절로 꺼집니다","OFF can drop the PC connection · it switches off by itself when the engine restarts");
         EN.put("R · 부스트","R · boost");
@@ -145,6 +146,7 @@ public final class UiText {
         EN.put("강원 홍천","Hongcheon, Gangwon");
         EN.put("강제 재시작","Restart head unit");
         EN.put("개발자 설정","Developer options");
+        EN.put("개입 없음","No intervention");
         EN.put("거리","Distance");
         EN.put("거리·시간 요금","Distance/time");
         EN.put("검색 요청 실패: ","Discovery request failed: ");
@@ -303,6 +305,7 @@ public final class UiText {
         EN.put("다운","Downshift");
         EN.put("다음","Next");
         EN.put("다음 100원까지 %.0f m","Next 100 KRW in %.0f m");
+        EN.put("다음 곡 정보 없음","Queue unavailable");
         EN.put("단 = 워프 단계","gear = warp stage");
         EN.put("단속 카메라","Enforcement camera");
         EN.put("단수 중심","Gear centre");
@@ -590,6 +593,7 @@ public final class UiText {
         EN.put("스로틀 개도","Throttle position");
         EN.put("스타일","Style");
         EN.put("스튜디오","Studio");
+        EN.put("스펙트럼·재생 목록","Spectrum and playlist");
         EN.put("승차","Pick-up");
         EN.put("시간 그래프","Values over time");
         EN.put("시간 초과 · 취소됨","Timed out · disarmed");
@@ -1113,6 +1117,7 @@ public final class UiText {
         EN.put("후면 추적","Rear tracking");
         EN.put("후진","Reverse");
         EN.put("후진 중이거나 RPM이 없으면 조용합니다","Silent in reverse or without rpm");
+        EN.put("휠 미리보기","Wheel preview");
         EN.put("휠 속도","Wheel speed");
         EN.put("휴대폰 인터넷 연결 후 다시 받기","Connect phone internet, then retry");
         EN.put("휴대폰 인터넷으로 음원팩(AGPL-3.0)을 받습니다","Downloads the recording pack (AGPL-3.0) over the phone link");

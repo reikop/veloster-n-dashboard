@@ -77,7 +77,7 @@ public final class StartupBadge {
         flare(c,400,377,233,13,blueGlow,.16f);
         flare(c,400,376,144,1.6f,blueGlow,.20f);
     }
-    private void emblem(Canvas c){
+    void emblem(Canvas c){
         // Dark extrusion and polished perimeter around the black enamel.
         c.save();c.translate(0,5);
         ink(null,0xff010306,0);c.drawPath(back,paint);
