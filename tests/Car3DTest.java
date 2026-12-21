@@ -1,3 +1,5 @@
+package com.veloster.dashboard;
+
 import com.veloster.car3d.CarModel;
 import com.veloster.car3d.CarFrameGate;
 import com.veloster.car3d.CarScene;
@@ -5,7 +7,6 @@ import com.veloster.car3d.CarCamera;
 import com.veloster.car3d.PlateText;
 import com.veloster.car3d.CarState;
 import com.veloster.neondrive.DriveSignals;
-import com.veloster.neondrive.HscanFrames;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
@@ -33,9 +34,10 @@ public class Car3DTest {
 
     private static void switches() {
         final DriveSignals data = new DriveSignals();
-        HscanFrames frames = new HscanFrames(new HscanFrames.Sink() {
+        HscanFrameDecoder frames = new HscanFrameDecoder(new HscanFrameDecoder.Sink() {
             public void record(int function, byte[] bytes, long at) { data.record(function,bytes,at); }
         });
+        frames.setDriveActive(true);
         DriveSignals.Snapshot snap = new DriveSignals.Snapshot();
         for (int mask = 0; mask < 32; mask++) {
             byte[] packet = openings(mask);

@@ -26,8 +26,27 @@ public final class DriveBoardTest {
         assert n.length>3;
         for(int count:n)assert count==expected:id+" "+Arrays.toString(n);
     }
-    public static void main(String[] args){
-        for(DriveRoad road:DriveRoad.ALL){
+    public static void main(String[] args)throws Exception{
+        java.lang.reflect.Field loaded=DriveRoad.Info.class.getDeclaredField("loaded");
+        loaded.setAccessible(true);
+        DriveBoard away=new DriveBoard();
+        away.attach(new Memory());
+        assert away.pending()==null;
+        DriveRoad.prepareNear(37.5663,126.9779);
+        away.fix(37.5663,126.9779,4,1000);
+        for(DriveRoad.Info info:DriveRoad.LIST){
+            assert DriveBoard.size(info.id+"_ab")==info.gateCount;
+            assert loaded.get(info)==null:"a remote fix or the ranking poll loaded "+info.name;
+        }
+        DriveRoad.Info first=DriveRoad.LIST[0];
+        DriveRoad.prepareNear(first.lat,first.lon);
+        assert loaded.get(first)!=null;
+        for(DriveRoad.Info info:DriveRoad.LIST)
+            assert info==first||loaded.get(info)==null:"prepared a distant road";
+
+        for(DriveRoad.Info info:DriveRoad.LIST){
+            DriveRoad road=info.path();
+            assert info.gateCount==road.boundaries.length;
             String ab=DriveBoard.key(road,false),ba=DriveBoard.key(road,true);
             Memory memory=new Memory();
             DriveBoard b=new DriveBoard();

@@ -53,8 +53,8 @@ final class TilePicker {
     private float downX,downY;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF area=new RectF();
-    private final GaugeRenderer gauges=new GaugeRenderer();
-    private final DashMotion previewMotion=new DashMotion();
+    private GaugeRenderer gauges;
+    private DashMotion previewMotion;
     private int accent;
 
     boolean active(){return page!=null;}
@@ -232,6 +232,7 @@ final class TilePicker {
             }else if(page.mode==Mode.STYLE){
                 int s=c.save();
                 c.translate(x+8,y+13);c.scale(210/252f,210/252f);
+                if(gauges==null){gauges=new GaugeRenderer();previewMotion=new DashMotion();}
                 gauges.face(c,page.preview,key,samples,now,previewMotion);
                 c.restoreToCount(s);
                 line(c,x+12,y+182,x+w-12,y+182,1,LINE);

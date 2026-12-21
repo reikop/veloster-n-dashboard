@@ -67,7 +67,11 @@ final class DialArt {
         ink.setTextAlign(Paint.Align.CENTER);ink.setTypeface(Fonts.BOLD!=null?Fonts.BOLD:Typeface.DEFAULT_BOLD);
         ink.setStyle(Paint.Style.FILL);ink.setColor(color);ink.setTextSize(size);
         float w=ink.measureText(s);
-        if(w>room)ink.setTextSize(size*room/w);
+        if(w>room){
+            // A changing value can otherwise create a different font size for every reading.
+            float fit=size*room/w;
+            ink.setTextSize(fit>=2?(int)(fit*4)*.25f:fit);
+        }
         c.drawText(s,x,baseline,ink);
     }
     static void ticks(Canvas c,float x,float y,float r,float start,float sweep,int n,int major,float len,int color){

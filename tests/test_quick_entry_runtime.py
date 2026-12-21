@@ -1,4 +1,4 @@
-"""Execute actual quick-entry service/receiver against a small Android lifecycle harness.
+"""Exercise the quick-entry service and boot receivers with a small Android lifecycle harness.
 
 This tests Java control flow, not Android rendering, permission enforcement, OEM
 notification visibility or real boot delivery. No emulator or vehicle is used.
@@ -34,10 +34,10 @@ public final class MemoryPreferences implements SharedPreferences, SharedPrefere
 "android/content/Intent.java": '''package android.content;
 public class Intent {
  public static final String ACTION_SCREEN_OFF="android.intent.action.SCREEN_OFF",ACTION_SCREEN_ON="android.intent.action.SCREEN_ON",ACTION_USER_PRESENT="android.intent.action.USER_PRESENT",ACTION_BOOT_COMPLETED="android.intent.action.BOOT_COMPLETED";
- public static final String ACTION_MAIN="android.intent.action.MAIN";
+ public static final String ACTION_MAIN="android.intent.action.MAIN",ACTION_MY_PACKAGE_REPLACED="android.intent.action.MY_PACKAGE_REPLACED";
  public static final int FLAG_ACTIVITY_NEW_TASK=0x10000000,FLAG_ACTIVITY_CLEAR_TOP=0x4000000,FLAG_ACTIVITY_SINGLE_TOP=0x20000000;
- public boolean shortcut,visible;
- public boolean getBooleanExtra(String key,boolean fallback){return "visible".equals(key)?visible:fallback;}
+ public boolean shortcut,visible,resetCells;
+ public boolean getBooleanExtra(String key,boolean fallback){return "visible".equals(key)?visible:"reset_cells".equals(key)?resetCells:fallback;}
  public Intent putExtra(String key,boolean value){if("com.veloster.dashboard.FROM_FLOAT".equals(key))shortcut=value;if("visible".equals(key))visible=value;return this;}
  public String packageName,className;public Intent setClassName(String p,String c){packageName=p;className=c;return this;}
  private String action;public Class<?> component;public int flags;
@@ -155,6 +155,42 @@ public class Button extends View {public String label;public Button(Context c){}
 }''',
 "android/R.java": '''package android;public class R {public static class drawable {public static final int ic_menu_view=1,ic_menu_close_clear_cancel=2;}}''',
 "com/veloster/carplayhub/HubActivity.java": '''package com.veloster.carplayhub;public class HubActivity {}''',
+"com/veloster/vehicle/FloatPanel.java": '''package com.veloster.vehicle;
+public class FloatPanel {public static final int OFF=0,LAST_SHAPE=19,MAX_CELLS=7;}''',
+"com/veloster/dashboard/BootHarness.java": '''package com.veloster.dashboard;
+import android.content.*;
+import com.veloster.vehicle.FloatPanel;
+class FloatService {static int loads;static void startIfOn(Context c){loads++;}}
+class WebSession {static int starts;static void ensure(Context c){starts++;}}
+class Ota {static int checks;static void verifyRestart(Context c){checks++;}}
+public class BootHarness {
+ public static void main(String[] args){
+  BootReceiver receiver=new BootReceiver();
+  Context c=new Context();
+  MemoryPreferences prefs=Context.env.prefs;
+  int calls=0,loads=0;
+  for(String action:new String[]{Intent.ACTION_BOOT_COMPLETED,Intent.ACTION_MY_PACKAGE_REPLACED}){
+   for(Object shape:new Object[]{null,0,-1,FloatPanel.LAST_SHAPE+1,"1",1,FloatPanel.LAST_SHAPE}){
+    prefs.values.clear();
+    if(shape!=null)prefs.values.put("float_shape",shape);
+    receiver.onReceive(c,new Intent(action));
+    calls++;
+    if(Integer.valueOf(1).equals(shape)||Integer.valueOf(FloatPanel.LAST_SHAPE).equals(shape))loads++;
+    assert WebSession.starts==calls && Ota.checks==calls;
+    assert FloatService.loads==loads : action+" shape="+shape;
+    assert prefs.values.get("float_shape")==shape;
+   }
+  }
+  receiver.onReceive(c,null);
+  receiver.onReceive(c,new Intent("unknown"));
+  assert FloatService.loads==loads;
+  Intent reset=new Intent(BootReceiver.FLOAT_START);
+  reset.resetCells=true;
+  receiver.onReceive(c,reset);
+  for(int i=0;i<FloatPanel.MAX_CELLS;i++)assert prefs.getInt("float_cell_"+i,0)==-1;
+  assert FloatService.loads==loads+1 && WebSession.starts==calls && Ota.checks==calls;
+ }
+}''',
 }
 HARNESS = r'''
 package com.veloster.carplayhub;
@@ -411,6 +447,7 @@ class QuickEntryRuntimeTests(unittest.TestCase):
             harness.write_text(HARNESS, encoding="utf-8")
             sources.append(harness)
             production = ROOT / "apps/hub/src/com/veloster/carplayhub"
+            sources.append(ROOT / "apps/dashboard/src/com/veloster/dashboard/BootReceiver.java")
             sources.extend((ROOT / "shared/src/com/veloster/i18n" / (name + ".java")) for name in ("UiText", "LanguageSettings"))
             sources.extend(production / (name + ".java") for name in ("QuickEntryPolicy", "QuickEntryService", "QuickEntryReceiver", "DashBadge"))
             classes = base / "classes"
@@ -422,6 +459,7 @@ class QuickEntryRuntimeTests(unittest.TestCase):
                                  capture_output=True, text=True)
             self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
             self.assertIn("PASS: 25", ran.stdout)
+            subprocess.run([java, "-ea", "-cp", str(classes), "com.veloster.dashboard.BootHarness"], check=True)
 
     def test_manifest_keeps_controls_private_and_boot_scoped(self):
         manifest = ET.parse(ROOT / "apps/hub/AndroidManifest.xml").getroot()

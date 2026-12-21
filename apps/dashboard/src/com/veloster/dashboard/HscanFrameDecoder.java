@@ -1,13 +1,19 @@
 package com.veloster.dashboard;
 
+import com.veloster.neondrive.DriveSignals;
+
 /** Exact captured250902 stream framing; never interprets arbitrary bytes as CAN IDs. */
 final class HscanFrameDecoder {
+    /** The exact-length payload is borrowed for this call only. Copy it if it must outlive record(). */
     interface Sink { void record(int function, byte[] data, long receivedAt); }
     private static final int[] HEADER = {255, 11, 142, 1, 139, 199, 1, 0};
     private final byte[] frame = new byte[264];
+    private final byte[][] payloads = new byte[9][];
     private final Sink sink;
     private int used;
+    private boolean driveActive;
     HscanFrameDecoder(Sink sink) { this.sink = sink; }
+    void setDriveActive(boolean active) { driveActive = active; }
     void reset() { used = 0; }
 
     void accept(byte[] data, int offset, int length, long receivedAt) {
@@ -52,12 +58,15 @@ final class HscanFrameDecoder {
         offset = 11;
         for (int i = 0; i < count; i++) {
             int function = frame[offset++] & 255, size = frame[offset++] & 255;
-            if (((function == 7 || function == 0x09 || function == 0x22 || function == 0x23 || function == 0x5a || function == 0x6e) && size == 8)
+            if (((function == 7 || function == 0x22 || function == 0x23 || function == 0x5a || function == 0x6e) && size == 8)
                 || (function == 0x53 && size == 5)
                 || ((function == 0x10 || function == 0x5d) && size == 4) || (function == 0x76 && size == 6)
                 || (size == 8 && (function == 0x12 || function == 0x20 || function == 0x24
-                    || function == 0x2b || function == 0x2c || function == 0x2d || function == 0x73))) {
-                byte[] value = new byte[size]; System.arraycopy(frame, offset, value, 0, size);
+                    || function == 0x2b || function == 0x2c || function == 0x2d || function == 0x73))
+                || (driveActive && DriveSignals.accepts(function, size))) {
+                byte[] value = payloads[size];
+                if (value == null) payloads[size] = value = new byte[size];
+                System.arraycopy(frame, offset, value, 0, size);
                 sink.record(function, value, receivedAt);
             }
             offset += size;

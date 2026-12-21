@@ -17,17 +17,12 @@ final class WarpCluster extends ClusterKit {
     private final float[] sx=new float[N],sy=new float[N],sz=new float[N];
     private final Random rnd=new Random(7);
     { themed=true; }   // the warp layout follows the theme's accent
-    private float dist,sweep;
+    float dist;
+    private float sweep;
     private long last;
     {for(int i=0;i<N;i++)spawn(i,0.05f+rnd.nextFloat()*0.95f);}
     private void spawn(int i,float z){sx[i]=(rnd.nextFloat()*2-1)*1.6f;sy[i]=(rnd.nextFloat()*2-1)*1.0f;sz[i]=z;}
 
-    private long tickAt;
-    /** DISTANCE counts every frame, whatever page shows. */
-    @Override protected void tick(){
-        float v=v(7),dt=tickAt==0||now-tickAt>2000?0:(now-tickAt)/1000f;tickAt=now;
-        if(!Float.isNaN(v))dist+=v*dt/3600;
-    }
     @Override protected void draw(Canvas c){
         float v=v(7),boost=v(Telemetry.BOOST),lat=v(11),lon=v(12),brake=v(10),top=boostTop();
         float dt=last==0||now-last>2000?0:(now-last)/1000f;last=now;

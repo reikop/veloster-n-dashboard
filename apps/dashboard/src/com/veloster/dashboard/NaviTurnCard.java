@@ -92,13 +92,9 @@ final class NaviTurnCard extends View {
         setVisibility(GONE);
     }
 
-    /** The card on screen, for NaviOsd's camera duplicate check. */
-    static NaviTurnCard current;
-
     static NaviTurnCard attach(Activity a) {
         FrameLayout parent = (FrameLayout) a.findViewById(android.R.id.content);
         NaviTurnCard v = new NaviTurnCard(a);
-        current = v;
         OsdArt.init(a);
         parent.addView(v, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT));
         return v;

@@ -18,6 +18,58 @@ public final class HscanFrameDecoderTest {
         b[11] = (byte) function; b[12] = (byte) value.length;
         System.arraycopy(value, 0, b, 13, value.length); checksum(b); return b;
     }
+    static void driveRecords() {
+        final int[] count = {0};
+        final byte[][] buffers = new byte[9][];
+        HscanFrameDecoder decoder = new HscanFrameDecoder(new HscanFrameDecoder.Sink() {
+            public void record(int function, byte[] data, long at) {
+                int length = function == 0x10 ? 4 : function == 0x53 ? 5 : 8;
+                check(data.length == length && at == 42, "drive record length and completion time");
+                for (byte b : data) if ((b & 255) != function) throw new AssertionError("stale borrowed bytes");
+                // Compare identities only. The contents belong to the decoder after this call.
+                if (buffers[length] != null) check(buffers[length] == data, "one scratch buffer per length");
+                buffers[length] = data;
+                count[0]++;
+            }
+        });
+        for (int function : new int[] {0x09, 0x0a, 0x30, 0x5e, 0x5f, 0x10, 0x53, 0x73}) {
+            int size = function == 0x10 ? 4 : function == 0x53 ? 5 : 8;
+            byte[] value = new byte[size];
+            java.util.Arrays.fill(value, (byte) function);
+            byte[] record = frame(function, value);
+            decoder.setDriveActive(true);
+            int before = count[0];
+            decoder.accept(frame(function, new byte[size - 1]), 0, 264, 0);
+            decoder.accept(record, 0, 100, 41);
+            decoder.accept(record, 100, 164, 42);
+            check(count[0] == before + 1, "one delivery even if both consumers need " + function);
+            decoder.setDriveActive(false);
+            decoder.accept(record, 0, 264, 42);
+            boolean common = function == 0x10 || function == 0x53 || function == 0x73;
+            check(count[0] == before + (common ? 2 : 1), "dashboard alone filters extras " + function);
+        }
+        // A single validated batch includes a lamp, a dashboard-only battery reading and a shared pedal.
+        decoder.setDriveActive(true);
+        byte[] mixed = frame(0x09, new byte[8]);
+        mixed[9] = 3;
+        int offset = 11;
+        for (int function : new int[] {0x09, 0x07, 0x73}) {
+            mixed[offset] = (byte) function;
+            mixed[offset + 1] = 8;
+            java.util.Arrays.fill(mixed, offset + 2, offset + 10, (byte) function);
+            offset += 10;
+        }
+        checksum(mixed);
+        int before = count[0];
+        decoder.accept(mixed, 0, 264, 42);
+        check(count[0] == before + 3, "all three valid records delivered once");
+        mixed[13] ^= 1;
+        decoder.accept(mixed, 0, 264, 0);
+        mixed[32] = 9;
+        checksum(mixed);
+        decoder.accept(mixed, 0, 264, 0);
+        check(count[0] == before + 3, "checksum or malformed final record blocks every delivery");
+    }
     public static void main(String[] args) {
         final int[] count = {0}; final long[] timestamp = {0};
         HscanFrameDecoder decoder = new HscanFrameDecoder(new HscanFrameDecoder.Sink() {
@@ -66,7 +118,7 @@ public final class HscanFrameDecoderTest {
         check(count[0] == before, "wrong TCS15 / EMS14 size");
         decoder.accept(frame(0x5d, new byte[4]),0,264,2);
         check(count[0] == ++before, "TCS15 lamp frame");
-        for (int function : new int[] {0x09, 0x22, 0x23, 0x53, 0x5a, 0x6e}) {
+        for (int function : new int[] {0x22, 0x23, 0x53, 0x5a, 0x6e}) {
             byte[] value = frame(function, new byte[function == 0x53 ? 5 : 8]);
             decoder.accept(value, 0, 264, 2);
             check(count[0] == ++before, "allowlisted function " + function);
@@ -78,6 +130,7 @@ public final class HscanFrameDecoderTest {
             decoder.accept(frame(fn, new byte[size]), 0, 264, 2);
             check(count[0] == ++before, "ECO record " + fn);
         }
+        driveRecords();
         System.out.println("PASS " + checks + " synthetic HSCAN decoder checks");
     }
 }

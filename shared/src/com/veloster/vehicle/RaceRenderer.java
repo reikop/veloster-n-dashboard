@@ -35,6 +35,8 @@ public final class RaceRenderer {
     private boolean mediaOn;
     private MediaState.Snapshot music;
     private Bitmap artwork;
+    // Keep the tyre display choices between visits, but release the current song and cover.
+    void trim(){artwork=null;music=null;}
 
     private float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
     private static String fmt(String f,float x){return Float.isNaN(x)?"—":Telemetry.format(f,x);}

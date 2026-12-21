@@ -12,6 +12,7 @@ STUBS = {
 'com/veloster/vehicle/FontManager.java': '''package com.veloster.vehicle; import android.graphics.Typeface; import java.util.List;
 public final class FontManager {
  public static final class Entry{public final String name,detail;public final Typeface regular,bold;public final boolean usable;
+  public android.graphics.Bitmap image;
   public boolean load;public Entry(String n,String d,Typeface r,Typeface b,boolean u){name=n;detail=d;regular=r;bold=b;usable=u;}public boolean needsLoad(){return load;}}
  public static final class Snapshot{public final List<Entry> entries;public final int current;public final String currentName;public final boolean pending,root;public final long free;
   public Snapshot(List<Entry> e,int c,String n,boolean p,boolean r,long f){entries=e;current=c;currentName=n;pending=p;root=r;free=f;}}
@@ -29,10 +30,19 @@ public final class FontManager {
 HARNESS = '''import com.veloster.vehicle.*;import com.veloster.i18n.UiText;import android.graphics.*;import java.util.*;
 public class FontPanePreview {
  static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
+ static class PreviewCanvas extends Canvas {
+  int samples;
+  PreviewCanvas(){super(800,480);}
+  public void drawBitmap(Bitmap image,float x,float y,Paint p){
+   check(x==488&&y==88&&x+image.getWidth()<782&&y+image.getHeight()<288,"sample outside preview");
+   samples++;
+   super.drawBitmap(image,x,y,p);
+  }
+ }
  static final Set<String> SAMPLE=new HashSet<String>(Arrays.asList("가나다라 벨로스터 N","목적지까지 12.4 km","서울특별시 강남구 테헤란로 152","ABCDEFG abcdefg 0123456789"));
  public static void main(String[] args)throws Exception{
   int rendered=0;
-  for(String language:new String[]{"ko","en"})for(int state=0;state<4;state++){
+  for(String language:new String[]{"ko","en"})for(int state=0;state<5;state++){
    UiText.configure(language,language);
    SettingsPanel.State s=new SettingsPanel.State();s.cat=SettingsPanel.FONT;
    List<FontManager.Entry> l=new ArrayList<FontManager.Entry>();
@@ -42,11 +52,14 @@ public class FontPanePreview {
    for(int i=0;i<6;i++)l.add(new FontManager.Entry("Installed Font "+i,UiText.t("내비에 설치됨")+" · R · "+UiText.t(i==2?"한글 없음":"한글 일부"),i==4?null:Typeface.DEFAULT,null,i!=4));
    if(state==0){s.fontBusy=true;}
    else{s.fonts=new FontManager.Snapshot(l,2,"Asta Sans",state==2,state!=3,state==3?-1:12_400_000L);s.fontPick=state==3?7:state==2?1:2;s.fontTop=state==3?2:0;}
-   Canvas c=new Canvas(800,480);new SettingsPanel().draw(c,s,1000);
+   if(state==4){app.load=false;app.image=new Bitmap(288,184);s.fontPick=1;}
+   PreviewCanvas c=new PreviewCanvas();new SettingsPanel().draw(c,s,1000);
+   check(c.samples==(state==4?1:0),"use one image only for the selected bundled font");
+   if(state==4)check(Collections.disjoint(c.texts,SAMPLE)&&!c.texts.contains(UiText.t("이 글꼴을 열지 못했습니다")),"bundled image replaces live text");
    check(c.texts.contains(UiText.t("글꼴"))&&c.texts.contains(UiText.t("선택한 글꼴 적용"))&&c.texts.contains(UiText.t("재부팅")),"pane drawn: "+c.texts);
    if(state==0)check(c.texts.contains(UiText.t("글꼴을 찾는 중…")),"busy before the first scan");
    if(state==2)check(c.texts.contains(UiText.t("불러오는 중…")),"bundled font loading");
-   if(state==1)check(c.texts.contains("● Asta Sans")&&c.texts.contains(SAMPLE.iterator().next())||c.texts.containsAll(SAMPLE),"current marked and preview drawn");
+   if(state==1)check(c.texts.contains("● Asta Sans")&&c.texts.containsAll(SAMPLE),"installed font marked and live preview drawn");
    if(state==2)check(c.texts.contains(UiText.t("재부팅하면 화면에 반영됩니다")),"pending reboot shown");
    if(state==3)check(c.texts.contains(UiText.t("이 글꼴을 열지 못했습니다"))&&c.texts.contains("Installed Font 4"),"second page and unusable preview");
    for(String t:c.texts){check(!t.contains("NaN")&&!t.contains("null"),"bad text: "+t);if(language.equals("en")&&!SAMPLE.contains(t))check(!t.matches(".*[가-힣].*"),"English: "+t);}
@@ -144,7 +157,7 @@ def render(folder):
 class FontPaneTests(unittest.TestCase):
     def test_rendered_states(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertIn('PASS 8', render(tmp))
+            self.assertIn('PASS 10', render(tmp))
 
 
 if __name__ == '__main__':

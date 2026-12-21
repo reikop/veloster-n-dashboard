@@ -1,7 +1,7 @@
 package com.veloster.neondrive;
 
 /**
- * Decodes passive hscand MICOM function records for Neon Drive and My Car.
+ * Decodes passive hscand MICOM function records for Neon Drive, My Car and Retro.
  * Read-only observations; no Android dependency, no CAN writes.
  *
  * Function bytes come from the captured 250902 Can2B20JSNMessage table and bit
@@ -94,7 +94,7 @@ public final class DriveSignals {
     public synchronized void clear() {
         speedAt = pedalAt = brakeAt = cylinderAt = cgwAt = cgw2At = lastAt = leftOnAt = rightOnAt = steerAt = gearAt = Long.MIN_VALUE;
         rearView = -1;
-        records = 0;
+        records = 0; dctSeen = false; mph = false;
     }
 
     private boolean dctSeen;

@@ -9,6 +9,7 @@ import java.util.Locale;
 
 /** Actual receipt history; missing and invalid intervals are never filled with held values. */
 public final class GraphRenderer {
+    private Telemetry.Series plot;
     private final ThemedPaint p=new ThemedPaint(3);
     private float[] seg=new float[1024],dot=new float[512];   // drawLines pairs and drawPoints, grown as needed
     private final float[] shade=new float[800*4]; // at most one vertical segment per logical pixel
@@ -19,15 +20,18 @@ public final class GraphRenderer {
     private static String number(int i,float value){return Fmt.f(i==0||i==7||i>=3&&i<=6||i==8?"%.0f":i==11||i==12||i==17?"%+.2f":i==13?"%+.1f":"%.1f",value);}
     private static float span(int signal){return signal==0?100:signal==11||signal==12?0.1f:signal==17?0.1f:signal==13?10:2;}
     public void draw(Canvas c,Telemetry model,long now,GraphLayout layout){
+        draw(c,model,now,layout,null);
+    }
+    void draw(Canvas c,Telemetry model,long now,GraphLayout layout,Telemetry.Sample[] samples){
         text(c,UiText.t("그래프를 길게 눌러 항목 변경"),22,72,13,MUTED);
         for(int i=0;i<2;i++){
             float x=628+80*i;boolean selected=layout.window()==(i==0?60000:300000);
             p.setStyle(Paint.Style.FILL);p.setColor(selected?0xff294653:0xff142129);c.drawRoundRect(new RectF(x,54,x+74,79),5,5,p);
             text(c,i==0?UiText.t("1분"):UiText.t("5분"),x+24,72,14,selected?BLUE:MUTED);
         }
-        for(int slot=0;slot<GraphLayout.SLOTS;slot++)drawSeries(c,model,now,layout,slot);
+        for(int slot=0;slot<GraphLayout.SLOTS;slot++)drawSeries(c,model,now,layout,slot,samples);
     }
-    private void drawSeries(Canvas c,Telemetry model,long now,GraphLayout layout,int slot){
+    private void drawSeries(Canvas c,Telemetry model,long now,GraphLayout layout,int slot,Telemetry.Sample[] samples){
         int signal=layout.signal(slot);float top=GraphLayout.top(slot);
         int ink=INK[slot],tint=Theme.current().map(ink);
         DialArt.plate(c,15,top+1,195,top+122,15,0xff101d28,0xff264050);
@@ -35,17 +39,19 @@ public final class GraphRenderer {
         p.setStyle(Paint.Style.FILL);p.setColor(0xff08131b);
         c.drawRect(208,top+1,785,top+122,p);
         p.setColor(ink);c.drawRect(72,top+120,138,top+123,p);
-        Telemetry.Sample current=model.sample(signal,now);
+        Telemetry.Sample current=samples==null?model.sample(signal,now):samples[signal];
         String value=current.valid?number(signal,Telemetry.displayValue(signal,current.value)):"—";
         if(current.valid&&signal>=Telemetry.TCS&&signal<=Telemetry.ABS)value=Telemetry.label(signal,current.value);
         DialArt.label(c,value,105,top+79,47,Theme.current().map(WHITE),157);
         String legend=Telemetry.UNITS[signal];
         if(Telemetry.tyrePressure(signal)){
-            Telemetry.Sample temp=model.sample(Telemetry.TIRE_TEMP_FL+signal-Telemetry.TPMS_FL,now);
+            int wheel=Telemetry.TIRE_TEMP_FL+signal-Telemetry.TPMS_FL;
+            Telemetry.Sample temp=samples==null?model.sample(wheel,now):samples[wheel];
             if(temp.valid)legend+="  ·  "+Tiles.tyreTemp(temp.value)+"°C";
         }
         DialArt.label(c,legend,105,top+105,16,tint,150);
-        Telemetry.Series series=model.history(signal,now,layout.window());
+        if(plot==null)plot=Telemetry.plotBuffer();
+        Telemetry.Series series=model.history(signal,now,layout.window(),plot);
         float lo=Float.POSITIVE_INFINITY,hi=Float.NEGATIVE_INFINITY;
         for(int i=0;i<series.size();i++)if(series.valid[i]){float v=Telemetry.displayValue(signal,series.values[i]);lo=Math.min(lo,v);hi=Math.max(hi,v);}
         if(lo==Float.POSITIVE_INFINITY){lo=GaugeRenderer.min(signal,Telemetry.UNITS[signal]);hi=GaugeRenderer.max(signal,Telemetry.UNITS[signal]);}

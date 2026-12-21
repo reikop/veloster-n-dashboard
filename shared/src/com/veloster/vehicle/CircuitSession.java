@@ -105,15 +105,25 @@ public final class CircuitSession {
     }
     // ---- trace: speed, throttle, brake and lateral g at most 10 times a second while timing (fix clock, ms) ----
     static final int TRACE_MS=100,TRACE_MAX=24000;
-    private long[] chT=new long[2048];
-    private float[] chV=new float[2048],chThr=new float[2048],chBrk=new float[2048],chLat=new float[2048];
+    private long[] chT;
+    private float[] chV,chThr,chBrk,chLat;
     private int chN;
+    // The caller checks before sampling the other three channels. Recheck under
+    // the session lock when writing in case a crossing or reset intervened.
+    synchronized boolean wantsChannels(long at){
+        return onTrack&&lap.state()==CircuitLap.TIMING&&at>=lap.startAt&&chN<TRACE_MAX
+            &&(chN==0||at-chT[chN-1]>=TRACE_MS);
+    }
     synchronized void channels(long at,float kmh,float throttle,float brake,float lateral){
-        if(!onTrack||lap.state()!=CircuitLap.TIMING||at<lap.startAt)return;
-        if(chN>0&&at-chT[chN-1]<TRACE_MS)return;
-        if(chN==TRACE_MAX)return;   // about 40 min at 10 Hz in one lap: the rest of it goes untraced
-        if(chN==chT.length){int n=chN*2;chT=java.util.Arrays.copyOf(chT,n);chV=java.util.Arrays.copyOf(chV,n);
-            chThr=java.util.Arrays.copyOf(chThr,n);chBrk=java.util.Arrays.copyOf(chBrk,n);chLat=java.util.Arrays.copyOf(chLat,n);}
+        if(!wantsChannels(at))return;
+        if(chT==null){
+            int n=2048;
+            chT=new long[n];chV=new float[n];chThr=new float[n];chBrk=new float[n];chLat=new float[n];
+        }else if(chN==chT.length){
+            int n=Math.min(chN*2,TRACE_MAX);
+            chT=java.util.Arrays.copyOf(chT,n);chV=java.util.Arrays.copyOf(chV,n);
+            chThr=java.util.Arrays.copyOf(chThr,n);chBrk=java.util.Arrays.copyOf(chBrk,n);chLat=java.util.Arrays.copyOf(chLat,n);
+        }
         chT[chN]=at;chV[chN]=kmh;chThr[chN]=throttle;chBrk[chN]=brake;chLat[chN]=lateral;chN++;
     }
     /** The finished lap as text: a header, distance (m) against time (ms) at each fix, then the channel samples. */
@@ -199,17 +209,24 @@ public final class CircuitSession {
         if(dist.length!=Circuits.count())coursesChanged();
         for(int i=0;i<dist.length;i++)dist[i]=Circuits.distanceFast(i,lat,lon);
         int c=chosen;
-        if(c<0){c=Circuits.pick(lat,lon,circuit);if(c<0)c=nearest();}
-        if(c!=circuit){circuit=c;atCircuit();}
+        if(c<0){c=Circuits.pick(lat,lon,circuit,dist);if(c<0)c=nearest();}
+        if(c!=circuit){circuit=c;clearCircuit();}
+        // A far-away automatic selection only needs a name and distance. Prepare geometry in
+        // time for the map's moving dot, or when the driver opens the map or chooses a track.
+        if(trackPath==null&&circuit>=0&&(chosen>=0||dist[circuit]<=MAP_DOT_METRES))prepareTrack();
         boolean near=circuit>=0&&dist[circuit]<=Circuits.OFF_M;
         if(!near||!onTrack||t<=fixT||t-fixT>=STALE_MS){
             interrupt();
         }
         onTrack=near;
-        lap.fix(lat,lon,t);fixT=t;fixNano=System.nanoTime()/1000000;
+        if(trackPath!=null)lap.fix(lat,lon,t);
+        fixT=t;fixNano=System.nanoTime()/1000000;
         if(near){
             along=trackPath.along(lap.x(),lap.y());
-            if(lap.state()==CircuitLap.TIMING)corners.fix(along,t,lap.reverse(),lap.laps!=lapsSeen);
+            if(lap.state()==CircuitLap.TIMING){
+                if(corners==null)corners=new CornerPeaks(Circuits.id(circuit),trackPath);
+                corners.fix(along,t,lap.reverse(),lap.laps!=lapsSeen);
+            }
         }
         if(lap.laps!=lapsSeen){
             if(lap.laps>lapsSeen&&lap.last>0&&circuit>=0){
@@ -223,15 +240,19 @@ public final class CircuitSession {
             lapsSeen=lap.laps;lastVmax=vmax;vmax=Float.NaN;}
     }
     /** A new circuit (or none): the laps start over, on that circuit's line. */
-    private void atCircuit(){
+    private void atCircuit(){clearCircuit();prepareTrack();}
+    private void clearCircuit(){
         count=0;bestRow=null;chN=0;
         java.util.Arrays.fill(recent,null);
         java.util.Arrays.fill(sectorBest,-1);
         lap.reset();track=null;trackPath=null;corners=null;vmax=lastVmax=Float.NaN;lapsSeen=0;
-        if(circuit<0)return;
+        layout=null;
+    }
+    static final int MAP_DOT_METRES=1000;
+    synchronized void prepareTrack(){
+        if(circuit<0||trackPath!=null)return;
         double[] s=Circuits.start(circuit);
         track=Circuits.outline(circuit,s[0],s[1]);trackPath=new TrackPath(track,Circuits.sprint(circuit));
-        corners=new CornerPeaks(Circuits.id(circuit),trackPath);
         lap.track(s[0],s[1],trackPath,Circuits.directionKnown(circuit));
         int[] gates=gates(Circuits.id(circuit));
         lap.gates(gates[0],gates[1]);

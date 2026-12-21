@@ -14,6 +14,10 @@ public final class UiTextTest {
         check("ko".equals(UiText.resolve("ko","en")),"explicit Korean overrides system");
         check("en".equals(UiText.resolve("en","ko")),"explicit English overrides system");
         check("ko".equals(UiText.resolve("bad","ko")),"corrupt preference uses system");
+        UiText.configure("auto","ko");
+        check("저장".equals(UiText.t("저장 / Save")),"Korean override available on cold start");
+        check("N Dashboard".equals(UiText.en("N 계기판")),"English-only labels also available in Korean");
+        check("N 계기판".equals(UiText.t("N 계기판")),"English-only lookup preserves Korean UI");
         UiText.configure("en","ko");
         check("N Dashboard".equals(UiText.t("N 계기판")),"dashboard label translated");
         check("Quick entry".equals(UiText.t("실행 바로가기 / Quick entry")),"quick entry translated");
