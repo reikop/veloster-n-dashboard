@@ -11,10 +11,10 @@
  function disconnect(){
   if(socket){const old=socket;socket=null;old.close()}
  }
- function stream(id){
+ function stream(id,tyres){
   disconnect();
   try{
-   const ws=socket=liveSocket();
+   const ws=socket=liveSocket(tyres);
    ws.onmessage=e=>{if(socket===ws&&typeof e.data==='string')emit({id,sample:e.data})};
    ws.onclose=()=>{if(socket===ws){socket=null;emit({id,ended:true})}};
   }catch{emit({id,ended:true})}
@@ -24,7 +24,7 @@
   if(!Number.isSafeInteger(id)||id<=0||document.hidden)return;
   if(op==='cancel'){pending.get(id)?.abort();return}
   if(op==='stop'){disconnect();return}
-  if(op==='start'){stream(id);return}
+  if(op==='start'){stream(id,value==='tyres');return}
   if(pending.size>=8||pending.has(id))return;
   let path,body;
   switch(op){
@@ -58,7 +58,7 @@
   }
   const ctl=new AbortController();
   pending.set(id,ctl);
-  try{emit({id,result:await local(path,body,ctl)})}
+  try{emit({id,result:await local(path,body,ctl,value==='tyres')})}
   catch{emit({id,result:op==='destination'?'UNKNOWN':'OFFLINE'})}
   finally{pending.delete(id)}
  }

@@ -43,6 +43,13 @@ public final class Check {
         java.util.Set<Integer> ids=new java.util.HashSet<Integer>();
         for(int i:Readings.SIGNALS)assert ids.add(i)&&Telemetry.pickerRow(i)>=0;
         assert ids.size()==Telemetry.CORE_LABELS.length;
+        r.data.enableTyreTemperature(true);
+        byte[] heat=new byte[23];heat[0]=98;heat[1]=(byte)192;heat[2]=11;
+        heat[8]=81;heat[12]=82;heat[16]=83;heat[20]=84;
+        assert r.data.tyreReply(r.data.tyreSession(),heat,100);
+        assert r.line(100,true).contains(",31,32,34,33,");
+        assert !r.line(100).contains(",31,32,34,33,");
+        assert !r.line(30100,true).contains(",31,32,34,33,");
         assert r.line(100).startsWith("[81,3072,4,null,95,90,50,"):r.line(100);
         assert r.fresh(100)&&!r.fresh(2100);
         assert r.line(2100).startsWith("[null,null,null,null,95,90,null,");
@@ -70,7 +77,7 @@ public final class Check {
             Stream server=new Stream(host,host,args.length>2?Integer.parseInt(args[2]):0,Files.readAllBytes(Paths.get(args[0])),new Stream.Source(){
                 public String circuit(){return "{\"state\":\"timing\",\"index\":1,\"position\":37500,\"age\":400,\"lap\":2,\"ms\":36300,\"last\":98400,\"best\":98400,\"delta\":-251,\"top\":151,\"lastTop\":176,\"crossings\":[-1,-1],\"sectorBest\":[51000,26500,20900],\"bestRow\":[1,98400,51000,26500,20900],\"recent\":[[1,98400,51000,26500,20900]]}";}
                 public String odometer(){return "35200";}
-                public String sample(){return "[87,4620,3,0.82,99,91,64,12.5,-34.7,0.23,-0.09,22,38,14.2,81,88,162,261,32,33,34,35,0,1,0,null,null,null,null,2,0,6000]\n";}
+                public String sample(boolean tyres){return "[87,4620,3,0.82,99,91,64,12.5,-34.7,0.23,-0.09,22,38,14.2,81,88,162,261,32,33,34,35,0,1,0,null,null,null,null,"+(tyres?"34,32,28,30,":"")+"2,0,6000]\n";}
             },navigation);
             final Path page=Paths.get(args[0]);
             server.assets=new Stream.WebAssets(){

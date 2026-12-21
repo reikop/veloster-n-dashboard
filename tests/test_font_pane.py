@@ -63,6 +63,16 @@ public class FontPanePreview {
    check(SettingsPanel.hit(SettingsPanel.LANGUAGE,400,195)==SettingsPanel.NONE,"gaps cannot change the language");
    choice.write(args[0]+"/language-"+ui+"-"+selection+".png");
   }
+  for(String ui:new String[]{"ko","en"}){
+   UiText.configure(ui,ui);
+   SettingsPanel.State trial=new SettingsPanel.State();trial.cat=SettingsPanel.DRIVE;
+   trial.tyreTemperature=true;trial.tyreStatus=UiText.t("온도 수신 중");
+   Canvas drive=new Canvas(800,480);new SettingsPanel().draw(drive,trial,1000);
+   check(drive.texts.contains(trial.tyreStatus),"tyre status is visible");
+   check(SettingsPanel.hit(SettingsPanel.DRIVE,660,400)==SettingsPanel.D_TYRE_ON,"tyre query on");
+   check(SettingsPanel.hit(SettingsPanel.DRIVE,660,447)==SettingsPanel.D_TYRE_OFF,"tyre query off");
+   drive.write(args[0]+"/tyre-settings-"+ui+".png");
+  }
   // hit-testing matches the drawing
   check(SettingsPanel.hit(SettingsPanel.FONT,300,90)==SettingsPanel.FONT_PICK,"first row");
   check(SettingsPanel.hit(SettingsPanel.FONT,300,90+5*50)==SettingsPanel.FONT_PICK+5,"sixth row");

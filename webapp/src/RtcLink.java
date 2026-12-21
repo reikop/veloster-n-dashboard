@@ -20,7 +20,7 @@ final class RtcLink implements RtcServer.Peer {
     interface Calls {
         /** Returns null for a command this channel does not accept. */
         String call(String op,String value);
-        String sample();
+        String sample(boolean tyres);
         void live(boolean on);
     }
 
@@ -66,7 +66,7 @@ final class RtcLink implements RtcServer.Peer {
         try{id=Long.parseLong(head.substring(0,space));}catch(NumberFormatException e){return;}
         final String op=head.substring(space+1);
         if(id<=0||!op.matches("[a-z]{1,12}"))return;
-        if(op.equals("start")){live(link,stream,s,id);return;}
+        if(op.equals("start")){live(link,stream,s,id,"tyres".equals(value));return;}
         if(op.equals("stop")){synchronized(this){if(s.liveId!=0){s.liveId=0;calls.live(false);}}return;}
         if(op.equals("cancel"))return;
         synchronized(this){if(s.pending>=PENDING)return;s.pending++;}
@@ -79,7 +79,7 @@ final class RtcLink implements RtcServer.Peer {
         }},"N-RTC-call").start();
     }
 
-    private void live(final RtcServer.Link link,final int stream,final State s,final long id){
+    private void live(final RtcServer.Link link,final int stream,final State s,final long id,final boolean tyres){
         synchronized(this){
             if(s.liveId==0)calls.live(true);
             s.liveId=id;
@@ -93,11 +93,11 @@ final class RtcLink implements RtcServer.Peer {
                     synchronized(RtcLink.this){if(s.liveId!=id)return;live=s.live;}
                     if(live>=0&&link.lossy(live)){
                         // Only the newest sample: none waits behind an unsent one.
-                        if(link.unsent()==0)link.send(live,id+" sample "+(++seq)+"\n"+calls.sample());
+                        if(link.unsent()==0)link.send(live,id+" sample "+(++seq)+"\n"+calls.sample(tyres));
                         Thread.sleep(50);
                     }else{
                         // Skip a sample rather than queue behind a stalled link.
-                        if(link.buffered()<32*1024)link.send(stream,id+" sample\n"+calls.sample());
+                        if(link.buffered()<32*1024)link.send(stream,id+" sample\n"+calls.sample(tyres));
                         Thread.sleep(100);
                     }
                 }

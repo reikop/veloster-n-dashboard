@@ -61,7 +61,12 @@ public final class HscanFrameDecoderTest {
         decoder.accept(frame(0x68, new byte[8]), 0, 264, 2);
         decoder.accept(frame(7, new byte[5]), 0, 264, 2);
         check(count[0] == before, "unknown function and wrong known size ignored");
-        for (int function : new int[] {0x23, 0x53, 0x5a, 0x6e}) {
+        decoder.accept(frame(0x5d, new byte[8]),0,264,2);
+        decoder.accept(frame(0x22, new byte[4]),0,264,2);
+        check(count[0] == before, "wrong TCS15 / EMS14 size");
+        decoder.accept(frame(0x5d, new byte[4]),0,264,2);
+        check(count[0] == ++before, "TCS15 lamp frame");
+        for (int function : new int[] {0x09, 0x22, 0x23, 0x53, 0x5a, 0x6e}) {
             byte[] value = frame(function, new byte[function == 0x53 ? 5 : 8]);
             decoder.accept(value, 0, 264, 2);
             check(count[0] == ++before, "allowlisted function " + function);

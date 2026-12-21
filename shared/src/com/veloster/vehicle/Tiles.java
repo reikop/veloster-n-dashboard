@@ -60,7 +60,7 @@ public final class Tiles {
      *  temperatures only on a DCT, no ignition timing on a diesel. */
     public static boolean available(int s,VehicleProfile p){
         boolean diesel=p.fuel==VehicleProfile.Fuel.DIESEL,mt=p.trans==VehicleProfile.Trans.MT;
-        if(s<TIRES&&Telemetry.noSource(s))return false;   // this build receives only Telemetry.CORE signals
+        if(s<TIRES&&Telemetry.noSource(s))return false;
         if(s==CLUTCH||s==DPF||s==EXHAUST)return false;
         if(s==DPF||s==EXHAUST||s>=Telemetry.DPF_DP&&s<=Telemetry.DPF_AVG_KM||s==Telemetry.DPF_SOOT||s==Telemetry.EGT_CAT)return diesel;
         if(s==Telemetry.CLUTCH)return mt;
@@ -130,6 +130,45 @@ public final class Tiles {
         String u=s>=TIRES?unit(s):Telemetry.UNITS[s];
         if(s==10||s==Telemetry.DPF_SOOT||"V".equals(u)||"L/h".equals(u)||"km/L".equals(u)||"kPa".equals(u))return "%.1f";
         return "%.0f";
+    }
+    /** Transient, per cell. Dropping the last fresh temperature restores psi. */
+    static final class TyreView {
+        private final int[] selected;
+        TyreView(int count){selected=new int[count];}
+        static boolean ready(int id,Telemetry.Sample[] q){
+            if(q==null||id!=TIRES&&!Telemetry.tyrePressure(id))return false;
+            int first=id==TIRES?0:id-Telemetry.TPMS_FL;
+            for(int i=first;i<(id==TIRES?4:first+1);i++){
+                Telemetry.Sample t=q[Telemetry.TIRE_TEMP_FL+i];
+                if(t!=null&&t.valid&&!Float.isNaN(t.value))return true;
+            }
+            return false;
+        }
+        boolean toggle(int slot,int id,Telemetry.Sample[] q){
+            if(!ready(id,q))return false;
+            selected[slot]=selected[slot]==id?0:id;
+            return true;
+        }
+        boolean heat(int slot,int id,Telemetry.Sample[] q){
+            if(selected[slot]!=0&&selected[slot]==id&&ready(id,q))return true;
+            selected[slot]=0;
+            return false;
+        }
+        int signal(int slot,int id,Telemetry.Sample[] q){
+            return heat(slot,id,q)?Telemetry.TIRE_TEMP_FL+id-Telemetry.TPMS_FL:id;
+        }
+    }
+    /** Only a fresh temperature of this wheel may accompany its pressure. */
+    public static String pairedHeat(int id,Telemetry.Sample[] samples){
+        if(!Telemetry.tyrePressure(id)||samples==null)return "";
+        int t=Telemetry.TIRE_TEMP_FL+id-Telemetry.TPMS_FL;
+        if(t>=samples.length||samples[t]==null||!samples[t].valid)return "";
+        float value=samples[t].value;
+        return Float.isNaN(value)||Float.isInfinite(value)?"":Fmt.f("%.0f",value)+"°";
+    }
+    public static String unit(int id,Telemetry.Sample[] samples){
+        String heat=pairedHeat(id,samples);
+        return heat.isEmpty()?unit(id):"psi  ·  "+heat+"C";
     }
     /** The tyre temperature of wheel k (0 FL .. 3 RR) as a whole number, or "-" until the BCM has answered. */
     public static String tyreTemp(float t){return Float.isNaN(t)?"-":String.format(java.util.Locale.US,"%.0f",t);}

@@ -23,6 +23,7 @@ def main():
     sources = [ROOT / "shared/src/com/veloster/vehicle/Telemetry.java", ROOT / "shared/src/com/veloster/vehicle/Fmt.java",
                ROOT / "shared/src/com/veloster/i18n/UiText.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/HscanFrameDecoder.java",
+               ROOT / "apps/dashboard/src/com/veloster/dashboard/TyrePoll.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/NaviOsdRequest.java", ROOT / "apps/dashboard/src/com/veloster/dashboard/OsdSlots.java",
                ROOT / "shared/src/com/veloster/vehicle/OsdSkin.java", ROOT / "shared/src/com/veloster/vehicle/NaviTurn.java",
                ROOT / "shared/src/com/veloster/vehicle/NaviLanes.java", ROOT / "shared/src/com/veloster/vehicle/NaviSafety.java",

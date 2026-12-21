@@ -16,7 +16,7 @@ final class Stream implements Runnable {
     volatile Actions settings;
     interface WebAssets { InputStream open(String name)throws IOException; }
     WebAssets assets;
-    interface Source { String sample(); String odometer(); String circuit(); }
+    interface Source { String sample(boolean tyres); String odometer(); String circuit(); }
     // Browsers can preconnect to both literal IP and hostname before closing the first page.
     // Limit pending requests separately from the single authenticated viewer.
     private static final int MAX_PENDING=6;
@@ -79,7 +79,7 @@ final class Stream implements Runnable {
                     public boolean allow(InetAddress a){return !closed&&peer.equals(a);}
                 },new RtcLink(new RtcLink.Calls(){
                     public String call(String op,String value){return rtcCall(op,value);}
-                    public String sample(){return Stream.this.source.sample();}
+                    public String sample(boolean tyres){return Stream.this.source.sample(tyres);}
                     public void live(boolean on){rtcLive.addAndGet(on?1:-1);}
                 }));
         }catch(IOException unavailable){rtc=null;}
@@ -92,7 +92,7 @@ final class Stream implements Runnable {
         Actions a=settings;
         String result;
         if(op.equals("status"))result=navigation.status();
-        else if(op.equals("sample")){lastPoll=System.nanoTime();return source.sample();}
+        else if(op.equals("sample")){lastPoll=System.nanoTime();return source.sample("tyres".equals(value));}
         else if(op.equals("circuit")){lastCircuit=System.nanoTime();result=source.circuit();}
         else if(op.equals("odometer"))result=readKm();
         else if(op.equals("mode"))result=a==null?"OFFLINE":a.call("vehicle");
@@ -343,7 +343,7 @@ final class Stream implements Runnable {
             if(pin==null||!pin.matches("[0-9a-f]{32}")){reply(out,403,"text/plain");return;}
             int check=claim(null,pin);
             reply(out,check,"application/json");
-            if(check==200)out.write(source.sample().getBytes("US-ASCII"));
+            if(check==200)out.write(source.sample("1".equals(fields.get("x-n-tyres"))).getBytes("US-ASCII"));
             return;
         }
         if(!"GET /live HTTP/1.1".equals(lines[0])){reply(out,404,"text/plain");return;}
@@ -351,15 +351,16 @@ final class Stream implements Runnable {
         if(origin==null||!"websocket".equalsIgnoreCase(fields.get("upgrade"))||
            !(" "+fields.get("connection")).toLowerCase(Locale.US).matches(".*\\bupgrade\\b.*")||
            !"13".equals(fields.get("sec-websocket-version"))||key==null||
-           !key.matches("[A-Za-z0-9+/]{22}==")||protocol==null||!protocol.matches("n-live-v1, *session-[0-9a-f]{32}")){
+           !key.matches("[A-Za-z0-9+/]{22}==")||protocol==null||!protocol.matches("n-live-v[12], *session-[0-9a-f]{32}")){
             reply(out,400,"text/plain");return;
         }
+        boolean tyres=protocol.startsWith("n-live-v2,");
         int status=claim(s,protocol.substring(protocol.length()-32));
         if(status!=200){reply(out,status,"text/plain");return;}
         out.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"+
-            "Sec-WebSocket-Accept: "+acceptKey(key)+"\r\nSec-WebSocket-Protocol: n-live-v1\r\n\r\n").getBytes("US-ASCII"));
+            "Sec-WebSocket-Accept: "+acceptKey(key)+"\r\nSec-WebSocket-Protocol: "+(tyres?"n-live-v2":"n-live-v1")+"\r\n\r\n").getBytes("US-ASCII"));
         s.setSoTimeout(20000);
-        stream(s,in,out);
+        stream(s,in,out,tyres);
     }
     // RFC 6455. The server sends one unfragmented text message per sample.
     static String acceptKey(String key) throws IOException {
@@ -385,12 +386,12 @@ final class Stream implements Runnable {
         System.arraycopy(bytes,0,packet,header,n);
         synchronized(out){out.write(packet);}
     }
-    private void stream(final Socket s,InputStream input,final OutputStream out)throws IOException{
+    private void stream(final Socket s,InputStream input,final OutputStream out,final boolean tyres)throws IOException{
         new Thread(new Runnable(){public void run(){
             try{
                 int count=0;
                 while(!closed&&viewer==s){
-                    frame(out,1,source.sample().getBytes("US-ASCII"));
+                    frame(out,1,source.sample(tyres).getBytes("US-ASCII"));
                     if(++count%80==0)frame(out,9,new byte[0]);
                     Thread.sleep(100);
                 }

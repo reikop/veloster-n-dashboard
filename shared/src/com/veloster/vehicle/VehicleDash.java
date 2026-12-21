@@ -53,6 +53,20 @@ public final class VehicleDash extends View implements Runnable {
         if(layout<0)return -1;
         return layout==Tiles.F1?renderer.formula.skin().tileAt(x,y,media):Tiles.hit(layout,x,y);
     }
+    private boolean tapTyre(float x,float y){
+        if(page==DashboardPage.OVERVIEW){
+            return overviewDown==Telemetry.TPMS_FL&&overviewLayout.hit(x,y)==overviewDown&&!overviewCovered(y)
+                &&renderer.tyreTap(page,0,Tiles.TIRES);
+        }
+        if(gauges&&gaugeLayout.dense()){
+            int slot=gaugeEditor.hit(x,y);
+            return slot>=0&&slot==gaugeEditor.hit(downX,downY)&&renderer.tyreTap(page,slot,gaugeLayout.signal(slot));
+        }
+        int layout=tileLayout(),slot=tileAt(layout,x,y);
+        if(slot<0||slot!=tileAt(layout,downX,downY))return false;
+        int sig=layout==Tiles.F1?renderer.formula.signal(slot,DATA.profile()):Tiles.signal(layout,slot,DATA.profile());
+        return renderer.tyreTap(page,slot,sig);
+    }
     /** Hold a tile: pick what it shows from the grouped list, or put its default back; kept per layout and tile. */
     private final Runnable tileHold=new Runnable(){public void run(){
         final int l=tileLayout(),i=tileAt(l,downX,downY);
@@ -204,6 +218,7 @@ public final class VehicleDash extends View implements Runnable {
              }}
             clock12=p.getBoolean("clock_12h",false);
             loadFloat(p);loadSound(a,p);
+            DATA.enableTyreTemperature(p.getBoolean("tyre_temperature_trial",false));
             modeColor=p.getBoolean("mode_color",false);modeScreen=p.getBoolean("mode_screen",false);
             naviOsd=p.getBoolean("navi_osd",true);naviTurn=p.getBoolean("navi_turn",true);naviMini=p.getBoolean("navi_mini",true);naviSafety=p.getBoolean("navi_safety",true);naviAlpha=Math.max(0,Math.min(SettingsPanel.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=DriveModes.validTarget(p.getInt(modeKey(k),DriveModes.DEFAULT[k]));
@@ -280,26 +295,16 @@ public final class VehicleDash extends View implements Runnable {
     }
     private void exitCar(){hideCar();setPage(carBack==DashboardPage.CAR3D?DashboardPage.OVERVIEW:carBack,true);invalidate();}
     /** The back key: leaves Neon Drive or closes the settings; false lets the activity go back as usual. */
-    // ---- 레트로: turn signals from Neon Drive's passive hscand feed (Telemetry has none), read only while 레트로 shows ----
-    private com.veloster.neondrive.DriveFeed retroFeed;
-    private boolean retroFeedFailed;
+    // All nine styles share the dashboard receiver. Only the existing CGW1 decoder needs the turn bits.
+    private static final com.veloster.neondrive.DriveSignals RETRO_SIGNALS=new com.veloster.neondrive.DriveSignals();
     private final com.veloster.neondrive.DriveSignals.Snapshot retroSnap=new com.veloster.neondrive.DriveSignals.Snapshot();
-    /** Each frame: start the feed on 레트로 and hand its turn lamps to the renderer, the real lamp phase while a lamp is
-     *  blinking, else the stalk / hazard switch on the 내 차 page's 0.75 s timer; stop it on any other page. */
     private void retroTurns(long now){
-        if(page!=DashboardPage.RETRO||RetroCluster.style==DashboardPage.RETRO_VFD||retroFeedFailed){stopRetroFeed();renderer.setTurns(false,false);return;}
-        try{
-            if(retroFeed==null)retroFeed=new com.veloster.neondrive.DriveFeed(activity);
-            retroFeed.start();
-            com.veloster.neondrive.DriveSignals.Snapshot s=retroFeed.signals().snapshot(now,retroSnap);
-            boolean timer=now%750<400,l,r;
-            if(!s.live){l=false;r=false;}
-            else if(s.lampPhaseLive){l=s.leftLit;r=s.rightLit;}
-            else{l=s.leftActive&&timer;r=s.rightActive&&timer;}
-            renderer.setTurns(l,r);
-        }catch(RuntimeException e){retroFeedFailed=true;com.veloster.diagnostics.ErrorLog.record("retro_turns",e);android.util.Log.e("VehicleDash","retro turn feed unavailable",e);renderer.setTurns(false,false);}
+        if(page!=DashboardPage.RETRO)return;
+        com.veloster.neondrive.DriveSignals.Snapshot s=RETRO_SIGNALS.snapshot(now,retroSnap);
+        boolean timer=now%750<400;
+        renderer.setTurns(s.live&&(s.lampPhaseLive?s.leftLit:s.leftActive&&timer),
+                          s.live&&(s.lampPhaseLive?s.rightLit:s.rightActive&&timer));
     }
-    private void stopRetroFeed(){if(retroFeed!=null)retroFeed.stop();}
     public static boolean back(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
         if(d.phone!=null&&d.phone.closeSheet())return true;
@@ -337,7 +342,6 @@ public final class VehicleDash extends View implements Runnable {
         else hideNeon();
         if(page==DashboardPage.CAR3D){if(before!=DashboardPage.CAR3D)carBack=before;if(resumed||standalone&&getVisibility()==VISIBLE)showCar();}
         else hideCar();
-        if(page!=DashboardPage.RETRO)stopRetroFeed();   // started again by the next 레트로 frame
         cluster=page==DashboardPage.F1;gauges=page==DashboardPage.GAUGES;graphs=page==DashboardPage.GRAPHS;performance=page==DashboardPage.PERFORMANCE;taxiPage=page==DashboardPage.TAXI;records=page==DashboardPage.RECORDS;
         DashboardPage.setCurrent(page);   // a screen that is no favourite rides at the end of the strip
         tabScroll=DashboardPage.reveal(page,tabScroll);   // keep the selected tab in view
@@ -449,7 +453,7 @@ public final class VehicleDash extends View implements Runnable {
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         mediaReceiver.cassetteVisible(false);   // the floating music window may keep the subscription
         if(d.phone!=null)d.phone.pause();
-        d.resumed=false;d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.hideNeon();d.stopRetroFeed();
+        d.resumed=false;d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.hideNeon();
         // A singleTop relaunch can pause and resume in the same frame. Replacing the SurfaceView
         // in that frame can race the Android 7 renderer. Pause GL and data now, detach on stop.
         if(d.car!=null)d.car.stop();
@@ -462,7 +466,7 @@ public final class VehicleDash extends View implements Runnable {
         if(d!=null&&d.activity==a&&!d.resumed)d.hideCar();
     }
     private void showDashboard(){setVisibility(VISIBLE);if(entry!=null)entry.setVisibility(GONE);bringToFront();}
-    private void close() { renderer.cancelEntry();renderer.dismissDragNotice();renderer.formula.dismiss();listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;cellPicker.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
+    private void close() { renderer.cancelEntry();renderer.dismissDragNotice();renderer.formula.dismiss();listOpen=false;entryRequestUntil=0;removeCallbacks(editHold);touching=false;cellPicker.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
     public static void consumeEntryIntent(Activity a){entryIntent(a,a.getIntent());}
     /** Explicit opt-in only; consume once and require a live unrestricted OEM response. */
     public static void entryIntent(Activity a,android.content.Intent intent){
@@ -508,7 +512,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void regulation(boolean blocked){
         VehicleDash d=current.get();if(d!=null)regulation(d.activity,blocked);
     }
-    public static void resetSamples(){DATA.restartSamples();}
+    public static void resetSamples(){DATA.restartSamples();RETRO_SIGNALS.clear();}
     /** Only actual BCM transitions drive the animation. A subscription reset is not ignition off. */
     public static void ignition(final boolean on){
         resetSamples();
@@ -547,8 +551,11 @@ public final class VehicleDash extends View implements Runnable {
         DATA.driveMode(v,SystemClock.elapsedRealtime());
     }
     private static volatile int lastOemMode=-1;
-    public static void hscanJsn(int cid,int funcLow,byte[] data){DATA.hscanJsn(cid,funcLow,data,SystemClock.elapsedRealtime());}
-    public static void hscanJsn(int cid,int funcLow,byte[] data,long receivedAt){DATA.hscanJsn(cid,funcLow,data,receivedAt);}
+    public static void hscanJsn(int cid,int funcLow,byte[] data){hscanJsn(cid,funcLow,data,SystemClock.elapsedRealtime());}
+    public static void hscanJsn(int cid,int funcLow,byte[] data,long receivedAt){
+        if(cid==0xc7&&funcLow==com.veloster.neondrive.DriveSignals.CGW1)RETRO_SIGNALS.record(funcLow,data,receivedAt);
+        else DATA.hscanJsn(cid,funcLow,data,receivedAt);
+    }
     protected void onAttachedToWindow() { super.onAttachedToWindow(); Gps.start(activity.getApplicationContext()); artwork.open();mediaReceiver.start(activity.getApplicationContext()); post(this); }
     protected void onDetachedFromWindow() { Gps.stop();removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(stripHold);touching=false;cellPicker.dismiss();if(floatArt==null)mediaReceiver.stop();artwork.close();super.onDetachedFromWindow(); }
     public void run() {
@@ -733,6 +740,9 @@ public final class VehicleDash extends View implements Runnable {
             if(cmd!=RaceRenderer.NO_COMMAND&&cmd==renderer.raceCommand(downX,downY)){requestMedia(cmd);return true;}
             if(RaceRenderer.musicToggle(x,y)!=RaceRenderer.musicToggle(downX,downY))return true;
         }
+        if(tap&&!blocked&&tapTyre(x,y)){
+            playSoundEffect(android.view.SoundEffectConstants.CLICK);invalidate();return true;
+        }
         boolean wasAudible=renderer.dragAudio();
         int oldPanel=renderer.apexPanel();
         int oldGoal=renderer.eco.goal();
@@ -863,8 +873,12 @@ public final class VehicleDash extends View implements Runnable {
     private void syncNaviState(){settingsState.naviOsd=naviOsd;settingsState.naviTurn=naviTurn;settingsState.naviMini=naviMini;settingsState.naviSafety=naviSafety;settingsState.naviAlpha=naviAlpha;
         OsdSkin sampleSkin=OsdSkin.of(DashboardPage.OVERVIEW,0,Theme.current());
         if(settingsState.naviSample==null||sampleSkin.key()!=naviSampleKey)try{naviSampleKey=sampleSkin.key();settingsState.naviSample=OsdArt.turn(sampleSkin,NaviTurn.fromInts(new int[]{0x43,0,0,300,0,0,15,15}),null,190);}catch(RuntimeException e){settingsState.naviSample=null;}}
-    private void syncModeState(){settingsState.modeColor=modeColor;settingsState.modeScreen=modeScreen;System.arraycopy(modeTargets,0,settingsState.modeTargets,0,modeTargets.length);
-        Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,SystemClock.elapsedRealtime());settingsState.modeNow=m.valid?(int)m.value:-1;}
+    private void syncModeState(){settingsState.tyreTemperature=DATA.tyreEnabled();settingsState.modeColor=modeColor;settingsState.modeScreen=modeScreen;System.arraycopy(modeTargets,0,settingsState.modeTargets,0,modeTargets.length);
+        long now=SystemClock.elapsedRealtime();
+        if(settingsState.tyreTemperature)settingsState.tyreStatus=DATA.hasTyreTemperature(now)?UiText.t("온도 수신 중"):
+            DATA.tyreStopped()?UiText.t("조회 중단 · 다시 켜면 재시도"):
+            DATA.hasTyrePressure(now)?UiText.t("온도 응답 대기"):UiText.t("공기압 수신 대기");
+        Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,now);settingsState.modeNow=m.valid?(int)m.value:-1;}
     private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;
         st.engine=soundEngine;st.enginePack=sound!=null&&sound.packAvailable();st.packState=com.veloster.dashboard.EnginePackService.state();st.packPercent=com.veloster.dashboard.EnginePackService.percent();st.packSize=com.veloster.dashboard.EnginePackService.SIZE;st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
     private void openSettings(int cat){renderer.racer.dismiss();renderer.cancelEntry();syncModeState();syncSoundState();syncNaviState();syncPatchState();watchPatch(true);settings=true;settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;settingsState.catScroll=SettingsPanel.revealCat(settingsState.cat,settingsState.catScroll);cellPicker.dismiss();refreshBackupTime();refreshUsb();fontFirstScan();invalidate();}
@@ -920,6 +934,12 @@ public final class VehicleDash extends View implements Runnable {
         if(a==SettingsPanel.N_TURN_ON||a==SettingsPanel.N_TURN_OFF){naviTurn=a==SettingsPanel.N_TURN_ON;ui().edit().putBoolean("navi_turn",naviTurn).apply();syncNaviState();return;}
         if(a==SettingsPanel.N_MINI_ON||a==SettingsPanel.N_MINI_OFF){naviMini=a==SettingsPanel.N_MINI_ON;ui().edit().putBoolean("navi_mini",naviMini).apply();syncNaviState();return;}
         if(a==SettingsPanel.N_SAFE_ON||a==SettingsPanel.N_SAFE_OFF){naviSafety=a==SettingsPanel.N_SAFE_ON;ui().edit().putBoolean("navi_safety",naviSafety).apply();syncNaviState();return;}
+        if(a==SettingsPanel.D_TYRE_ON||a==SettingsPanel.D_TYRE_OFF){
+            boolean enabled=a==SettingsPanel.D_TYRE_ON;
+            DATA.enableTyreTemperature(enabled);
+            ui().edit().putBoolean("tyre_temperature_trial",enabled).apply();
+            syncModeState();invalidate();return;
+        }
         if(a==SettingsPanel.D_COLOR_ON||a==SettingsPanel.D_COLOR_OFF){modeColor=a==SettingsPanel.D_COLOR_ON;ui().edit().putBoolean("mode_color",modeColor).apply();syncModeState();return;}
         if(a==SettingsPanel.D_SCREEN_ON||a==SettingsPanel.D_SCREEN_OFF){modeScreen=a==SettingsPanel.D_SCREEN_ON;modeBack=-1;ui().edit().putBoolean("mode_screen",modeScreen).apply();syncModeState();return;}
         if(a>=SettingsPanel.D_TARGET&&a<SettingsPanel.D_TARGET+DriveModes.NAMES.length){
@@ -1264,8 +1284,19 @@ public final class VehicleDash extends View implements Runnable {
     public static Telemetry.Sample[] floatSamples(int n){long now=SystemClock.elapsedRealtime();VehicleProfile prof=DATA.profile();
         if(FLOAT_Q[FLOAT_Q.length-1]==null)java.util.Arrays.fill(FLOAT_Q,NONE_SAMPLE);
         for(int k=0;k<n;k++){int sig=FloatPanel.signal(k,prof);
-            if(FloatPanel.quad(sig))for(int w=0;w<4;w++){int s=FloatPanel.quadSig(sig,w);FLOAT_Q[s]=DATA.sample(s,now);}
-            else if(sig>=0&&sig<FLOAT_Q.length)FLOAT_Q[sig]=DATA.sample(sig,now);}
+            if(FloatPanel.quad(sig)){
+                for(int w=0;w<4;w++){
+                    int s=FloatPanel.quadSig(sig,w);FLOAT_Q[s]=DATA.sample(s,now);
+                    if(sig==FloatPanel.QUAD_P)FLOAT_Q[Telemetry.TIRE_TEMP_FL+w]=DATA.sample(Telemetry.TIRE_TEMP_FL+w,now);
+                }
+            }else if(sig>=0&&sig<FLOAT_Q.length){
+                FLOAT_Q[sig]=DATA.sample(sig,now);
+                if(Telemetry.tyrePressure(sig)){
+                    int heat=Telemetry.TIRE_TEMP_FL+sig-Telemetry.TPMS_FL;
+                    FLOAT_Q[heat]=DATA.sample(heat,now);
+                }
+            }
+        }
         if(n==0)return FLOAT_Q; // the player has no vehicle fields or shift border
         FLOAT_Q[0]=DATA.sample(0,now);FLOAT_Q[7]=DATA.sample(7,now);FLOAT_Q[8]=DATA.sample(8,now);return FLOAT_Q;}
     public static VehicleProfile profileNow(){return DATA.profile();}

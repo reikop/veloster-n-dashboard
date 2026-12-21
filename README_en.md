@@ -144,15 +144,27 @@ After stopping, tap **Run details** or the lower graph to enlarge the 12-second 
 
 Road data © OpenStreetMap contributors (ODbL 1.0); the sections and sectors were chosen for the app. Closures and current conditions are not shown. Obey traffic laws on public roads.
 
+### Retro indicators
+
+**TCS ACT**, **ESC ACT** and **ABS ACT** indicate control activity. **SHIFT** follows the configured shift cue. **BRAKE** lights above 3 bar of brake pressure. **TPMS** indicates a reading below the app’s 30 psi threshold.
+
+All nine layouts show **ABS WARN**, **TCS OFF**, **CHECK ENGINE** and **LOW FUEL** along the bottom when the corresponding signals are active. **LOW FUEL** provides no measurement of remaining fuel or litres added. These signals still need confirmation against the Korean JSN cluster. Missing signals also clear the indicators. Check the factory cluster for vehicle warnings.
+
 ### My Car in 3D
 
-In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Racetrack or Han River. If you saved Pit garage, the outdoor Racetrack now opens in its place. During longer switches, the current scene stays visible with a loading indicator and the name of the next scene. **Controls** lets you test the doors and lights on the model.
+In **My Car**, use the top row to change the paint, scene, plate and viewing angle. Pick Blue showroom, Coastal sunset, Racetrack or Han River. If you saved Pit garage, the outdoor Racetrack now opens in its place. During longer switches, the current scene stays visible with a loading indicator and the name of the next scene. When the driver’s door, front passenger door, right rear door, bonnet or hatch reports an open state, the model opens that part and a label identifies it above the car. The indication clears after 1.5 seconds without a fresh signal. Open states still need confirmation on the vehicle. **Controls** only changes the model and does not trigger the live indicator.
 
 Choose **Auto** for six moving camera views, including a low wheel shot and a view from the driver’s seat. The steering wheel follows the measured steering angle. The front wheels turn according to the steering ratio. The sequence starts at 4 km/h. Stopping, reversing, applying the parking brake or losing speed data returns you to the manual view until the conditions allow it to resume. Tap the screen when the toolbar is hidden, drag the car or select a fixed view to turn Auto off. The app remembers your choice. This feature controls the 3D camera only.
 
 ### N APEX and Race
 
 Open **N APEX** from the nine-dot screen list. Speed, gear and rpm stay on the left. Select Corner for the two-second G trace, steering angle, throttle and brake pressure. Engine shows ten seconds of boost, power, torque and four temperatures. Tyres pairs each wheel’s pressure with its speed and shows battery voltage and charge. On Tyres, choose **Side** (default), **Top** or **Number**. Number hides the car and enlarges the pressures. The app remembers your panel and tyre view. The smaller tyre displays on Performance, Race and the floating panel use the top view. Power, torque and boost are calculated. The red band on the tachometer follows the shift alert target set on F1.
+
+**Tyre temperature (trial)** is off by default. On the Korean JSN V141.250902 dashboard, enable it under **Settings → Drive mode**. Once pressure is available, the dashboard queries the body control module (BCM) and shows valid readings in °C for each wheel. The reading reflects the temperature near the TPMS sensor inside the tyre. Tread temperature can differ. Vehicle support and rear wheel order still need confirmation on the Korean JSN.
+
+When temperatures are available, tap the tyre readings in Overview, F1, Race, the 12-gauge grid or the floating window to switch between **psi and °C**. Pressure returns when the temperature feed expires. Tap the floating window heading to open the dashboard. N Apex, Performance, the six-gauge grid and graphs show both readings together. You can also select each wheel’s temperature separately in the field picker.
+
+The dashboard waits 10 seconds after a valid response before querying again. Readings expire after 30 seconds. Three consecutive failures stop the queries. Check the status in settings and switch the trial off and on to retry.
 
 On **Race**, tap the speed cell to open the music panel. Use previous, play/pause and next with supported sources. Tap speed again to return to the tyre and steering instruments.
 

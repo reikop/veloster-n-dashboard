@@ -7,15 +7,16 @@ const Instruments=(()=>{
  const labels=['차량 속도','엔진 회전수','기어','부스트','오일 온도','냉각수 온도','스로틀',
   '브레이크 압력','조향각','횡가속','종가속','외기 온도','흡기 온도','배터리 전압','배터리 SOC','조향 속도',
   '출력','토크','앞 왼쪽 공기압','앞 오른쪽 공기압','뒤 왼쪽 공기압','뒤 오른쪽 공기압',
-  'TCS','ESC','ABS','앞 왼쪽 휠','앞 오른쪽 휠','뒤 왼쪽 휠','뒤 오른쪽 휠'];
+  'TCS','ESC','ABS','앞 왼쪽 휠','앞 오른쪽 휠','뒤 왼쪽 휠','뒤 오른쪽 휠',
+  '앞 왼쪽 타이어 온도','앞 오른쪽 타이어 온도','뒤 왼쪽 타이어 온도','뒤 오른쪽 타이어 온도'];
  const units=['km/h','rpm','','bar','°C','°C','%','bar','°','G','G','°C','°C','V','%','°/s',
-  'PS','N·m','psi','psi','psi','psi','','','','km/h','km/h','km/h','km/h'];
- const limits=[300,8000,6,2.5,160,160,100,100,540,2,2,160,160,18,100,1020,350,500,60,60,60,60,1,1,1,300,300,300,300];
+  'PS','N·m','psi','psi','psi','psi','','','','km/h','km/h','km/h','km/h','°C','°C','°C','°C'];
+ const limits=[300,8000,6,2.5,160,160,100,100,540,2,2,160,160,18,100,1020,350,500,60,60,60,60,1,1,1,300,300,300,300,100,100,100,100];
  const low=i=>i===8?-540:units[i]==='G'?-2:units[i]==='°C'?-40:0;
  const rad=Math.PI/180,empty=()=>Array(labels.length+3).fill(null);
  const values=empty(),samples=[];
  let minutes=1,current=0,active=false;
- const format=(values,i)=>values[i]==null?'—':i===22||i===23?(values[i]?'OFF':'ON'):i===24?(values[i]?'WARN':'OK'):values[i].toFixed([3,9,10,13].includes(i)?2:[7,8].includes(i)?1:0);
+ const format=(values,i)=>values[i]==null?'—':i>=22&&i<=24?(values[i]?'ACT':'IDLE'):values[i].toFixed([3,9,10,13].includes(i)?2:[7,8].includes(i)?1:0);
  const fmt=i=>format(values,i);
  const configKey='vn.meters.1';
  const defaults={1:[4,5],2:[1,0,6,4,5,7,9,10,16,17,3,8],3:[4,5,8]};
@@ -222,7 +223,29 @@ const Instruments=(()=>{
 
  // Rendering is shared by the live feed and a separate, read-only preview.
  function renderer(c,values,samples){
- const fmt=i=>format(values,i),target=()=>values[31]??6000;
+ const fmt=i=>format(values,i),target=()=>values[labels.length+2]??6000;
+ const isPressure=i=>i>=18&&i<=21;
+ const heat=i=>isPressure(i)&&Number.isFinite(values[i+11])?values[i+11]+'°C':'';
+ // Only the live renderer receives taps. Stored choices and picker previews stay unchanged.
+ let overviewHeat=false;
+ const switched=[[],[],[]];
+ function shown(face,k,i){
+  if(switched[face][k]===i&&heat(i))return i+11;
+  switched[face][k]=null;
+  return i;
+ }
+ function flip(face,k){
+  if(face===0){
+   if(!hasHeat())return false;
+   overviewHeat=!overviewHeat;return true;
+  }
+  const i=choices[face][k];
+  if(!heat(i))return false;
+  switched[face][k]=switched[face][k]===i?null:i;
+  return true;
+ }
+ const legend=i=>heat(i)?units[i]+' · '+heat(i):units[i];
+ const hasHeat=()=>[29,30,31,32].some(i=>Number.isFinite(values[i]));
  const fraction=i=>values[i]==null?0:ratio(values[i]-low(i),limits[i]-low(i));
  const fill=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
  function path(points,color,width=1,solid=false){
@@ -285,23 +308,36 @@ const Instruments=(()=>{
    label(fmt(i),x+32,y+29,18,k>9?mint:white,'center',61);
    label(units[i],x+32,y+45,10,ice);
   });
-  panel(210,445,64,52);label('TPMS · psi',242,457,10,muted);
-  pressures(226,474,31,15,13);
+  if(!hasHeat())overviewHeat=false;
+  panel(210,445,64,52);label(overviewHeat?'TPMS · °C':'TPMS · psi',242,457,10,overviewHeat?mint:muted);
+  if(hasHeat())fill(251,463,18,1.5,overviewHeat?mint:ice);
+  for(let k=0;k<4;k++){
+   const i=18+k;
+   label(fmt(overviewHeat?i+11:i),226+k%2*31,474+Math.floor(k/2)*15,14,
+    overviewHeat?mint:values[i]!=null&&values[i]<30?gold:white,'center',30);
+  }
   panel(279,445,64,52);
   [22,23,24].forEach((i,k)=>{
-   label(labels[i],287,456+k*15,11,muted,'left');
-   label(fmt(i),338,456+k*15,10,values[i]?gold:ice,'right',27);
+   const active=values[i]===1;
+   label(labels[i],285,456+k*15,11,muted,'left');
+   label(values[i]==null?'—':active?'작동':'비작동',338,456+k*15,10,active?ice:muted,'right',30);
   });
  }
  function pressures(x,y,dx,dy,size){
   for(let k=0;k<4;k++){
    const i=18+k;
-   label(fmt(i),x+k%2*dx,y+Math.floor(k/2)*dy,size,values[i]!=null&&values[i]<30?gold:white);
+   const cx=x+k%2*dx,cy=y+Math.floor(k/2)*dy,hot=heat(i);
+   const ink=values[i]!=null&&values[i]<30?gold:white;
+   if(!hot)label(fmt(i),cx,cy,size,ink);
+   else{
+    label(fmt(i),cx-4,cy,20,ink,'right',31);
+    label(hot,cx,cy-1,13,mint,'left',35);
+   }
   }
  }
  function gauges(wide){
   const {cols,w,h}=grid(wide);
-  choices[2].slice(0,dense?12:6).forEach((i,k)=>cell(i,styles[k],k%cols*w,Math.floor(k/cols)*h,w,h,dense));
+  choices[2].slice(0,dense?12:6).forEach((i,k)=>cell(dense?shown(2,k,i):i,styles[k],k%cols*w,Math.floor(k/cols)*h,w,h,dense));
  }
  function cell(i,style,left,top,w,h,dense){
    const x=left+w/2,y=top+h*.54,r=dense?48:66,f=fraction(i);
@@ -317,7 +353,7 @@ const Instruments=(()=>{
     label(low(i),x-r*.66,y+r*.77,10,muted);label(limits[i],x+r*.66,y+r*.77,10,muted);
    }else if(style===1)bars(left+12,top+h-26,w-24,10,24,f,ice);
    label(fmt(i),x,y-5,style===0?(dense?23:34):(dense?34:47),white,'center',style===0?r*1.31:w-18);
-   label(units[i],x,y+(dense?17:24),12,muted);
+   label(dense?units[i]:legend(i),x,y+(dense?17:24),12,(!dense&&heat(i))||i>=29?mint:muted,'center',w-18);
  }
  function graphs(wide,row=choices[3]){
   const now=performance.now(),windowMs=minutes*60000;
@@ -326,7 +362,8 @@ const Instruments=(()=>{
    c.save();
    if(wide)c.translate(k*350,0);
    const y=2+(wide?0:k*168),color=[ice,mint,gold][k],plot=wide?312:80;
-   panel(2,y,340,75+plot);label(labels[i],16,y+23,14,color,'left');
+   panel(2,y,340,75+plot);label(labels[i],16,y+23,14,color,'left',170);
+   if(heat(i))label(heat(i),210,y+23,14,mint);
    label(fmt(i),289,y+22,27,white,'right');label(units[i],299,y+24,12,color,'left');
    const range=visible.map(p=>p.v[i]).filter(Number.isFinite);
    if(range.length&&[8,9,10].includes(i))range.push(0);
@@ -378,7 +415,7 @@ const Instruments=(()=>{
    label(fmt(i)+' '+units[i],x+157,323,18,white,'right');
    bars(x+12,342,144,10,28,fraction(i),k?red:mint);
   });
-  panel(2,373,167,124);label('TPMS · psi',13,390,12,ice,'left');
+  panel(2,373,167,124);label(hasHeat()?'TPMS · psi / °C':'TPMS · psi',13,390,12,ice,'left');
   label('앞',86,420,11,muted);label('뒤',86,453,11,muted);
   pressures(41,420,90,33,24);
   label('조향각',13,480,12,ice,'left');label(fmt(8)+'°',156,480,18,white,'right');
@@ -416,8 +453,8 @@ const Instruments=(()=>{
   });
  }
  function lights(n,y,spacing,r){
-  const shift=values[30]===1;
-  const on=n===15?(values[29]||0):Math.round(n*ratio(values[1]-target()+1000,1000));
+  const shift=values[labels.length+1]===1;
+  const on=n===15?(values[labels.length]||0):Math.round(n*ratio(values[1]-target()+1000,1000));
   for(let j=0;j<n;j++){
    const x=172+(j-(n-1)/2)*spacing,col=shift?'#76e7ff':j<n/3?'#14fc74':j<2*n/3?red:'#588cff';
    dot(x,y,r+1,'#3c474d');dot(x,y,r,'#070c12');
@@ -470,13 +507,13 @@ const Instruments=(()=>{
  function formulaField(i,x,y,w,h){
   fill(x,y,w,h,'#13222f');
   label(labels[i],x+w/2,y+h*.26,16,muted,'center',w-12);
-  label(fmt(i)+' '+units[i],x+w/2,y+h*.65,31,white,'center',w-12);
+  label(fmt(i)+' '+legend(i),x+w/2,y+h*.65,31,white,'center',w-12);
   fill(x,y+h-4,w*fraction(i),4,ice);
  }
  function racingWheel(){
   wideFrame('wheel');c.save();c.translate(228,22);lights(15,15,32,9);c.restore();
   fill(104,74,592,268,'#050d18');fill(104,74,592,4,ice);
-  label(values[30]?'SHIFT ↑':'GEAR',205,104,19,values[30]?red:ice);
+  label(values[labels.length+1]?'SHIFT ↑':'GEAR',205,104,19,values[labels.length+1]?red:ice);
   label(fmt(2),205,205,176);
   bars(121,298,169,18,23,ratio(values[1],8000),ice);
   [0,1].forEach((i,k)=>{
@@ -487,6 +524,10 @@ const Instruments=(()=>{
    formulaField(choices[1][k],x,239,187,92);
   });
   label('N  CARBON    /    '+target()+' rpm',400,384,18,white);
+ }
+ function vfdStatus(){
+  return [['TCS ACT',values[22]],['ESC ACT',values[23]],['BRAKE',values[7]>3],
+   ['SHIFT',values[labels.length+1]===1],['ABS ACT',values[24]],['TPMS',values.slice(18,22).some(p=>p!=null&&p<30)]];
  }
  function wideVfd(){
   wideFrame('vfd');const aqua='#4ff3d3';
@@ -501,7 +542,7 @@ const Instruments=(()=>{
   const speed=fmt(0);digits(speed,54+(3-speed.length)*69,165,100,aqua);label('KM / H',261,257,14,aqua,'left');
   label('GEAR',388,177,14,gold);digits(fmt(2),368,195,67,gold);
   const rpm=fmt(1);digits(rpm,463+(4-rpm.length)*56,170,82,aqua);label('RPM',735,248,16,aqua,'right');
-  [['TCS OFF',values[22]],['ESC OFF',values[23]],['BRAKE',values[7]>35],['SHIFT',values[1]>6250],['ABS',values[24]]].forEach(([t,on],j)=>label(t,116+j*144,284,15,on?(j===2?red:gold):'#235147'));
+  vfdStatus().forEach(([t,on],j)=>label(t,98+j*121,284,15,on?(j===2?red:gold):'#235147'));
   [4,5,3].forEach((i,k)=>{
    const x=61+233*k;
    label(['OIL','COOLANT','BOOST'][k],x,320,15,aqua,'left');
@@ -515,7 +556,7 @@ const Instruments=(()=>{
   frame('wheel',[0,75,79,160,164,203,207,285,289,428],[0,32,95,130,219,236,322,356,440,500]);
   lights(15,15,17,6.4);
   fill(46,36,252,424,'#050d18');fill(46,36,252,3,ice);
-  label(values[30]?'SHIFT ↑':'GEAR',172,61,14,values[30]?red:ice);label(fmt(2),172,139,154);
+  label(values[labels.length+1]?'SHIFT ↑':'GEAR',172,61,14,values[labels.length+1]?red:ice);label(fmt(2),172,139,154);
   bars(63,214,220,10,50,ratio(values[1],8000),ice);
   [0,1].forEach((i,k)=>{
    const x=109+126*k;
@@ -529,6 +570,7 @@ const Instruments=(()=>{
    bars(x,338,111,17,22,ratio(values[i],limits[i]),k?red:'#44ef83');
   });
   choices[1].forEach((i,k)=>{
+   i=shown(1,k,i);
    const x=49+125*k;fill(x,368,121,87,'#13222f');
    label(labels[i],x+61,389,12,muted,'center',106);label(fmt(i)+' '+units[i],x+61,425,27,white,'center',110);
    fill(x,452,121*fraction(i),3,ice);
@@ -570,8 +612,8 @@ const Instruments=(()=>{
   label('KM / H',308,239,10,aqua,'right');
   label(fmt(13)+' V',309,49,11,aqua,'right');
   label('TURBO',31,67,11,values[3]>.4?gold:'#235147','left');
-  [['TCS OFF',values[22]],['ESC OFF',values[23]],['BRAKE',values[7]>35],['SHIFT',values[1]>6250],['ABS',values[24]]]
-   .forEach(([name,on],j)=>label(name,56+j*58,264,11,on?(j===2?red:gold):'#235147'));
+  vfdStatus()
+   .forEach(([name,on],j)=>label(name,47+j*50,264,10,on?(j===2?red:gold):'#235147'));
   box(21,285,86,108);box(112,285,211,108);
   label('GEAR',32,302,10,aqua,'left');digits(fmt(2),48,320,53,gold);
   const rpm=fmt(1);
@@ -777,7 +819,7 @@ const Instruments=(()=>{
   if(index===1)formulaField(i,0,0,width,height);
   c.restore();
  }
- return {face,field,dial,plate,animate,fill,label,stroke,dot,arc};
+ return {face,field,flip,dial,plate,animate,fill,label,stroke,dot,arc};
  }
  const live=renderer(canvas.getContext('2d'),values,samples);
  let hit=null,editing=false,plus=null;
@@ -826,8 +868,8 @@ const Instruments=(()=>{
  // The editor owns its draft and example data. It never advances a live needle,
  // changes a saved field or touches the vehicle link while browsing.
  const picker=$('fieldPicker'),preview=$('meterPreview');
- const example=[108,4850,3,.76,98,86,62,12,-25,.41,.12,21,36,14.2,84,63,186,285,34,34,33,33,0,0,0,108,108,108,108,9,0,6000];
- const groups=[['주행',[0,1,2,3,6,7,16,17]],['온도·전압',[4,5,11,12,13,14]],['차체',[8,9,10,15,22,23,24]],['타이어',[18,19,20,21,25,26,27,28]]];
+ const example=[108,4850,3,.76,98,86,62,12,-25,.41,.12,21,36,14.2,84,63,186,285,34,34,33,33,0,0,0,108,108,108,108,34,32,28,30,9,0,6000];
+ const groups=[['주행',[0,1,2,3,6,7,16,17]],['온도·전압',[4,5,11,12,13,14]],['차체',[8,9,10,15,22,23,24]],['타이어',[18,19,20,21,29,30,31,32,25,26,27,28]]];
  const productTitles=['BF','A1','RS II','N2+'];
  const pressed=(el,on)=>el.setAttribute('aria-pressed',String(on));
  const highlight=(el,index)=>[...el.children].forEach((b,k)=>pressed(b,k===index));
@@ -1051,7 +1093,7 @@ const Instruments=(()=>{
  $('tuneFace').onclick=()=>openPicker(0);
  $('previousFace').onclick=()=>choose(current-1);$('nextFace').onclick=()=>choose(current+1);
  canvas.onclick=e=>{
-  if(!hit||!choices[current])return;
+  if(!hit||picker.open||(!choices[current]&&current!==0))return;
   const rect=canvas.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top;
   if(current===RACER){
    if(!alone()){editing=false;FullView.on();return}
@@ -1069,13 +1111,22 @@ const Instruments=(()=>{
   }
   const x=(px-hit.x)/hit.scale,y=(py-hit.y)/hit.scale;
   if(x<0||x>=hit.width||y<0||y>=hit.height)return;
+  if(current===0){
+   const tx=x-(hit.wide?354:0),ty=y+(hit.wide?249:0);
+   if(tx>=210&&tx<274&&ty>=445&&ty<497&&live.flip(0))draw();
+   return;
+  }
   if(current===1){
    if(hit.wide){if(y>=239&&y<331&&x>=303&&x<684)openPicker(x<494?0:1)}
-   else if(y>=368&&y<456&&x>=49&&x<296)openPicker(x<172?0:1);
+   else if(y>=368&&y<456&&x>=49&&x<296){
+    const k=x<172?0:1;
+    if(y>=401&&live.flip(1,k))draw();else openPicker(k);
+   }
   }else if(current===3)openPicker(hit.wide?Math.floor(x/350):Math.floor(y/168));
   else{
    const {cols,w,h}=grid(hit.wide);
-   openPicker(Math.floor(y/h)*cols+Math.floor(x/w));
+   const k=Math.floor(y/h)*cols+Math.floor(x/w);
+   if(dense&&y%h>h*.25&&live.flip(2,k))draw();else openPicker(k);
   }
  };
  const countButtons=[...$('gaugeCount').children];
@@ -1107,7 +1158,7 @@ const Instruments=(()=>{
    c.translate(0,top);
    hit=live.face(current,w,h-top);hit.y+=top;
   }
-  canvas.setAttribute('aria-label',faces[current]+' · '+visibleSignals().map(i=>labels[i]+' '+fmt(i)+units[i]).join(', '));
+  canvas.setAttribute('aria-label',faces[current]+' · '+visibleSignals().map(i=>labels[i]+' '+fmt(i)+units[i]+(i>=18&&i<=21&&values[i+11]!=null?' '+values[i+11]+'°C':'')).join(', '));
  }
  function choose(i){
   current=(i+faces.length)%faces.length;
@@ -1155,6 +1206,8 @@ const Instruments=(()=>{
   }
  }
  function receive(v,transport){
+  // Old head units have 29 signals followed by three shift cues. Keep their IDs and pad only temperatures.
+  if(Array.isArray(v)&&v.length===32)v=[...v.slice(0,29),null,null,null,null,...v.slice(29)];
   if(!Array.isArray(v)||v.length!==labels.length+3||!v.every(x=>x===null||Number.isFinite(x)))v=empty();
   if(!Number.isInteger(v[2])||v[2]<1||v[2]>6)v[2]=null;
   const changed=v.some((n,i)=>values[i]!==n);

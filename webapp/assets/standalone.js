@@ -248,7 +248,7 @@ const CarLink=(()=>{
   if(!connected||!port)throw Error('offline');
   const id=++next;
   stream={id,close(){if(stream?.id===id){stream=null;port?.postMessage({id,op:'stop'})}}};
-  port.postMessage({id,op:'start'});
+  port.postMessage({id,op:'start',value:'tyres'});
   return stream;
  }
  async function ping(){
@@ -362,5 +362,5 @@ const CarLink=(()=>{
 })();
 function liveSocket(){return CarLink.socket()}
 function readCircuit(ctl){return CarLink.request('circuit',null,ctl.signal)}
-function gaugeSample(ctl){return CarLink.request('sample',null,ctl.signal)}
+function gaugeSample(ctl){return CarLink.request('sample','tyres',ctl.signal)}
 function vehicleKm(){return CarLink.request('odometer')}
