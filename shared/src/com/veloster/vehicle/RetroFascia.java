@@ -2,7 +2,6 @@ package com.veloster.vehicle;
 
 import android.content.res.AssetManager;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -78,11 +77,9 @@ final class RetroFascia {
         if (assets != null) {
             String path=MOUNTS[style].asset;
             try {
-                BitmapFactory.Options opts=new BitmapFactory.Options();
-                opts.inMutable=true;
                 InputStream in=assets.open(path);
                 Bitmap face;
-                try { face=BitmapFactory.decodeStream(in,null,opts); }
+                try { face=ClusterKit.decodeOpaque(in,true); }
                 finally { in.close(); }
                 if (face!=null && face.getWidth()==800 && face.getHeight()==428) return face;
                 ClusterKit.recycle(face);
@@ -90,12 +87,12 @@ final class RetroFascia {
                 android.util.Log.w("Retro",path,e);
             }
         }
-        Bitmap plain=ClusterKit.bitmap(800,428);
+        Bitmap plain=ClusterKit.opaqueBitmap(800,428);
         plain.eraseColor(0xff121416);
         return plain;
     }
 
-    private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.DITHER_FLAG);
     private final RectF rect=new RectF();
     private static final int[] STEEL={0xff494c4f,0xffced2d0,0xff6b747b,0xff20242a,0xff111417,0xff606467,0xffcacac1,0xff42454a};
     private static final int[] BRASS={0xff735239,0xffffe7b2,0xff9c7752,0xff473727,0xff271b14,0xff86603a,0xffffdc95,0xff50351e};

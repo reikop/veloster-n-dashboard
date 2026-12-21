@@ -39,9 +39,9 @@ final class FormulaCluster extends FormulaDisplay {
         try{
             InputStream in=context.getAssets().open("formula/"+file);
             try{
-                BitmapFactory.Options options=new BitmapFactory.Options();
-                options.inMutable=true;
-                return BitmapFactory.decodeStream(in,null,options);
+                // Only the wheel receives baked labels. The team marks need alpha.
+                if(file.endsWith(".jpg"))return decodeOpaque(in,!file.startsWith("thumb/"));
+                return BitmapFactory.decodeStream(in);
             }finally{in.close();}
         }catch(IOException ex){android.util.Log.w("Formula","Unavailable wheel asset "+file,ex);return null;}
     }

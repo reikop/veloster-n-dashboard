@@ -1002,7 +1002,8 @@ public final class NeonRenderer {
     private void bakeTheme(int th) {
         float k = Math.max(1f, baked);
         bakeTheme = th;
-        skyT[th] = layer(W, HY, k); bakeSky(canvas(skyT[th], W));
+        // Each sky is opaque. Theme fades use draw-time alpha, while the overlays need per-pixel alpha.
+        skyT[th] = layer(W, HY, k, Bitmap.Config.RGB_565); bakeSky(canvas(skyT[th], W));
         sunT[th] = layer(W, HY, k); bakeSun(canvas(sunT[th], W));
         if (Theme.daylitProps(th)) { coastT[th] = layer(W, HY, k); bakeCoast(canvas(coastT[th], W)); }
         else { cityT[th] = layer(W, HY, k); bakeCity(canvas(cityT[th], W)); }
@@ -1011,7 +1012,10 @@ public final class NeonRenderer {
 
     // ---------------------------------------------------------------- baking
     private static Bitmap layer(float w, float h, float scale) {
-        return Bitmap.createBitmap(Math.max(1, (int) Math.ceil(w * scale)), Math.max(1, (int) Math.ceil(h * scale)), Bitmap.Config.ARGB_8888);
+        return layer(w, h, scale, Bitmap.Config.ARGB_8888);
+    }
+    private static Bitmap layer(float w, float h, float scale, Bitmap.Config config) {
+        return Bitmap.createBitmap(Math.max(1, (int) Math.ceil(w * scale)), Math.max(1, (int) Math.ceil(h * scale)), config);
     }
     private static Canvas canvas(Bitmap b, float w) {
         Canvas c = new Canvas(b);
@@ -1025,8 +1029,7 @@ public final class NeonRenderer {
         float k = Math.max(1f, scale);
         // The scanline road renders at logical resolution (800 px wide on the head unit).
         road = new RoadRenderer((int) W, HY, H, CAR_Y);
-        // The time-of-day layers (sky, sun, coast or city; 3 x 800 x 280 ARGB = 2.7 MB a theme) are baked when a theme is
-        // shown (bakeTheme): all four took 11 MB at once.
+        // Bake only visible themes (800 x 280, one RGB565 sky and two ARGB overlays = 2.24 MB per theme).
         for (int th = 0; th < Theme.COUNT; th++) { skyT[th] = null; sunT[th] = null; coastT[th] = null; cityT[th] = null; }
         bakeTheme = Theme.NIGHT;
         palm = layer(220, 360, k); bakeCoastPalm(canvas(palm, 220));   // same palm shape as the coast, neon colours
@@ -1063,14 +1066,16 @@ public final class NeonRenderer {
     }
 
     private void bakeSky(Canvas c) {
-        Paint g = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint g = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+        // The layer height is rounded up independently of the canvas scale.
+        float bottom = HY + 1;
         if (bakeTheme == Theme.MORNING || bakeTheme == Theme.SUNSET) {
             boolean morning = bakeTheme == Theme.MORNING;
             g.setShader(new LinearGradient(0, 0, 0, HY, morning
                 ? new int[] {0xff5f97d2, 0xff9cc2e6, 0xffe9d6d6, 0xffffdcb0}
                 : new int[] {0xff2a1f5a, 0xff7a2f78, 0xffe0566e, 0xffffa04a},
                 new float[] {0f, 0.45f, 0.8f, 1f}, Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, W, HY, g);
+            c.drawRect(0, 0, W, bottom, g);
             g.setShader(null);
             // Long flat cloud streaks lit from the low sun.
             Random rnd = new Random(morning ? 515 : 1919);
@@ -1085,7 +1090,7 @@ public final class NeonRenderer {
         if (bakeTheme == Theme.DAY) {
             g.setShader(new LinearGradient(0, 0, 0, HY, new int[] {0xff2f74d0, 0xff5c9ee6, 0xff9fcdf2, 0xffd9eef8},
                 new float[] {0f, 0.45f, 0.82f, 1f}, Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, W, HY, g);
+            c.drawRect(0, 0, W, bottom, g);
             g.setShader(null);
             // Chunky pixel clouds: stacked blocks with a soft grey belly.
             Random rnd = new Random(2027);
@@ -1102,7 +1107,7 @@ public final class NeonRenderer {
         }
         g.setShader(new LinearGradient(0, 0, 0, HY, new int[] {0xff07021a, 0xff1d0842, 0xff4a1068, 0xffa3247e, 0xffff4f8b},
             new float[] {0f, 0.38f, 0.66f, 0.88f, 1f}, Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, W, HY, g);
+        c.drawRect(0, 0, W, bottom, g);
         g.setShader(new LinearGradient(0, HY - 40, 0, HY, new int[] {0x00ff4f8b, 0x55ff6fa5},
             null, Shader.TileMode.CLAMP));
         c.drawRect(0, HY - 40, W, HY, g);

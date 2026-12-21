@@ -2,7 +2,6 @@ package com.veloster.vehicle;
 
 import android.graphics.Canvas;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.LinearGradient;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
@@ -68,7 +67,7 @@ final class DragCluster extends ClusterKit {
         if(tree!=null)return;
         try{
             InputStream input=context.getAssets().open("drag/strip.jpg");
-            try{tree=BitmapFactory.decodeStream(input);}finally{input.close();}
+            try{tree=decodeOpaque(input,false);}finally{input.close();}
         }catch(IOException e){android.util.Log.w("Drag","Track artwork unavailable",e);}
     }
 

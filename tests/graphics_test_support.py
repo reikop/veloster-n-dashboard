@@ -67,7 +67,7 @@ GRAPHICS = {
  }
 }''',
 'Paint': '''public class Paint {
- public static int ANTI_ALIAS_FLAG=1,FILTER_BITMAP_FLAG=2;int color=0xff000000;float size=12,width=1;Typeface type=Typeface.DEFAULT;Shader shader;Style style=Style.FILL;Align align=Align.LEFT;public enum Align{LEFT,CENTER,RIGHT}public void setTextAlign(Align a){align=a;}
+ public static int ANTI_ALIAS_FLAG=1,FILTER_BITMAP_FLAG=2,DITHER_FLAG=4;int color=0xff000000;float size=12,width=1;Typeface type=Typeface.DEFAULT;Shader shader;Style style=Style.FILL;Align align=Align.LEFT;public enum Align{LEFT,CENTER,RIGHT}public void setTextAlign(Align a){align=a;}
  public enum Style{FILL,STROKE}public enum Cap{BUTT,ROUND,SQUARE}public enum Join{MITER,ROUND,BEVEL}Cap cap=Cap.BUTT;public void setStrokeCap(Cap c){cap=c;}public void setStrokeJoin(Join j){}public void setAntiAlias(boolean b){}public void setFilterBitmap(boolean b){}public void setAlpha(int a){color=(color&0xffffff)|(a<<24);}public int getColor(){return color;}public Paint(){}public Paint(int f){} public void setColor(int c){color=c;}public void setTextSize(float s){size=s;}public void setTypeface(Typeface t){type=t;}
  public ColorMatrixColorFilter filter;public void setColorFilter(ColorMatrixColorFilter f){filter=f;}
  public void setShader(Shader s){shader=s;}public void setStyle(Style s){style=s;}public void setStrokeWidth(float w){width=w;}

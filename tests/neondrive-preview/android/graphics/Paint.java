@@ -1,6 +1,6 @@
 package android.graphics;
 public class Paint {
-    public static final int ANTI_ALIAS_FLAG = 1, FILTER_BITMAP_FLAG = 2;
+    public static final int ANTI_ALIAS_FLAG = 1, FILTER_BITMAP_FLAG = 2, DITHER_FLAG = 4;
     public enum Style { FILL, STROKE, FILL_AND_STROKE }
     public enum Cap { BUTT, ROUND, SQUARE }
     public enum Align { LEFT, CENTER, RIGHT }
@@ -26,6 +26,7 @@ public class Paint {
     java.awt.Font font() { return new java.awt.Font(typeface.family, typeface.style & 3, 12).deriveFont(size); }
     public float measureText(String s) { return (float) font().getStringBounds(s, new java.awt.font.FontRenderContext(null, true, true)).getWidth(); }
     void apply(java.awt.Graphics2D g) {
+        if ((flags & DITHER_FLAG) != 0) g.setRenderingHint(java.awt.RenderingHints.KEY_DITHERING, java.awt.RenderingHints.VALUE_DITHER_ENABLE);
         float alpha = ((color >>> 24) & 255) / 255f;
         if (shader != null) { g.setPaint(shader.paint); g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, alpha)); }
         else { g.setPaint(new java.awt.Color(color, true)); g.setComposite(java.awt.AlphaComposite.SrcOver); }

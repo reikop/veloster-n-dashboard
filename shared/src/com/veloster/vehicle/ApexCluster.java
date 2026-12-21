@@ -16,6 +16,8 @@ import com.veloster.i18n.UiText;
 final class ApexCluster {
     private static final int ICE=0xff96e6ff,WHITE=0xfff4faff,BLUE=0xff55caff,RED=0xffff3956,
         INK=0xff060b12,PLATE=0xff101d2a,EDGE=0xff2b4358,FAINT=0xff1b2b3a,MUTED=0xff9eb7ca;
+    // Use the nearest RGB_565 shade of INK on both sides of the cached dial's edge.
+    private static final int BACKDROP=0xff080c10;
     private static final float X=207,Y=260,START=135,SWEEP=270,MAX_RPM=8000;
     private static final String[] TABS={"코너","엔진","타이어"};
     private static final String[] CORNERS={"FL","FR","RL","RR"};
@@ -117,7 +119,7 @@ final class ApexCluster {
     }
     void draw(Canvas c,Telemetry.Sample[] samples,Telemetry model,long time,int target,ShiftGuide.Cue cue,DashMotion movement){
         q=samples;now=time;motion=movement;
-        p.setColor(INK);c.drawRect(0,52,800,480,p);
+        p.setColor(BACKDROP);c.drawRect(0,52,800,480,p);
         dial(c,target,cue);
         tabs(c);
         if(panel==0)corner(c,model);
@@ -149,11 +151,13 @@ final class ApexCluster {
         line(c,X+from*COS[i],Y+from*SIN[i],X+to*COS[i],Y+to*SIN[i],width,color);
     }
     private void buildPlate(int target){
-        plate=Bitmap.createBitmap(410,428,Bitmap.Config.ARGB_8888);plateTarget=target;
+        plate=ClusterKit.opaqueBitmap(410,428);plate.eraseColor(BACKDROP);plateTarget=target;
         Canvas c=new Canvas(plate);c.translate(0,-52);
-        p.setShader(new RadialGradient(X,Y,199,new int[]{0xff0a131f,0xff0d1a28,0xff142c40,0xff0b1523,INK},
+        // Dither the baked gradient without changing the paint used on every frame.
+        Paint dial=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.DITHER_FLAG);
+        dial.setShader(new RadialGradient(X,Y,199,new int[]{0xff0a131f,0xff0d1a28,0xff142c40,0xff0b1523,BACKDROP},
             new float[]{0,.53f,.76f,.94f,1},Shader.TileMode.CLAMP));
-        dot(c,X,Y,199,WHITE);p.setShader(null);
+        c.drawCircle(X,Y,199,dial);
         float stop=SWEEP*target/MAX_RPM;
         arc(c,X,Y,191,START-2,SWEEP+4,1.3f,EDGE);
         arc(c,X,Y,181,START,stop,11,0xff21394c);

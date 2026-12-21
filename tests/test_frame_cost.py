@@ -25,7 +25,7 @@ PATH = '''public class Path {
  public void arcTo(RectF o,float start,float sweep){for(int i=0;i<=24;i++){double a=Math.toRadians(start+sweep*i/24);at(o.centerX()+o.width()/2*(float)Math.cos(a),o.centerY()+o.height()/2*(float)Math.sin(a));}}
 }'''
 PAINT = '''public class Paint {
- public static int ANTI_ALIAS_FLAG=1,FILTER_BITMAP_FLAG=2;int color=0xff000000;float size=12,width=1;Typeface type=Typeface.DEFAULT;
+ public static int ANTI_ALIAS_FLAG=1,FILTER_BITMAP_FLAG=2,DITHER_FLAG=4;int color=0xff000000;float size=12,width=1;Typeface type=Typeface.DEFAULT;
  public enum Align{LEFT,CENTER,RIGHT}public enum Style{FILL,STROKE}public enum Cap{BUTT,ROUND,SQUARE}public enum Join{MITER,ROUND,BEVEL}
  Style style=Style.FILL;Cap cap=Cap.BUTT;Join join=Join.MITER;
  public Paint(){}public Paint(int f){}
