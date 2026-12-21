@@ -1020,11 +1020,22 @@ public class EntryChecks {
   idle.draw(new Canvas(800,480),800,480,false,new Telemetry(),1400);
   NAmpCluster amp=idle.amp;
   check(amp!=null,"N-Amp initialized on first draw");
-  amp.spectrum=new AmpSpectrum(15);amp.next=new String[]{"Song"};amp.preview="Next";
+  java.lang.reflect.Field face=NAmpCluster.class.getDeclaredField("face");face.setAccessible(true);
+  android.graphics.Bitmap background=(android.graphics.Bitmap)face.get(amp);
+  check(background.getWidth()==800&&background.getHeight()==428&&
+        background.getConfig()==android.graphics.Bitmap.Config.RGB_565,"16-bit N-Amp face below the header");
+  amp.spectrum=new AmpSpectrum(15);amp.next=new String[]{"Song"};amp.preview="Next";amp.rate=48000;
   idle.trim(NAMP);
-  check(amp.spectrum!=null&&amp.next!=null,"keep the active N-Amp session");
+  check(amp.spectrum!=null&&amp.next!=null&&!background.isRecycled(),"keep the active N-Amp session");
   idle.setPage(OVERVIEW);idle.trim(OVERVIEW);
-  check(amp.spectrum==null&&amp.next==null&&amp.preview.isEmpty(),"release inactive N-Amp data");
+  check(amp.spectrum==null&&amp.next==null&&amp.preview.isEmpty()&&amp.rate==0,"release inactive N-Amp data");
+  check(face.get(amp)==null&&background.isRecycled(),"recycle the inactive N-Amp face");
+  idle.setPage(NAMP);
+  idle.draw(new Canvas(800,480),800,480,false,new Telemetry(),1600);
+  android.graphics.Bitmap restored=(android.graphics.Bitmap)face.get(idle.amp);
+  check(restored!=background&&!restored.isRecycled(),"rebuild the N-Amp face after trim");
+  idle.trim(-1);
+  check(restored.isRecycled(),"release the restored N-Amp face when hidden");
  }
  static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
  static Canvas dragFrame(PitRenderer dial,int speed,long now){

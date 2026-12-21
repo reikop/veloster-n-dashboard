@@ -37,7 +37,9 @@ final class NAmpCluster extends ClusterKit {
     @Override void trim(){
         super.trim();resetPeaks();peak=false;face=recycle(face);spectrum=null;next=null;preview="";playing=false;
         source=last=lastArtist=titleLine="";movingUntil=0;position=-1;count=0;
-        java.util.Arrays.fill(history,null);java.util.Arrays.fill(rows,null);
+        java.util.Arrays.fill(history,null);java.util.Arrays.fill(times,null);
+        java.util.Arrays.fill(rows,null);java.util.Arrays.fill(lengths,null);
+        rate=rowCount=0;
         selected=status=-1;temperatures=false;cmd=NONE;
     }
     int consume(){int action=cmd;cmd=NONE;return action;}
@@ -172,7 +174,7 @@ final class NAmpCluster extends ClusterKit {
         well(c,501,90,778,414);
         well(c,780,90,793,414);fill(c,781,92,792,413,0xff35344b);
     }
-    // The same chrome N used at startup, drawn once into the 800 x 480 face at 36 x 16.
+    // The same chrome N used at startup, drawn once into the cached face at 36 x 16.
     private void badge(Canvas c){
         c.save();
         c.translate(446,228);
@@ -205,8 +207,14 @@ final class NAmpCluster extends ClusterKit {
     }
     @Override protected void draw(Canvas c){
         update();
-        if(face==null){face=bitmap(800,480);printFace(new Canvas(face));}
-        blit(c,face,0,52,800,428,0,52,800,480);
+        if(face==null){
+            // The dashboard draws its own 52 px header. Store only the area we blit.
+            face=android.graphics.Bitmap.createBitmap(800,428,android.graphics.Bitmap.Config.RGB_565);
+            Canvas fixed=new Canvas(face);
+            fixed.translate(0,-52);
+            printFace(fixed);
+        }
+        blit(c,face,0,0,800,428,0,52,800,480);
         player(c);
         if(eq)equalizer(c);else{well(c,15,294,473,467);analyzer(c,20,300,448,162);}
         if(playlist)list(c);else analyzer(c,508,105,262,status<0?296:268);

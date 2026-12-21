@@ -1,4 +1,4 @@
-"""Cassette refresh with the production receiver, a fake OEM context and a controllable clock."""
+"""Cassette refresh and N-Amp iPod binding with a fake OEM context and a controllable clock."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -28,6 +28,7 @@ public class Intent {
  java.util.Map<String,Object> data=new java.util.HashMap<String,Object>();
  public Intent(String a){action=a;}
  public String getAction(){return action;}
+ public Intent setClassName(String pkg,String name){return this;}
  public Intent setPackage(String name){pkg=name;return this;}
  public Intent addFlags(int n){flags|=n;return this;}
  public Intent put(String k,Object v){data.put(k,v);return this;}
@@ -44,8 +45,37 @@ public class IntentFilter {public void addAction(String a){}}''',
 public abstract class BroadcastReceiver {public boolean sticky;
  public boolean isInitialStickyBroadcast(){return sticky;}
  public abstract void onReceive(Context c,Intent i);}''',
+    'android/os/IBinder.java': 'package android.os; public interface IBinder {}',
+    'android/content/ComponentName.java': 'package android.content; public class ComponentName {}',
+    'android/content/ServiceConnection.java': '''package android.content;
+public interface ServiceConnection {
+ void onServiceConnected(ComponentName name,android.os.IBinder binder);
+ void onServiceDisconnected(ComponentName name);
+}''',
+    'com/tcc/iap2/Iap2DbHandler.java': 'package com.tcc.iap2; public class Iap2DbHandler {}',
+    'com/tcc/iap2/IIap2Service.java': '''package com.tcc.iap2;
+public class IIap2Service {
+ public static int reads;
+ public static class Stub {
+  public static IIap2Service asInterface(android.os.IBinder binder){return new IIap2Service();}
+ }
+ public long[] Iap2SvcGetIdListPlayBack(){reads++;return new long[0];}
+}''',
     'android/content/Context.java': '''package android.content;
 public class Context {
+ public String bindResult;public ServiceConnection registered;public int unbinds;
+ public boolean bindService(Intent i,ServiceConnection c,int flags){
+  if("early denial".equals(bindResult))throw new SecurityException();
+  registered=c; // Android can register the callback before it reports failure.
+  if("denied".equals(bindResult))throw new SecurityException();
+  if("unavailable".equals(bindResult))return false;
+  c.onServiceConnected(null,new android.os.IBinder(){});return true;
+ }
+ public void unbindService(ServiceConnection c){
+  unbinds++;
+  if(registered==null)throw new IllegalArgumentException();
+  assert registered==c;registered=null;
+ }
  public int mode=54,requests;public Intent initial;public String target;public boolean denied;
  public BroadcastReceiver receiver;
  public Intent registerReceiver(BroadcastReceiver r,IntentFilter f){assert receiver==null;receiver=r;return initial;}
@@ -71,7 +101,21 @@ import android.os.Handler;
 public class MediaReceiverHarness {
  static Intent mode(int n){return new Intent("com.hkmc.intent.action.MODE_CHANGED").put("com.hkmc.mode.EXTRA_MODE_TYPE",n);}
  static Intent track(int n,String title){return new Intent(MediaState.ACTIONS[n]).put("filename",title);}
- public static void main(String[] args){
+ static void checkIpodBindings()throws Exception{
+  // Invoke the worker operation synchronously so every check runs after its finally block.
+  java.lang.reflect.Method read=IpodQueueReader.class.getDeclaredMethod("read",Context.class,String.class);
+  read.setAccessible(true);
+  for(String outcome:new String[]{"unavailable","denied","early denial","connected"}){
+   Context c=new Context();c.bindResult=outcome;
+   boolean denied="denied".equals(outcome)||"early denial".equals(outcome);
+   try{read.invoke(null,c,"Track");assert !denied;}
+   catch(java.lang.reflect.InvocationTargetException e){assert denied&&e.getCause() instanceof SecurityException:e;}
+   assert c.unbinds==1&&c.registered==null:outcome;
+  }
+  assert com.tcc.iap2.IIap2Service.reads==1;
+ }
+ public static void main(String[] args)throws Exception{
+  checkIpodBindings();
   Context c=new Context();MediaState s=new MediaState();MediaReceiver r=new MediaReceiver(s);
   c.initial=track(1,"Already playing").put("artist","Band");
   r.start(c);r.start(c);
@@ -127,7 +171,7 @@ class MediaReceiverTests(unittest.TestCase):
     def test_cassette_refresh(self):
         java, javac = java_tools()
         with tempfile.TemporaryDirectory() as tmp:
-            files = [VEHICLE / 'MediaReceiver.java', VEHICLE / 'MediaState.java']
+            files = [VEHICLE / name for name in ('MediaReceiver.java', 'MediaState.java', 'IpodQueueReader.java', 'AmpQueue.java')]
             for name, text in {**STUBS, 'MediaReceiverHarness.java': HARNESS}.items():
                 path = Path(tmp) / name
                 path.parent.mkdir(parents=True, exist_ok=True)

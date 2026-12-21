@@ -522,7 +522,11 @@ public final class VehicleDash extends View implements Runnable {
     }
     public static void stopStandalone(Activity a){
         VehicleDash d=current.get();
-        if(d!=null&&d.activity==a&&!d.resumed)d.hideCar();
+        if(d!=null&&d.activity==a&&!d.resumed){
+            d.hideCar();
+            // A final draw between pause and stop can recreate the amplifier face.
+            if(d.page==DashboardPage.NAMP&&d.renderer.amp!=null)d.renderer.amp.trim();
+        }
     }
     private void showDashboard(){setVisibility(VISIBLE);if(entry!=null)entry.setVisibility(GONE);bringToFront();}
     private void close() { stopAmp();cancelTapeFrame();renderer.cancelEntry();renderer.dismissDragNotice();renderer.dismissFormula();listOpen=false;stopRetroFeed();entryRequestUntil=0;removeCallbacks(editHold);touching=false;cellPicker.dismiss();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
