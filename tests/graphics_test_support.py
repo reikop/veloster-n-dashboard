@@ -2,6 +2,7 @@
 GRAPHICS = {
 'Bitmap': '''public class Bitmap {public enum Config{ARGB_8888,RGB_565,ALPHA_8}boolean recycled;
  private Config config=Config.ARGB_8888;
+ public void setPixels(int[] px,int off,int stride,int x,int y,int w,int h){image.setRGB(x,y,w,h,px,off,stride);}
  public Config getConfig(){return config;}
  private Bitmap(int w,int h,Config c){
   config=c;

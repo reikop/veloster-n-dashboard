@@ -810,7 +810,7 @@ public final class VehicleDash extends View implements Runnable {
         boolean previewMusic=settings&&settingsState.cat==SettingsPanel.FLOAT;
         boolean announcement=(page==DashboardPage.OVERVIEW||gauges)&&mediaState.notice(now);
         boolean needsCover=cluster||page==DashboardPage.CASSETTE||renderer.raceMusicShown()||previewMusic||announcement;
-        // N-Amp uses track metadata and the spectrum, but never displays the cover.
+        // Retro Audio uses track metadata and the spectrum, but never displays the cover.
         MediaState.Snapshot track=needsCover||page==DashboardPage.NAMP?mediaState.snapshot(now):null;
         if(!standalone||resumed)artwork.request(needsCover?track:null);
         renderer.setRecords(stats);renderer.setSettingsOpen(settings);
@@ -925,7 +925,7 @@ public final class VehicleDash extends View implements Runnable {
             }
             if(adjustingAmp){
                 if(event.getAction()!=MotionEvent.ACTION_CANCEL)renderer.amp().adjust(x,y,event.getAction()==MotionEvent.ACTION_UP);
-                if(event.getAction()==MotionEvent.ACTION_UP&&downY<180&&downX<487)saveAmp();
+                if(event.getAction()==MotionEvent.ACTION_UP&&renderer.amp().adjustingDisplay())saveAmp();
                 if(event.getAction()==MotionEvent.ACTION_UP||event.getAction()==MotionEvent.ACTION_CANCEL)adjustingAmp=false;
                 invalidate();return true;
             }

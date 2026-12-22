@@ -4,10 +4,8 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 
-/** N-Amp. Vehicle gauges are read-only. Transport commands go to the active OEM player. */
-final class NAmpCluster extends ClusterKit {
-    private static final int HI=0xff75758e,LO=0xff161626,
-            LIGHT=0xfff1f0e3,GOLD=0xffe4b95a,GREEN=0xff00f414,INK=0xff1a1c2a;
+/** Retro Audio. Vehicle gauges are read-only. Transport commands go to the active OEM player. */
+final class NAmpCluster extends RetroAudioFace {
     private static final int[] SIGNAL={0,7,9,10,Telemetry.BOOST,Telemetry.POWER,Telemetry.TORQUE,1,2,Telemetry.INTAKE};
     private static final String[] LABEL={"RPM","km/h","GAS","BRK","BST","PS","N·m","OIL","ECT","IAT"};
     private final float[] maxima=new float[SIGNAL.length];
@@ -17,14 +15,14 @@ final class NAmpCluster extends ClusterKit {
     private void resetPeaks(){java.util.Arrays.fill(maxima,Float.NaN);}
     private static final int[] PALETTE={0xff15e738,0xff43f038,0xff71fd24,0xffa2fe14,0xffcdf714,0xfff3ee09,
             0xffffcd08,0xffff9b10,0xffff7213,0xffff5016,0xffff3314,0xffff1514};
-    private final float[] levels=new float[32],caps=new float[32],wave=new float[76];
+    private final float[] levels=new float[32],caps=new float[32],wave=new float[AmpSpectrum.SAMPLES];
     int rate;
     private int pressed=-1,cmd=NONE;
     static final int NONE=9;
     private long lift,movingUntil,positionAt;
     private int lastPlayState=-1;
     private static final int BT_PROGRESS_MS=3500;
-    private String source="",last="",lastArtist="",titleLine="",time="",duration="";
+    private String combinedTime="",clock="",source="",last="",lastArtist="",titleLine="",time="",duration="";
     private long second=Long.MIN_VALUE,total=Long.MIN_VALUE,position=-1;
     private boolean playing,eq=true,playlist=true,remaining,scope=true;
     private float fall=1;
@@ -36,11 +34,11 @@ final class NAmpCluster extends ClusterKit {
     @Override boolean showsMusic(){return true;}
     @Override boolean ownsMediaToggle(){return true;}
     @Override void trim(){
-        super.trim();face=recycle(face);spectrum=null;queue=null;preview="";playing=false;
+        super.trim();releaseFace();panel=CLOSED;choosing=false;spectrum=null;queue=null;preview="";playing=false;
         source=last=lastArtist=titleLine="";resetProgress();
         resetList();
         rate=rowCount=0;
-        selected=-1;drag=-1;cmd=NONE;music=null;
+        selected=pressed=drag=-1;cmd=NONE;music=null;
     }
     int consume(){int action=cmd;cmd=NONE;return action;}
     int session(){return playing?AmpSpectrum.session(source):0;}
@@ -81,37 +79,19 @@ final class NAmpCluster extends ClusterKit {
         long pos=music==null?-1:music.positionMs,len=music==null?-1:music.durationMs;
         updatePlayback(pos,len);
         long secs=pos<0?-1:(remaining&&len>0?Math.max(0,len-pos):pos)/1000;
-        if(second!=secs){second=secs;time=secs<0?"--:--":(secs<600?"0":"")+MediaState.time(secs*1000);}
-        if(total!=len){total=len;duration=len>0?MediaState.time(len):"--:--";}
+        if(second!=secs||total!=len){
+            second=secs;total=len;
+            time=secs<0?"--:--":(secs<600?"0":"")+MediaState.time(secs*1000);
+            duration=len>0?MediaState.time(len):"--:--";
+            clock=remaining&&len>0?"-"+time:time;
+            combinedTime=clock+" / "+duration;
+        }
         if(spectrum!=null)spectrum.fall=fall;
         rate=spectrum!=null&&session()==spectrum.session?spectrum.copy(levels,caps,wave,now):0;
     }
 
     // The fixed face is printed once at the native head-unit resolution.
     private android.graphics.Bitmap face;
-    private static final int EDGE=0xff08080f,RIM=0xff64647c,STEEL=0xffb6c2cb,
-            WHITE=0xffe5ecf5,SHADE=0xff687789,BLUE=0xff0000ce;
-    private void gradient(Canvas c,int l,int y,int r,int b,int a,int z){
-        p.setShader(new android.graphics.LinearGradient(0,y,0,b,a,z,android.graphics.Shader.TileMode.CLAMP));
-        fill(c,l,y,r,b,0xffffffff);
-        p.setShader(null);
-    }
-    private void rim(Canvas c,int l,int y,int r,int b,int light,int dark){
-        fill(c,l,y,r,y+1,light);fill(c,l,y,l+1,b,light);
-        fill(c,l+1,b-1,r,b,dark);fill(c,r-1,y+1,r,b,dark);
-    }
-    private void well(Canvas c,int l,int y,int r,int b){
-        rim(c,l-1,y-1,r+1,b+1,EDGE,RIM);
-        rim(c,l,y,r,b,LO,0xff4d4d61);
-        fill(c,l+1,y+1,r-1,b-1,0xff000000);
-    }
-    private void stripe(Canvas c,int l,int y,int r,boolean active){
-        fill(c,l-2,y-2,r+2,y+9,EDGE);
-        fill(c,l,y,r,y+7,active?0xffb39651:0xff6b5b3c);
-        fill(c,l,y,r,y+2,active?0xffffffd3:0xffc2ab75);
-        fill(c,l,y+2,r,y+4,active?0xffffdc81:0xff958058);
-        fill(c,l+1,y+5,r-1,y+6,active?0xffe2bf69:0xff837046);
-    }
     private void window(Canvas c,int l,int y,int r,int b,String label,boolean active){
         gradient(c,l,y,r,b,0xff3f3e55,0xff27273e);
         rim(c,l,y,r,b,0xff8a889a,EDGE);
@@ -129,26 +109,12 @@ final class NAmpCluster extends ClusterKit {
         }
         line(c,r-16,y+10,r-8,y+18,2,GOLD);line(c,r-16,y+18,r-8,y+10,2,GOLD);
     }
-    private void metal(Canvas c,int l,int y,int r,int b,boolean down){
-        fill(c,l-1,y-1,r+1,b+1,EDGE);
-        fill(c,l,y,r,b,down?SHADE:STEEL);
-        rim(c,l,y,r,b,down?LO:WHITE,down?WHITE:0xff5c6578);
-        rim(c,l+1,y+1,r-1,b-1,down?INK:0xffeef5fb,down?RIM:0xff798698);
-        fill(c,l+3,b-4,r-3,b-2,down?LO:0xff9cabb9);
-    }
-    private void button(Canvas c,int x,int y,int w,int h,String name,boolean led){
-        metal(c,x,y,x+w,y+h,false);
-        if(led)fill(c,x+5,y+h/2-3,x+13,y+h/2+3,0xff0b221b);
-        bold(c,name,x+w/2+(led?6:0),y+h/2+4,12,0xff253346,Paint.Align.CENTER);
-    }
-    private void indicator(Canvas c,int x,int y,boolean on){
-        fill(c,x,y,x+6,y+4,on?GREEN:0xff115f22);
-    }
     private void printFace(Canvas c){
         fill(c,0,52,800,480,EDGE);
-        window(c,2,54,486,265,"NAMP",true);
-        window(c,2,266,486,478,"NAMP  EQUALIZER",false);
-        window(c,487,54,798,478,"NAMP  PLAYLIST",false);
+        window(c,2,54,486,265,"WINAMP",true);
+        window(c,2,266,486,478,"WINAMP  EQUALIZER",false);
+        window(c,487,54,798,478,"WINAMP  PLAYLIST",false);
+        skinButton(c,353,57,432,79);
         well(c,18,93,183,169);
         well(c,193,94,469,119);
         well(c,193,126,256,147);well(c,291,126,327,147);
@@ -195,13 +161,6 @@ final class NAmpCluster extends ClusterKit {
         new StartupBadge().emblem(c);
         c.restore();
     }
-    private static int sliderX(int k){return 37+46*k;}
-    private void triangle(Canvas c,int x,int y,int dir,int ink){
-        for(int j=0;j<8;j++){
-            int a=dir>0?x+2*j:x-2*j-2;
-            fill(c,a,y-8+j,a+2,y+8-j,ink);
-        }
-    }
     private void transport(Canvas c,int i,boolean down){
         int l=i==5?241:29+i*40;
         metal(c,l,213,l+39,244,down);
@@ -224,13 +183,232 @@ final class NAmpCluster extends ClusterKit {
             face=opaqueBitmap(800,428);
             Canvas fixed=new Canvas(face);
             fixed.translate(0,-52);
-            printFace(fixed);
+            if(skin==WINAMP)printFace(fixed);else printAlternative(fixed);
         }
         blit(c,face,0,0,800,428,0,52,800,480);
+        if(skin!=WINAMP){
+            alternativePlayer(c);
+            if(choosing)picker(c);
+            return;
+        }
         player(c);
-        if(eq)equalizer(c);else{well(c,15,294,473,467);analyzer(c,20,300,448,162);}
+        if(eq)equalizer(c,false);else{well(c,15,294,473,467);analyzer(c,20,300,448,162);}
         if(playlist)list(c);else analyzer(c,508,105,262,status<0?296:268);
         statusKeys(c);
+        if(choosing)picker(c);
+    }
+    private android.graphics.Bitmap flames;
+    private int[] heat;
+    private final float[] fireBands=new float[AmpSpectrum.BANDS];
+    private void releaseFace(){
+        face=recycle(face);
+        flames=recycle(flames);
+        heat=null;
+    }
+    private void setSkin(int next){
+        if(next>=SKINS.length||next<0)next=WINAMP;
+        if(next==skin)return;
+        releaseFace();
+        skin=next;pressed=-1;drag=-1;panel=CLOSED;
+        if(!scrolled&&selected<0)first=-1;
+    }
+    private void transportTap(int k){
+        pressed=k;lift=now+180;
+        if(k==5)playlist=!playlist;
+        else if(k==0||k==4)cmd=k==0?-1:1;
+        else if(k==2||k==1&&!playing||k==3&&playing)cmd=0;
+    }
+    private void toggleTime(){remaining=!remaining;second=Long.MIN_VALUE;}
+    // Each column spans all its samples and connects to the preceding column.
+    // Batch the vertical strokes so short peaks survive downsampling on the head unit.
+    private final float[] traceLines=new float[740*4];
+    private void visual(Canvas c,int x,int y,int w,int h,boolean waveMode){
+        if(rate==0)mono(c,waveMode?"WAVE":"FFT",x+w/2,y+h/2+5,13,STEEL,CENTER);
+        else if(waveMode){
+            int offset=0;
+            float prior=wave[0],mid=y+h*.5f;
+            for(int col=0;col<w;col++){
+                int end=(col+1)*wave.length/w;
+                float lo=prior,hi=prior;
+                while(offset<end){
+                    prior=wave[offset++];
+                    lo=Math.min(lo,prior);hi=Math.max(hi,prior);
+                }
+                int k=4*col;
+                traceLines[k]=traceLines[k+2]=x+col+.5f;
+                traceLines[k+1]=mid-Math.round(hi*(h-2)*.5f)-.5f;
+                traceLines[k+3]=mid-Math.round(lo*(h-2)*.5f)+.5f;
+            }
+            p.setStyle(Paint.Style.STROKE);p.setColor(PAPER);p.setStrokeWidth(1);
+            c.drawLines(traceLines,0,w*4,p);
+            p.setStyle(Paint.Style.FILL);
+        }else analyzer(c,x,y,w,h);
+    }
+    // A small pixel buffer uses the same 32 live FFT bands. No input means no flames.
+    private void fire(Canvas c){
+        if(rate==0)return;
+        final int w=96,h=40;
+        if(flames==null){flames=opaqueBitmap(w,h);heat=new int[w*h];}
+        int tick=(int)(now/55);
+        float average=0;
+        for(float value:levels)average+=value/levels.length;
+        for(int k=0;k<levels.length;k++){
+            float local=0;
+            for(int d=-3;d<=3;d++)local+=levels[Math.max(0,Math.min(31,k+d))]*(4-Math.abs(d))/16;
+            fireBands[k]=Math.min(1,(.53f*local+.47f*average)*(1+.8f*sensitivity)*1.8f);
+        }
+        for(int y=0;y<h;y++){
+            int hash=(tick+y)*0x45d9f3b;
+            int drift=(hash>>>28)-8;
+            for(int x=0;x<w;x++){
+                int k=Math.max(0,Math.min(w-1,x+drift*(h-y)/h));
+                float a=fireBands[k/3],b=fireBands[Math.min(31,k/3+1)];
+                float energy=a+(b-a)*(k%3)/3;
+                hash^=hash<<13;hash^=hash>>>17;hash^=hash<<5;
+                float f=energy*(.93f+.14f*((hash>>>24)/255f))*(y+6)/h;
+                f=Math.min(1,f*f);
+                int red=Math.min(255,(int)(f*690)),green=Math.max(0,Math.min(255,(int)((f-.40f)*590)));
+                int blue=Math.max(0,(int)((f-.8f)*1275));
+                heat[y*w+x]=BLACK|(red<<16)|(green<<8)|blue;
+            }
+        }
+        flames.setPixels(heat,0,w,0,0,w,h);
+        blit(c,flames,0,0,w,h,359,197,787,369);
+    }
+    // Other players use floating playlist and vehicle mixer windows.
+    private static final int CLOSED=0,MIXER=1,LIST=2;
+    private int panel;
+    private void alternativePlayer(Canvas c){
+        int y=adjustY();
+        int a=gainX()+Math.round(32*(1+sensitivity)),b=fallX()+Math.round((fall-.5f)*64/1.5f);
+        metal(c,a-6,y-9,a+6,y+9,false);metal(c,b-6,y-9,b+6,y+9,false);
+        if(now<lift&&pressed>=0)for(int i=0;i<5;i++){
+            if(transportAction(i)==pressed)alternateTransport(c,i,true);
+        }
+        String title=titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine;
+        String input=source.isEmpty()?"---":source;
+        float progress=music==null?0:music.progress();
+        if(skin==JET){
+            visual(c,54,104,390,46,scope);
+            equalizer(c,true);
+            if(playing)triangle(c,59,334,1,PAPER);else fill(c,60,329,71,340,HI);
+            mono(c,clock,86,345,27,PAPER,LEFT);
+            mono(c,duration,215,345,17,WHITE,LEFT);
+            bold(c,input,344,345,13,accent(),RIGHT);
+            marquee(c,title,59,371,284,16,PAPER,Typeface.DEFAULT_BOLD,34);
+            fill(c,57,375,343,378,0xff443913);fill(c,57,375,57+286*progress,378,accent());
+        }else if(skin==REAL){
+            marquee(c,title,118,178,630,16,INK,Typeface.DEFAULT,36);
+            if(rate!=0){
+                if(realMode==0)fire(c);else{
+                    fill(c,359,197,787,369,BLACK);
+                    visual(c,365,201,416,166,realMode==1);
+                }
+            }
+            bold(c,realMode==0?"Fire":realMode==1?"Wave":"Spectrum",372,392,15,PAPER,LEFT);
+            fill(c,469,384,769,388,0xff414141);fill(c,469,384,469+300*progress,388,GREEN);
+            if(playing)triangle(c,21,462,1,GREEN);else fill(c,21,455,33,469,GREEN);
+            mono(c,input,49,468,15,GREEN,LEFT);
+            mono(c,rate==0?"--":(rate/1000)+" kHz",400,468,15,GREEN,CENTER);
+            mono(c,combinedTime,774,468,16,GREEN,RIGHT);
+        }else{
+            boolean gom=skin==GOM;
+            if(rate!=0)visual(c,gom?30:49,gom?323:313,gom?740:702,gom?29:44,scope);
+            int by=gom?375:457;
+            bold(c,input,40,by,15,accent(),LEFT);
+            marquee(c,title,151,by,418,18,PAPER,Typeface.DEFAULT_BOLD,36);
+            mono(c,combinedTime,760,by,16,accent(),RIGHT);
+            if(gom){
+                int x=24+(int)(752*progress);
+                fill(c,24,394,x,400,ORANGE);dot(c,x,397,6,ORANGE);
+            }else control(c,28+(int)(721*progress),369,21,22,false);
+        }
+        if(panel!=CLOSED)drawPanel(c,panel==MIXER);
+        if(panel==MIXER){
+            c.save();c.translate(156,-167);equalizer(c,false);c.restore();
+        }else if(hasList()){
+            c.save();c.translate(listX(),listY());list(c);c.restore();
+        }
+        if(panel==MIXER||panel==CLOSED&&(skin==JET||skin==REAL)){
+            c.save();c.translate(keyX()-500,keyY()-425);statusKeys(c);c.restore();
+        }
+    }
+    private int keyX(){return panel==MIXER?255:500;}
+    private int keyY(){return panel==MIXER?385:skin==JET?432:skin==REAL?405:425;}
+    private boolean hasList(){
+        return skin==WINAMP?playlist:panel==LIST||panel==CLOSED&&(skin==JET||skin==REAL);
+    }
+    private int listX(){return panel==LIST?-248:skin==WINAMP?0:-450;}
+    private int listY(){return panel==LIST?36:skin==REAL?110:skin==JET?307:0;}
+    private int rows(){return panel==LIST||skin==WINAMP?11:skin==JET?2:6;}
+    private int scrollRange(){return skin==WINAMP?280:rows()*ROW_HEIGHT-9;}
+    private boolean playerTap(float x,float y){
+        if(panel==LIST){
+            if(x<241||x>559||y<85||y>435||x>=515&&y<122){
+                panel=CLOSED;
+                if(!scrolled&&selected<0)first=-1;
+            }
+            else listTap(x-listX(),y-listY());
+            return true;
+        }
+        if(panel==MIXER){
+            if(x<158||x>642||y<85||y>448||x>=596&&y<122)panel=CLOSED;
+            else if(y>=335)keyTap(x,y);
+            else if(y>=123&&y<314)mixerTap(x-156,y+167);
+            return true;
+        }
+        if(y<89){choosing=true;return true;}
+        if(Math.abs(y-switchesY())<=18&&x>=switchesX()-4&&x<switchesX()+130){
+            panel=x<switchesX()+63?MIXER:LIST;
+            return true;
+        }
+        if(Math.abs(y-transportY())<=19&&x>=transportX()&&x<transportX()+200){
+            transportTap(transportAction((int)((x-transportX())/40)));return true;
+        }
+        if(hasList()&&x>=listX()+498&&x<listX()+795&&y>=listY()+90&&y<=listY()+LIST_TOP+ROW_HEIGHT*rows()+20){
+            listTap(x-listX(),y-listY());return true;
+        }
+        if(skin==REAL&&x<495&&status>=0&&y>=405&&y<445){status=-1;return true;}
+        if((skin==REAL&&y>=405&&y<445||skin==JET&&(y>=432||status>=0&&y>=389))&&x>=495){
+            keyTap(x,y);return true;
+        }
+        if(skin==REAL){
+            if(x>=355&&y>=194&&y<=401)realMode=(realMode+1)%3;
+            else if(y>=446)toggleTime();
+            else if(x<49&&y>=194&&y<=401)toggleHistory();
+            else return false;
+        }else if(skin==JET){
+            if(y<178&&x<502)scope=!scope;
+            else if(y>=178&&y<306){
+                if(x<507)gauge=(int)clamp((x-37)/47,0,9);
+                else if(y>=233&&y<=275){if(x>=680){resetPeaks();peak=false;}else peak=x>=584;}
+            }else if(x<505&&y>=306&&y<391)toggleTime();
+            else return false;
+        }else if(y>=(skin==MEDIA?114:90)&&y<=(skin==MEDIA?365:352))scope=!scope;
+        else if(skin==MEDIA&&y>=433||skin==GOM&&y>=353&&y<=386)toggleTime();
+        else return false;
+        return true;
+    }
+    private void toggleHistory(){if(queue!=null){showHistory=!showHistory;resetList();}}
+    private void listTap(float x,float y){
+        if(y<90||skin!=WINAMP&&y<LIST_TOP&&x<665)toggleHistory();
+        else if(y<LIST_TOP)resetList();
+        else if(y<LIST_TOP+rows()*ROW_HEIGHT){
+            int row=first+(int)(y-LIST_TOP)/ROW_HEIGHT;
+            selected=row>=rowCount||row==selected?-1:row;
+        }
+    }
+    private void keyTap(float x,float y){
+        if(y<keyY()){status=-1;return;}
+        if(x<keyX()-5||x>keyX()+295)return;
+        int key=(int)clamp((x-keyX())/58,0,4);
+        if(key==4&&status==4&&!temperatures)temperatures=true;
+        else{status=key==status?-1:key;temperatures=false;}
+    }
+    private void mixerTap(float x,float y){
+        if(y>=330)gauge=(int)clamp((x-14)/46,0,SIGNAL.length-1);
+        else if(x<144)peak=x>=75;
+        else if(x>=381){resetPeaks();peak=false;}
     }
     private void player(Canvas c){
         if(playing)triangle(c,44,113,1,GREEN);
@@ -238,11 +416,7 @@ final class NAmpCluster extends ClusterKit {
         else fill(c,43,107,55,119,HI);
         if(remaining&&total>0)fill(c,62,112,70,114,GREEN);
         digits(c,time);
-        if(rate==0)mono(c,scope?"WAVE":"FFT",107,158,12,0xff778886,Paint.Align.CENTER);
-        else if(scope){
-            for(int j=1;j<wave.length;j++)
-                line(c,40+(j-1)*1.79f,153-wave[j-1]*13,40+j*1.79f,153-wave[j]*13,1.7f,WHITE);
-        }else analyzer(c,40,140,136,26);
+        visual(c,40,140,136,26,scope);
         String title=titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine;
         marquee(c,title,197,113,267,17,GREEN,Typeface.DEFAULT_BOLD,36);
         bold(c,source.isEmpty()?"---":source,224,142,source.length()>6?11:15,GREEN,Paint.Align.CENTER);
@@ -306,8 +480,9 @@ final class NAmpCluster extends ClusterKit {
         if(id==Telemetry.TORQUE)return value/500;
         return Tiles.fraction(id,value);
     }
-    private void equalizer(Canvas c){
-        indicator(c,22,310,!peak);indicator(c,83,310,peak);
+    private void equalizer(Canvas c,boolean jet){
+        if(jet){indicator(c,518,252,!peak);indicator(c,592,252,peak);}
+        else{indicator(c,22,310,!peak);indicator(c,83,310,peak);}
         for(int k=0;k<SIGNAL.length;k++){
             int id=SIGNAL[k],x=sliderX(k);
             float value=v(id);
@@ -317,14 +492,31 @@ final class NAmpCluster extends ClusterKit {
             String number=valid?fmt(id==Telemetry.BOOST?"%.2f":id==10?"%.1f":"%.0f",value):"--";
             int level=Tiles.level(id,value);
             int ink=!valid?HI:level==2?danger():level==1||peak?GOLD:GREEN;
+            if(jet){
+                x=61+47*k;
+                if(valid){
+                    int y=263-Math.round(clamp(fraction(id,value),0,1)*50);
+                    bevelJet(c,x,y);
+                }
+                mono(c,number,x,294,number.length()>4?12:14,ink,CENTER);
+                bold(c,LABEL[k],x,196,13,k==gauge?0xff00238b:BLACK,CENTER);
+                if(k==gauge){
+                    bold(c,t(Telemetry.LABELS[id]),520,217,15,PAPER,LEFT);
+                    mono(c,number,714,217,18,ink,RIGHT);
+                    bold(c,Tiles.unit(id),720,217,14,GOLD,LEFT);
+                }
+                continue;
+            }
             if(valid){
                 int y=425-Math.round(clamp(fraction(id,value),0,1)*80);
-                metal(c,x-10,y-9,x+10,y+9,false);
+                if(skin==JET)control(c,x-13,y-11,26,22,false);
+                else if(skin==WINAMP)metal(c,x-10,y-9,x+10,y+9,false);
+                else control(c,x-10,y-9,20,18,false);
                 fill(c,x-7,y-3,x+7,y+3,INK);
                 fill(c,x-7,y,x+7,y+1,k==gauge?GREEN:WHITE);
             }else fill(c,x-3,337,x+3,434,0xff706039);
             mono(c,number,x,454,number.length()>4?12:14,ink,Paint.Align.CENTER);
-            bold(c,LABEL[k],x,472,12,k==gauge?GOLD:WHITE,Paint.Align.CENTER);
+            bold(c,LABEL[k],x,472,12,k==gauge?(skin==WINAMP||skin==GOM?GOLD:0xff003285):panelInk(),Paint.Align.CENTER);
             if(k==gauge){
                 rim(c,x-22,438,x+22,459,GOLD,0xff947239);
                 String name=t(Telemetry.LABELS[id]);
@@ -335,19 +527,27 @@ final class NAmpCluster extends ClusterKit {
         }
     }
 
-    private static final int VISIBLE_ROWS=11, LIST_TOP=118, ROW_HEIGHT=22;
+    private void bevelJet(Canvas c,int x,int y){
+        metal(c,x-13,y-10,x+13,y+10,false);
+        fill(c,x-8,y-4,x+8,y+4,INK);fill(c,x-7,y,x+7,y+1,PAPER);
+    }
+    private static final int LIST_TOP=118, ROW_HEIGHT=22;
     private int selected=-1,rowCount,nowRow,first=-1;
     private int dragFirst;
     private float dragY;
     private boolean scrolled,showHistory;
     // UI choices only. Keep signal values, artwork and track names out of preferences.
+    // Bits 0..14 belong to the existing layout. Old installations select Winamp.
+    private int realMode; // Fire, waveform, spectrum
     int layout(){
         return (scope?0:1)|(eq?0:2)|(playlist?0:4)|(remaining?8:0)|(peak?16:0)
-                |(temperatures?32:0)|(showHistory?64:0)|(gauge<<8)|((status+1)<<12);
+                |(temperatures?32:0)|(showHistory?64:0)|(gauge<<8)|((status+1)<<12)|(skin<<15)|(realMode<<18);
     }
     float sensitivity(){return sensitivity;}
     float decay(){return fall;}
     void restore(int layout,float gain,float speed){
+        setSkin((layout>>>15)&7);second=Long.MIN_VALUE;
+        realMode=(layout>>>18)&3;if(realMode>2)realMode=0;
         scope=(layout&1)==0;eq=(layout&2)==0;playlist=(layout&4)==0;
         remaining=(layout&8)!=0;peak=(layout&16)!=0;showHistory=(layout&64)!=0;
         gauge=(layout>>8)&15;if(gauge>=SIGNAL.length)gauge=0;
@@ -357,38 +557,41 @@ final class NAmpCluster extends ClusterKit {
         resetList();
     }
     private String range="";
-    private int rangeStart=-1,rangeTotal=-1;
+    private int rangeStart=-1,rangeTotal=-1,rangeEnd=-1;
     private void resetList(){
-        first=selected=rangeStart=-1;
+        first=selected=rangeStart=-1;scrolled=false;
     }
     void setQueue(AmpQueue value){
         if(value!=queue){queue=value;resetList();}
     }
-    private int maxFirst(){return Math.max(0,rowCount-VISIBLE_ROWS);}
+    private int maxFirst(){return Math.max(0,rowCount-rows());}
     private void list(Canvas c){
         boolean historyOnly=showHistory||queue==null;
         int recent=music==null?0:music.recent.length;
         rowCount=historyOnly?Math.max(1,recent):queue.titles.length;
         nowRow=historyOnly?(recent>0&&last.isEmpty()?-1:rowCount-1):queue.current;
-        if(first<0)first=Math.max(0,nowRow-2);
+        if(first<0)first=Math.max(0,nowRow-Math.min(2,rows()-2));
         first=Math.min(first,maxFirst());
-        int end=Math.min(rowCount,first+VISIBLE_ROWS);
-        if(rangeStart!=first||rangeTotal!=rowCount){
+        int end=Math.min(rowCount,first+rows());
+        if(rangeStart!=first||rangeTotal!=rowCount||rangeEnd!=end){
+            rangeEnd=end;
             rangeStart=first;rangeTotal=rowCount;
             range=(first+1)+"–"+end+" / "+rowCount;
         }
         String label=historyOnly?t("최근 재생"):queue.ids==null?t("USB · 제목순"):
                 nowRow<0?t("iPod · 위치 미확인"):t("iPod · 재생 목록");
-        bold(c,label,510,110,13,GOLD,Paint.Align.LEFT);
-        mono(c,range,770,110,range.length()>15?11:13,STEEL,Paint.Align.RIGHT);
+        boolean paper=skin==MEDIA;
+        int heading=paper?0xff001677:skin==REAL?WHITE:skin==GOM?ORANGE:GOLD;
+        bold(c,label,510,110,13,heading,Paint.Align.LEFT);
+        mono(c,range,770,110,range.length()>15?11:13,paper?INK:STEEL,Paint.Align.RIGHT);
         fill(c,505,114,774,115,0xff333744);
         int focus=selected<0?nowRow:selected;
         int left=rowCount>=10000?562:rowCount>=1000?552:rowCount>=100?544:536;
         for(int i=first;i<end;i++){
             int y=LIST_TOP+(i-first)*ROW_HEIGHT;
             boolean chosen=i==focus;
-            if(chosen)fill(c,504,y,775,y+ROW_HEIGHT,BLUE);
-            int ink=i==nowRow?WHITE:GREEN;
+            if(chosen)fill(c,504,y,775,y+ROW_HEIGHT,skin==JET?0xff735019:skin==GOM?0xffaa4300:skin==REAL?0xff1b4d88:BLUE);
+            int ink=paper?(chosen?PAPER:INK):i==nowRow?PAPER:skin==JET?0xffffe8b5:skin==GOM?WHITE:GREEN;
             String name,len;
             if(i==nowRow){
                 name=titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine;len=duration;
@@ -408,11 +611,15 @@ final class NAmpCluster extends ClusterKit {
             }
             if(!len.isEmpty())mono(c,len,771,y+16,14,ink,Paint.Align.RIGHT);
         }
+        int by=LIST_TOP+rows()*ROW_HEIGHT+16;
         if(!preview.isEmpty()){
-            bold(c,t("휠 미리보기"),509,376,13,GOLD,Paint.Align.LEFT);
-            marquee(c,preview,608,376,160,14,GOLD,Typeface.DEFAULT,25);
-        }else if(queue==null)text(c,t("다음 곡 정보 없음"),510,134+ROW_HEIGHT*(end-first),14,0xff808f87,Paint.Align.LEFT,Typeface.DEFAULT);
-        int y=94+Math.round(280f*first/Math.max(1,maxFirst()));
+            if(skin==JET&&panel==CLOSED){by=110;fill(c,505,96,775,114,BLACK);}
+            bold(c,t("휠 미리보기"),509,by,13,heading,Paint.Align.LEFT);
+            marquee(c,preview,608,by,160,14,heading,Typeface.DEFAULT,25);
+        }else if(queue==null&&(end-first<rows()||skin!=JET||panel==LIST))
+            text(c,t("다음 곡 정보 없음"),510,134+ROW_HEIGHT*(end-first),14,paper?0xff555555:0xff808f87,Paint.Align.LEFT,Typeface.DEFAULT);
+        int y=94+Math.round(scrollRange()*first/(float)Math.max(1,maxFirst()));
+        if(skin!=WINAMP){control(c,780,y,12,32,false);return;}
         fill(c,781,y,792,y+32,0xff93763d);
         rim(c,781,y,792,y+32,0xffffe290,0xff5b4424);
         fill(c,784,y+3,788,y+28,0xffd3b66d);
@@ -439,12 +646,17 @@ final class NAmpCluster extends ClusterKit {
                     warning|=psi<30;
                 }
             }
-            metal(c,x,425,x+55,464,chosen);
+            control(c,x,425,55,39,chosen);
             int ink=warning?0xffff6331:active?0xffffc01c:known?0xff174534:0xff414651;
             fill(c,x+8,431,x+47,439,EDGE);
             fill(c,x+10,433,x+45,437,ink);
-            bold(c,KEYS[i],x+27,456,13,chosen?WHITE:INK,Paint.Align.CENTER);
+            bold(c,KEYS[i],x+27,456,13,keyInk(chosen),Paint.Align.CENTER);
             if(!chosen)continue;
+            c.save();
+            if(skin==REAL&&panel==CLOSED){
+                fill(c,9,427,491,463,SILVER);
+                c.translate(-400,49);
+            }
             fill(c,504,382,775,411,0xff0a1014);
             fill(c,504,382,775,383,RIM);
             if(i==4){
@@ -462,74 +674,82 @@ final class NAmpCluster extends ClusterKit {
                         i==3?fmt("%.1f",value)+" bar":active?t("작동"):t("개입 없음");
                 bold(c,detail,765,403,15,warning||active?GOLD:WHITE,Paint.Align.RIGHT);
             }
+            c.restore();
         }
     }
     private int drag=-1;
     boolean beginAdjust(float x,float y){
         drag=-1;
-        if(x>=187&&x<=315&&y>=151&&y<=177)drag=0;
-        else if(x>=317&&x<=378&&y>=151&&y<=177)drag=11;
-        else if(playlist&&maxFirst()>0&&x>=500&&x<=797&&y>=92&&y<=411){
+        if(choosing)return false;
+        if(skin!=WINAMP&&panel==CLOSED&&Math.abs(y-adjustY())<=17){
+            if(x>=gainX()-10&&x<=gainX()+74)drag=0;
+            else if(x>=fallX()-10&&x<=fallX()+74)drag=11;
+            return drag>=0;
+        }
+        if(skin==WINAMP&&x>=187&&x<=315&&y>=151&&y<=177)drag=0;
+        else if(skin==WINAMP&&x>=317&&x<=378&&y>=151&&y<=177)drag=11;
+        x-=listX();y-=listY();
+        if(hasList()&&maxFirst()>0&&x>=500&&x<=797&&y>=92&&y<=94+scrollRange()+36){
             if(x>=768)drag=12;
-            else if(y>=LIST_TOP&&y<360){
+            else if(y>=LIST_TOP&&y<LIST_TOP+rows()*ROW_HEIGHT){
                 drag=13;dragY=y;dragFirst=first;scrolled=false;
             }
         }
         return drag>=0;
     }
+    boolean adjustingDisplay(){return drag==0||drag==11;}
     void adjust(float x,float y,boolean up){
         if(drag==12){
-            first=Math.round(maxFirst()*clamp((y-110)/280,0,1));
-            selected=-1;
+            first=Math.round(maxFirst()*clamp((y-listY()-110)/scrollRange(),0,1));
+            selected=-1;scrolled=true;
             return;
         }
         if(drag==13){
+            x-=listX();y-=listY();
             if(Math.abs(y-dragY)>=12)scrolled=true;
             if(scrolled){
                 first=Math.max(0,Math.min(maxFirst(),dragFirst+Math.round((dragY-y)/ROW_HEIGHT)));
                 selected=-1;
-            }else if(up&&x>=500&&x<768)tap(x,dragY);
+            }else if(up&&x>=500&&x<768)listTap(x,dragY);
             return;
         }
         if(drag<0)return;
-        if(drag==11)fall=.5f+1.5f*clamp((x-333)/27,0,1);
+        if(skin!=WINAMP){
+            if(drag==11)fall=.5f+1.5f*clamp((x-fallX())/64,0,1);
+            else sensitivity=clamp((x-gainX()-32)/32,-1,1);
+        }else if(drag==11)fall=.5f+1.5f*clamp((x-333)/27,0,1);
         else sensitivity=clamp((x-252)/48,-1,1);
     }
     @Override boolean tap(float x,float y){
+        if(choosing){
+            int row=(int)(y-PICK_TOP)/PICK_STEP;
+            if(x>=184&&x<=616&&y>=PICK_TOP&&row<SKINS.length)setSkin(row);
+            choosing=false;
+            return true;
+        }
+        if(skin!=WINAMP)return playerTap(x,y);
+        if(x<487&&y>=52&&y<88){choosing=true;return true;}
         if(x>=487){
-            if(y>=417){
-                int key=(int)clamp((x-499)/58,0,4);
-                if(key==4&&status==4&&!temperatures)temperatures=true;
-                else{status=key==status?-1:key;temperatures=false;}
-            }else if(y>=381&&status>=0)status=-1;
+            if(y>=417)keyTap(Math.min(x,794),Math.max(y,425));
+            else if(y>=381&&status>=0)status=-1;
             else if(!playlist)playlist=true;
-            else if(y<90&&queue!=null){showHistory=!showHistory;resetList();}
-            else if(y<LIST_TOP)resetList();
-            else if(y<360){
-                int row=first+(int)(y-LIST_TOP)/ROW_HEIGHT;
-                selected=row>=rowCount||row==selected?-1:row;
-            }
+            else listTap(x,y);
             return true;
         }
         if(x<8)return false;
-        if(y>=88&&y<=176&&x<185){if(y<134)remaining=!remaining;else scope=!scope;return true;}
+        if(y>=88&&y<=176&&x<185){if(y<134)toggleTime();else scope=!scope;return true;}
         if(y>=148&&y<=178&&x>=379){
             if(x<429)eq=!eq;else playlist=!playlist;
             return true;
         }
         if(y>=205&&y<253&&x>=22&&x<=283){
             int k=x>=235?5:Math.min(4,(int)((x-29)/40));
-            pressed=k;lift=now+180;
-            if(k==5)playlist=!playlist;
-            else if(k==0||k==4)cmd=k==0?-1:1;
-            else if(k==2||k==1&&!playing||k==3&&playing)cmd=0;
+            transportTap(k);
             return true;
         }
         if(y<291)return false;
         if(!eq){eq=true;return true;}
-        if(y>=330){gauge=(int)clamp((x-14)/46,0,SIGNAL.length-1);return true;}
-        if(x<144){peak=x>=75;return true;}
-        if(x>=381){resetPeaks();peak=false;return true;}
-        return false;
+        mixerTap(x,y);
+        return y>=330||x<144||x>=381;
     }
 }

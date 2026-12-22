@@ -36,7 +36,7 @@ public final class AmpTest {
         assert AmpSpectrum.session("USB")==11&&AmpSpectrum.session("iPod")==15;
         assert AmpSpectrum.session("Bluetooth")==13&&AmpSpectrum.session("Radio")==0;
         AmpSpectrum s=new AmpSpectrum(13);
-        float[] levels=new float[32],caps=new float[32],wave=new float[76];
+        float[] levels=new float[32],caps=new float[32],wave=new float[AmpSpectrum.SAMPLES];
         byte[] fft=new byte[1024],pcm=new byte[1024];
         Arrays.fill(pcm,(byte)128);
         pcm[0]=(byte)255;
@@ -53,6 +53,10 @@ public final class AmpTest {
         assert s.copy(levels,caps,wave,551)==0;
         s.accept(new byte[128],null,96000,600);
         assert s.copy(levels,caps,wave,600)==96000&&caps[0]==0;
+        byte[] shortBuffer=new byte[128];
+        shortBuffer[127]=(byte)255;
+        s.accept(new byte[128],shortBuffer,44100,625);
+        assert s.copy(levels,caps,wave,625)==44100&&wave[0]==-1&&wave[wave.length-1]>.99f;
         s.accept(null,null,0,650);
         assert s.copy(levels,caps,wave,650)==0;
     }

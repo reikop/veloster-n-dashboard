@@ -59,11 +59,11 @@ N 계기판 (`com.veloster.dashboard`)
 | `INTERNET` | N Drive와 앱 업데이트 |
 | `BLUETOOTH`, `BLUETOOTH_ADMIN` | 페어링한 기기 조회와 선택한 PAN 연결·재시도 |
 | `INSTALL_PACKAGES` | 시동이 켜진 상태에서 내비의 설치를 누른 경우 검증한 계기판·내 앱 업데이트 |
-| `RECORD_AUDIO` | N앰프가 화면에 보일 때 선택한 음악 세션의 파형과 주파수 값을 받는 데 Android가 요구하는 권한입니다. 마이크를 열거나 소리를 저장·전송하지 않습니다. |
+| `RECORD_AUDIO` | 레트로오디오가 화면에 보일 때 선택한 음악 세션의 파형과 주파수 값을 받는 데 Android가 요구하는 권한입니다. 마이크를 열거나 소리를 저장·전송하지 않습니다. |
 | `ACCESS_FINE_LOCATION` | 택시 지역 요금, 서킷 랩 타이머, 주야간 |
 | `SYSTEM_ALERT_WINDOW` | 플로팅 창 |
 | `RECEIVE_BOOT_COMPLETED` | 부팅 뒤 N Drive 시작과 선택한 PAN·플로팅 창 복원 |
-| `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` | 설정 백업, 기록, 글꼴, N앰프의 USB 음악 제목 조회 |
+| `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` | 설정 백업, 기록, 글꼴, 레트로오디오의 USB 음악 제목 조회 |
 | `REBOOT` | 글꼴 변경 뒤 재시작 |
 
 내 앱 (`com.veloster.carplayhub`)
