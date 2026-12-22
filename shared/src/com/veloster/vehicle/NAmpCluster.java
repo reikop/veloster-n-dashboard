@@ -311,7 +311,7 @@ final class NAmpCluster extends ClusterKit {
         for(int k=0;k<SIGNAL.length;k++){
             int id=SIGNAL[k],x=sliderX(k);
             float value=v(id);
-            if(!Float.isNaN(value)&&(Float.isNaN(maxima[k])||value>maxima[k]))maxima[k]=value;
+            if(!s[id].stale&&!Float.isNaN(value)&&(Float.isNaN(maxima[k])||value>maxima[k]))maxima[k]=value;
             if(peak)value=maxima[k];
             boolean valid=!Float.isNaN(value);
             String number=valid?fmt(id==Telemetry.BOOST?"%.2f":id==10?"%.1f":"%.0f",value):"--";

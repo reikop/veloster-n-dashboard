@@ -43,6 +43,15 @@ public final class AmpPreview {
         r.amp.spectrum.accept(fft,wave,44100,1050);
         Canvas live=frame(r,state,480,1100);
         check(live.texts.contains("유리빛 도로")&&live.texts.contains("iPod")&&r.amp.session()==15);
+        Telemetry.Sample[] held=new Telemetry.Sample[Telemetry.LABELS.length];
+        sample(0,7900);sample(8,2);
+        data.displaySnapshot(61000,held);
+        check(FloatPanel.value(held,0)==7900&&Float.isNaN(FloatPanel.value(held,0,true)));
+        check(Float.isNaN(FloatPanel.shiftLevel(held,VehicleProfile.VELOSTER_N)));
+        check(FloatPanel.value(held,FloatPanel.QUAD_P)==35&&Float.isNaN(FloatPanel.value(held,FloatPanel.QUAD_P,true)));
+        held[Telemetry.TPMS_FR]=new Telemetry.Sample(36,true,false,true,false,5);
+        check(FloatPanel.value(held,FloatPanel.QUAD_P)==35&&FloatPanel.value(held,FloatPanel.QUAD_P,true)==36);
+        sample(0,3580);
         check(live.texts.contains("3580")&&live.texts.contains("엔진 회전수"));
         live.write(folder+"/namp.png");
         check(r.screenTap(DashboardPage.NAMP,78,154));

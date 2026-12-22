@@ -39,14 +39,14 @@ public final class GraphRenderer {
         p.setStyle(Paint.Style.FILL);p.setColor(0xff08131b);
         c.drawRect(208,top+1,785,top+122,p);
         p.setColor(ink);c.drawRect(72,top+120,138,top+123,p);
-        Telemetry.Sample current=samples==null?model.sample(signal,now):samples[signal];
+        Telemetry.Sample current=samples==null?model.displaySample(signal,now):samples[signal];
         String value=current.valid?number(signal,Telemetry.displayValue(signal,current.value)):"—";
         if(current.valid&&signal>=Telemetry.TCS&&signal<=Telemetry.ABS)value=Telemetry.label(signal,current.value);
         DialArt.label(c,value,105,top+79,47,Theme.current().map(WHITE),157);
         String legend=Telemetry.UNITS[signal];
         if(Telemetry.tyrePressure(signal)){
             int wheel=Telemetry.TIRE_TEMP_FL+signal-Telemetry.TPMS_FL;
-            Telemetry.Sample temp=samples==null?model.sample(wheel,now):samples[wheel];
+            Telemetry.Sample temp=samples==null?model.displaySample(wheel,now):samples[wheel];
             if(temp.valid)legend+="  ·  "+Tiles.tyreTemp(temp.value)+"°C";
         }
         DialArt.label(c,legend,105,top+105,16,tint,150);

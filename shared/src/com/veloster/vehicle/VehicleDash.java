@@ -1659,19 +1659,19 @@ public final class VehicleDash extends View implements Runnable {
         for(int k=0;k<n;k++){int sig=FloatPanel.signal(k,prof);
             if(FloatPanel.quad(sig)){
                 for(int w=0;w<4;w++){
-                    int s=FloatPanel.quadSig(sig,w);FLOAT_Q[s]=DATA.sample(s,now);
-                    if(sig==FloatPanel.QUAD_P)FLOAT_Q[Telemetry.TIRE_TEMP_FL+w]=DATA.sample(Telemetry.TIRE_TEMP_FL+w,now);
+                    int s=FloatPanel.quadSig(sig,w);FLOAT_Q[s]=DATA.displaySample(s,now);
+                    if(sig==FloatPanel.QUAD_P)FLOAT_Q[Telemetry.TIRE_TEMP_FL+w]=DATA.displaySample(Telemetry.TIRE_TEMP_FL+w,now);
                 }
             }else if(sig>=0&&sig<FLOAT_Q.length){
-                FLOAT_Q[sig]=DATA.sample(sig,now);
+                FLOAT_Q[sig]=DATA.displaySample(sig,now);
                 if(Telemetry.tyrePressure(sig)){
                     int heat=Telemetry.TIRE_TEMP_FL+sig-Telemetry.TPMS_FL;
-                    FLOAT_Q[heat]=DATA.sample(heat,now);
+                    FLOAT_Q[heat]=DATA.displaySample(heat,now);
                 }
             }
         }
         if(n==0)return FLOAT_Q; // the player has no vehicle fields or shift border
-        FLOAT_Q[0]=DATA.sample(0,now);FLOAT_Q[7]=DATA.sample(7,now);FLOAT_Q[8]=DATA.sample(8,now);return FLOAT_Q;}
+        FLOAT_Q[0]=DATA.displaySample(0,now);FLOAT_Q[7]=DATA.displaySample(7,now);FLOAT_Q[8]=DATA.displaySample(8,now);return FLOAT_Q;}
     public static VehicleProfile profileNow(){return DATA.profile();}
     private static ArtworkLoader floatArt;
     /** The floating window shows the track: keep the media receiver up on the application context while the dashboard is away. */

@@ -534,7 +534,7 @@ public class PerformancePreview {
       if(i==2)check(c.texts.contains("14.20 V")&&c.texts.contains("37")&&c.texts.contains("RR"),"Apex battery and tyres");
      }else{
       check(!c.texts.contains("2190")&&!c.texts.contains("+13.5"),"Apex continuous streams time out");
-      if(time==61000)check(!c.texts.contains("75")&&!c.texts.contains("14.20 V")&&!c.texts.contains("37"),"Apex stale data");
+      if(time==61000)check(c.texts.contains("75")&&(i!=2||c.texts.contains("14.20 V")&&c.texts.contains("37")),"Apex holds speed, battery and tyres");
      }
     }
     apex.trim(-1);
@@ -900,8 +900,8 @@ public class PerformancePreview {
    check(c.texts.contains("PERFORMANCE")&&c.texts.contains("TPMS"),"new page rendered");
    for(String text:c.texts){check(!text.contains("NaN")&&!text.contains("Infinity"),"no invalid numeric text");if(language.equals("en"))check(!text.matches(".*[가-힣].*"),"English translation: "+text);}
    check(!c.texts.contains("D")&&!c.texts.contains("SPORT"),"no unsupported transmission/mode");
-   if(state.equals("received")){check(c.texts.contains("2,190")&&c.texts.contains("75")&&c.texts.contains("3"),"received headline");check(c.texts.contains("14.20 V")&&c.texts.contains("+13.5 °")&&c.texts.contains("37"),"battery steering tires");}
-   if(state.equals("waiting")||state.equals("stale")){check(!c.texts.contains("75")&&!c.texts.contains("2,190")&&!c.texts.contains("37"),"no absent/expired readings");int unknown=0;for(String text:c.texts)if(text.startsWith("—"))unknown++;check(unknown==17,"all 17 values unknown: "+unknown);}
+   if(state.equals("received")||state.equals("stale")){check(c.texts.contains("2,190")&&c.texts.contains("75")&&c.texts.contains("3"),"received headline");check(c.texts.contains("14.20 V")&&c.texts.contains("+13.5 °")&&c.texts.contains("37"),"battery steering tires");}
+   if(state.equals("waiting")){check(!c.texts.contains("75")&&!c.texts.contains("2,190")&&!c.texts.contains("37"),"no absent readings");int unknown=0;for(String text:c.texts)if(text.startsWith("—"))unknown++;check(unknown==17,"all 17 values unknown: "+unknown);}
    if(state.equals("invalid"))check(!c.texts.contains("2,190")&&!c.texts.contains("37"),"invalid packet clears readings");
    c.write(args[0]+"/performance-"+language+"-"+height+"-"+state+".png");rendered++;
   }
@@ -924,7 +924,7 @@ public class PerformancePreview {
     java.util.List<String> rpm=page==0?java.util.Arrays.asList("RPM","2","1","9","0"):java.util.Arrays.asList("2190");
     check(java.util.Collections.indexOfSubList(live.texts,rpm)>=0&&live.texts.contains("75"),"live rpm and speed, page "+page);
     Canvas stale=new Canvas(800,480);r.draw(stale,800,480,page==1,data,61000);
-    check(stale.texts.contains("—")&&java.util.Collections.indexOfSubList(stale.texts,rpm)<0&&!stale.texts.contains("2190")&&!stale.texts.contains("75"),"no stale value");
+    check(java.util.Collections.indexOfSubList(stale.texts,rpm)>=0&&stale.texts.contains("75"),"held RPM and speed at one minute, page "+page);
     for(String text:live.texts){
      if(lang.equals("en"))check(!text.matches(".*[가-힣].*"),"untranslated: "+text);
      check(!text.contains("NaN")&&!text.contains("Infinity"),"valid formatted values");

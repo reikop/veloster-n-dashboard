@@ -35,7 +35,7 @@ public final class Telemetry {
     static{for(int i=0;i<CORE_LABELS.length;i++)CORE_LABELS[i]=LABELS[pickerSignal(i)];}
     public static int pickerSignal(int row){return row>=CORE-1?TIRE_TEMP_FL+row-(CORE-1):row<ELSD?row:row+1;}
     public static int pickerRow(int id){return tyreTemperature(id)?CORE-1+id-TIRE_TEMP_FL:id<0||id>=CORE||id==ELSD?-1:id<ELSD?id:id-1;}
-    public static final long STALE_MS = 60000; // UI freshness threshold, not an OEM timeout.
+    public static final long STALE_MS = 60000; // Live input cutoff. Ordinary dashboard values can still show the last reading.
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
     private final History[] history=new History[LABELS.length];
     /** Display orientation follows the driver's reported left/right convention. Raw SAS stays unchanged. */
@@ -243,22 +243,32 @@ public final class Telemetry {
     // Half the signals have no source on this car. They share one sample instead of a new object each, every frame.
     private static final Sample NEVER=new Sample(0,false,false,false,false,Long.MAX_VALUE);
     public synchronized Sample sample(int i, long now) {
-        return sampleLocked(i,now);
+        return sampleLocked(i,now,false);
     }
-    private Sample sampleLocked(int i,long now){
+    /** Display only. Never refresh a timestamp or synthesize history from a held reading. */
+    synchronized Sample displaySample(int i,long now){
+        return sampleLocked(i,now,true);
+    }
+    private Sample sampleLocked(int i,long now,boolean display){
         if(!seen[i])return NEVER;
-        long limit=tyreTemperature(i)?TYRE_STALE_MS:i>=TCS&&i<=ABS?CONTROL_MS:STALE_MS;
-        boolean stale=seen[i] && now-times[i]>=limit && !onChange(i);
-        return new Sample(values[i], valid[i] && !stale, changed[i] && !stale, seen[i], stale,seen[i]?Math.max(0,now-times[i]):Long.MAX_VALUE);
+        long age=Math.max(0,now-times[i]);
+        boolean tyre=tyreTemperature(i),control=i>=TCS&&i<=ABS;
+        long limit=tyre?TYRE_STALE_MS:control?CONTROL_MS:STALE_MS;
+        boolean stale=age>=limit&&!onChange(i);
+        boolean hold=display&&!tyre&&!control;
+        return new Sample(values[i],valid[i]&&(!stale||hold),changed[i]&&!stale,true,stale,age);
     }
     public Sample[] snapshot(long now) {
         Sample[] result=new Sample[LABELS.length];
         snapshot(now,result);
         return result;
     }
-    /** Renderer-owned array. Published Sample objects stay immutable. */
     synchronized void snapshot(long now,Sample[] result){
-        for(int i=0;i<LABELS.length;i++)result[i]=sampleLocked(i,now);
+        for(int i=0;i<LABELS.length;i++)result[i]=sampleLocked(i,now,false);
+    }
+    /** Renderer-owned array. Held values have stale=true and must not drive measurements. */
+    synchronized void displaySnapshot(long now,Sample[] result){
+        for(int i=0;i<LABELS.length;i++)result[i]=sampleLocked(i,now,true);
     }
     public static String gearLabel(int raw) { return raw>=1&&raw<=6?String.valueOf(raw):"—"; }
     /** GEAR_SELECTOR value: 0=P 1=R 2=N 3=D 4=M. Never received on the Veloster N JSN path. */

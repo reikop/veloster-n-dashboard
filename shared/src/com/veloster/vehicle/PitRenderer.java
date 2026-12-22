@@ -294,9 +294,9 @@ public final class PitRenderer {
     private float vfdKm,warpKm;
     /** These totals continue while the opaque startup badge covers the gauges. */
     void advanceReadings(Telemetry model,long now){
-        model.snapshot(now,samples);
+        model.displaySnapshot(now,samples);
         Telemetry.Sample speed=samples[7];
-        float v=speed.valid&&!Float.isInfinite(speed.value)?speed.value:Float.NaN;
+        float v=speed.valid&&!speed.stale&&!Float.isInfinite(speed.value)?speed.value:Float.NaN;
         boolean vfd=active(DashboardPage.RETRO)||page==DashboardPage.RETRO;
         boolean space=active(DashboardPage.WARP)||page==DashboardPage.WARP;
         if(vfd||space){
