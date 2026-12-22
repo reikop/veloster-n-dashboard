@@ -9,8 +9,8 @@ holds exactly this source code and nothing else. Background and limits: SECURITY
 usage:
   reproduce.py --aapt2 PATH [--release vX.Y.Z | --bundle bundle.txt] [--tools DIR] [--out DIR] [--java JAVA]
 
-  --release vX.Y.Z  download that release's vn-installer-linux.zip and SHA256SUMS.txt from GitHub, check the ZIP
-                    against SHA256SUMS.txt, read the APK hashes from its bundle.txt and compare
+  --release vX.Y.Z  check the OTA archive against SHA256SUMS.txt and compare the two enclosed APKs.
+                    For older releases without OTA, check the Linux installer and its bundle.txt instead.
   --bundle FILE     compare with a bundle.txt you already have (e.g. unpacked from any installer ZIP)
   neither           only build and print the hashes
 
@@ -57,9 +57,21 @@ def fetch(url):
 
 def release_bundle(tag):
     base = "https://github.com/%s/releases/download/%s/" % (REPO, tag)
-    archive = fetch(base + "vn-installer-linux.zip")
     sums = fetch(base + "SHA256SUMS.txt").decode("utf-8")
     listed = {name.strip(): digest.lower() for digest, name in (l.split(None, 1) for l in sums.splitlines() if l.strip())}
+    if "vn-usb-update.zip" in listed:
+        archive = fetch(base + "vn-usb-update.zip")
+        if listed["vn-usb-update.zip"] != sha256(archive):
+            raise SystemExit("vn-usb-update.zip does not match the release's SHA256SUMS.txt")
+        with zipfile.ZipFile(io.BytesIO(archive)) as z:
+            hashes = {}
+            for app, name in APPS:
+                path = "vn-update/" + app + ".apk"
+                if z.namelist().count(path) != 1:
+                    raise SystemExit("Expected exactly one " + path)
+                hashes[name] = sha256(z.read(path))
+            return hashes
+    archive = fetch(base + "vn-installer-linux.zip")
     if listed.get("vn-installer-linux.zip") != sha256(archive):
         raise SystemExit("vn-installer-linux.zip does not match the release's SHA256SUMS.txt")
     with zipfile.ZipFile(io.BytesIO(archive)) as z:

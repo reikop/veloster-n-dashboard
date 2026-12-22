@@ -8,18 +8,18 @@
 v1.16.0부터 모든 릴리스 파일에 GitHub 빌드 출처 증명이 붙습니다.
 
 ```sh
-gh attestation verify vn-installer-windows.zip -R reikop/veloster-n-dashboard
+gh attestation verify vn-usb-update.zip -R reikop/veloster-n-dashboard
 ```
 
 `Verification succeeded`가 나오면 이 저장소의 공개 소스에서 GitHub Actions가 빌드한 파일입니다. 해시만 보려면 릴리스의 `SHA256SUMS.txt`를 쓰세요.
 
 ## 2. 다시 빌드해서 비교 (차량용 APK)
 ```sh
-git checkout v1.16.0
-python3 scripts/reproduce.py --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --release v1.16.0
+git checkout v1.20.6
+python3 scripts/reproduce.py --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --release v1.20.6
 ```
 
-`IDENTICAL`이 나오면 릴리스 설치기에 든 APK와 바이트까지 같습니다. 필요한 것은 JDK 17, Python 3, openssl, build-tools 34.0.0입니다. 릴리스 때마다 Linux에서도 다시 빌드해 비교한 결과를 릴리스 설명에 적습니다. v1.15.0 이전 릴리스는 재현되지 않습니다.
+`IDENTICAL`이 나오면 서명된 OTA ZIP에 든 APK와 바이트까지 같습니다. 필요한 것은 JDK 17, Python 3, openssl, build-tools 34.0.0입니다. 릴리스 때마다 Linux에서도 다시 빌드해 비교한 결과를 릴리스 설명에 적습니다. v1.15.0 이전 릴리스는 재현되지 않습니다.
 
 ## 3. 앱이 하는 일
 

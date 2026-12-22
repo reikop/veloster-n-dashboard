@@ -14,11 +14,11 @@ N Dashboard uses the Internet permission for its local Bluetooth PAN server and 
 
 ## v1.20.6 · Retro Audio, public rankings and tyre temperatures
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.6) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[First install · v1.20.5](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [Car update · v1.20.6](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.6) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
 **New in this release** · N-Amp is now Retro Audio. Try five skins and eight animated scenes. Drag and circuit rankings open without sharing your records. Tyre temperature queries no longer depend on the firmware build number.
 
-**Use an installer for a first installation.** To upgrade both car apps from v1.18.1 or v1.19.2, use an installer or USB. Later releases download in the background; install them from the **phone icon → 앱 업데이트** on the head unit. From 1.20.0 on, unchanged parts are copied from the installed app and only the changes are downloaded. Mobile data charges may apply to automatic checks and downloads.
+**For a first installation, install both apps with the [v1.20.5 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5).** Then connect phone tethering and choose **phone icon → 앱 업데이트 → 지금 설치**. Existing v1.19.3 or later installations can upgrade directly. Starting with v1.20.0 the dashboard downloads changed parts first, with a full download if reconstruction fails. Mobile charges may apply.
 
 Choose a paired device under **phone icon → 연결 설정** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The factory Bluetooth has PAN switched off; the same panel offers a Bluetooth patch made on the car from its own factory Bluetooth, removable at any time. [Setup and updates](pan/README.md#english)
 
@@ -247,7 +247,7 @@ The installer checks for a **Korean Veloster N JSN**, product `jsn_kr`, **API 17
 
 You need the car parked with the engine running, and one of: a Windows or macOS computer, a Linux PC or Raspberry Pi, or an Android phone or tablet with a USB OTG adapter. Every installer carries both apps, so the car needs no internet.
 
-1. **Download** the installer for your device from the [latest release](https://github.com/reikop/veloster-n-dashboard/releases/latest):
+1. **Download** the installer for your device from the [v1.20.5 installer release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5):
 
    | Device | File | Run |
    | --- | --- | --- |
@@ -269,7 +269,7 @@ You need the car parked with the engine running, and one of: a Windows or macOS 
 4. **Connect** the car's USB port to the computer (a data cable, not a charge-only one) and start the install. The installer checks it is a `jsn_kr` head unit on API 17 (another build number only shows a warning), installs both apps and opens My Apps on the car screen.
 5. **USB debugging turns off** by itself when you restart the engine.
 
-**Updates:** run the installer again; an app already at the same version is skipped. From 1.15.0 a USB stick works too ([USB update](docs/USB_UPDATE.md)). When a newer release is out, the Windows and macOS installers show an **[업데이트]** button that fetches the new installer (hash-checked) and opens it, the phone installer shows an update band, and the console installers ask.
+**Updates** are delivered on the head unit. From v1.20.6 onward, the release contains the signed update archive, the signed release notes and checksums. Skip any self-update offer in the existing desktop installer. The [USB update](docs/USB_UPDATE.md) also works from v1.15.0 onward.
 
 Removing, diagnostics files and troubleshooting: [owner install guide (Korean)](INSTALL.md) · [ADB connection](docs/ADB_EN.md) · [installer details](installer/README.md)
 

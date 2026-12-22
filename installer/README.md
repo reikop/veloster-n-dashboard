@@ -6,7 +6,7 @@
 
 ## 받기
 
-[Releases](https://github.com/reikop/veloster-n-dashboard/releases/latest)에서 내 기기에 맞는 것 **하나만** 받습니다. 릴리스에는 설치기만 올라가고 앱 APK는 따로 올라가지 않습니다.
+[v1.20.5 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5)에서 내 기기에 맞는 것 **하나만** 받습니다. v1.20.5가 마지막 전체 설치판입니다.
 
 | 파일 | 기기 | 여는 것 |
 | --- | --- | --- |
@@ -43,14 +43,9 @@
 - 준비물: OTG 어댑터(USB-C 수 → USB-A 암) + USB A–A 케이블. 앱 설치에는 "출처를 알 수 없는 앱" 허용이 필요합니다.
 - [설치] / [삭제] / [진단 기록]. 폰의 USB 접근 허용 창은 [확인], 차의 "USB 디버깅 허용" 창은 [항상 허용].
 - [삭제]는 두 앱만 지웁니다. 진단 기록은 `vn_진단기록_<시각>.txt`로 같은 항목을 가린 뒤 공유 화면을 띄웁니다.
-- 새 휴대폰 설치 앱이 나오면(레포 `main`의 `Flow.java` `VERSION`이 더 새것) 위쪽 주황 띠의 [업데이트]가 최신 릴리스의 `vn-installer-android.apk`를 받아 폰의 설치 화면을 띄웁니다. 받은 APK의 versionCode가 더 크지 않으면 설치하지 않습니다. 릴리스마다 `VERSION`을 올립니다.
-
 ## 업데이트
 
-- **창 설치기(Windows·맥)**: 창이 열리면 최신 정식 릴리스(`releases/latest`)의 버전을 확인합니다. 이 설치기보다 새것이면 **[업데이트 x.y.z]** 단추가 나타나고, 누르면 새 설치기 ZIP과 `SHA256SUMS.txt`를 받아 해시를 확인한 뒤 풀어서 새 설치기를 열고 지금 창은 닫힙니다. 해시가 다르면 아무것도 바꾸지 않습니다. 차에는 아무것도 하지 않습니다.
-- **콘솔 설치기**: 새 버전이 있으면 알리고 받을지 묻습니다. `설치.command --update` / `install.ps1 -Update`로 바로 받을 수도 있습니다.
-- **받은 곳**: Windows `%LOCALAPPDATA%\vn-installer\update\<버전>`, 맥 `~/Library/Application Support/vn-installer/update/<버전>`, 리눅스 `~/vn-installer-<버전>`. 예전 설치기 폴더는 지워도 됩니다.
-- **휴대폰 설치 앱**: 새 버전이 있으면 위쪽 [업데이트] 띠로 새 APK를 받습니다.
+v1.20.6부터 차량의 **휴대폰 아이콘 → 앱 업데이트 → 지금 설치** 또는 [USB 업데이트](../docs/USB_UPDATE.md)를 사용하세요. 최신 릴리스에는 차량용 묶음과 서명된 안내, 체크섬만 있습니다. 기존 설치기는 최신 릴리스 번호를 보고 자체 업데이트를 제안할 수 있습니다. 새 설치기 파일은 없으므로 건너뛰세요.
 
 ## 동작
 
@@ -76,7 +71,7 @@
 
 `-Gui`에서도 제품·API 또는 동봉 APK가 일치하지 않으면 설치를 멈춥니다. 펌웨어 빌드 번호가 다르면 경고 후 계속합니다.
 
-## 배포 (관리자)
+## 설치기 수동 패키징 (v1.20.5까지)
 
 ```sh
 python3 scripts/package_installer.py --apks DIR --out DIR/assets [--android-apk build/vn-installer-android.apk]
@@ -84,7 +79,7 @@ python3 scripts/package_installer.py --apks DIR --out DIR/assets [--android-apk 
 
 - `--apks`(필수): `N-Dashboard-API17.apk` · `My-Apps-API17.apk`가 있는 폴더. 없거나 패키지가 다르면 아무것도 만들지 않습니다. 세 ZIP에 두 APK와 `bundle.txt`가 들어가고, 맥 ZIP에는 `N 계기판 설치.app`(맥에서만 만들 수 있음: `osacompile`, `codesign -s -`)이 들어갑니다.
 - 휴대폰 설치 앱은 먼저 따로 빌드합니다: `ANDROID_HOME`(build-tools 34.0.0 · platforms android-34), `JAVA_HOME`(JDK 17), `APKS`(위 폴더), `KS`(저장소 밖 릴리스 키, PKCS12)와 `KS_PASS` 또는 `KS_PASS_FILE`을 주고 `bash installer/android/build.sh` → `build/vn-installer-android.apk`. 모든 버전을 같은 키로 서명해야 폰이 업데이트를 받습니다.
-- 결과: `vn-installer-windows.zip`, `vn-installer-mac.zip`, `vn-installer-linux.zip`, (`vn-installer-android.apk`), `SHA256SUMS.txt`. 이것만 릴리스에 올립니다.
+- 결과: `vn-installer-windows.zip`, `vn-installer-mac.zip`, `vn-installer-linux.zip`, (`vn-installer-android.apk`), `SHA256SUMS.txt`. v1.20.6부터 자동 배포 대상에서 제외했습니다.
 - `install.ps1`·`gui.ps1`은 UTF-8 BOM + CRLF로 유지합니다(Windows PowerShell 5.1).
 
 ## 시험 (차 없이)

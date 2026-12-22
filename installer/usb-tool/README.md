@@ -11,7 +11,7 @@
 - 꺼내기, 자동 업데이트(시작할 때 새 버전 확인)
 
 ## 실행
-[릴리스](https://github.com/reikop/veloster-n-dashboard/releases/latest)에서 받습니다.
+[v1.20.5 USB 도구](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5)에서 받습니다.
 - **Windows**: `vn-usb-tool-windows.zip` → `N계기판USB.exe`. 관리자 권한을 묻습니다. SmartScreen 경고가 뜨면 **추가 정보 → 실행**을 누르세요.
 - **맥**: `vn-usb-tool-mac.zip` → `N 계기판 USB.app`. 처음에는 **우클릭 → 열기**로 엽니다.
 

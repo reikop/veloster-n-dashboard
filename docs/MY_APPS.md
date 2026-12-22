@@ -8,7 +8,7 @@ See [Language settings](LANGUAGES.md) for Korean/English selection. Button label
 
 **My Apps (내 앱)** is a separate companion app for opening N Dashboard, other installed apps, and selected head-unit settings. It is not required for telemetry decoding, and it does not replace the factory home screen. The current release is **`1.18.1`** (versionCode 28), package `com.veloster.carplayhub`. The historical package name does not mean that wireless CarPlay is implemented.
 
-[Download the installer for both apps](https://github.com/reikop/veloster-n-dashboard/releases/latest) · [Installation guide](INSTALL_EN.md) · [Quick-entry setup](QUICK_ENTRY.md) · [Reopening after reboot](INSTALL_EN.md#after-reboot)
+[Download the installer for both apps](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [Installation guide](INSTALL_EN.md) · [Quick-entry setup](QUICK_ENTRY.md) · [Reopening after reboot](INSTALL_EN.md#after-reboot)
 
 Installation hashes and reopening from the factory home screen were checked with v10. Shortcut recovery after a full power cycle still needs an in-car check for 1.18.1. [Verification by version](STATUS.md)
 

@@ -8,18 +8,18 @@ This repository publishes evidence anyone can check: proof that release files we
 From v1.16.0 every release file carries a GitHub build attestation.
 
 ```sh
-gh attestation verify vn-installer-windows.zip -R reikop/veloster-n-dashboard
+gh attestation verify vn-usb-update.zip -R reikop/veloster-n-dashboard
 ```
 
 `Verification succeeded` means GitHub Actions built the file from this repository's public sources. For hashes only, use the release's `SHA256SUMS.txt`.
 
 ## 2. Rebuild and compare (car APKs)
 ```sh
-git checkout v1.16.0
-python3 scripts/reproduce.py --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --release v1.16.0
+git checkout v1.20.6
+python3 scripts/reproduce.py --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --release v1.20.6
 ```
 
-`IDENTICAL` means the APKs in the release installers are byte-for-byte what you built. It needs JDK 17, Python 3, openssl and build-tools 34.0.0. Every release is also rebuilt on Linux and the result goes into the release notes. Releases up to v1.15.0 do not reproduce.
+`IDENTICAL` means the APKs in the signed OTA ZIP are byte-for-byte what you built. It needs JDK 17, Python 3, openssl and build-tools 34.0.0. Every release is also rebuilt on Linux and the result goes into the release notes. Releases up to v1.15.0 do not reproduce.
 
 ## 3. What the apps do
 
