@@ -12,9 +12,9 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.4 · Last readings, My Car startup and favourite screens
+## v1.20.5 · Dashboard readings, My Car startup and favourite screens
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.4) · [v1.20.4 notes (Korean)](docs/releases/v1.20.4.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
 **Use an installer for a first installation.** To upgrade both car apps from v1.18.1 or v1.19.2, use an installer or USB. Later releases download in the background; install them from the **phone icon → 앱 업데이트** on the head unit. From 1.20.0 on, unchanged parts are copied from the installed app and only the changes are downloaded. Mobile data charges may apply to automatic checks and downloads.
 
@@ -74,19 +74,19 @@ Floating window, settings backup, records room, themes, screen list, race/Λ/tac
 
 Special thanks to Threads [@trigger.1997](https://www.threads.com/@trigger.1997).
 
-On supported vehicles, the dashboard requests tyre temperatures by default from the body control module (BCM) after receiving tyre pressures. Missing or expired readings stay unknown. Bluetooth album-art reception, exhaust temperature and e-LSD remain unresolved. Wireless CarPlay is unavailable. Installation always needs confirmation. [Full limitations](docs/LIMITATIONS.md)
+On supported vehicles, the dashboard requests tyre temperatures by default from the body control module (BCM) after receiving tyre pressures. Missing and invalid readings stay unknown. Bluetooth album-art reception, exhaust temperature and e-LSD remain unresolved. Wireless CarPlay is unavailable. Installation always needs confirmation. [Full limitations](docs/LIMITATIONS.md)
 
 ## Screens
 
-Version 1.20.4 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+Version 1.20.5 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
 Only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.
 
 Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](docs/images/screens/en/24-racer.png) on black. Tap once to add or remove dials (one to three) or leave full screen. Tap a dial to [preview its settings](docs/images/screens/en/24-racer-editor.png). The model, lighting and ceremony apply to all dials. Choose each scale separately. Lighting follows the head unit by default. The turbo dial shows calculated positive boost only.
 
-The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures still expire after 30 seconds, control activity and warning lamps after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
+The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
 
-All 25 main views were captured again on an **800×480 Android emulator** for v1.20.4. Driving data, music and audio visualisation are simulated. Fonts can differ in the car. Circuit is waiting for GPS. My Car uses model controls for the door, bonnet and hatch examples.
+We checked the 25 main views on an **800×480 Android emulator** for v1.20.5. Driving data, music and audio visualisation are simulated. Fonts can differ in the car. Circuit is waiting for GPS. My Car uses model controls for the door, bonnet and hatch examples.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -168,9 +168,9 @@ Open **N APEX** from the nine-dot screen list. Speed, gear and rpm stay on the l
 
 **Tyre temperature** is on by default on the Korean JSN V141.250902. Turning it off under **Settings → Drive mode → Tyre temperature** keeps it off across updates. Once pressure is available, the dashboard queries the body control module (BCM) and shows valid readings in °C for each wheel. The reading reflects the temperature near the TPMS sensor inside the tyre. Tread temperature can differ. The display has been confirmed on a Korean JSN. Rear wheel order still needs a separate check.
 
-When temperatures are available, tap the tyre readings in Overview, F1, Race, the 12-gauge grid or the floating window to switch between **psi and °C**. Pressure returns when the temperature feed expires. Tap the floating window heading to open the dashboard. N Apex, Performance, the six-gauge grid and graphs show both readings together. You can also select each wheel’s temperature separately in the field picker.
+When temperatures are available, tap the tyre readings in Overview, F1, Race, the 12-gauge grid or the floating window to switch between **psi and °C**. A delayed response keeps the selected unit. Turning the feature off restores pressure. Tap the floating window heading to open the dashboard. N Apex, Performance, the six-gauge grid and graphs show both readings together. You can also select each wheel’s temperature separately in the field picker.
 
-The dashboard waits 10 seconds after a valid response before querying again. Readings expire after 30 seconds. Three consecutive failures stop the queries. Check the status in settings and switch the trial off and on to retry.
+The dashboard waits 10 seconds after a valid response before querying again. The last valid temperatures remain visible after 30 seconds. Three consecutive failures stop the queries. Check the status in settings and switch the trial off and on to retry.
 
 On **Race**, tap the speed cell to open the music panel. Use previous, play/pause and next with supported sources. Tap speed again to return to the tyre and steering instruments.
 

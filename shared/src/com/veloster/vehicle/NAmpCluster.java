@@ -425,7 +425,7 @@ final class NAmpCluster extends ClusterKit {
     private int status=-1;
     private boolean temperatures;
     private void statusKeys(Canvas c){
-        int lamps=model==null?0:model.warningLamps(now);
+        int lamps=model==null?0:model.displayWarningLamps();
         for(int i=0;i<KEYS.length;i++){
             int x=500+58*i;
             boolean chosen=status==i;

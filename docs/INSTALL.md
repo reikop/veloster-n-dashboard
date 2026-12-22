@@ -111,7 +111,7 @@ adb -s "$VN_SERIAL" shell am start -n com.veloster.dashboard/.DashboardActivity
 | 설치 성공인데 ‘내 앱’ 아이콘이 없음 | 위 3단계 ADB 직접 실행 후 [v10 바로가기](QUICK_ENTRY_ko.md) 설정·화면 확인 |
 | `pm path`에 패키지 경로가 없음 | 대상 일련번호와 설치 도구 결과 확인 |
 | ‘내 앱’은 열리지만 계기판 실행 실패 | `pm path com.veloster.dashboard`와 실행 오류 확인 |
-| 앱이 열리지만 추가 값이 `-` | 정확한 지원 빌드·시동 상태·서비스 준비·최초 수신·잘못된 값·재연결 여부 확인. 일반 숫자는 1분이 지나도 마지막 정상 수신값을 표시 |
+| 앱이 열리지만 추가 값이 `-` | 정확한 지원 빌드·시동 상태·서비스 준비·최초 수신·잘못된 값·재연결 여부 확인. 일반 수치·타이어 온도·제어 상태·경고등은 시간이 지나도 마지막 정상 수신값을 표시 |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | 기존 APK를 보존하고 중단. 기존 앱을 자동 삭제하거나 다시 서명해 우회하지 않음 |
 | `INSTALL_FAILED_MISSING_SHARED_LIBRARY` | 필요한 OEM `automotive` 라이브러리가 없음. 다른 기기용 프레임워크를 복사하는 해결법은 미제공 |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | 더 높은 버전이 설치됐을 수 있음. 아래 복귀 제한 확인 |

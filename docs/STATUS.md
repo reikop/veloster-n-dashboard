@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-22**. Both car apps and all installers use **1.20.4**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-22**. Both car apps and all installers use **1.20.5**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -19,7 +19,7 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 ## Current release
 
-[N Dashboard 1.20.4 (57) and My Apps 1.20.4 (43)](releases/v1.20.4.md) keep ordinary readings visible after a minute of silence. A held value may differ from the current vehicle state. Live calculations retain the original timestamps. Visible favourites control startup and background work. My Car can finish loading on first launch. N-Amp restores its layout and adds iPod and USB lists. Tyre temperatures default to on for supported Korean JSN units unless explicitly disabled. Verified on the host and emulator. In-car startup, audio and long-running behaviour still need checking.
+[N Dashboard 1.20.5 (58) and My Apps 1.20.5 (44)](releases/v1.20.5.md) keep the last readings, tyre temperatures, control status and warning lamps visible. Version 1.20.4 was tagged without publishing a release. A held value may differ from the current vehicle state. Live calculations retain the original timestamps. Visible favourites control startup and background work. My Car can finish loading on first launch. N-Amp restores its layout and adds iPod and USB lists. Tyre temperatures default to on for supported Korean JSN units unless explicitly disabled. Verified on the host and emulator. In-car startup, audio and long-running behaviour still need checking.
 
 [N Dashboard 1.20.3 (56) and My Apps 1.20.3 (42)](releases/v1.20.3.md) add N-Amp (beta), opt-in tyre temperatures and door status to the dashboard. Screens share telemetry, defer loading and store opaque backgrounds in 16-bit colour. Artwork stays visible until the home screen takes over. N-Amp uses Android’s audio recording permission for playback visualisation while visible. It does not open the microphone or save or send audio. Host tests and emulator checks do not establish in-car performance, audio and iPod support, wheel order, or door and warning lamp behaviour. My Apps receives a version bump only.
 
@@ -77,9 +77,9 @@ The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module,
 
 ## 한국어
 
-**2026-12-22 · [1.20.4 변경 내역](releases/v1.20.4.md)**
+**2026-12-22 · [1.20.5 변경 내역](releases/v1.20.5.md)**
 
-N 계기판 1.20.4(57)와 내 앱 1.20.4(43)입니다. 계기판과 플로팅 창은 1분 뒤에도 마지막 일반 수치를 표시합니다. 실제 상태와 다를 수 있으며 계산에는 원래 수신 시각을 씁니다. 보이는 즐겨찾기에 따라 시작과 백그라운드 동작을 정하고 내 차 첫 실행 멈춤을 수정했습니다. N앰프는 설정을 복원하고 iPod·USB 목록을 보여 줍니다. 지원하는 한국형 JSN에서는 직접 끈 경우를 제외하고 타이어 온도가 기본으로 켜집니다. 호스트와 에뮬레이터에서 확인했으며 실차 재시작·오디오·장시간 동작은 추가 확인이 필요합니다.
+N 계기판 1.20.5(58)와 내 앱 1.20.5(44)입니다. v1.20.4는 태그만 남겼습니다. 일반 수치·타이어 온도·제어 상태·경고등의 마지막 표시를 유지합니다. 실제 상태와 다를 수 있으며 계산에는 원래 수신 시각을 씁니다. 보이는 즐겨찾기에 따라 시작과 백그라운드 동작을 정하고 내 차 첫 실행 멈춤을 수정했습니다. N앰프는 설정을 복원하고 iPod·USB 목록을 보여 줍니다. 지원하는 한국형 JSN에서는 직접 끈 경우를 제외하고 타이어 온도가 기본으로 켜집니다. 호스트와 에뮬레이터에서 확인했으며 실차 재시작·오디오·장시간 동작은 추가 확인이 필요합니다.
 
 **2026-12-22 · [1.20.3 변경 내역](releases/v1.20.3.md)**
 

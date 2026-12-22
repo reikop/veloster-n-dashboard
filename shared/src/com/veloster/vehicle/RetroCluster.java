@@ -40,7 +40,7 @@ final class RetroCluster extends ClusterKit {
         style=validStyle(style);
         tube.update(RetroFascia.screen(style),entryPhase,v(7),now);
         drawGlass(c);
-        warningStrip(c,model.warningLamps(now));
+        warningStrip(c,model.displayWarningLamps());
         // The style name shares the selector recess so it never covers a live warning or dial.
         if(now<bannerUntil){
             String name="‹  "+t(NAMES[style])+"  "+(style+1)+"/"+COUNT+"  ›";

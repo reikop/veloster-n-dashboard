@@ -35,7 +35,7 @@ public final class Telemetry {
     static{for(int i=0;i<CORE_LABELS.length;i++)CORE_LABELS[i]=LABELS[pickerSignal(i)];}
     public static int pickerSignal(int row){return row>=CORE-1?TIRE_TEMP_FL+row-(CORE-1):row<ELSD?row:row+1;}
     public static int pickerRow(int id){return tyreTemperature(id)?CORE-1+id-TIRE_TEMP_FL:id<0||id>=CORE||id==ELSD?-1:id<ELSD?id:id-1;}
-    public static final long STALE_MS = 60000; // Live input cutoff. Ordinary dashboard values can still show the last reading.
+    public static final long STALE_MS = 60000; // Live input cutoff. Dashboard displays can still show the last reading.
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
     private final History[] history=new History[LABELS.length];
     /** Display orientation follows the driver's reported left/right convention. Raw SAS stays unchanged. */
@@ -255,8 +255,7 @@ public final class Telemetry {
         boolean tyre=tyreTemperature(i),control=i>=TCS&&i<=ABS;
         long limit=tyre?TYRE_STALE_MS:control?CONTROL_MS:STALE_MS;
         boolean stale=age>=limit&&!onChange(i);
-        boolean hold=display&&!tyre&&!control;
-        return new Sample(values[i],valid[i]&&(!stale||hold),changed[i]&&!stale,true,stale,age);
+        return new Sample(values[i],valid[i]&&(!stale||display),changed[i]&&!stale,true,stale,age);
     }
     public Sample[] snapshot(long now) {
         Sample[] result=new Sample[LABELS.length];
@@ -386,6 +385,8 @@ public final class Telemetry {
     private static final long CONTROL_MS=2000;
     private int lamps;
     private long absAt,engineLampAt,fuelLampAt;
+    /** Last lamp state, for display only. A new message replaces its own bits, even after a gap. */
+    synchronized int displayWarningLamps(){return lamps;}
     /** The JSN gateway's separate lamp messages. Zero also covers an unavailable signal. */
     public synchronized int warningLamps(long now){
         int result=0;
