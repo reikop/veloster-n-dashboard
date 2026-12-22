@@ -286,11 +286,18 @@ final class NAmpCluster extends RetroAudioFace {
         float low=0;
         if(rate>0)for(int k=0;k<8;k++)low+=levels[k]*.125f;
         low=clamp(low*(1+.8f*sensitivity),0,1);
+        boolean dvd=skin==GOM&&gomFilm==3;
+        int sw=dvd?RetroScenes.DVD_W:RetroScenes.W,sh=dvd?RetroScenes.DVD_H:RetroScenes.H;
         if(scenes.render(skin==GOM?4+gomFilm:mediaFilm,now,
                 s[7].stale?Float.NaN:v(7),s[0].stale?Float.NaN:v(0),low))
-            movie.setPixels(scenes.pixels,0,RetroScenes.W,0,0,RetroScenes.W,RetroScenes.H);
-        int l=skin==GOM?5:25;
-        blit(c,movie,0,0,RetroScenes.W,RetroScenes.H,l,dockTop(),800-l,dockEnd());
+            movie.setPixels(scenes.pixels,0,RetroScenes.W,0,0,sw,sh);
+        int l=skin==GOM?5:25,top=dockTop(),w=800-2*l,h=dockEnd()-top;
+        if(dvd){
+            int dw=Math.round(w*sw*.30f/RetroScenes.W),dh=Math.round(h*sh*.30f/RetroScenes.H);
+            l+=Math.round((w-dw)*scenes.dvdX);top+=Math.round((h-dh)*scenes.dvdY);
+            w=dw;h=dh;
+        }
+        blit(c,movie,0,0,sw,sh,l,top,l+w,top+h);
     }
 
     // EQ and PL replace the deck contents. The title and transport stay available.

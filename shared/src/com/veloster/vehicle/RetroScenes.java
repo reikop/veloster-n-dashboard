@@ -256,6 +256,8 @@ final class RetroScenes {
     private static final int BLACK=0xff000000;
     // Hand-drawn DVD VIDEO mark. Mirror the phase about the boundary of the
     // complete logo, including the disc and lettering. Each rebound changes tint.
+    static final int DVD_W=85,DVD_H=44;
+    float dvdX,dvdY;
     private static final int[] DVD_COLORS={0xfafafa,0x42caff,0xff485c,0xfcce23,0x67ec78,0xbb74ff,0xff862a};
     private static final int[][] VIDEO={
         {17,17,17,17,17,10,4},{31,4,4,4,4,4,31},{30,17,17,17,17,17,30},
@@ -264,29 +266,30 @@ final class RetroScenes {
     private void bounce(){
         Arrays.fill(pixels,BLACK);
         float a=time*.27f+.25f,b=time*.62f+.48f;
-        int x=Math.round((W-85)*Math.abs(a%2-1)),y=Math.round((H-44)*Math.abs(b%2-1));
+        // Keep the source at full resolution. The deck scales it once at display size.
+        dvdX=Math.abs(a%2-1);dvdY=Math.abs(b%2-1);
         int color=DVD_COLORS[((int)a+(int)b)%DVD_COLORS.length];
         for(int j=0;j<20;j++){
-            int l=x+6-j/4;
+            int l=6-j/4;
             int arc=(int)Math.sqrt(100-(j-10)*(j-10));
             for(int d=0;d<=54;d+=54){
                 int right=l+d+15+arc;
-                span(l+d,right,y+j,color);
-                if(j>=4&&j<=15)span(l+d+7,right-7,y+j,BLACK);
+                span(l+d,right,j,color);
+                if(j>=4&&j<=15)span(l+d+7,right-7,j,BLACK);
             }
             int left=l+22+j*15/20,right=l+56-j*18/20;
-            span(left,Math.min(left+8,right),y+j,color);
-            span(Math.max(left,right-7),right,y+j,color);
+            span(left,Math.min(left+8,right),j,color);
+            span(Math.max(left,right-7),right,j,color);
         }
         for(int j=-6;j<=6;j++){
-            int w=(int)(42*Math.sqrt(1-j*j/36.0));
-            span(x+42-w,x+42+w,y+27+j,color);
-            if(Math.abs(j)<=1)span(x+32+2*Math.abs(j),x+52-2*Math.abs(j),y+27+j,BLACK);
+            int w=Math.abs(j)<=1?42:(int)(42*Math.sqrt(1-j*j/36.0));
+            span(42-w,42+w,27+j,color);
+            if(Math.abs(j)<=1)span(32+2*Math.abs(j),52-2*Math.abs(j),27+j,BLACK);
         }
         for(int k=0;k<VIDEO.length;k++)for(int row=0;row<7;row++)
             for(int col=0;col<5;col++)if((VIDEO[k][row]&(16>>col))!=0){
-                int l=x+7+k*15+col*2;
-                span(l,l+1,y+37+row,color);
+                int l=7+k*15+col*2;
+                span(l,l+1,37+row,color);
             }
     }
 

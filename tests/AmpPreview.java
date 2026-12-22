@@ -156,6 +156,16 @@ public final class AmpPreview {
                     restoredFilm.restore(saved,0,1);
                     check(restoredFilm.layout()==saved);
                     Canvas movie=frame(r,state,480,1100+50*i);
+                    if(choice==RetroAudioFace.GOM&&i==3){
+                        int left=800,right=0,top=480,bottom=0;
+                        for(int y=88;y<352;y++)for(int x=5;x<795;x++){
+                            if((movie.pixel(x,y)&0xffffff)==0)continue;
+                            left=Math.min(x,left);right=Math.max(x,right);
+                            top=Math.min(y,top);bottom=Math.max(y,bottom);
+                        }
+                        if(right-left+1!=56||bottom-top+1!=29)
+                            throw new AssertionError("DVD size "+(right-left+1)+"x"+(bottom-top+1));
+                    }
                     movie.write(folder+"/film-"+choice+"-"+i+".png");
                     check(r.amp.tap(400,i%2==0?210:337)&&r.amp.layout()!=saved&&r.amp.consume()==NAmpCluster.NONE);
                 }
@@ -185,7 +195,7 @@ public final class AmpPreview {
             dvd.render(7,step*100,0,0,0);
             int ink=0,lit=0;
             for(int pixel:dvd.pixels)if(pixel!=0xff000000){lit++;ink=pixel;}
-            check(lit>1200);
+            check(lit>1200&&dvd.dvdX>=0&&dvd.dvdX<=1&&dvd.dvdY>=0&&dvd.dvdY<=1);
             if(lastInk!=0&&lastInk!=ink)changes++;
             lastInk=ink;
         }
@@ -194,9 +204,11 @@ public final class AmpPreview {
             RetroScenes scene=new RetroScenes();
             check(scene.render(n,1100,Float.NaN,Float.NaN,0));
             int[] still=scene.pixels.clone();
+            float firstX=scene.dvdX,firstY=scene.dvdY;
             check(!scene.render(n,1110,0,0,0));
             for(int i=1;i<6;i++)check(scene.render(n,1100+i*50,83,3700,.6f));
-            check(!java.util.Arrays.equals(still,scene.pixels));
+            if(n==7)check(firstX!=scene.dvdX&&firstY!=scene.dvdY);
+            else check(!java.util.Arrays.equals(still,scene.pixels));
         }
         check(r.screenTap(DashboardPage.NAMP,78,154));
         Canvas bars=frame(r,state,480,1110);
