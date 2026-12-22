@@ -9,7 +9,7 @@ public final class AmpTest {
         final Node[] items;
         final long key;
         final String title;
-        Node(int id,Node... items){this.id=id;this.items=items;key=0;title=null;}
+        public Node(int id,Node... items){this.id=id;this.items=items;key=0;title=null;}
         Node(long key,String title){this.key=key;this.title=title;id=title==null?0:1;items=null;}
         public Node getItemGroup(){return this;}
         public int getItemCnt(){return items.length;}
@@ -19,19 +19,20 @@ public final class AmpTest {
         public long[] getItemLongArray(){return new long[]{key};}
         public String[] getItemStringArray(){return new String[]{title};}
     }
-    private static Node row(long id,String name){
+    public static Node row(long id,String name){
         return new Node(9,new Node(0L,name),new Node(id,null));
     }
     public static void main(String[] args)throws Exception{
         HashMap<Long,String> names=new HashMap<Long,String>();
         AmpQueue.collect(new Node(8,new Node(3,row(1," A "),row(2,"B"),row(3,"C"))),names);
         long[] order={3,1,2};
-        assert Arrays.equals(AmpQueue.following("C",order,names),new String[]{"A","B"});
-        assert AmpQueue.following("B",order,names).length==0;
-        assert AmpQueue.following("A",new long[]{3,1,2,1},names)==null;
-        assert AmpQueue.following("A",new long[]{1,9},names)==null;
-        assert AmpQueue.following("D",order,names)==null;
-        assert AmpQueue.following("A",new long[257],names)==null;
+        String[] tracks=new String[order.length];
+        assert AmpQueue.append(order,tracks,0,3,names)==3;
+        assert Arrays.equals(tracks,new String[]{"C","A","B"});
+        assert new AmpQueue(order,tracks,"A").current==1;
+        assert new AmpQueue(order,tracks,"D").current==-1;
+        assert new AmpQueue(null,new String[]{"A","B","A"},"A").current==-1;
+        assert new AmpQueue(null,new String[]{"A",null},"A").current==-1;
         assert AmpSpectrum.session("USB")==11&&AmpSpectrum.session("iPod")==15;
         assert AmpSpectrum.session("Bluetooth")==13&&AmpSpectrum.session("Radio")==0;
         AmpSpectrum s=new AmpSpectrum(13);

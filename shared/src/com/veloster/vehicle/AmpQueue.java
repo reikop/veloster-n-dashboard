@@ -4,24 +4,37 @@ import java.util.HashMap;
 
 /** The OEM database returns rows in database order. Only the playback IDs give the play order. */
 final class AmpQueue {
-    static final int LIMIT=256, DISPLAY=8;
-    static final String[] EMPTY=new String[0];
-
-    static String[] following(String title,long[] ids,HashMap<Long,String> names){
-        if(ids==null||ids.length>LIMIT||title==null||title.length()==0)return null;
-        int current=-1;
-        for(int i=0;i<ids.length;i++){
-            String name=names.get(ids[i]);
-            if(name==null||name.length()==0)return null;
-            if(title.equals(name)){
-                if(current>=0)return null;
-                current=i;
-            }
+    static final int BATCH=64;
+    final long[] ids; // Null for the USB title index, which has no playback order.
+    final String[] titles;
+    final int current;
+    final boolean complete;
+    AmpQueue(long[] ids,String[] titles,String title){
+        this.ids=ids;
+        this.titles=titles;
+        int found=-1;
+        boolean missing=false;
+        for(int i=0;i<titles.length;i++){
+            if(titles[i]==null)missing=true;
+            else if(titles[i].equals(title))found=found==-1?i:-2;
         }
-        if(current<0)return null;
-        String[] result=new String[Math.min(DISPLAY,ids.length-current-1)];
-        for(int i=0;i<result.length;i++)result[i]=names.get(ids[current+1+i]);
-        return result;
+        complete=!missing;
+        current=found>=0&&complete?found:-1;
+    }
+    static String clean(String title){
+        if(title==null)return null;
+        String name=title.trim();
+        if(name.isEmpty())return null;
+        return name.length()>256?name.substring(0,256):name;
+    }
+    // Apply IDs in playback order, including repeats. A missing DB row keeps its slot.
+    static int append(long[] ids,String[] titles,int start,int size,HashMap<Long,String> names){
+        int matches=0;
+        for(int i=start;i<start+size;i++){
+            titles[i]=names.get(ids[i]);
+            if(titles[i]!=null)matches++;
+        }
+        return matches;
     }
 
     // Read only item 3 (media group), with fields 0 (persistent ID) and 1 (title).
@@ -30,7 +43,7 @@ final class AmpQueue {
     }
     private static Object[] items(Object group)throws Exception{
         int count=(Integer)value(group,"getItemCnt");
-        if(count<0||count>LIMIT+8)throw new IllegalArgumentException();
+        if(count<0||count>BATCH+8)throw new IllegalArgumentException();
         Object[] items=new Object[count];
         java.lang.reflect.Method get=group.getClass().getMethod("getObjItem",Integer.TYPE);
         for(int i=0;i<count;i++)items[i]=get.invoke(group,i);
@@ -48,7 +61,7 @@ final class AmpQueue {
                     if(column==1)title=(String[])value(cell,"getItemStringArray");
                 }
                 if(id!=null&&id.length==1&&title!=null&&title.length==1&&title[0]!=null)
-                    names.put(id[0],title[0].trim());
+                    names.put(id[0],clean(title[0]));
             }
         }
     }

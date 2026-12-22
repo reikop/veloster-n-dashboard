@@ -56,10 +56,10 @@ public final class TyrePollTest {
         pressure(t,145550);
         assert p.due(145550)&&!p.due(148050)&&!p.active();
         assert !p.due(190000);
-        t.endTyreTrial(id);assert t.tyreStopped();
+        t.endTyreSession(id);assert t.tyreStopped();
         assert !t.hasTyreTemperature(190000);
         t.enableTyreTemperature(false);t.enableTyreTemperature(true);
-        t.endTyreTrial(id);assert !t.tyreStopped();
+        t.endTyreSession(id);assert !t.tyreStopped();
         assert !t.tyreReply(id,reply(),190001);
         assert t.tyreReply(t.tyreSession(),reply(),190002)&&t.hasTyreTemperature(190002);
         t.enableTyreTemperature(false);

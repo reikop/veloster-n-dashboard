@@ -18,56 +18,68 @@ final class NAmpCluster extends ClusterKit {
     private static final int[] PALETTE={0xff15e738,0xff43f038,0xff71fd24,0xffa2fe14,0xffcdf714,0xfff3ee09,
             0xffffcd08,0xffff9b10,0xffff7213,0xffff5016,0xffff3314,0xffff1514};
     private final float[] levels=new float[32],caps=new float[32],wave=new float[76];
-    private final String[] history=new String[12],times=new String[12];
     int rate;
-    private int count,pressed=-1,cmd=NONE;
+    private int pressed=-1,cmd=NONE;
     static final int NONE=9;
-    private long lift,movingUntil;
+    private long lift,movingUntil,positionAt;
+    private int lastPlayState=-1;
+    private static final int BT_PROGRESS_MS=3500;
     private String source="",last="",lastArtist="",titleLine="",time="",duration="";
     private long second=Long.MIN_VALUE,total=Long.MIN_VALUE,position=-1;
     private boolean playing,eq=true,playlist=true,remaining,scope=true;
     private float fall=1;
     private float sensitivity;
     AmpSpectrum spectrum;
-    String[] next;
+    AmpQueue queue;
     String preview="";
 
     @Override boolean showsMusic(){return true;}
     @Override boolean ownsMediaToggle(){return true;}
     @Override void trim(){
-        super.trim();resetPeaks();peak=false;face=recycle(face);spectrum=null;next=null;preview="";playing=false;
-        source=last=lastArtist=titleLine="";movingUntil=0;position=-1;count=0;
-        java.util.Arrays.fill(history,null);java.util.Arrays.fill(times,null);
-        java.util.Arrays.fill(rows,null);java.util.Arrays.fill(lengths,null);
+        super.trim();face=recycle(face);spectrum=null;queue=null;preview="";playing=false;
+        source=last=lastArtist=titleLine="";resetProgress();
+        resetList();
         rate=rowCount=0;
-        selected=status=-1;temperatures=false;cmd=NONE;
+        selected=-1;drag=-1;cmd=NONE;music=null;
     }
     int consume(){int action=cmd;cmd=NONE;return action;}
     int session(){return playing?AmpSpectrum.session(source):0;}
+
+    private void resetProgress(){
+        movingUntil=0;position=positionAt=-1;lastPlayState=-1;
+    }
+    private void updatePlayback(long pos,long len){
+        int state=music==null?-1:music.playState;
+        boolean bt="Bluetooth".equals(source);
+        long at=music==null||music.timeAgeMs<0?-1:now-music.timeAgeMs;
+        // Bluetooth position broadcasts can outlive a stale paused flag. A new pause wins
+        // immediately. Only fresh forward progress can reopen this source's visualizer.
+        if((!bt&&state>=0)||(state==0&&lastPlayState!=0)||pos<position||at<0){
+            movingUntil=0;
+        }else if(position>=0&&pos>position){
+            boolean seek=bt&&(at<=positionAt||pos-position>at-positionAt+1500);
+            movingUntil=seek?0:at+(bt?BT_PROGRESS_MS:1600);
+        }
+        position=pos;positionAt=at;lastPlayState=state;
+        boolean moving=now<movingUntil;
+        playing=(state==1||moving)&&(len<=0||pos<len||bt&&moving&&pos>len);
+    }
 
     private void update(){
         String input=music==null?"":music.source;
         String title=music==null?"":music.title;
         String artist=music==null?"":music.artist;
         if(!source.equals(input)){
-            source=input;last=lastArtist=titleLine="";count=0;next=null;
-            movingUntil=0;position=-1;selected=-1;
+            source=input;last=lastArtist=titleLine="";queue=null;
+            resetProgress();resetList();
         }
         if(!last.equals(title)||!lastArtist.equals(artist)){
-            if(!last.isEmpty()&&(!last.equals(title)||!artist.isEmpty()&&!lastArtist.isEmpty())){
-                System.arraycopy(history,0,history,1,history.length-1);
-                System.arraycopy(times,0,times,1,times.length-1);times[0]=duration;
-                history[0]=titleLine;count=Math.min(history.length,count+1);
-            }
-            if(!last.equals(title)){selected=-1;movingUntil=0;position=-1;}
+            if(!last.equals(title)){resetList();resetProgress();}
             last=title;lastArtist=artist;
             titleLine=artist.isEmpty()?title:artist+" - "+title;
         }
         long pos=music==null?-1:music.positionMs,len=music==null?-1:music.durationMs;
-        if(music==null||music.playState>=0||pos<position)movingUntil=0;
-        else if(position>=0&&pos>position&&music.timeAgeMs>=0)movingUntil=now+1600-music.timeAgeMs;
-        position=pos;
-        playing=music!=null&&(music.playState==1||now<movingUntil)&&(len<=0||pos<len);
+        updatePlayback(pos,len);
         long secs=pos<0?-1:(remaining&&len>0?Math.max(0,len-pos):pos)/1000;
         if(second!=secs){second=secs;time=secs<0?"--:--":(secs<600?"0":"")+MediaState.time(secs*1000);}
         if(total!=len){total=len;duration=len>0?MediaState.time(len):"--:--";}
@@ -134,7 +146,7 @@ final class NAmpCluster extends ClusterKit {
     }
     private void printFace(Canvas c){
         fill(c,0,52,800,480,EDGE);
-        window(c,2,54,486,265,"NAMP (beta)",true);
+        window(c,2,54,486,265,"NAMP",true);
         window(c,2,266,486,478,"NAMP  EQUALIZER",false);
         window(c,487,54,798,478,"NAMP  PLAYLIST",false);
         well(c,18,93,183,169);
@@ -299,7 +311,7 @@ final class NAmpCluster extends ClusterKit {
         for(int k=0;k<SIGNAL.length;k++){
             int id=SIGNAL[k],x=sliderX(k);
             float value=v(id);
-            if(!Float.isNaN(value)&&(Float.isNaN(maxima[k])||value>maxima[k]))maxima[k]=value;
+            if(!s[id].stale&&!Float.isNaN(value)&&(Float.isNaN(maxima[k])||value>maxima[k]))maxima[k]=value;
             if(peak)value=maxima[k];
             boolean valid=!Float.isNaN(value);
             String number=valid?fmt(id==Telemetry.BOOST?"%.2f":id==10?"%.1f":"%.0f",value):"--";
@@ -323,39 +335,84 @@ final class NAmpCluster extends ClusterKit {
         }
     }
 
-    private final String[] rows=new String[13],lengths=new String[13];
-    private int selected=-1,rowCount,nowRow;
-    private void add(String name,String len){rows[rowCount]=name;lengths[rowCount++]=len;}
+    private static final int VISIBLE_ROWS=11, LIST_TOP=118, ROW_HEIGHT=22;
+    private int selected=-1,rowCount,nowRow,first=-1;
+    private int dragFirst;
+    private float dragY;
+    private boolean scrolled,showHistory;
+    // UI choices only. Keep signal values, artwork and track names out of preferences.
+    int layout(){
+        return (scope?0:1)|(eq?0:2)|(playlist?0:4)|(remaining?8:0)|(peak?16:0)
+                |(temperatures?32:0)|(showHistory?64:0)|(gauge<<8)|((status+1)<<12);
+    }
+    float sensitivity(){return sensitivity;}
+    float decay(){return fall;}
+    void restore(int layout,float gain,float speed){
+        scope=(layout&1)==0;eq=(layout&2)==0;playlist=(layout&4)==0;
+        remaining=(layout&8)!=0;peak=(layout&16)!=0;showHistory=(layout&64)!=0;
+        gauge=(layout>>8)&15;if(gauge>=SIGNAL.length)gauge=0;
+        status=((layout>>12)&7)-1;if(status>=KEYS.length)status=-1;
+        temperatures=status==4&&(layout&32)!=0;
+        sensitivity=clamp(gain,-1,1);fall=clamp(speed,.5f,2);
+        resetList();
+    }
+    private String range="";
+    private int rangeStart=-1,rangeTotal=-1;
+    private void resetList(){
+        first=selected=rangeStart=-1;
+    }
+    void setQueue(AmpQueue value){
+        if(value!=queue){queue=value;resetList();}
+    }
+    private int maxFirst(){return Math.max(0,rowCount-VISIBLE_ROWS);}
     private void list(Canvas c){
-        rowCount=0;
-        boolean browsing=!preview.isEmpty();
-        int future=next==null?0:next.length;
-        int recent=Math.min(count,12-Math.max(1,future)-(browsing?1:0));
-        for(int i=recent-1;i>=0;i--)add(history[i],times[i]);
-        nowRow=rowCount;
-        add(titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine,duration);
-        if(browsing)add(t("휠 미리보기")+"  "+preview,"");
-        if(next!=null)for(String name:next)add(name,"");
-        if(selected>=rowCount)selected=-1;
-        int focus=selected<0?Math.max(0,nowRow):selected;
-        for(int i=0;i<rowCount;i++){
-            int y=96+i*22;
-            boolean chosen=i==focus;
-            if(chosen)fill(c,504,y,775,y+22,BLUE);
-            int ink=i==nowRow?WHITE:GREEN;
-            if(i==nowRow+1&&!preview.isEmpty())ink=GOLD;
-            String number=(i+1)+".";
-            mono(c,number,531,y+16,14,ink,Paint.Align.RIGHT);
-            float w=lengths[i].isEmpty()?232:187;
-            if(chosen)marquee(c,rows[i],536,y+16,w,15,ink,Typeface.DEFAULT,25);
-            else{
-                c.save();c.clipRect(536,y,536+w,y+22);
-                text(c,rows[i],536,y+16,15,ink,Paint.Align.LEFT,Typeface.DEFAULT);c.restore();
-            }
-            if(!lengths[i].isEmpty())mono(c,lengths[i],771,y+16,14,ink,Paint.Align.RIGHT);
+        boolean historyOnly=showHistory||queue==null;
+        int recent=music==null?0:music.recent.length;
+        rowCount=historyOnly?Math.max(1,recent):queue.titles.length;
+        nowRow=historyOnly?(recent>0&&last.isEmpty()?-1:rowCount-1):queue.current;
+        if(first<0)first=Math.max(0,nowRow-2);
+        first=Math.min(first,maxFirst());
+        int end=Math.min(rowCount,first+VISIBLE_ROWS);
+        if(rangeStart!=first||rangeTotal!=rowCount){
+            rangeStart=first;rangeTotal=rowCount;
+            range=(first+1)+"–"+end+" / "+rowCount;
         }
-        if(next==null)text(c,t("다음 곡 정보 없음"),510,111+22*rowCount,14,0xff808f87,Paint.Align.LEFT,Typeface.DEFAULT);
-        int y=94+focus*280/Math.max(1,rowCount-1);
+        String label=historyOnly?t("최근 재생"):queue.ids==null?t("USB · 제목순"):
+                nowRow<0?t("iPod · 위치 미확인"):t("iPod · 재생 목록");
+        bold(c,label,510,110,13,GOLD,Paint.Align.LEFT);
+        mono(c,range,770,110,range.length()>15?11:13,STEEL,Paint.Align.RIGHT);
+        fill(c,505,114,774,115,0xff333744);
+        int focus=selected<0?nowRow:selected;
+        int left=rowCount>=10000?562:rowCount>=1000?552:rowCount>=100?544:536;
+        for(int i=first;i<end;i++){
+            int y=LIST_TOP+(i-first)*ROW_HEIGHT;
+            boolean chosen=i==focus;
+            if(chosen)fill(c,504,y,775,y+ROW_HEIGHT,BLUE);
+            int ink=i==nowRow?WHITE:GREEN;
+            String name,len;
+            if(i==nowRow){
+                name=titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine;len=duration;
+            }else if(historyOnly){
+                MediaState.Played entry=music.recent[i];
+                name=entry.line;len=entry.time;
+            }else{
+                name=queue.titles[i];len="";
+                if(name==null){name="--";ink=HI;}
+            }
+            mono(c,(i+1)+".",left-5,y+16,i>=99999?11:14,ink,Paint.Align.RIGHT);
+            float w=(len.isEmpty()?768:723)-left;
+            if(chosen)marquee(c,name,left,y+16,w,15,ink,Typeface.DEFAULT,25);
+            else{
+                c.save();c.clipRect(left,y,left+w,y+ROW_HEIGHT);
+                text(c,name,left,y+16,15,ink,Paint.Align.LEFT,Typeface.DEFAULT);c.restore();
+            }
+            if(!len.isEmpty())mono(c,len,771,y+16,14,ink,Paint.Align.RIGHT);
+        }
+        if(!preview.isEmpty()){
+            bold(c,t("휠 미리보기"),509,376,13,GOLD,Paint.Align.LEFT);
+            marquee(c,preview,608,376,160,14,GOLD,Typeface.DEFAULT,25);
+        }else if(queue==null)text(c,t("다음 곡 정보 없음"),510,134+ROW_HEIGHT*(end-first),14,0xff808f87,Paint.Align.LEFT,Typeface.DEFAULT);
+        int y=94+Math.round(280f*first/Math.max(1,maxFirst()));
         fill(c,781,y,792,y+32,0xff93763d);
         rim(c,781,y,792,y+32,0xffffe290,0xff5b4424);
         fill(c,784,y+3,788,y+28,0xffd3b66d);
@@ -412,13 +469,31 @@ final class NAmpCluster extends ClusterKit {
         drag=-1;
         if(x>=187&&x<=315&&y>=151&&y<=177)drag=0;
         else if(x>=317&&x<=378&&y>=151&&y<=177)drag=11;
+        else if(playlist&&maxFirst()>0&&x>=500&&x<=797&&y>=92&&y<=411){
+            if(x>=768)drag=12;
+            else if(y>=LIST_TOP&&y<360){
+                drag=13;dragY=y;dragFirst=first;scrolled=false;
+            }
+        }
         return drag>=0;
     }
-    void adjust(float x){
+    void adjust(float x,float y,boolean up){
+        if(drag==12){
+            first=Math.round(maxFirst()*clamp((y-110)/280,0,1));
+            selected=-1;
+            return;
+        }
+        if(drag==13){
+            if(Math.abs(y-dragY)>=12)scrolled=true;
+            if(scrolled){
+                first=Math.max(0,Math.min(maxFirst(),dragFirst+Math.round((dragY-y)/ROW_HEIGHT)));
+                selected=-1;
+            }else if(up&&x>=500&&x<768)tap(x,dragY);
+            return;
+        }
         if(drag<0)return;
         if(drag==11)fall=.5f+1.5f*clamp((x-333)/27,0,1);
         else sensitivity=clamp((x-252)/48,-1,1);
-        scope=false;
     }
     @Override boolean tap(float x,float y){
         if(x>=487){
@@ -428,8 +503,10 @@ final class NAmpCluster extends ClusterKit {
                 else{status=key==status?-1:key;temperatures=false;}
             }else if(y>=381&&status>=0)status=-1;
             else if(!playlist)playlist=true;
-            else if(y>=96&&y<=411){
-                int row=(int)(y-96)/22;
+            else if(y<90&&queue!=null){showHistory=!showHistory;resetList();}
+            else if(y<LIST_TOP)resetList();
+            else if(y<360){
+                int row=first+(int)(y-LIST_TOP)/ROW_HEIGHT;
                 selected=row>=rowCount||row==selected?-1:row;
             }
             return true;

@@ -144,7 +144,7 @@ final class EcoCluster {
             line(c,420,y,520,y,1,EDGE);
         }
         boolean waiting=v[SPEED]>=5 && !(frame.sessionAverage>0);
-        metric(c,74,81,waiting?"평균 연비 대기":"실행 후 연비",
+        metric(c,74,81,waiting?"평균 연비 대기":"평균 연비",
             waiting?"—":fmt(frame.sessionAverage,"%.1f"),"km/L",WHITE);
         int goal=settingGoal?draft:goalTenths;
         int accent=settingGoal?MINT:ICE;
@@ -280,7 +280,7 @@ final class EcoCluster {
     private void goalKeys(Canvas c){
         text(c,UiText.t("목표 설정"),672,85,18,ICE,208,C);
         text(c,goalText(draft),672,131,34,WHITE,214,C);
-        text(c,UiText.t("실행 후 연비")+"  "+fmt(frame.sessionAverage,"%.1f")+" km/L",672,166,16,SOFT,218,C);
+        text(c,UiText.t("평균 연비")+"  "+fmt(frame.sessionAverage,"%.1f")+" km/L",672,166,16,SOFT,218,C);
         adjustKeys(c,GOAL_KEYS);
         box(c,558,248,670,296,6,0xff203741,0xff385663);
         text(c,UiText.t("사용 안 함"),614,279,16,SOFT,100,C);

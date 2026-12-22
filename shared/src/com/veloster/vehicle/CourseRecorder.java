@@ -12,7 +12,7 @@ public final class CourseRecorder {
 
     private boolean on;
     private double lat0,lon0,kx,lastX,lastY,travelled,far;
-    private int[] pts=new int[512];   // 1e-5 degrees, latitude then longitude
+    private int[] pts;   // 1e-5 degrees, latitude then longitude
     private int n;
 
     public synchronized boolean recording(){return on;}
@@ -20,9 +20,9 @@ public final class CourseRecorder {
     public synchronized int metres(){return (int)Math.round(travelled);}
     public synchronized void start(double lat,double lon){
         on=true;lat0=lat;lon0=lon;kx=111320*Math.cos(Math.toRadians(lat));travelled=0;far=0;n=0;lastX=0;lastY=0;
-        add(lat,lon);
+        pts=new int[512];add(lat,lon);
     }
-    public synchronized void cancel(){on=false;n=0;}
+    public synchronized void cancel(){on=false;n=0;pts=null;}
     /** A GPS fix while recording; the finished loop course's line (see Circuits.setCustom) once it closes, else null. */
     public synchronized String fix(double lat,double lon,String id,String name){
         if(!on)return null;
@@ -47,7 +47,8 @@ public final class CourseRecorder {
     }
     private String line(String id,String name,String kind){
         String clean=name.replace('\t',' ').replace('\n',' ');
-        return id+"\t"+clean+"\t"+Math.round(travelled)+"\t"+encode(java.util.Arrays.copyOf(pts,n))+"\t"+kind;
+        String path=encode(java.util.Arrays.copyOf(pts,n));pts=null;
+        return id+"\t"+clean+"\t"+Math.round(travelled)+"\t"+path+"\t"+kind;
     }
     /** Google polyline encoding of latitude / longitude pairs in 1e-5 degrees (TaxiZones.polyline reads it back). */
     static String encode(int[] p){

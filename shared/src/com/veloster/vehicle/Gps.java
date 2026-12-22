@@ -12,12 +12,12 @@ import android.os.SystemClock;
 
 /**
  * The head unit's GPS into GpsFix through LocationManager "gps" (the firmware's gps.tcc893x.so HAL over /dev/ttyGPS0, a Trimble
- * receiver with dead reckoning), for the taxi meter's fare area. Runs while the dashboard is attached or the tablet is watching the circuit. Once a minute it
+ * receiver with dead reckoning), only while the taxi meter, circuit or phone needs it. Once a minute it
  * logs how many fixes came, their accuracy and the fare table they fall in (시·도 level, never the position), so a
  * [진단 기록] shows whether the GPS reaches the app at all on a given car.
  */
 final class Gps implements LocationListener {
-    private static Gps running;
+    private static volatile Gps running;
     private LocationManager lm;
     // The listener runs on its own thread: after each fix LocationManager reports back to the system over binder
     // (locationCallbackFinished), 2-3 ms and once 38 ms on the UI thread in the 2026-11-26 car traces, a stalled frame.
@@ -27,11 +27,35 @@ final class Gps implements LocationListener {
     private int fixes;
     private long logAt,startAt;private boolean extrasLogged;
 
-    private static boolean dashboard,web;
-    static void start(Context c){dashboard=true;ensure(c);}
+    // One registration, three consumers. Taxi alone must not decode road maps or start lap timing.
+    private static boolean taxi,dashboardCircuit,web;
+    private static volatile boolean circuit;
+    static boolean circuitActive(){return circuit;}
+    static void dashboard(Context c,boolean meter,boolean laps){
+        if(taxi&&!meter)TaxiZones.release();
+        taxi=meter;dashboardCircuit=laps;
+        update(c);
+    }
     static void web(Context c,boolean active){
         web=active;
-        if(active)ensure(c);else release();
+        update(c);
+    }
+    private static void update(Context c){
+        boolean laps=dashboardCircuit||web;
+        if(laps!=circuit){
+            if(laps){
+                VehicleDash.loadCourses(c);
+                ExternalGps.init(c);
+                circuit=true;
+            }else{
+                circuit=false;
+                ExternalGps.pause();
+                CircuitSession.LIVE.deactivate();
+                VehicleDash.releaseCourses();
+                DriveBoard.LIVE.stopTracking();
+            }
+        }
+        if(taxi||laps)ensure(c);else release();
     }
     private static void ensure(Context c){
         if(running!=null)return;
@@ -44,16 +68,16 @@ final class Gps implements LocationListener {
             android.util.Log.i("VehicleDash","GPS requested (gps provider enabled="+g.lm.isProviderEnabled(LocationManager.GPS_PROVIDER)+")");
         }catch(RuntimeException e){android.util.Log.w("VehicleDash","GPS unavailable: "+e);if(g.thread!=null)g.thread.quit();}   // no permission in a host app, no provider
     }
-    static void stop(){dashboard=false;TaxiZones.release();release();}
     private static void release(){
-        if(dashboard||web)return;
         Gps g=running;running=null;
         if(g!=null){try{g.lm.removeUpdates(g);}catch(RuntimeException e){/* already gone */}g.thread.quit();}
     }
     @Override public void onLocationChanged(final Location l){
         // DriveBoard.fix uses the winding roads only for an accurate fix from the head unit.
-        if(!GpsFix.externalActive()&&l.hasAccuracy()&&l.getAccuracy()>=0&&l.getAccuracy()<=35){
+        if(running!=this)return;
+        if(circuit&&!GpsFix.externalActive()&&l.hasAccuracy()&&l.getAccuracy()>=0&&l.getAccuracy()<=35){
             DriveRoad.prepareNear(l.getLatitude(),l.getLongitude());
+            if(!circuit)DriveRoad.releasePaths();   // last viewer left while this callback was in flight
         }
         ui.post(new Runnable(){public void run(){fix(l);}});
     }
@@ -65,13 +89,15 @@ final class Gps implements LocationListener {
         GpsFix.set(l.getLatitude(),l.getLongitude(),l.hasAccuracy()?l.getAccuracy():Float.NaN,l.hasSpeed()?l.getSpeed()*3.6f:Float.NaN);fixes++;
         // Frames may pause or skip a fix. CircuitCluster also calls sync(), which
         // takes the same sequence only once and supports the host renderer.
-        DriveBoard.LIVE.fix(GpsFix.lat,GpsFix.lon,GpsFix.accuracy,now);
-        CircuitSession.LIVE.sync();
-        Telemetry.Sample speed=VehicleDash.webTelemetry().sample(7,now);
-        if(speed.valid&&speed.ageMs<2000)CircuitSession.LIVE.speed(speed.value);
+        if(circuit){
+            DriveBoard.LIVE.fix(GpsFix.lat,GpsFix.lon,GpsFix.accuracy,now);
+            CircuitSession.LIVE.sync();
+            Telemetry.Sample speed=VehicleDash.webTelemetry().sample(7,now);
+            if(speed.valid&&speed.ageMs<2000)CircuitSession.LIVE.speed(speed.value);
+        }
         if(!extrasLogged){extrasLogged=true;logExtras(l);}
         if(now-logAt>=60000){
-            int z=dashboard&&TaxiZones.ready()?TaxiZones.at(GpsFix.lat,GpsFix.lon):-1;
+            int z=taxi&&TaxiZones.ready()?TaxiZones.at(GpsFix.lat,GpsFix.lon):-1;
             android.util.Log.i("VehicleDash","GPS "+fixes+" fixes in "+(now-logAt)/1000+" s, accuracy "+Math.round(GpsFix.accuracy)+" m, speed "+(Float.isNaN(GpsFix.speedKmh)?"none":Math.round(GpsFix.speedKmh)+" km/h")+", fare table "+(z<0?"none":TaxiZones.tariff(z)));
             fixes=0;logAt=now;
         }

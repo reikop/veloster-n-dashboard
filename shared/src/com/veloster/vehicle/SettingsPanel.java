@@ -256,7 +256,7 @@ public final class SettingsPanel {
             fitted(c,(page==s.page?UiText.t("지금 화면")+" · ":"")+UiText.t(DashboardPage.DESC[page]),l+36,t+35,10,r-l-42,page==s.page?BLUE:MUTED);
             button(c,"▲",upL(i),t,ARROW_W,ROW_H,false,14);button(c,"▼",downL(i),t,ARROW_W,ROW_H,false,14);
         }
-        text(c,UiText.t("줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 즐겨찾기 줄 위 화면이 상단 바에 나옵니다"),PANE_R,470,12,MUTED,false,Paint.Align.RIGHT);
+        text(c,UiText.t("줄을 눌러 표시·숨김, ▲▼로 이동 · 즐겨찾기 줄 아래는 열 때만 실행"),PANE_R,470,12,MUTED,false,Paint.Align.RIGHT);
     }
     private static final int STAR=0xffffc83d;
     /** The favourites line (i30 PD build v1.22): above it the header strip's screens, below it the ones only the list
@@ -374,7 +374,7 @@ public final class SettingsPanel {
         fitted(c,UiText.t("‘원래 화면’이면 처음 보던 화면으로 돌아갑니다"),PANE_L+4,fRow(2)+F_ROW_H/2+14,12,F_CTRL_R-PANE_L-8,MUTED);
         for(int k=0;k<DriveModes.NAMES.length;k++){
             label(c,3+k,DriveModes.NAMES[k]);int t=s.modeTargets[k];
-            button(c,(t<0?UiText.t("원래 화면"):UiText.t(DashboardPage.NAMES[DashboardPage.normalize(t)]))+"  ›",F_CTRL_L,fRow(3+k),F_CTRL_R-F_CTRL_L,F_ROW_H,false,14);
+            button(c,(!DashboardPage.pinned(t)?UiText.t("원래 화면"):UiText.t(DashboardPage.NAMES[DashboardPage.normalize(t)]))+"  ›",F_CTRL_L,fRow(3+k),F_CTRL_R-F_CTRL_L,F_ROW_H,false,14);
         }
         String now=s.modeNow<0?UiText.t("받지 못함"):DriveModes.label(s.modeNow);
         panel(c,PREVIEW_L,PREVIEW_T,PANE_R-PREVIEW_L,120,0xff0b0f12,LINE);
@@ -383,7 +383,7 @@ public final class SettingsPanel {
         fitted(c,UiText.t("순정 N 모드 서비스의 주행 모드 알림을 읽기만 합니다"),PREVIEW_L+4,PREVIEW_T+150,11,PANE_R-PREVIEW_L-8,MUTED);
         fitted(c,UiText.t("모드 색: SPORT·N 빨강, N CUSTOM 보라, ECO 초록"),PREVIEW_L+4,PREVIEW_T+172,11,PANE_R-PREVIEW_L-8,MUTED);
         panel(c,PREVIEW_L,PREVIEW_T+198,PANE_R-PREVIEW_L,110,0xff0b0f12,LINE);
-        fitted(c,UiText.t("타이어 온도 (시험)"),PREVIEW_L+12,PREVIEW_T+225,16,PANE_R-PREVIEW_L-24,WHITE);
+        fitted(c,UiText.t("타이어 온도"),PREVIEW_L+12,PREVIEW_T+225,16,PANE_R-PREVIEW_L-24,WHITE);
         fitted(c,UiText.t("공기압 수신 후 BCM에 조회합니다"),PREVIEW_L+12,PREVIEW_T+253,12,PANE_R-PREVIEW_L-24,MUTED);
         fitted(c,s.tyreTemperature?s.tyreStatus:UiText.t("응답이 있을 때만 °C로 표시합니다"),PREVIEW_L+12,PREVIEW_T+277,12,PANE_R-PREVIEW_L-24,s.tyreTemperature?BLUE:MUTED);
         button(c,UiText.t("켜기"),PREVIEW_L,TOGGLE_T1,PANE_R-PREVIEW_L,TOGGLE_H,s.tyreTemperature,15);

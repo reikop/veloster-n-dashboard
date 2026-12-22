@@ -20,7 +20,7 @@ public final class Telemetry {
     public static final int CORE=30;
     public static boolean tyreTemperature(int id){return id>=TIRE_TEMP_FL&&id<=TIRE_TEMP_RR;}
     public static boolean tyrePressure(int id){return id>=TPMS_FL&&id<=TPMS_RR;}
-    /** Picker availability is independent of the local BCM opt-in. */
+    /** Picker availability is independent of the BCM temperature setting. */
     public static boolean noSource(int s){return s!=DRIVE_MODE&&!tyreTemperature(s)&&(s<0||s>=CORE||s==ELSD);}   // the drive mode comes from the N-mode service (DriveModes)
     public static final float CLUTCH_WARM=150,CLUTCH_HOT=180;
     public static int clutchLevel(float t){return Float.isNaN(t)?0:t>=CLUTCH_HOT?2:t>=CLUTCH_WARM?1:0;}
@@ -35,7 +35,7 @@ public final class Telemetry {
     static{for(int i=0;i<CORE_LABELS.length;i++)CORE_LABELS[i]=LABELS[pickerSignal(i)];}
     public static int pickerSignal(int row){return row>=CORE-1?TIRE_TEMP_FL+row-(CORE-1):row<ELSD?row:row+1;}
     public static int pickerRow(int id){return tyreTemperature(id)?CORE-1+id-TIRE_TEMP_FL:id<0||id>=CORE||id==ELSD?-1:id<ELSD?id:id-1;}
-    public static final long STALE_MS = 60000; // UI freshness threshold, not an OEM timeout.
+    public static final long STALE_MS = 60000; // Live input cutoff. Ordinary dashboard values can still show the last reading.
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
     private final History[] history=new History[LABELS.length];
     /** Display orientation follows the driver's reported left/right convention. Raw SAS stays unchanged. */
@@ -81,14 +81,29 @@ public final class Telemetry {
                 }
             }
         }
-        private final Block[] blocks=new Block[(CAPACITY+SIZE-1)/SIZE];
+        private final int capacity;
+        private final Block[] blocks;
+        History(int capacity){
+            this.capacity=capacity;
+            blocks=new Block[(capacity+SIZE-1)/SIZE];
+        }
+        // Only the latest short G or boost window survives when the graph tab comes and goes.
+        History resized(int limit){
+            History next=new History(limit);
+            for(int n=Math.min(count,limit);n>0;n--){
+                int at=(start+count-n)%capacity,i=at%SIZE;
+                Block b=blocks[at/SIZE];
+                next.add(b.values[i],(b.invalid&(1L<<i))==0,b.times[i]);
+            }
+            return next;
+        }
         int start,count;
         private long time(int i){return blocks[i/SIZE].times[i%SIZE];}
         void add(float value,boolean ok,long now){
             ok=ok&&!Float.isNaN(value)&&!Float.isInfinite(value);
             boolean gap=false;
             if(count>0){
-                int last=(start+count-1)%CAPACITY,i=last%SIZE;
+                int last=(start+count-1)%capacity,i=last%SIZE;
                 Block prev=blocks[last/SIZE];
                 long t=prev.times[i];
                 if(now<t)return;
@@ -98,11 +113,11 @@ public final class Telemetry {
                 }
                 gap=(prev.invalid&(1L<<i))!=0;
             }
-            int at=(start+count)%CAPACITY,b=at/SIZE;
-            if(blocks[b]==null)blocks[b]=new Block(Math.min(SIZE,CAPACITY-b*SIZE));
+            int at=(start+count)%capacity,b=at/SIZE;
+            if(blocks[b]==null)blocks[b]=new Block(Math.min(SIZE,capacity-b*SIZE));
             blocks[b].put(at%SIZE,now,value,ok,gap);
-            if(count==CAPACITY)start=(start+1)%CAPACITY;else count++;
-            while(count>0&&time(start)<now-HISTORY_MS){start=(start+1)%CAPACITY;count--;}
+            if(count==capacity)start=(start+1)%capacity;else count++;
+            while(count>0&&time(start)<now-HISTORY_MS){start=(start+1)%capacity;count--;}
         }
         // Receipt times are monotone. Find the inclusive window even when the ring has
         // wrapped or a packet arrived between reading the frame clock and taking the lock.
@@ -110,7 +125,7 @@ public final class Telemetry {
             int lo=0,hi=count;
             while(lo<hi){
                 int mid=(lo+hi)>>>1;
-                long t=time((start+mid)%CAPACITY);
+                long t=time((start+mid)%capacity);
                 if(t<time||(upper&&t==time))lo=mid+1;
                 else hi=mid;
             }
@@ -119,12 +134,12 @@ public final class Telemetry {
         Series snapshot(long now,long window,Series out){
             int first=bound(now-window,false),n=bound(now,true)-first;
             if(out==null)out=new Series(n);
-            int from=(start+first)%CAPACITY,to=0;
+            int from=(start+first)%capacity,to=0;
             while(to<n){
                 Block block=blocks[from/SIZE];
                 int offset=from%SIZE,span=Math.min(n-to,block.times.length-offset);
                 block.copy(out,offset,to,span);
-                to+=span;from=(from+span)%CAPACITY;
+                to+=span;from=(from+span)%capacity;
             }
             out.count=n;
             return out;
@@ -169,18 +184,39 @@ public final class Telemetry {
     private void put(int i, float v, boolean ok, long now) {
         changed[i] = ok && valid[i] && seen[i] && (now-times[i] <= STALE_MS || onChange(i)) && values[i] != v;
         counts[i]++; values[i]=v; valid[i]=ok; seen[i]=true; times[i]=now;
-        if(history[i]==null)history[i]=new History();
-        history[i].add(v,ok,now);
+        int capacity=historySlots[i];
+        if(capacity!=0){
+            if(history[i]==null)history[i]=new History(capacity);
+            history[i].add(v,ok,now);
+        }
     }
-    private final EcoReadings eco=new EcoReadings();
-    synchronized void beginEcoSession(){eco.clear();}
-    synchronized void ecoFrame(EcoReadings.Frame frame,long now){eco.copy(frame,now);}
+    private final int[] historySlots=new int[LABELS.length];
+    private EcoReadings eco;
+    // Standalone model users (replays and previews) collect everything. The live shared input
+    // can start from the floating service or N Drive, before any dashboard settings are read.
+    public Telemetry(){this(true);}
+    Telemetry(boolean collect){recording(collect,collect,collect,collect);}
+    synchronized void recording(boolean graphs,boolean apex,boolean gCircle,boolean economy){
+        for(int i=0;i<history.length;i++){
+            int seconds=0;
+            if(i==BOOST&&apex)seconds=10;
+            if(i==11||i==12)seconds=gCircle?4:apex?2:0;
+            int slots=graphs?History.CAPACITY:seconds==0?0:seconds*1000/(int)HISTORY_STEP_MS+1;
+            if(historySlots[i]==slots)continue;
+            historySlots[i]=slots;
+            if(history[i]!=null)history[i]=slots==0?null:history[i].resized(slots);
+        }
+        if(!economy)eco=null;
+        else if(eco==null)eco=new EcoReadings();
+    }
+    synchronized void beginEcoSession(){if(eco!=null)eco.clear();}
+    synchronized void ecoFrame(EcoReadings.Frame frame,long now){if(eco!=null)eco.copy(frame,now);}
     public synchronized void clear() {
-        eco.clear();
+        if(eco!=null)eco.clear();
         clearSignals();
     }
     synchronized void restartSamples(){
-        eco.restartSamples();
+        if(eco!=null)eco.restartSamples();
         clearSignals();
     }
     private void clearSignals(){
@@ -207,22 +243,32 @@ public final class Telemetry {
     // Half the signals have no source on this car. They share one sample instead of a new object each, every frame.
     private static final Sample NEVER=new Sample(0,false,false,false,false,Long.MAX_VALUE);
     public synchronized Sample sample(int i, long now) {
-        return sampleLocked(i,now);
+        return sampleLocked(i,now,false);
     }
-    private Sample sampleLocked(int i,long now){
+    /** Display only. Never refresh a timestamp or synthesize history from a held reading. */
+    synchronized Sample displaySample(int i,long now){
+        return sampleLocked(i,now,true);
+    }
+    private Sample sampleLocked(int i,long now,boolean display){
         if(!seen[i])return NEVER;
-        long limit=tyreTemperature(i)?TYRE_STALE_MS:i>=TCS&&i<=ABS?CONTROL_MS:STALE_MS;
-        boolean stale=seen[i] && now-times[i]>=limit && !onChange(i);
-        return new Sample(values[i], valid[i] && !stale, changed[i] && !stale, seen[i], stale,seen[i]?Math.max(0,now-times[i]):Long.MAX_VALUE);
+        long age=Math.max(0,now-times[i]);
+        boolean tyre=tyreTemperature(i),control=i>=TCS&&i<=ABS;
+        long limit=tyre?TYRE_STALE_MS:control?CONTROL_MS:STALE_MS;
+        boolean stale=age>=limit&&!onChange(i);
+        boolean hold=display&&!tyre&&!control;
+        return new Sample(values[i],valid[i]&&(!stale||hold),changed[i]&&!stale,true,stale,age);
     }
     public Sample[] snapshot(long now) {
         Sample[] result=new Sample[LABELS.length];
         snapshot(now,result);
         return result;
     }
-    /** Renderer-owned array. Published Sample objects stay immutable. */
     synchronized void snapshot(long now,Sample[] result){
-        for(int i=0;i<LABELS.length;i++)result[i]=sampleLocked(i,now);
+        for(int i=0;i<LABELS.length;i++)result[i]=sampleLocked(i,now,false);
+    }
+    /** Renderer-owned array. Held values have stale=true and must not drive measurements. */
+    synchronized void displaySnapshot(long now,Sample[] result){
+        for(int i=0;i<LABELS.length;i++)result[i]=sampleLocked(i,now,true);
     }
     public static String gearLabel(int raw) { return raw>=1&&raw<=6?String.valueOf(raw):"—"; }
     /** GEAR_SELECTOR value: 0=P 1=R 2=N 3=D 4=M. Never received on the Veloster N JSN path. */
@@ -351,7 +397,7 @@ public final class Telemetry {
     /** Only new IL frames from the JSN HSCAN bridge. No cached getter polling. */
     public synchronized void hscanJsn(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||(funcLow&0x80)!=0||b==null)return;
-        eco.accept(funcLow,b,now);
+        if(eco!=null)eco.accept(funcLow,b,now);
         if(funcLow==0x5d&&b.length==4){ // TCS15: ABS_W_LAMP and TCS_OFF_LAMP. Never use TCS11 activity as a fault.
             lamps&=~(ABS_WARN|TCS_OFF);
             if((b[0]&255)!=255){
@@ -394,10 +440,10 @@ public final class Telemetry {
         int raw=(b[1]&255)|((b[2]&255)<<8);
         put(ELSD,raw*0.1f,raw!=65535,now);
     }
-    // The experimental BCM read is local to this car. A generation change cancels pending replies.
+    // The app loads the local BCM setting before starting the receiver. A generation change cancels pending replies.
     private boolean tyreEnabled;
     private long tyreGeneration,tyreStopped=-1;
-    public synchronized void endTyreTrial(long session){
+    public synchronized void endTyreSession(long session){
         if(session==tyreGeneration)tyreStopped=session;
     }
     public synchronized boolean tyreStopped(){return tyreStopped==tyreGeneration;}

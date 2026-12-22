@@ -123,6 +123,10 @@ public final class DriveBoard {
             if(next==n){next=-1;full=false;}else next++;
         }
     }
+    synchronized void stopTracking(){
+        current=null;lastAt=0;requested=null;
+        DriveRoad.Info.releaseIfLoaded();
+    }
     /** Called once per GPS observation, independently of UI redraws, selected direction and phone polling. */
     public synchronized void fix(double lat,double lon,float accuracy,long at){
         if(at<=lastAt)return;

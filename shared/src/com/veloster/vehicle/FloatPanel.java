@@ -207,7 +207,7 @@ public final class FloatPanel {
     /** Records the cells without drawing (the dashboard's own frame, while the window is down), so a peak reached there
      *  counts and the line graph has no hole. */
     public static void track(int n,Telemetry.Sample[] q,VehicleProfile prof,long now){
-        for(int i=0;i<n;i++){int sig=shownSignal(i,prof,q);record(i,sig,value(q,sig),now);}
+        for(int i=0;i<n;i++){int sig=shownSignal(i,prof,q);record(i,sig,value(q,sig,true),now);}
     }
     private static int lastLook;
     /** Every frame tick: records the line graphs and says whether the window would look different from the last tick
@@ -216,7 +216,7 @@ public final class FloatPanel {
     private static int key(int sig,float v){long k=Tiles.textKey(fmt(sig),v);return (int)(k^(k>>>32));}
     public static boolean tick(int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
         int h=17;h=h*31+skinNow();h=h*31+alpha;h=h*31+color;h=h*31+corner;h=h*31+Theme.current().id.hashCode();
-        for(int i=0;i<n;i++){int sig=shownSignal(i,prof,q);float v=value(q,sig),f=frac(sig,v);record(i,sig,v,now);
+        for(int i=0;i<n;i++){int sig=shownSignal(i,prof,q);float v=value(q,sig),f=frac(sig,v);record(i,sig,value(q,sig,true),now);
             h=h*31+sig;h=h*31+key(sig,v);if(sig==DCT2)h=h*31+valText(q,sig,v).hashCode();h=h*31+Tiles.level(fmt(sig),v);h=h*31+graphs[i];
             h=h*31+(Float.isNaN(f)?-1:Math.round(Math.max(0,Math.min(1,f))*cellW(CARD,size)));
             if(graphs[i]==LINE)h=h*31+histHead[i]*64+histN[i];
@@ -311,10 +311,12 @@ public final class FloatPanel {
     public static boolean available(int s,VehicleProfile p){return Tiles.available(fmt(s),p);}
     public static int groupOf(int s){return Tiles.groupOf(fmt(s));}
     /** A cell's value: the reading, or for 4 wheels the lowest pressure / the highest temperature. */
-    static float value(Telemetry.Sample[] q,int sig){
-        if(sig==DCT2){float a=value(q,Telemetry.CLUTCH_ODD),b=value(q,Telemetry.CLUTCH_EVEN);return Float.isNaN(a)?b:Float.isNaN(b)?a:Math.max(a,b);}
-        if(!quad(sig)){if(sig<0||sig>=q.length)return Float.NaN;Telemetry.Sample m=q[sig];return m!=null&&m.valid?Telemetry.displayValue(sig,m.value):Float.NaN;}   // as the dashboard shows it: corrected speed, steering sign
-        float r=Float.NaN;for(int w=0;w<4;w++){Telemetry.Sample m=q[quadSig(sig,w)];if(m==null||!m.valid)continue;float v=m.value;r=Float.isNaN(r)?v:sig==QUAD_P?Math.min(r,v):Math.max(r,v);}
+    static float value(Telemetry.Sample[] q,int sig){return value(q,sig,false);}
+    // A held number may still be drawn, but cannot add points or set a new peak.
+    static float value(Telemetry.Sample[] q,int sig,boolean liveOnly){
+        if(sig==DCT2){float a=value(q,Telemetry.CLUTCH_ODD,liveOnly),b=value(q,Telemetry.CLUTCH_EVEN,liveOnly);return Float.isNaN(a)?b:Float.isNaN(b)?a:Math.max(a,b);}
+        if(!quad(sig)){if(sig<0||sig>=q.length)return Float.NaN;Telemetry.Sample m=q[sig];return m!=null&&m.valid&&(!liveOnly||!m.stale)?Telemetry.displayValue(sig,m.value):Float.NaN;}   // as the dashboard shows it: corrected speed, steering sign
+        float r=Float.NaN;for(int w=0;w<4;w++){Telemetry.Sample m=q[quadSig(sig,w)];if(m==null||!m.valid||liveOnly&&m.stale)continue;float v=m.value;r=Float.isNaN(r)?v:sig==QUAD_P?Math.min(r,v):Math.max(r,v);}
         return r;}
     /** A cell's value as shown: both clutches as "odd·even", else the reading's text. */
     static String valText(Telemetry.Sample[] q,int sig,float v){
@@ -353,7 +355,7 @@ public final class FloatPanel {
     /** How near the shift point: 0..1 over the last SHIFT_SPAN rpm, 1 or more at it; NaN below that, or with no gear above. */
     static float shiftLevel(Telemetry.Sample[] q,VehicleProfile prof){
         if(prof==null||q==null||q.length<9)return Float.NaN;Telemetry.Sample rm=q[0],gm=q[8];
-        if(rm==null||!rm.valid||gm==null||!gm.valid||Float.isNaN(rm.value)||Float.isNaN(gm.value))return Float.NaN;
+        if(rm==null||!rm.valid||rm.stale||gm==null||!gm.valid||gm.stale||Float.isNaN(rm.value)||Float.isNaN(gm.value))return Float.NaN;
         int g=(int)gm.value;if(g<1||g>=prof.topGear)return Float.NaN;
         float f=(rm.value-(ShiftGuide.target(shiftTarget,prof)-SHIFT_SPAN))/SHIFT_SPAN;return f<0?Float.NaN:f;}
     static boolean flashOn(long now){return now%180<90;}
@@ -508,14 +510,14 @@ public final class FloatPanel {
     private static void parts(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
         int cols=cols(shape,n),rows=rows(shape,n),cw=cellW(shape,size),ch=cellH(shape,size),w=cols*cw,h=rows*ch;float k=SIZES[clampSize(size)];
         if(round(shape)){   // no window body: each reading is its own disc
-            for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);if(rec)record(i,sig,v,now);
+            for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);if(rec)record(i,sig,value(q,sig,true),now);
                 gauge(c,(j%cols)*cw,(j/cols)*ch,cw,k,sig,v,peak(i,sig),i);}
             return;}
         int sk=skinNow();
         if(sk==FloatSkin.N&&(!layout(shape)||shape==PILL)){
             for(int j=0;j<n;j++){
                 int i=first+j,sig=sigs[j];float v=value(q,sig);
-                if(rec)record(i,sig,v,now);
+                if(rec)record(i,sig,value(q,sig,true),now);
                 fillCell(LCELLS[j],i,sig,v,gs[j],j==0);
             }
             if(shape==PILL){
@@ -527,14 +529,14 @@ public final class FloatPanel {
         }
         if(layout(shape)){   // a layout: its own inside, the skin's colours
             int u=FloatLayouts.used(shape,n);
-            for(int j=0;j<u;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);if(rec)record(i,sig,v,now);fillCell(LCELLS[j],i,sig,v,gs[j],j==0&&n>1);}
+            for(int j=0;j<u;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);if(rec)record(i,sig,value(q,sig,true),now);fillCell(LCELLS[j],i,sig,v,gs[j],j==0&&n>1);}
             Telemetry.Sample rm=q[0],gm=q[8];float rpm=glide(GLIDES-1,rm!=null&&rm.valid?Tiles.fraction(0,rm.value):Float.NaN);String gear=gear(q);
             float af=ALPHAS[Math.max(0,Math.min(ALPHAS.length-1,alpha))]/(float)0xd8;
             FloatLayouts.draw(c,shape,n,k,sk,af,LCELLS,rpm,gear,PASS);
             return;}
         if(sk!=FloatSkin.PLAIN){   // a skin: its own body and cells
             if(st())FloatSkin.body(c,sk,w,h,k,ALPHAS[Math.max(0,Math.min(ALPHAS.length-1,alpha))]/(float)0xd8);
-            for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);if(rec)record(i,sig,v,now);
+            for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);if(rec)record(i,sig,value(q,sig,true),now);
                 fillCell(FloatSkin.CELL,i,sig,v,gs[j],j==0&&n>1);
                 FloatSkin.cell(c,sk,(j%cols)*cw,(j/cols)*ch,cw,ch,k);}
             return;}
@@ -542,7 +544,7 @@ public final class FloatPanel {
             p.setColor(DIV);for(int i=1;i<cols;i++)c.drawLine(i*cw,8*k,i*cw,h-8*k,p);for(int i=1;i<rows;i++)c.drawLine(8*k,i*ch,w-8*k,i*ch,p);}
         p.setStyle(Paint.Style.FILL);
         for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float x=(j%cols)*cw,y=(j/cols)*ch;float v=value(q,sig);
-            int lv=Tiles.level(fmt(sig),v),col=lv==2?HOT:lv==1?WARM:TXT,g=gs[j];if(rec)record(i,sig,v,now);
+            int lv=Tiles.level(fmt(sig),v),col=lv==2?HOT:lv==1?WARM:TXT,g=gs[j];if(rec)record(i,sig,value(q,sig,true),now);
             if(st())text(c,label(sig),x+8*k,y+17*k,12*k,MUT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
             boolean barred=!(Float.isNaN(frac(sig,v))||g==NUM||g==LINE||g==LED||quad(sig));   // only the plain bar has a kept part (its track)
             if(!dy()){if(barred){float bl=x+8*k,br=x+cw-8*k,bt=y+ch-9*k,bb=bt+4*k;p.setColor(TRACK);r.set(bl,bt,br,bb);c.drawRoundRect(r,2*k,2*k,p);}continue;}

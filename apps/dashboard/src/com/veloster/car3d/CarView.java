@@ -10,6 +10,8 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.opengl.GLSurfaceView;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
@@ -52,8 +54,11 @@ final class CarView extends FrameLayout implements Runnable {
     private final GLSurfaceView gl;
     private final Hud hud;
     private final SharedPreferences prefs;
+    // Restoring My Car can finish decoding before the first window traversal. On API 17,
+    // View.post before attachment queues the task on the calling worker's thread-local queue.
+    private final Handler ui = new Handler(Looper.getMainLooper());
     private Runnable onExit;
-    private volatile boolean running;
+    private volatile boolean running, disposed;
     private boolean feedAvailable;
     private final CarFrameGate frameGate = new CarFrameGate();
     private volatile boolean meshPrepared;
@@ -164,6 +169,7 @@ final class CarView extends FrameLayout implements Runnable {
                 InputStream in = app.getAssets().open("car3d/veloster_n.bin");
                 CarModel m;
                 try { m = CarModel.read(in); } finally { in.close(); }
+                if (disposed) return;
                 try {
                     InputStream motion = app.getAssets().open("car3d/motion.idx");
                     try { m.readMotion(motion); } finally { motion.close(); }
@@ -179,7 +185,11 @@ final class CarView extends FrameLayout implements Runnable {
                 com.veloster.diagnostics.ErrorLog.record("car3d_load", e);
                 android.util.Log.e("Car3D", "model load failed", e);
             }
-            post(new Runnable() { public void run() { gl.requestRender(); hud.invalidate(); } });
+            ui.post(new Runnable() { public void run() {
+                if (disposed) return;
+                if (running) gl.requestRender();
+                hud.invalidate();
+            } });
         }}, "car3d-load");
         t.setDaemon(true);
         t.start();
@@ -211,16 +221,17 @@ final class CarView extends FrameLayout implements Runnable {
                 InputStream in = app.getAssets().open(CarScene.cubeFile(which));
                 try { faces = CarScene.readCube(in); } finally { in.close(); }
                 if (request != backdropRequest) { sharp.recycle(); return; }
-                post(new Runnable() { public void run() {
+                ui.post(new Runnable() { public void run() {
                     if (request != backdropRequest) { sharp.recycle(); return; }
                     renderer.setBackdrop(which, sharp, faces);
                     environmentPrepared = true;
                     scene = which;
-                    gl.requestRender(); hud.invalidate();
+                    if (running) gl.requestRender();
+                    hud.invalidate();
                 }});
             } catch (Exception e) {
                 com.veloster.diagnostics.ErrorLog.record("car3d_backdrop", e);
-                post(new Runnable() { public void run() {
+                ui.post(new Runnable() { public void run() {
                     if (request != backdropRequest) return;
                     loadingScene = -1;
                     if (!environmentPrepared) failure = UiText.t("3D 화면을 그릴 수 없습니다");
@@ -269,6 +280,7 @@ final class CarView extends FrameLayout implements Runnable {
     }
 
     @Override protected void onDetachedFromWindow() {
+        disposed = true;
         ++backdropRequest;
         backdropLoader.shutdownNow();
         pause();
@@ -381,7 +393,7 @@ final class CarView extends FrameLayout implements Runnable {
             failure = UiText.t("3D 화면을 그릴 수 없습니다");
             com.veloster.diagnostics.ErrorLog.record("car3d_gl", e);
             android.util.Log.e("Car3D", "GL failure", e);
-            post(new Runnable() { public void run() { hud.invalidate(); } });
+            ui.post(new Runnable() { public void run() { if (!disposed) hud.invalidate(); } });
         }
     }
 

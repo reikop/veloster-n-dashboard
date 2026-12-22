@@ -2,7 +2,8 @@ package com.veloster.vehicle;
 
 /** Frame and plot storage belongs to the renderer. Public history must stay an independent copy. */
 public final class FrameReadingsTest {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
+        checkHeldReadings();
         Telemetry t=new Telemetry();
         Telemetry.Sample[] frame=new Telemetry.Sample[Telemetry.LABELS.length];
         Telemetry.Series plot=Telemetry.plotBuffer();
@@ -38,6 +39,40 @@ public final class FrameReadingsTest {
         checkBlockBoundaries();
         checkTraceSampling();
         System.out.println("PASS shared frame and plot storage, wrapped/sparse/reset windows and lap sampling");
+    }
+
+    private static void checkHeldReadings() throws Exception {
+        Telemetry t=new Telemetry();
+        Telemetry.Sample[] frame=new Telemetry.Sample[Telemetry.LABELS.length];
+        java.lang.reflect.Method put=Telemetry.class.getDeclaredMethod("put",int.class,float.class,boolean.class,long.class);
+        put.setAccessible(true);
+        long at=1000;
+        for(int i=0;i<frame.length;i++){
+            assert !t.displaySample(i,at).seen&&!t.displaySample(i,at).valid;
+            put.invoke(t,i,0f,true,at-1);
+            put.invoke(t,i,i+1f,true,at);
+        }
+        for(long age:new long[]{59999,60000,60001,3600000}){
+            t.displaySnapshot(at+age,frame);
+            for(int i=0;i<frame.length;i++){
+                Telemetry.Sample a=frame[i],b=t.displaySample(i,at+age),live=t.sample(i,at+age);
+                boolean expires=Telemetry.tyreTemperature(i)||i>=Telemetry.TCS&&i<=Telemetry.ABS;
+                assert a.seen&&a.ageMs==age&&a.value==i+1f&&a.valid==!expires;
+                assert b.valid==a.valid&&b.ageMs==age&&b.value==a.value&&b.stale==a.stale;
+                assert a.stale==live.stale&&live.valid==!a.stale;
+                if(!expires&&i!=Telemetry.DRIVE_MODE)assert a.stale==(age>=60000);
+                if(a.stale)assert !a.changed&&!b.changed;
+            }
+        }
+        long later=at+3600000;
+        assert t.history(1,later,300000).size()==0;
+        t.temperatures(new byte[]{(byte)180,(byte)188},later);
+        assert t.displaySample(1,later).value==95&&!t.displaySample(1,later).stale;
+        t.temperatures(null,later+1);
+        assert !t.displaySample(1,later+1).valid&&!t.displaySample(1,later+60001).valid;
+        t.restartSamples();
+        t.displaySnapshot(later+60002,frame);
+        for(Telemetry.Sample a:frame)assert !a.seen&&!a.valid;
     }
 
     private static void checkTyreFrames(Telemetry t,Telemetry.Sample[] frame,Telemetry.Series plot){

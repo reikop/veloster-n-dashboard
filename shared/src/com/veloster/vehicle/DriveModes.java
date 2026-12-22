@@ -25,7 +25,7 @@ public final class DriveModes {
     /** A saved target: a page id, or -1 (원래 화면) when out of range. */
     public static int validTarget(int t){return t>=0&&t<DashboardPage.ID_LIMIT?DashboardPage.normalize(t):-1;}
     /**
-     * A change of mode opens that mode's screen (when it is shown); a mode set to 원래 화면 brings back the screen from
+     * A change of mode opens that mode's screen (when pinned); a mode set to 원래 화면 brings back the screen from
      * before the first jump, unless the driver moved off the jumped-to screen meanwhile. state = {page, back (-1 none)};
      * only a change between two known modes moves anything.
      */
@@ -34,11 +34,11 @@ public final class DriveModes {
         int from=target(prev,targets),to=target(mode,targets);
         if(back>=0&&from>=0&&page!=from)back=-1;
         if(to>=0)return new int[]{to,back>=0?back:page};
-        if(back>=0)return new int[]{DashboardPage.resolve(back),-1};
+        if(back>=0)return new int[]{DashboardPage.pinned(back)?back:page,-1};
         return new int[]{page,back};
     }
     private static int target(int mode,int[] targets){
         int k=slot(mode),t=k<0?-1:validTarget(targets[k]);
-        return t>=0&&DashboardPage.isShown(t)?t:-1;
+        return DashboardPage.pinned(t)?t:-1;
     }
 }

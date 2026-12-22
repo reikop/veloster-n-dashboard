@@ -27,10 +27,12 @@ public final class DashboardPage {
     public static final int FAV_DEFAULT=7;
     /** The favourites line's row in 설정 → 화면 (rows). */
     public static final int LINE=-1;
+    /** No visible favourites. Show the picker without opening any dashboard underneath. */
+    static final int PICKER=-1;
     /** Each page's tab width, by page id. */
-    private static final int[] WIDTH={100,72,84,110,120,84,72,84,84,72,120,84,0,72,72,72,84,84,60,72,72,84,114,124,76,124};
+    private static final int[] WIDTH={100,72,84,110,120,84,72,84,84,72,120,84,0,72,72,72,84,84,60,72,72,84,114,124,76,88};
     /** Korean names (UiText at the call) and the settings list's second line. */
-    public static final String[] NAMES={"전체 조망","F1","게이지","그래프","퍼포먼스","택시","기록","레이스","람다","타코","네온 드라이브","나이트","","HUD","G 원","워프","드래그","카세트","쇼","서킷","내 차","레트로","N 에이펙스","DF게이지","ECO","N앰프(beta)"};
+    public static final String[] NAMES={"전체 조망","F1","게이지","그래프","퍼포먼스","택시","기록","레이스","람다","타코","네온 드라이브","나이트","","HUD","G 원","워프","드래그","카세트","쇼","서킷","내 차","레트로","N 에이펙스","DF게이지","ECO","N앰프"};
     public static final String[] DESC={"모든 값 한눈에","F1 스타일 계기판","고른 값 게이지","시간 그래프","N 퍼포먼스 화면","택시 미터기","가속 측정·최고값","변속 표시·공기압·G볼","Λ RPM·속도계","원형 RPM·다운시프트","도트 드라이브 화면",
         "밤용 최소 화면","","전투기 HUD","마찰원·G 꼬리","우주선 워프","드래그 출발 신호·0-100","카세트 덱·VU 미터","출력 곡선·부스트·G 원","서킷 지도·랩 타임","3D 모델·램프·핸들 연동","VFD 등 9종 · 좌우 터치","코너·엔진·타이어","원형 계기 · 주야간 조명","연비·엔진 데이터 (추정)","스펙트럼·재생 목록"};
     private static final int ALL=((1<<ID_LIMIT)-1)&~(1<<LEGACY_VFD);
@@ -109,8 +111,21 @@ public final class DashboardPage {
     public static void configure(int[] newOrder,int newHidden){configure(newOrder,newHidden,fav);}
     public static void configure(int[] newOrder,int newHidden,int newFav){order=validOrder(newOrder);hidden=validHidden(newHidden);fav=validFav(newFav);shown=slots(order,hidden);tabs=tabs(order,hidden,fav,current);}
     /** The screen on show (VehicleDash.setPage): it gets a tab at the end of the strip when it is not a favourite. */
-    public static void setCurrent(int page){current=normalize(page);tabs=tabs(order,hidden,fav,current);}
+    public static void setCurrent(int page){current=page==PICKER?PICKER:normalize(page);tabs=tabs(order,hidden,fav,current);}
     public static int fav(){return fav;}
+    /** Only saved, visible favourites own background work. tabs[] may also include a temporary page. */
+    static int pinnedMask(){
+        int mask=0;
+        for(int i=0;i<fav;i++)mask|=1<<order[i];
+        return mask&~hidden;
+    }
+    static boolean pinned(int p){return p>=0&&p<ID_LIMIT&&(pinnedMask()&(1<<normalize(p)))!=0;}
+    /** Never reopen a temporary screen automatically. The favourites can all be hidden. */
+    static int startup(int saved){
+        if(pinned(saved))return normalize(saved);
+        for(int p:shown)if(starred(p))return p;
+        return PICKER;
+    }
 
     // ---- favourites (i30 PD build v1.22) -------------------------------------------------------------------------
     /** A saved count of favourites: at least one, at most every screen. */
@@ -128,8 +143,7 @@ public final class DashboardPage {
         for(int i=0;i<f;i++)if((h&(1<<o[i]))==0)out[n++]=o[i];
         return java.util.Arrays.copyOf(out,n);
     }
-    /** The strip's tabs: the bar, and after it the screen on show when it is not one of them (picked from the list, or
-     *  opened by a drive mode), so the strip always shows where you are. */
+    /** The strip's tabs: the bar, and after it the screen on show when it is not one of them (picked from the list), so the strip always shows where you are. */
     public static int[] tabs(int[] o,int h,int f,int cur){
         int[] b=bar(o,h,f);if(cur<0||cur>=ID_LIMIT)return b;
         cur=normalize(cur);if((h&(1<<cur))!=0)return b;
