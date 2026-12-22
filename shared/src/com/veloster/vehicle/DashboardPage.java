@@ -28,9 +28,9 @@ public final class DashboardPage {
     /** The favourites line's row in 설정 → 화면 (rows). */
     public static final int LINE=-1;
     /** Each page's tab width, by page id. */
-    private static final int[] WIDTH={100,72,84,110,120,84,72,84,84,72,120,84,0,72,72,72,84,84,60,72,72,84,114,124,76,124};
+    private static final int[] WIDTH={100,72,84,110,120,84,72,84,84,72,120,84,0,72,72,72,84,84,60,72,72,84,114,124,76,88};
     /** Korean names (UiText at the call) and the settings list's second line. */
-    public static final String[] NAMES={"전체 조망","F1","게이지","그래프","퍼포먼스","택시","기록","레이스","람다","타코","네온 드라이브","나이트","","HUD","G 원","워프","드래그","카세트","쇼","서킷","내 차","레트로","N 에이펙스","DF게이지","ECO","N앰프(beta)"};
+    public static final String[] NAMES={"전체 조망","F1","게이지","그래프","퍼포먼스","택시","기록","레이스","람다","타코","네온 드라이브","나이트","","HUD","G 원","워프","드래그","카세트","쇼","서킷","내 차","레트로","N 에이펙스","DF게이지","ECO","N앰프"};
     public static final String[] DESC={"모든 값 한눈에","F1 스타일 계기판","고른 값 게이지","시간 그래프","N 퍼포먼스 화면","택시 미터기","가속 측정·최고값","변속 표시·공기압·G볼","Λ RPM·속도계","원형 RPM·다운시프트","도트 드라이브 화면",
         "밤용 최소 화면","","전투기 HUD","마찰원·G 꼬리","우주선 워프","드래그 출발 신호·0-100","카세트 덱·VU 미터","출력 곡선·부스트·G 원","서킷 지도·랩 타임","3D 모델·램프·핸들 연동","VFD 등 9종 · 좌우 터치","코너·엔진·타이어","원형 계기 · 주야간 조명","연비·엔진 데이터 (추정)","스펙트럼·재생 목록"};
     private static final int ALL=((1<<ID_LIMIT)-1)&~(1<<LEGACY_VFD);

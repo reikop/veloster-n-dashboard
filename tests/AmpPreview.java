@@ -22,7 +22,7 @@ public final class AmpPreview {
         MediaState state=new MediaState();
         Canvas blank=frame(r,state,480,800);blank.write(folder+"/namp-idle.png");
         check(blank.texts.contains("재생 중인 곡 없음")&&r.amp.session()==0);
-        check(blank.texts.contains("N앰프(beta)"));
+        check(blank.texts.contains("N앰프"));
         check(blank.texts.contains("--")&&blank.texts.contains("WAVE"));
         check(r.screenTap(DashboardPage.NAMP,78,153)&&frame(r,state,480,900).texts.contains("FFT"));
         check(r.screenTap(DashboardPage.NAMP,78,153));
@@ -87,14 +87,54 @@ public final class AmpPreview {
         Canvas bt=frame(r,state,425,1300);
         check(bt.texts.contains("다음 곡 정보 없음")&&!bt.texts.contains("유리빛 도로")&&bt.texts.contains("밴드 - 첫 번째 곡")&&r.amp.session()==13);
         bt.write(folder+"/namp-bt.png");
+        // Android Bluetooth can leave playing_state false across many position broadcasts.
+        state.playback(1,0);
+        frame(r,state,480,1400);
+        check(r.amp.session()==0);
+        state.update(1,false,null,false,null,true,1000,false,0,false,2300);
+        frame(r,state,480,2300);
+        check(r.amp.session()==13);
+        r.amp.spectrum=new AmpSpectrum(13);
+        r.amp.spectrum.accept(fft,wave,48000,2400);
+        Canvas recovered=frame(r,state,480,2450);
+        check(!recovered.texts.contains("WAVE")&&r.amp.rate==48000);
+        recovered.write(folder+"/namp-bt-recovered.png");
+        frame(r,state,480,4300);check(r.amp.session()==13);
+        state.update(1,false,null,false,null,true,1000,false,0,false,5000);
+        frame(r,state,480,6000);
+        check(r.amp.session()==0&&r.amp.rate==0);
+        // A large seek while paused is not playback.
+        state.update(1,false,null,false,null,true,99000,false,0,false,6200);
+        frame(r,state,480,6200);check(r.amp.session()==0);
+        state.update(1,false,null,false,null,true,100000,false,0,false,7200);
+        state.playback(1,0);
+        frame(r,state,480,7200);check(r.amp.session()==13);
+        state.update(1,true,"Next",false,null,true,101000,false,0,false,8200);
+        frame(r,state,480,8200);check(r.amp.session()==0);
+        // A pause and its final position update can arrive together.
+        state.playback(1,1);
+        frame(r,state,480,8250);check(r.amp.session()==13);
+        state.playback(1,0);
+        state.update(1,false,null,false,null,true,102000,false,0,false,9200);
+        frame(r,state,480,9200);check(r.amp.session()==0);
+        // Some phones only send position. A repeated timestamp cannot keep the capture alive.
+        state.playback(1,-1);
+        state.update(1,false,null,false,null,true,103000,false,0,false,10200);
+        frame(r,state,480,10200);check(r.amp.session()==13);
+        frame(r,state,480,13800);check(r.amp.session()==0);
+        state.mode(0x31);
+        state.update(0,true,"USB track",false,null,true,1000,false,0,false,14300);
+        state.playback(0,0);frame(r,state,480,14300);
+        state.update(0,false,null,false,null,true,2000,false,0,false,15300);
+        frame(r,state,480,15300);check(r.amp.session()==0);
         check(frame(r,state,480,100000).texts.contains("--"));
         data.clear();r.setListOpen(true);
         Canvas menu=frame(r,state,480,1400);
-        check(java.util.Collections.frequency(menu.texts,"N앰프(beta)")==2);
+        check(java.util.Collections.frequency(menu.texts,"N앰프")==2);
         menu.write(folder+"/namp-menu.png");
         UiText.configure("en","en");
         Canvas english=frame(r,state,480,1500);
-        check(java.util.Collections.frequency(english.texts,"N-Amp(beta)")==2);
+        check(java.util.Collections.frequency(english.texts,"N-Amp")==2);
         english.write(folder+"/namp-menu-en.png");
         r.trim(-1);
         DashboardPage.setCurrent(DashboardPage.OVERVIEW);UiText.configure("en","en");

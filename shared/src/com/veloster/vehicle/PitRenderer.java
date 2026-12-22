@@ -425,8 +425,7 @@ public final class PitRenderer {
             if(s==page)box(c,l+12,t+h-2,l+w-12,t+h+1,accent);
             int number=DashboardPage.number(s);
             DialArt.label(c,(number<10?"0":"")+number,l+18,t+26,16,T(accent),23);
-            float inset=s==DashboardPage.NAMP?33:49;
-            fittedCentered(c,UiText.t(DashboardPage.NAMES[s]),l+w/2+(s==DashboardPage.NAMP?13:10),t+28,18,w-inset,s==page?accent:WHITE,true);
+            fittedCentered(c,UiText.t(DashboardPage.NAMES[s]),l+w/2+10,t+28,18,w-49,s==page?accent:WHITE,true);
             fittedCentered(c,UiText.t(DashboardPage.DESC[s]),l+w/2,t+46,11,w-10,MUTED,false);
         }
         star(c,240,461,6,STAR);text(c,UiText.t("즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기"),252,466,12,MUTED,false);

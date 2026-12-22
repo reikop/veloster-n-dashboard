@@ -89,7 +89,7 @@ public final class UiText {
             EN.put("N 에이펙스","N APEX");
             EN.put("N 퍼포먼스 화면","N Performance screen");
             EN.put("NEMESIS 녹음 음원 6종","Six NEMESIS recording profiles");
-            EN.put("N앰프(beta)","N-Amp(beta)");
+            EN.put("N앰프","N-Amp");
             EN.put("OFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.","OFF: returns to normal USB mode and can drop the PC connection.");
             EN.put("OFF는 PC 연결을 끊을 수 있습니다 · 시동을 껐다 켜면 저절로 꺼집니다","OFF can drop the PC connection · it switches off by itself when the engine restarts");
             EN.put("R · 부스트","R · boost");

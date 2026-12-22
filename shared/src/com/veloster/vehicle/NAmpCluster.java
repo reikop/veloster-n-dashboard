@@ -22,7 +22,9 @@ final class NAmpCluster extends ClusterKit {
     int rate;
     private int count,pressed=-1,cmd=NONE;
     static final int NONE=9;
-    private long lift,movingUntil;
+    private long lift,movingUntil,positionAt;
+    private int lastPlayState=-1;
+    private static final int BT_PROGRESS_MS=3500;
     private String source="",last="",lastArtist="",titleLine="",time="",duration="";
     private long second=Long.MIN_VALUE,total=Long.MIN_VALUE,position=-1;
     private boolean playing,eq=true,playlist=true,remaining,scope=true;
@@ -36,7 +38,7 @@ final class NAmpCluster extends ClusterKit {
     @Override boolean ownsMediaToggle(){return true;}
     @Override void trim(){
         super.trim();resetPeaks();peak=false;face=recycle(face);spectrum=null;next=null;preview="";playing=false;
-        source=last=lastArtist=titleLine="";movingUntil=0;position=-1;count=0;
+        source=last=lastArtist=titleLine="";resetProgress();count=0;
         java.util.Arrays.fill(history,null);java.util.Arrays.fill(times,null);
         java.util.Arrays.fill(rows,null);java.util.Arrays.fill(lengths,null);
         rate=rowCount=0;
@@ -45,13 +47,33 @@ final class NAmpCluster extends ClusterKit {
     int consume(){int action=cmd;cmd=NONE;return action;}
     int session(){return playing?AmpSpectrum.session(source):0;}
 
+    private void resetProgress(){
+        movingUntil=0;position=positionAt=-1;lastPlayState=-1;
+    }
+    private void updatePlayback(long pos,long len){
+        int state=music==null?-1:music.playState;
+        boolean bt="Bluetooth".equals(source);
+        long at=music==null||music.timeAgeMs<0?-1:now-music.timeAgeMs;
+        // Bluetooth position broadcasts can outlive a stale paused flag. A new pause wins
+        // immediately. Only fresh forward progress can reopen this source's visualizer.
+        if((!bt&&state>=0)||(state==0&&lastPlayState!=0)||pos<position||at<0){
+            movingUntil=0;
+        }else if(position>=0&&pos>position){
+            boolean seek=bt&&(at<=positionAt||pos-position>at-positionAt+1500);
+            movingUntil=seek?0:at+(bt?BT_PROGRESS_MS:1600);
+        }
+        position=pos;positionAt=at;lastPlayState=state;
+        boolean moving=now<movingUntil;
+        playing=(state==1||moving)&&(len<=0||pos<len||bt&&moving&&pos>len);
+    }
+
     private void update(){
         String input=music==null?"":music.source;
         String title=music==null?"":music.title;
         String artist=music==null?"":music.artist;
         if(!source.equals(input)){
             source=input;last=lastArtist=titleLine="";count=0;next=null;
-            movingUntil=0;position=-1;selected=-1;
+            resetProgress();selected=-1;
         }
         if(!last.equals(title)||!lastArtist.equals(artist)){
             if(!last.isEmpty()&&(!last.equals(title)||!artist.isEmpty()&&!lastArtist.isEmpty())){
@@ -59,15 +81,12 @@ final class NAmpCluster extends ClusterKit {
                 System.arraycopy(times,0,times,1,times.length-1);times[0]=duration;
                 history[0]=titleLine;count=Math.min(history.length,count+1);
             }
-            if(!last.equals(title)){selected=-1;movingUntil=0;position=-1;}
+            if(!last.equals(title)){selected=-1;resetProgress();}
             last=title;lastArtist=artist;
             titleLine=artist.isEmpty()?title:artist+" - "+title;
         }
         long pos=music==null?-1:music.positionMs,len=music==null?-1:music.durationMs;
-        if(music==null||music.playState>=0||pos<position)movingUntil=0;
-        else if(position>=0&&pos>position&&music.timeAgeMs>=0)movingUntil=now+1600-music.timeAgeMs;
-        position=pos;
-        playing=music!=null&&(music.playState==1||now<movingUntil)&&(len<=0||pos<len);
+        updatePlayback(pos,len);
         long secs=pos<0?-1:(remaining&&len>0?Math.max(0,len-pos):pos)/1000;
         if(second!=secs){second=secs;time=secs<0?"--:--":(secs<600?"0":"")+MediaState.time(secs*1000);}
         if(total!=len){total=len;duration=len>0?MediaState.time(len):"--:--";}
@@ -134,7 +153,7 @@ final class NAmpCluster extends ClusterKit {
     }
     private void printFace(Canvas c){
         fill(c,0,52,800,480,EDGE);
-        window(c,2,54,486,265,"NAMP (beta)",true);
+        window(c,2,54,486,265,"NAMP",true);
         window(c,2,266,486,478,"NAMP  EQUALIZER",false);
         window(c,487,54,798,478,"NAMP  PLAYLIST",false);
         well(c,18,93,183,169);

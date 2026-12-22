@@ -2,9 +2,9 @@ package com.veloster.vehicle;
 
 /** Only the dedicated JSN playback sessions. Never attach to the global mix or microphone. */
 final class AmpSpectrum {
-    static final int BANDS=32;
+    static final int BANDS=32,BLUETOOTH=13;
     static int session(String source){
-        return "USB".equals(source)?11:"Bluetooth".equals(source)?13:"iPod".equals(source)?15:0;
+        return "USB".equals(source)?11:"Bluetooth".equals(source)?BLUETOOTH:"iPod".equals(source)?15:0;
     }
     final int session;
     volatile float fall=1;

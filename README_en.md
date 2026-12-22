@@ -12,7 +12,7 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.3 · N-Amp (beta), dashboard startup and home screen transitions
+## v1.20.3 · N-Amp, dashboard startup and home screen transitions
 
 [Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.3) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
@@ -178,14 +178,14 @@ The right side shows fuel used since launch, the last two minutes, the share use
 
 Economy and engine values are estimates calculated from car signals. They count from app launch and reset when the app is closed.
 
-### N-Amp(beta)
+### N-Amp
 
-Open **N-Amp(beta)** under Style in the screen list. Tap below the playback timer to switch between a white waveform and a 32-band spectrum. EQ and PL expand the spectrum into the corresponding panel. The horizontal sliders adjust display sensitivity and decay.
+Open **N-Amp** under Style in the screen list. Tap below the playback timer to switch between a white waveform and a 32-band spectrum. EQ and PL expand the spectrum into the corresponding panel. The horizontal sliders adjust display sensitivity and decay.
 
 - The EQ panel shows RPM, speed, accelerator, brake pressure, boost, power, torque, oil, coolant and intake temperatures. Tap a gauge to see its name and unit. LIVE shows current readings, PEAK shows maxima observed in this panel and RESET clears them. Audio tone and volume stay unchanged.
 - Tap ESC, TCS, ABS, BRK or TPMS for read-only details. TPMS cycles through pressure, temperature and close. Temperature depends on the existing trial feature.
 - On iPod, the dashboard lists up to eight upcoming titles when it can verify the playback order and match a unique current title in a queue of up to 256 songs. Bluetooth and USB show recent tracks. iPod and USB wheel previews appear separately. Tap a row to scroll a long title. Shuffle and repeat are decorative.
-- N-Amp reads only the selected playback session while visible. Graphs stay blank without a signal. Playback capture and iPod queue access still need testing on the vehicle.
+- N-Amp reads only the selected playback session while visible. Graphs stay blank without a signal. On Bluetooth, advancing track timestamps can restart the visualizer even when the reported playback state lags behind.
 
 ### Cassette and Taxi
 
