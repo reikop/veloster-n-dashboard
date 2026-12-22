@@ -605,7 +605,7 @@ public class PerformancePreview {
    for(int k=0;k<3;k++){
     String name=Telemetry.LABELS[Telemetry.TCS+k];
     int row=overviewControls.texts.indexOf(name);
-    String want=flags<0?"—":(flags&masks[k])!=0?"작동":"비작동";
+    String want=flags==-3?"작동":flags<0?"—":(flags&masks[k])!=0?"작동":"비작동";
     check(row>=0&&want.equals(overviewControls.texts.get(row+1)),name+" flags "+flags+" "+overviewControls.texts);
    }
    if(flags==66)overviewControls.write(args[0]+"/overview-controls.png");
@@ -654,11 +654,12 @@ public class PerformancePreview {
    Tiles.picked[layout][0]=old;
   }
   heatOverview.setGaugeLayout(null);heatOverview.setPage(DashboardPage.OVERVIEW);
-  check(heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"temperature before expiry");
+  check(heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"select temperature before the live timeout");
   Canvas expired=new Canvas(800,480);heatOverview.draw(expired,800,480,false,warm,31000);
-  check(expired.texts.contains("psi")&&expired.texts.contains("37")&&!heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"pressure after expiry");
+  check(expired.texts.contains("°C")&&expired.texts.contains("34")&&expired.texts.contains(UiText.t("이전 값")),"selected temperature held after 30s");
+  check(heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"can still switch to pressure");
   Canvas staleTyres=new Canvas(800,480);tyreView.draw(staleTyres,800,480,false,warm,31000);
-  check(!staleTyres.texts.contains("34°C")&&staleTyres.texts.contains("37"),"stale temperatures removed independently");
+  check(staleTyres.texts.contains("34°C")&&staleTyres.texts.contains("37"),"held temperature and pressure");
   UiText.configure("en","en");
   // circuit and winding share the header and the ranking panel
   final java.util.Map<String,String> prefs=new java.util.HashMap<String,String>();
@@ -978,6 +979,9 @@ public class PerformancePreview {
    for(String key:new String[]{"TCS OFF","ABS WARN","CHECK ENGINE","LOW FUEL"})
     check(lit.texts.contains(key),"live lamp: "+key+" on "+style);
    lit.write(args[0]+"/lamps-"+style+".png");
+   Canvas heldLamps=new Canvas(800,480);retro.draw(heldLamps,800,480,false,lamps,3000);
+   for(String key:new String[]{"TCS OFF","ABS WARN","CHECK ENGINE","LOW FUEL",UiText.t("이전 값")})
+    check(heldLamps.texts.contains(key),"held lamp: "+key+" on "+style);
    retro.setTurns(false,false);
    check(android.graphics.BitmapFactory.reads==faceReads+style+1,"load only the active retro face, once");
    check(retro.screenTap(DashboardPage.RETRO,400,300),"a tap changes the retro style");

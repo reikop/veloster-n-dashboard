@@ -4,6 +4,7 @@ package com.veloster.vehicle;
 public final class FrameReadingsTest {
     public static void main(String[] args) throws Exception {
         checkHeldReadings();
+        checkHeldLamps();
         Telemetry t=new Telemetry();
         Telemetry.Sample[] frame=new Telemetry.Sample[Telemetry.LABELS.length];
         Telemetry.Series plot=Telemetry.plotBuffer();
@@ -41,6 +42,25 @@ public final class FrameReadingsTest {
         System.out.println("PASS shared frame and plot storage, wrapped/sparse/reset windows and lap sampling");
     }
 
+    private static void checkHeldLamps(){
+        Telemetry t=new Telemetry();
+        Telemetry.Sample[] frame=new Telemetry.Sample[Telemetry.LABELS.length];
+        t.hscanJsn(0xc7,0x5d,new byte[]{3,0,0,0},1000);
+        t.hscanJsn(0xc7,0x22,new byte[]{2,0,0,0,0,0,0,0},1500);
+        assert !t.displaySnapshot(2999,frame)&&t.displaySnapshot(3000,frame);
+        assert t.warningLamps(3000)==Telemetry.ENGINE_LAMP;
+        assert t.displayWarningLamps()==(Telemetry.ABS_WARN|Telemetry.TCS_OFF|Telemetry.ENGINE_LAMP);
+        t.hscanJsn(0xc7,0x5d,new byte[4],3010);
+        assert !t.displaySnapshot(3010,frame)&&t.displayWarningLamps()==Telemetry.ENGINE_LAMP;
+        assert t.displaySnapshot(3600000,frame)&&t.warningLamps(3600000)==0;
+        t.hscanJsn(0xc7,0x22,new byte[]{-1,-1,-1,-1,-1,-1,-1,-1},3600010);
+        assert t.displayWarningLamps()==0;
+        t.hscanJsn(0xc7,0x12,new byte[]{1,0,0,0,0,0,0,0},3600020);
+        assert t.displayWarningLamps()==Telemetry.LOW_FUEL;
+        t.restartSamples();
+        assert t.displayWarningLamps()==0;
+    }
+
     private static void checkHeldReadings() throws Exception {
         Telemetry t=new Telemetry();
         Telemetry.Sample[] frame=new Telemetry.Sample[Telemetry.LABELS.length];
@@ -52,15 +72,15 @@ public final class FrameReadingsTest {
             put.invoke(t,i,0f,true,at-1);
             put.invoke(t,i,i+1f,true,at);
         }
-        for(long age:new long[]{59999,60000,60001,3600000}){
-            t.displaySnapshot(at+age,frame);
+        for(long age:new long[]{1999,2000,2001,29999,30000,30001,59999,60000,60001,3600000}){
+            assert t.displaySnapshot(at+age,frame)==(age>=2000);
             for(int i=0;i<frame.length;i++){
                 Telemetry.Sample a=frame[i],b=t.displaySample(i,at+age),live=t.sample(i,at+age);
-                boolean expires=Telemetry.tyreTemperature(i)||i>=Telemetry.TCS&&i<=Telemetry.ABS;
-                assert a.seen&&a.ageMs==age&&a.value==i+1f&&a.valid==!expires;
+                long limit=Telemetry.tyreTemperature(i)?30000:i>=Telemetry.TCS&&i<=Telemetry.ABS?2000:60000;
+                assert a.seen&&a.ageMs==age&&a.value==i+1f&&a.valid;
                 assert b.valid==a.valid&&b.ageMs==age&&b.value==a.value&&b.stale==a.stale;
                 assert a.stale==live.stale&&live.valid==!a.stale;
-                if(!expires&&i!=Telemetry.DRIVE_MODE)assert a.stale==(age>=60000);
+                assert a.stale==(i!=Telemetry.DRIVE_MODE&&age>=limit);
                 if(a.stale)assert !a.changed&&!b.changed;
             }
         }
@@ -71,7 +91,7 @@ public final class FrameReadingsTest {
         t.temperatures(null,later+1);
         assert !t.displaySample(1,later+1).valid&&!t.displaySample(1,later+60001).valid;
         t.restartSamples();
-        t.displaySnapshot(later+60002,frame);
+        assert !t.displaySnapshot(later+60002,frame);
         for(Telemetry.Sample a:frame)assert !a.seen&&!a.valid;
     }
 
@@ -87,7 +107,9 @@ public final class FrameReadingsTest {
         assert t.history(wheel,30999,60000,plot).size()==1&&plot.values[0]==31;
         t.snapshot(31000,frame);
         assert frame[wheel].stale&&!frame[wheel].valid&&reading.valid;
+        assert t.displaySnapshot(31000,frame)&&frame[wheel].valid&&frame[wheel].value==31;
         t.enableTyreTemperature(false);
+        assert !t.displaySample(wheel,31001).seen;
         t.snapshot(31001,frame);
         assert !frame[wheel].seen&&t.history(wheel,31001,60000,plot).size()==0;
     }

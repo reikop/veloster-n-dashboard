@@ -35,7 +35,7 @@ public final class Telemetry {
     static{for(int i=0;i<CORE_LABELS.length;i++)CORE_LABELS[i]=LABELS[pickerSignal(i)];}
     public static int pickerSignal(int row){return row>=CORE-1?TIRE_TEMP_FL+row-(CORE-1):row<ELSD?row:row+1;}
     public static int pickerRow(int id){return tyreTemperature(id)?CORE-1+id-TIRE_TEMP_FL:id<0||id>=CORE||id==ELSD?-1:id<ELSD?id:id-1;}
-    public static final long STALE_MS = 60000; // Live input cutoff. Ordinary dashboard values can still show the last reading.
+    public static final long STALE_MS = 60000; // Live input cutoff. Dashboard displays can still show the last reading.
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
     private final History[] history=new History[LABELS.length];
     /** Display orientation follows the driver's reported left/right convention. Raw SAS stays unchanged. */
@@ -255,8 +255,7 @@ public final class Telemetry {
         boolean tyre=tyreTemperature(i),control=i>=TCS&&i<=ABS;
         long limit=tyre?TYRE_STALE_MS:control?CONTROL_MS:STALE_MS;
         boolean stale=age>=limit&&!onChange(i);
-        boolean hold=display&&!tyre&&!control;
-        return new Sample(values[i],valid[i]&&(!stale||hold),changed[i]&&!stale,true,stale,age);
+        return new Sample(values[i],valid[i]&&(!stale||display),changed[i]&&!stale,true,stale,age);
     }
     public Sample[] snapshot(long now) {
         Sample[] result=new Sample[LABELS.length];
@@ -267,8 +266,14 @@ public final class Telemetry {
         for(int i=0;i<LABELS.length;i++)result[i]=sampleLocked(i,now,false);
     }
     /** Renderer-owned array. Held values have stale=true and must not drive measurements. */
-    synchronized void displaySnapshot(long now,Sample[] result){
-        for(int i=0;i<LABELS.length;i++)result[i]=sampleLocked(i,now,true);
+    synchronized boolean displaySnapshot(long now,Sample[] result){
+        boolean held=lamps!=0&&warningLamps(now)!=lamps;
+        for(int i=0;i<LABELS.length;i++){
+            Sample s=sampleLocked(i,now,true);
+            result[i]=s;
+            if(s.stale&&s.valid)held=true;
+        }
+        return held;
     }
     public static String gearLabel(int raw) { return raw>=1&&raw<=6?String.valueOf(raw):"—"; }
     /** GEAR_SELECTOR value: 0=P 1=R 2=N 3=D 4=M. Never received on the Veloster N JSN path. */
@@ -386,6 +391,8 @@ public final class Telemetry {
     private static final long CONTROL_MS=2000;
     private int lamps;
     private long absAt,engineLampAt,fuelLampAt;
+    /** Last lamp state, for display only. A new message replaces its own bits, even after a gap. */
+    synchronized int displayWarningLamps(){return lamps;}
     /** The JSN gateway's separate lamp messages. Zero also covers an unavailable signal. */
     public synchronized int warningLamps(long now){
         int result=0;
