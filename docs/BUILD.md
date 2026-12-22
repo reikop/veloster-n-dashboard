@@ -31,7 +31,7 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 python3 scripts/verify_release.py
 ```
 
-테스트는 임시 폴더에서 컴파일하고 끝나면 삭제합니다. Telemetry 유효성·60초 이후 표시 유지와 실시간 계산 분리·TPMS·추가 신호·프레임 분할/오류 처리와 Bluetooth/무선 시험/재시작의 상태 정책을 검사합니다. 합성 입력만 사용하며 실차 로그, Android 실행 환경, ADB가 필요하지 않습니다. UI·실제 Bluetooth 하드웨어·실차 통신을 재현하는 테스트는 아닙니다.
+테스트는 임시 폴더에서 컴파일하고 끝나면 삭제합니다. Telemetry 유효성·2초·30초·60초 이후 표시 유지와 실시간 계산 분리·TPMS·추가 신호·프레임 분할/오류 처리와 Bluetooth/무선 시험/재시작의 상태 정책을 검사합니다. 합성 입력만 사용하며 실차 로그, Android 실행 환경, ADB가 필요하지 않습니다. UI·실제 Bluetooth 하드웨어·실차 통신을 재현하는 테스트는 아닙니다.
 
 ## 빌드
 
@@ -63,7 +63,7 @@ python3 scripts/build.py hub \
 
 ## 실행 바로가기와 선택형 메뉴 도구
 
-두 앱과 모든 설치기는 같은 릴리스 버전을 사용합니다. v1.20.4의 버전 코드는 N 계기판 57, 내 앱 43입니다. 계기판은 [블루투스 인터넷과 앱 업데이트](../pan/README.md)에 필요한 HTTPS 모듈을 포함합니다.
+두 앱과 모든 설치기는 같은 릴리스 버전을 사용합니다. v1.20.5의 버전 코드는 N 계기판 58, 내 앱 44입니다. 계기판은 [블루투스 인터넷과 앱 업데이트](../pan/README.md)에 필요한 HTTPS 모듈을 포함합니다.
 
 [단일 설치 명령](INSTALL.md)은 Python 표준 라이브러리와 ADB만 사용합니다. 빌드 도구나 키가 필요하지 않습니다. [선택형 OEM 메뉴 재구성](MENU_ENTRY_ko.md)에만 별도 JDK·Androguard·smali·개인 원본이 필요합니다. 관련 소스는 `menu-entry/`와 `scripts/build_menu_entry.py`이며, 외부 키를 받아 해당 로컬 메뉴 APK를 서명하는 경로입니다. OEM 코드가 포함된 생성물을 공개하지 않습니다.
 
