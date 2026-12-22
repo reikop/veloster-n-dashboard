@@ -290,6 +290,8 @@ Removing, diagnostics files and troubleshooting: [owner install guide (Korean)](
 
 ## Development
 
+Development builds add **My Apps → Brightness** for system-wide daylight, daytime with lights on and nighttime levels. Factory settings remain the default. This feature is not in v1.20.6. [Screenshot and instructions](docs/MY_APPS.md#brightness-in-development-builds)
+
 [`apps/`](apps/) contains the two apps; [`shared/`](shared/) contains dashboard/UI/data code. [`compile-stubs/`](compile-stubs/) supplies build-only OEM declarations. [`scripts/`](scripts/) and [`tests/`](tests/) provide build, integrity and host checks. [`installer/`](installer/README.md) holds the owner installers (Windows, macOS, Linux).
 
 [Build and test](docs/BUILD.md) · [Research walkthrough](docs/RESEARCH.md)
