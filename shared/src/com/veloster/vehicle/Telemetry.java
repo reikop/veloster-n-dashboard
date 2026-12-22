@@ -81,14 +81,29 @@ public final class Telemetry {
                 }
             }
         }
-        private final Block[] blocks=new Block[(CAPACITY+SIZE-1)/SIZE];
+        private final int capacity;
+        private final Block[] blocks;
+        History(int capacity){
+            this.capacity=capacity;
+            blocks=new Block[(capacity+SIZE-1)/SIZE];
+        }
+        // Only the latest short G or boost window survives when the graph tab comes and goes.
+        History resized(int limit){
+            History next=new History(limit);
+            for(int n=Math.min(count,limit);n>0;n--){
+                int at=(start+count-n)%capacity,i=at%SIZE;
+                Block b=blocks[at/SIZE];
+                next.add(b.values[i],(b.invalid&(1L<<i))==0,b.times[i]);
+            }
+            return next;
+        }
         int start,count;
         private long time(int i){return blocks[i/SIZE].times[i%SIZE];}
         void add(float value,boolean ok,long now){
             ok=ok&&!Float.isNaN(value)&&!Float.isInfinite(value);
             boolean gap=false;
             if(count>0){
-                int last=(start+count-1)%CAPACITY,i=last%SIZE;
+                int last=(start+count-1)%capacity,i=last%SIZE;
                 Block prev=blocks[last/SIZE];
                 long t=prev.times[i];
                 if(now<t)return;
@@ -98,11 +113,11 @@ public final class Telemetry {
                 }
                 gap=(prev.invalid&(1L<<i))!=0;
             }
-            int at=(start+count)%CAPACITY,b=at/SIZE;
-            if(blocks[b]==null)blocks[b]=new Block(Math.min(SIZE,CAPACITY-b*SIZE));
+            int at=(start+count)%capacity,b=at/SIZE;
+            if(blocks[b]==null)blocks[b]=new Block(Math.min(SIZE,capacity-b*SIZE));
             blocks[b].put(at%SIZE,now,value,ok,gap);
-            if(count==CAPACITY)start=(start+1)%CAPACITY;else count++;
-            while(count>0&&time(start)<now-HISTORY_MS){start=(start+1)%CAPACITY;count--;}
+            if(count==capacity)start=(start+1)%capacity;else count++;
+            while(count>0&&time(start)<now-HISTORY_MS){start=(start+1)%capacity;count--;}
         }
         // Receipt times are monotone. Find the inclusive window even when the ring has
         // wrapped or a packet arrived between reading the frame clock and taking the lock.
@@ -110,7 +125,7 @@ public final class Telemetry {
             int lo=0,hi=count;
             while(lo<hi){
                 int mid=(lo+hi)>>>1;
-                long t=time((start+mid)%CAPACITY);
+                long t=time((start+mid)%capacity);
                 if(t<time||(upper&&t==time))lo=mid+1;
                 else hi=mid;
             }
@@ -119,12 +134,12 @@ public final class Telemetry {
         Series snapshot(long now,long window,Series out){
             int first=bound(now-window,false),n=bound(now,true)-first;
             if(out==null)out=new Series(n);
-            int from=(start+first)%CAPACITY,to=0;
+            int from=(start+first)%capacity,to=0;
             while(to<n){
                 Block block=blocks[from/SIZE];
                 int offset=from%SIZE,span=Math.min(n-to,block.times.length-offset);
                 block.copy(out,offset,to,span);
-                to+=span;from=(from+span)%CAPACITY;
+                to+=span;from=(from+span)%capacity;
             }
             out.count=n;
             return out;
@@ -169,18 +184,39 @@ public final class Telemetry {
     private void put(int i, float v, boolean ok, long now) {
         changed[i] = ok && valid[i] && seen[i] && (now-times[i] <= STALE_MS || onChange(i)) && values[i] != v;
         counts[i]++; values[i]=v; valid[i]=ok; seen[i]=true; times[i]=now;
-        if(history[i]==null)history[i]=new History();
-        history[i].add(v,ok,now);
+        int capacity=historySlots[i];
+        if(capacity!=0){
+            if(history[i]==null)history[i]=new History(capacity);
+            history[i].add(v,ok,now);
+        }
     }
-    private final EcoReadings eco=new EcoReadings();
-    synchronized void beginEcoSession(){eco.clear();}
-    synchronized void ecoFrame(EcoReadings.Frame frame,long now){eco.copy(frame,now);}
+    private final int[] historySlots=new int[LABELS.length];
+    private EcoReadings eco;
+    // Standalone model users (replays and previews) collect everything. The live shared input
+    // can start from the floating service or N Drive, before any dashboard settings are read.
+    public Telemetry(){this(true);}
+    Telemetry(boolean collect){recording(collect,collect,collect,collect);}
+    synchronized void recording(boolean graphs,boolean apex,boolean gCircle,boolean economy){
+        for(int i=0;i<history.length;i++){
+            int seconds=0;
+            if(i==BOOST&&apex)seconds=10;
+            if(i==11||i==12)seconds=gCircle?4:apex?2:0;
+            int slots=graphs?History.CAPACITY:seconds==0?0:seconds*1000/(int)HISTORY_STEP_MS+1;
+            if(historySlots[i]==slots)continue;
+            historySlots[i]=slots;
+            if(history[i]!=null)history[i]=slots==0?null:history[i].resized(slots);
+        }
+        if(!economy)eco=null;
+        else if(eco==null)eco=new EcoReadings();
+    }
+    synchronized void beginEcoSession(){if(eco!=null)eco.clear();}
+    synchronized void ecoFrame(EcoReadings.Frame frame,long now){if(eco!=null)eco.copy(frame,now);}
     public synchronized void clear() {
-        eco.clear();
+        if(eco!=null)eco.clear();
         clearSignals();
     }
     synchronized void restartSamples(){
-        eco.restartSamples();
+        if(eco!=null)eco.restartSamples();
         clearSignals();
     }
     private void clearSignals(){
@@ -351,7 +387,7 @@ public final class Telemetry {
     /** Only new IL frames from the JSN HSCAN bridge. No cached getter polling. */
     public synchronized void hscanJsn(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||(funcLow&0x80)!=0||b==null)return;
-        eco.accept(funcLow,b,now);
+        if(eco!=null)eco.accept(funcLow,b,now);
         if(funcLow==0x5d&&b.length==4){ // TCS15: ABS_W_LAMP and TCS_OFF_LAMP. Never use TCS11 activity as a fault.
             lamps&=~(ABS_WARN|TCS_OFF);
             if((b[0]&255)!=255){

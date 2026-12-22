@@ -206,7 +206,11 @@ final class CircuitCluster extends ClusterKit {
     private float vk,vox,voy;
     private float sx(double x){return vox+(float)(x-vx)*vk;}
     private float sy(double y){return voy-(float)(y-vy)*vk;}
-    @Override void trim(){super.trim();trackBmp=recycle(trackBmp);sectorLines=null;bmpFor=-1;}
+    @Override void trim(){
+        super.trim();trackBmp=recycle(trackBmp);sectorLines=null;bmpFor=-1;
+        if(ranking){ranking=false;DriveBoard.LIVE.request(null);}
+        if(circuitRanking){circuitRanking=false;LapBoard.LIVE.viewing(null);}
+    }
     private void drawTrack(){
         float[] a=session.track;int an=a.length/2;
         double x0=Double.MAX_VALUE,x1=-Double.MAX_VALUE,y0=Double.MAX_VALUE,y1=-Double.MAX_VALUE;

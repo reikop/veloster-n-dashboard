@@ -16,7 +16,7 @@ public class DriveModesTest {
         t.driveMode(1,1000+10*Telemetry.STALE_MS);check(t.sample(Telemetry.DRIVE_MODE,1000+10*Telemetry.STALE_MS).changed,"a later change still counts as a change");
         t.driveMode(15,1100+10*Telemetry.STALE_MS);check(!t.sample(Telemetry.DRIVE_MODE,1100+10*Telemetry.STALE_MS).valid,"invalid clears it");
         t.clear();check(!t.sample(Telemetry.DRIVE_MODE,0).valid,"a reset clears it");
-        DashboardPage.configure(null,0);
+        DashboardPage.configure(null,0,10);
         check(DriveModes.validTarget(12)==DashboardPage.RETRO&&DriveModes.validTarget(22)==DashboardPage.APEX,"VFD saved target follows Retro, Apex keeps its ID");
         int[] tg={DashboardPage.LAMBDA,-1,-1,DashboardPage.TACHO,-1};   // SPORT -> 람다, N -> 타코
         int[] r=DriveModes.onMode(DriveModes.NORMAL,DriveModes.SPORT,DashboardPage.OVERVIEW,-1,tg);
@@ -31,7 +31,11 @@ public class DriveModesTest {
         check(DriveModes.onMode(-1,DriveModes.SPORT,DashboardPage.F1,-1,tg)[0]==DashboardPage.F1,"the first mode seen moves nothing");
         DashboardPage.configure(null,1<<DashboardPage.LAMBDA);
         check(DriveModes.onMode(DriveModes.NORMAL,DriveModes.SPORT,DashboardPage.F1,-1,tg)[0]==DashboardPage.F1,"a hidden target is not opened");
-        DashboardPage.configure(null,0);
+        DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);
+        check(DriveModes.onMode(DriveModes.NORMAL,DriveModes.SPORT,DashboardPage.F1,-1,tg)[0]==DashboardPage.F1,"a visible unpinned target stays off");
+        DashboardPage.configure(null,0,10);
+        r=DriveModes.onMode(DriveModes.NORMAL,DriveModes.SPORT,DashboardPage.WARP,-1,tg);
+        check(DriveModes.onMode(DriveModes.SPORT,DriveModes.NORMAL,r[0],r[1],tg)[0]==DashboardPage.LAMBDA,"do not restore temporary pages");
         System.out.println("PASS "+n+" drive mode checks");
     }
 }

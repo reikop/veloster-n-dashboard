@@ -16,6 +16,17 @@ public final class TpmsCar {
     private static final Paint FILTER=new Paint(Paint.FILTER_BITMAP_FLAG);
     private static final RectF dst=new RectF();
     private static Bitmap car,mini,side;
+    private static boolean dashboard,floating;
+    static void dashboard(Context context,boolean on){
+        dashboard=on;refresh(context);
+    }
+    public static void floating(Context context,boolean on){
+        floating=on;refresh(context);
+    }
+    private static void refresh(Context context){
+        if(dashboard||floating)load(context);
+        else car=mini=null;
+    }
     private TpmsCar(){}
 
     /** Called when a dashboard or floating view is created, never in the drawing loop. */

@@ -6,7 +6,7 @@ public final class CircuitSession {
     public static final CircuitSession LIVE=new CircuitSession();
     private static final long STALE_MS=GpsFix.STALE_MS;
     private boolean onTrack;
-    final CircuitLap lap=new CircuitLap();
+    CircuitLap lap=new CircuitLap();
     private int seen=-1;
     /** The circuit the car is at (-1: none) and its track in the lap's metres. */
     int circuit=-1;
@@ -152,6 +152,16 @@ public final class CircuitSession {
     private void interrupt(){
         lap.interrupt();vmax=Float.NaN;chN=0;
         if(corners!=null)corners.interrupt();
+    }
+    /** Last viewer left. Drop transient GPS traces, never saved courses or records. */
+    synchronized void deactivate(){
+        if(CourseRecorder.LIVE.recording())cancelCourse();
+        circuit=chosen=-1;seen=GpsFix.seq;onTrack=false;fixT=fixNano=0;
+        lap=new CircuitLap();
+        clearCircuit();
+        java.util.Arrays.fill(dist,Double.MAX_VALUE);
+        chT=null;chV=chThr=chBrk=chLat=null;
+        Circuits.releasePaths();
     }
     synchronized void expire(){
         if(onTrack){interrupt();onTrack=false;}

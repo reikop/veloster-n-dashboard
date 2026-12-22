@@ -256,7 +256,7 @@ public final class SettingsPanel {
             fitted(c,(page==s.page?UiText.t("지금 화면")+" · ":"")+UiText.t(DashboardPage.DESC[page]),l+36,t+35,10,r-l-42,page==s.page?BLUE:MUTED);
             button(c,"▲",upL(i),t,ARROW_W,ROW_H,false,14);button(c,"▼",downL(i),t,ARROW_W,ROW_H,false,14);
         }
-        text(c,UiText.t("줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 즐겨찾기 줄 위 화면이 상단 바에 나옵니다"),PANE_R,470,12,MUTED,false,Paint.Align.RIGHT);
+        text(c,UiText.t("줄을 눌러 표시·숨김, ▲▼로 이동 · 즐겨찾기 줄 아래는 열 때만 실행"),PANE_R,470,12,MUTED,false,Paint.Align.RIGHT);
     }
     private static final int STAR=0xffffc83d;
     /** The favourites line (i30 PD build v1.22): above it the header strip's screens, below it the ones only the list
@@ -374,7 +374,7 @@ public final class SettingsPanel {
         fitted(c,UiText.t("‘원래 화면’이면 처음 보던 화면으로 돌아갑니다"),PANE_L+4,fRow(2)+F_ROW_H/2+14,12,F_CTRL_R-PANE_L-8,MUTED);
         for(int k=0;k<DriveModes.NAMES.length;k++){
             label(c,3+k,DriveModes.NAMES[k]);int t=s.modeTargets[k];
-            button(c,(t<0?UiText.t("원래 화면"):UiText.t(DashboardPage.NAMES[DashboardPage.normalize(t)]))+"  ›",F_CTRL_L,fRow(3+k),F_CTRL_R-F_CTRL_L,F_ROW_H,false,14);
+            button(c,(!DashboardPage.pinned(t)?UiText.t("원래 화면"):UiText.t(DashboardPage.NAMES[DashboardPage.normalize(t)]))+"  ›",F_CTRL_L,fRow(3+k),F_CTRL_R-F_CTRL_L,F_ROW_H,false,14);
         }
         String now=s.modeNow<0?UiText.t("받지 못함"):DriveModes.label(s.modeNow);
         panel(c,PREVIEW_L,PREVIEW_T,PANE_R-PREVIEW_L,120,0xff0b0f12,LINE);

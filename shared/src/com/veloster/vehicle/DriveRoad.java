@@ -8,9 +8,15 @@ final class DriveRoad {
     private static Info[] catalogue(){
         Info[] list=new Info[DriveData.ROWS.length];
         for(int i=0;i<list.length;i++)list[i]=new Info(DriveData.ROWS[i]);
+        Info.ready=true;
         return list;
     }
     static final class Info {
+        // Closing a circuit before the first fix should not load the road catalogue.
+        private static volatile boolean ready;
+        static void releaseIfLoaded(){
+            if(ready)DriveRoad.releasePaths();
+        }
         final String id,name,region,start,end,road;
         final int metres,gateCount;
         final double lat,lon;
@@ -42,7 +48,10 @@ final class DriveRoad {
             }
         }
     }
-    static void prepareNear(double lat,double lon){
+    static synchronized void releasePaths(){
+        for(Info info:LIST)synchronized(info){info.loaded=null;}
+    }
+    static synchronized void prepareNear(double lat,double lon){
         for(Info info:LIST)if(info.near(lat,lon))info.path();
     }
     final String id,name,region,start,end,road;

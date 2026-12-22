@@ -95,7 +95,7 @@ abstract class ClusterKit {
     }
     /** Lets go of the bitmaps this screen keeps between frames (the dashboard is out of sight: only the floating window, or
      *  nothing, is drawn); each is made again the next time the screen draws. UI thread. */
-    void trim(){memo.clear();music=null;}
+    void trim(){memo.clear();music=null;st=null;}
     /** Frees a let-go bitmap's pixels now rather than at the next collections (a bitmap waits for its finalizer: on the
      *  V141 emulator 2.2 MB of trimmed bitmaps were still held a while after trim). Null-safe; returns null for the field. */
     static Bitmap recycle(Bitmap b){if(b!=null&&!b.isRecycled())b.recycle();return null;}

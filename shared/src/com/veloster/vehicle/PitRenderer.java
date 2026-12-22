@@ -58,12 +58,44 @@ public final class PitRenderer {
     /** Page whose tab is selected (DashboardPage id); records page data. */
     private int page=DashboardPage.OVERVIEW;
     public void setPage(int value){
-        int was=page;page=DashboardPage.normalize(value);
+        int was=page;page=value==DashboardPage.PICKER?value:DashboardPage.normalize(value);
         if(was==DashboardPage.ECO&&page!=was&&eco!=null)eco.leave();
         if(was==DashboardPage.RETRO&&page!=was&&retro!=null)retro.trim();
         if(page!=DashboardPage.RACE)raceMusic=false;
     }
-    private DriveStats stats=new DriveStats();
+    private DriveStats stats;
+    private int activePages;
+    private boolean active(int p){return (activePages&(1<<p))!=0;}
+    /** trim() releases drawings on every switch. Also drop the objects behind a removed or temporary tab. */
+    public void activePages(int next){
+        int removed=activePages&~next;
+        if(((activePages^next)&((1<<DashboardPage.RETRO)|(1<<DashboardPage.WARP)))!=0)distanceAt=0;
+        activePages=next;
+        if(removed==0)return;
+        if(!active(DashboardPage.OVERVIEW))overviewLayout=null;
+        if(!active(DashboardPage.F1))formula=null;
+        if(!active(DashboardPage.GAUGES)){gaugeLayout=null;gaugeRenderer=null;}
+        if(!active(DashboardPage.GRAPHS)){graphLayout=null;graphRenderer=null;}
+        if(!active(DashboardPage.PERFORMANCE))performanceRenderer=null;
+        if(!active(DashboardPage.TAXI)){taxi=null;taxiRenderer=null;}
+        if(!active(DashboardPage.RECORDS))recordsRenderer=null;
+        if(!active(DashboardPage.RACE))raceRenderer=null;
+        if(!active(DashboardPage.LAMBDA))lambda=null;
+        if(!active(DashboardPage.TACHO))tacho=null;
+        if(!active(DashboardPage.NIGHT))night=null;
+        if(!active(DashboardPage.HUD))hud=null;
+        if(!active(DashboardPage.GCIRCLE))gcircle=null;
+        if(!active(DashboardPage.WARP)){warp=null;warpKm=0;}
+        if(!active(DashboardPage.DRAG))drag=null;
+        if(!active(DashboardPage.CASSETTE))cassette=null;
+        if(!active(DashboardPage.SHOW))showRenderer=null;
+        if(!active(DashboardPage.CIRCUIT))circuit=null;
+        if(!active(DashboardPage.RETRO)){retro=null;retroAssets=null;vfdKm=0;}
+        if(!active(DashboardPage.APEX))apex=null;
+        if(!active(DashboardPage.RACER))racer=null;
+        if(!active(DashboardPage.ECO))eco=null;
+        if(!active(DashboardPage.NAMP))amp=null;
+    }
     /** Screens from the i30 PD build (sung9155/i30-pd-dashboard, MIT): 레이스, 람다 (Λ), 타코. */
     private RaceRenderer raceRenderer;
     private LambdaCluster lambda;
@@ -265,12 +297,17 @@ public final class PitRenderer {
         model.snapshot(now,samples);
         Telemetry.Sample speed=samples[7];
         float v=speed.valid&&!Float.isInfinite(speed.value)?speed.value:Float.NaN;
-        long dt=now-distanceAt;
-        if(distanceAt!=0&&!Float.isNaN(v)){
-            if(dt<2000)vfdKm+=v*dt/3600000f;
-            if(dt<=2000)warpKm+=v*(dt/1000f)/3600;
+        boolean vfd=active(DashboardPage.RETRO)||page==DashboardPage.RETRO;
+        boolean space=active(DashboardPage.WARP)||page==DashboardPage.WARP;
+        if(vfd||space){
+            long dt=now-distanceAt;
+            if(distanceAt!=0&&dt>0&&!Float.isNaN(v)){
+                if(vfd&&dt<2000)vfdKm+=v*dt/3600000f;
+                if(space&&dt<=2000)warpKm+=v*(dt/1000f)/3600;
+            }
+            distanceAt=now;
         }
-        distanceAt=now;
+        if(!active(DashboardPage.CIRCUIT)&&page!=DashboardPage.CIRCUIT)return;
         CircuitSession session=CircuitSession.LIVE;
         session.sync();
         if(!GpsFix.fresh())session.expire();
@@ -285,8 +322,10 @@ public final class PitRenderer {
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target,boolean media,MediaState.Snapshot track){
         mediaPage=cluster && media;music=track;
         shiftTarget=ShiftGuide.clamp(target);frameTime=now;
-        advanceReadings(model,now);
-        cue=ShiftGuide.evaluate(samples,shiftTarget);
+        if(page!=DashboardPage.PICKER){
+            advanceReadings(model,now);
+            cue=ShiftGuide.evaluate(samples,shiftTarget);
+        }
         if(page==DashboardPage.RACER&&racer().full()&&!listOpen&&!settingsOpen){
             c.save();c.scale(width/800f,height/480f);
             racer().draw(c,samples,now);c.restore();return;
@@ -330,6 +369,10 @@ public final class PitRenderer {
         if(phone!=null)phone.icon(c,DashboardPage.PHONE_LEFT+22,27,now);
         gearIcon(c,DashboardPage.GEAR_LEFT+22,27,settingsOpen?BLUE:MUTED);
         homeIcon(c,DashboardPage.HOME_LEFT+22,27,MUTED);
+        if(page==DashboardPage.PICKER){
+            if(listOpen)drawList(c);
+            c.restore();return;
+        }
         ClusterKit active=kit(page);
         boolean own=page==DashboardPage.ECO||page==DashboardPage.RACER||page==DashboardPage.APEX||page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||page==DashboardPage.NEON||page==DashboardPage.CAR3D||active!=null||page==DashboardPage.SHOW;   // ported screens with their own media handling
         if(settingsOpen||listOpen){cancelEntry();dismissDragNotice();dismissFormula();}
@@ -347,6 +390,7 @@ public final class PitRenderer {
         }
         else if(page==DashboardPage.RACE){
             if(raceRenderer==null)raceRenderer=new RaceRenderer();
+            if(stats==null)stats=new DriveStats();
             raceRenderer.draw(c,samples,cue,now,stats,model.profile(),raceMusic,music,artwork);
         }
         else if(page==DashboardPage.LAMBDA){

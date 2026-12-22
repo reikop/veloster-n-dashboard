@@ -19,7 +19,20 @@ public final class MediaState {
 
     // Process lifetime, per source. No artwork, audio or track metadata is written to disk.
     private static final Played[] NONE=new Played[0];
-    private final Played[][] recent=new Played[ACTIONS.length][];
+    private Played[][] recent;
+    public MediaState(){this(true);}
+    MediaState(boolean keepRecent){recentEnabled(keepRecent);}
+    synchronized void recentEnabled(boolean on){
+        if(!on){recent=null;return;}
+        if(recent!=null)return;
+        recent=new Played[ACTIONS.length][];
+        if(active>=0&&tracks[active]!=null)remember(active,tracks[active]);
+    }
+    /** No dashboard or floating media consumer remains. Release widget artwork as well as metadata. */
+    synchronized void releaseTracks(){
+        java.util.Arrays.fill(tracks,null);
+        active=NO_MEDIA;modeKnown=false;announced="";pendingAt=-1;noticeUntil=0;
+    }
     static final class Played {
         final String title,artist,line,time;
         final long duration;
@@ -30,7 +43,7 @@ public final class MediaState {
         }
     }
     private void remember(int source,Track t){
-        if(t.title.isEmpty())return;
+        if(recent==null||t.title.isEmpty())return;
         Played[] old=recent[source]==null?NONE:recent[source];
         Played last=old.length==0?null:old[old.length-1];
         boolean same=last!=null&&last.title.equals(t.title)
@@ -163,7 +176,7 @@ public final class MediaState {
         Track t=tracks[active];
         return new Snapshot(SOURCES[active],t.title,t.artist,t.position,t.duration,
             t.timeAt<0?-1:Math.max(0,now-t.timeAt),notice(now),
-            Math.max(0,now-(noticeUntil-NOTICE_MS)),t,recent[active]);
+            Math.max(0,now-(noticeUntil-NOTICE_MS)),t,recent==null?null:recent[active]);
     }
     public static String time(long ms){
         if(ms<0)return "—";
