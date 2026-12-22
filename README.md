@@ -12,13 +12,13 @@
 
 N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
-## v1.20.6 · 레트로오디오, 공개 순위와 타이어 온도 개선
+## v1.20.7 · 내비 전체 밝기와 음악에 반응하는 카세트
 
-[처음 설치 · v1.20.5](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [차량 업데이트 · v1.20.6](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.6) · [v1.20.6 변경 내역](docs/releases/v1.20.6.md) · [v1.20.5](docs/releases/v1.20.5.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 25개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
+[처음 설치 · v1.20.5](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [차량 업데이트 · v1.20.7](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.7) · [v1.20.7 변경 내역](docs/releases/v1.20.7.md) · [v1.20.6](docs/releases/v1.20.6.md) · [v1.20.5](docs/releases/v1.20.5.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 25개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
 
-**이번 업데이트** · N앰프가 레트로오디오로 바뀌었습니다. 스킨 5종과 애니메이션 8종을 만나 보세요. 드래그·서킷 순위는 기록 공유에 동의하지 않아도 볼 수 있습니다. 타이어 온도 조회에서 펌웨어 번호 제한을 없앴습니다.
+**내 앱 → 화면 밝기**에서 내비 전체의 대낮·낮에 미등 켬·야간 밝기를 따로 맞출 수 있습니다. **카세트**에는 32밴드 스펙트럼과 평균·피크 미터가 생겼습니다. 같은 앨범에서 곡만 바꾸면 테이프를 그대로 둡니다.
 
-**처음 설치할 때는 [v1.20.5 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5)로 두 앱을 설치하세요.** 이후 휴대폰 테더링을 연결하고 **휴대폰 아이콘 → 앱 업데이트 → 지금 설치**에서 v1.20.6으로 올립니다. 기존 v1.19.3 이상 사용자는 바로 업데이트할 수 있습니다. v1.20.0 이상은 계기판 변경분을 우선 받습니다. 복원이 안 되면 전체 파일을 받으며 데이터 요금이 발생할 수 있습니다.
+**처음 설치할 때는 [v1.20.5 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5)로 두 앱을 설치하세요.** 이후 휴대폰 테더링을 연결하고 **휴대폰 아이콘 → 앱 업데이트 → 지금 설치**에서 v1.20.7으로 올립니다. 기존 v1.19.3 이상 사용자는 바로 업데이트할 수 있습니다. v1.20.0 이상은 계기판 변경분을 우선 받습니다. 복원이 안 되면 전체 파일을 받으며 데이터 요금이 발생할 수 있습니다.
 
 **휴대폰 아이콘 → 연결 설정**에서 페어링한 기기를 고르면 시동 시 블루투스 인터넷 연결과 복구를 시도합니다. 자동 연결을 끄거나 이번 연결의 계기판 인터넷 사용량 추정치를 볼 수 있습니다. 순정 블루투스는 인터넷 공유(PAN)가 꺼져 있어서, 같은 화면에서 차에 있는 순정 블루투스로 만드는 블루투스 패치를 설치하고 되돌릴 수 있습니다. [연결과 업데이트 안내](pan/README.md)
 
@@ -46,6 +46,14 @@ N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한�
 | --- | --- |
 | ![N Carbon과 팀별 핸들 선택 화면](docs/images/f1-wheels-ko.png) | ![계기판 바로가기와 앱 목록](docs/images/my-apps-ko.png) |
 | 하단 로고로 핸들을 고르고 작은 계기를 길게 눌러 표시할 값을 바꿉니다. | 왼쪽에서 계기판을 열고 오른쪽에서 자주 쓰는 앱과 도구를 고릅니다. [목록 편집 화면](docs/images/my-apps-editor-ko.png) |
+
+### 내비 전체 화면 밝기
+
+![내 앱에서 순정 설정과 상황별 밝기 선택](docs/images/my-apps-brightness-ko.png)
+
+**내 앱 → 화면 밝기**에서 대낮 80, 낮에 미등 켬 55, 야간 30을 각각 10~100 사이로 조절하세요. 초기에는 순정 설정을 유지합니다. **상황별 밝기 → 적용**을 선택하면 내비의 수동 밝기 모드를 사용합니다. 내 앱을 닫아도 지도와 홈 등 모든 화면에 적용됩니다. 끄려면 **순정 설정**을 누르세요.
+
+내비 시계와 서울 월별 일출·일몰표로 야간을 추정합니다. 낮에만 순정 조명 신호에 따라 밝기를 바꿉니다. GPS나 인터넷은 사용하지 않습니다. 미등 신호 방향과 시동 후 복원은 실차 확인 전입니다. [적용 조건과 복원 방법](docs/MY_APPS_ko.md#화면-밝기)
 
 위 화면은 에뮬레이터에서 촬영했습니다. 주행 값과 음악 정보는 예시입니다.
 
@@ -80,7 +88,7 @@ Special thanks to Threads [@trigger.1997](https://www.threads.com/@trigger.1997)
 
 ## 화면
 
-v1.20.6에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
+v1.20.7에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
 
 즐겨찾기 줄 위에 보이는 화면만 앱 시작과 주행 모드 자동 전환 때 열립니다. 즐겨찾기를 모두 숨기면 전체 목록에서 시작합니다. 줄 아래의 화면은 전체 목록에서 직접 열 때만 작동하며, 다른 화면으로 이동하거나 계기판을 나가면 임시 집계를 지웁니다. 저장한 설정과 기록실 기록은 유지됩니다.
 
@@ -88,7 +96,7 @@ v1.20.6에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 열
 
 계기판과 플로팅 창은 새 신호가 1분간 없어도 마지막 정상 수치를 표시합니다. 수신이 멈추면 실제 상태와 다를 수 있습니다. 오류 신호나 연결 초기화 뒤에는 새 값을 기다립니다. 타이어 온도는 30초가 지나도, TCS·ESC·ABS 작동과 경고등은 2초가 지나도 마지막 상태를 유지합니다. 실시간 계산은 원래 수신 시각을 씁니다. **내 차**로 다시 켤 때 로딩에 멈추던 문제도 고쳤습니다.
 
-대표 화면 25개는 **800×480 Android 에뮬레이터**와 앱의 호스트 렌더러로 확인했습니다. 레트로오디오와 순위 화면은 v1.20.6에서 다시 그렸습니다. 주행·음악·순위는 예시 데이터이며 실차에서는 글꼴이 다를 수 있습니다.
+대표 화면 25개는 **800×480 Android 에뮬레이터**와 앱의 호스트 렌더러로 확인했습니다. 카세트와 내 앱은 v1.20.7에서 다시 캡처했습니다. 주행·음악·순위는 예시 데이터이며 실차에서는 글꼴이 다를 수 있습니다.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/01-overview.png" alt="전체 조망" width="100%"><br><b>1. 전체 조망</b> · 모든 값 한눈에</td><td width="50%" valign="top"><img src="docs/images/screens/ko/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · 페라리 배치 · 하단 로고를 눌러 핸들 선택</td></tr>
@@ -99,7 +107,7 @@ v1.20.6에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 열
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/11-neon.png" alt="네온 드라이브" width="100%"><br><b>11. 네온 드라이브</b> · 도트 드라이브 화면</td><td width="50%" valign="top"><img src="docs/images/screens/ko/12-night.png" alt="나이트" width="100%"><br><b>12. 나이트</b> · 밤용 최소 화면</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/14-hud.png" alt="HUD" width="100%"><br><b>13. HUD</b> · 전투기 HUD</td><td width="50%" valign="top"><img src="docs/images/screens/ko/15-gcircle.png" alt="G 원" width="100%"><br><b>14. G 원</b> · 마찰원·G 꼬리</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/16-warp.png" alt="워프" width="100%"><br><b>15. 워프</b> · 우주선 워프</td><td width="50%" valign="top"><img src="docs/images/screens/ko/17-drag.png" alt="드래그" width="100%"><br><b>16. 드래그</b> · 출발등·0–100 km/h·RPM과 변속 기록</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/18-cassette.png" alt="카세트" width="100%"><br><b>17. 카세트</b> · 앨범 표지와 재생 시간에 맞춰 감기는 테이프 · 32밴드 스펙트럼과 VU·피크 미터 (개발판)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/19-show.png" alt="쇼" width="100%"><br><b>18. 쇼</b> · 출력 곡선·부스트·G 원</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/18-cassette.png" alt="카세트" width="100%"><br><b>17. 카세트</b> · 앨범 표지와 재생 시간에 맞춰 감기는 테이프 · 32밴드 스펙트럼과 VU·피크 미터</td><td width="50%" valign="top"><img src="docs/images/screens/ko/19-show.png" alt="쇼" width="100%"><br><b>18. 쇼</b> · 출력 곡선·부스트·G 원</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/20-circuit.png" alt="서킷" width="100%"><br><b>19. 서킷</b> · 서킷 지도·랩 타임</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 3D 모델·램프·핸들 연동</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-doors.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 문·후드 열림(시험 버튼)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-hatch.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 오른쪽 문 2개·트렁크 열림(시험 버튼)</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-1.png" alt="트윈 포드" width="100%"><br><b>21. 레트로</b> · 트윈 포드 (오른쪽을 누르면 다음, 왼쪽은 이전 스타일)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-2.png" alt="그린 아크" width="100%"><br><b>21. 레트로</b> · 그린 아크</td></tr>
@@ -215,11 +223,11 @@ Windows Media Player와 곰플레이어는 **영상 영역**을 누르면 다음
 - iPod은 순정 iAP2 서비스에서 받은 재생 목록을 순서대로 표시합니다. 현재 곡을 구분할 수 없으면 위치를 표시하지 않습니다. USB는 내비에 등록된 음악을 제목순으로 보여줍니다. 폴더 선택이나 셔플 순서는 반영되지 않습니다. Bluetooth는 내비에 전달된 최근 재생만 표시합니다.
 - 목록을 위아래로 밀거나 스크롤바를 끌어 이동합니다. 곡 수가 나오는 줄을 누르면 현재 곡 위치로 돌아갑니다. 전체 목록이 있을 때 Winamp의 목록 제목 또는 다른 스킨의 목록 왼쪽 위 음원 이름을 누르면 최근 재생과 전체 목록이 전환됩니다. 곡을 누르면 긴 제목이 흐릅니다. 옛 재생기의 창 장식과 파일·라디오 메뉴, 셔플·반복 표시는 장식입니다.
 - 레트로오디오는 순정 플레이어가 보낸 음원별 최근 100곡을 메모리에 보관합니다. 휠 미리보기는 이력에 넣지 않습니다. 즐겨찾기에 두면 다른 화면에서도 이력이 이어집니다. 즐겨찾기에서 빼거나 앱을 완전히 종료하면 이력이 사라집니다. 파형 종류, Winamp의 EQ·PL 배치, 선택한 게이지, 시간 표시와 막대 설정은 다음 실행에도 복원됩니다.
-- 파형과 스펙트럼은 레트로오디오가 보이는 동안 해당 재생 세션에서 읽습니다. 신호가 없으면 그래프가 비어 있습니다. 블루투스에서는 재생 상태가 늦게 갱신돼도 곡의 재생 시간이 계속 증가하면 신호 수신을 재개합니다.
+- 파형과 스펙트럼은 카세트나 레트로오디오가 보이는 동안 해당 재생 세션에서 읽습니다. 신호가 없으면 그래프가 비어 있습니다. 블루투스에서는 재생 상태가 늦게 갱신돼도 곡의 재생 시간이 계속 증가하면 신호 수신을 재개합니다.
 
 ### 카세트와 택시
 
-**카세트**는 화면을 열거나 다시 돌아올 때 현재 재생 중인 곡을 조회합니다. 표지를 받으면 14가지 색 계열에서 테이프 색을 고릅니다. 곡이 진행되면 왼쪽 릴의 테이프가 줄고 오른쪽 릴은 채워집니다. 개발판에서는 같은 앨범의 다음 곡으로 넘어가도 테이프가 그대로 있습니다. 앨범이 바뀌면 테이프가 위로 빠지고, 새 표지가 준비되면 새 테이프가 내려옵니다. 앨범명이 없으면 표지를 비교합니다. 내비에서 표지가 없다고 알리거나 표지를 읽을 수 없으면 기본 테이프를 씁니다.
+**카세트**는 화면을 열거나 다시 돌아올 때 현재 재생 중인 곡을 조회합니다. 표지를 받으면 14가지 색 계열에서 테이프 색을 고릅니다. 곡이 진행되면 왼쪽 릴의 테이프가 줄고 오른쪽 릴은 채워집니다. 같은 앨범의 다음 곡으로 넘어가도 테이프가 그대로 있습니다. 앨범이 바뀌면 테이프가 위로 빠지고, 새 표지가 준비되면 새 테이프가 내려옵니다. 앨범명이 없으면 표지를 비교합니다. 내비에서 표지가 없다고 알리거나 표지를 읽을 수 없으면 기본 테이프를 씁니다.
 
 오른쪽에는 32밴드 스펙트럼과 두 개의 바늘이 있습니다. USB·Bluetooth·iPod의 재생 신호를 받을 때 왼쪽 바늘은 평균 레벨(RMS), 오른쪽은 0.2초간 유지되는 피크를 보여 줍니다. dB는 내비에서 받은 단일 파형을 기준으로 한 상대값입니다. 파형이 없으면 두 미터에 `— dB`가 표시됩니다.
 
@@ -285,8 +293,6 @@ Windows Media Player와 곰플레이어는 **영상 영역**을 누르면 다음
 | 06 · 개발·연구 | [개발·연구 색인](docs/README.md#development-and-research) | [Documentation index](docs/README.md#development-and-research) |
 
 ## 개발
-
-개발판의 **내 앱 → 화면 밝기**에서 내비 전체의 대낮·낮에 미등 켬·야간 밝기를 따로 조절합니다. 기본은 순정 설정이며 v1.20.6에는 포함되지 않습니다. [화면과 사용법](docs/MY_APPS_ko.md#개발판-화면-밝기)
 
 [`apps/`](apps/)는 두 앱, [`shared/`](shared/)는 계기판 UI·데이터 처리 소스입니다. [`compile-stubs/`](compile-stubs/)는 빌드 전용 OEM 선언이고, [`scripts/`](scripts/)·[`tests/`](tests/)는 빌드·무결성·호스트 검사 도구입니다. [`installer/`](installer/README.md)는 차주용 설치기(Windows·macOS·리눅스)입니다.
 

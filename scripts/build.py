@@ -90,6 +90,14 @@ def main():
         sources += sorted((shared / "com/veloster/diagnostics").rglob("*.java"))
     tracked = list(sources) + stubs + libs + [app / 'AndroidManifest.xml', Path(__file__).resolve()]
     tracked += [ROOT / "scripts/navipatch-shrink.pro"] if libs else []
+    # Carry the notices in the installed apps too, including on differential OTA updates.
+    notices = ["LICENSE", "NOTICE.md"]
+    if args.app == "dashboard":
+        notices += ["third_party/de22ev-ves/LICENSE.txt", "third_party/dexlib2/LICENSE-smali.txt",
+                    "third_party/chakra-petch/OFL.txt"]
+    for name in notices:
+        tracked.append(ROOT / name)
+        native_assets["assets/licenses/" + name] = (ROOT / name).read_bytes()
     bridge_root = app / "navi-bridge"
     if args.app == "dashboard":
         tracked += sorted(bridge_root.rglob("*.java"))
@@ -200,6 +208,10 @@ def main():
                          *("assets/nweb/" + key for key in car_assets)):
                 if apk.read(name) != native_assets[name]:
                     raise SystemExit("Missing or different dashboard asset: " + name)
+    with zipfile.ZipFile(target) as apk:
+        for name in notices:
+            if apk.read("assets/licenses/" + name) != (ROOT / name).read_bytes():
+                raise ValueError("Missing or different license " + name)
     for name, digest in source_hashes.items():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest:
             raise SystemExit('Source changed during build: ' + name)
