@@ -34,7 +34,7 @@ final class NAmpCluster extends RetroAudioFace {
     @Override boolean showsMusic(){return true;}
     @Override boolean ownsMediaToggle(){return true;}
     @Override void trim(){
-        super.trim();releaseFace();panel=CLOSED;choosing=false;spectrum=null;queue=null;preview="";playing=false;
+        super.trim();releaseFace();panel=CLOSED;spectrum=null;queue=null;preview="";playing=false;
         source=last=lastArtist=titleLine="";resetProgress();
         resetList();
         rate=rowCount=0;
@@ -188,25 +188,24 @@ final class NAmpCluster extends RetroAudioFace {
         blit(c,face,0,0,800,428,0,52,800,480);
         if(skin!=WINAMP){
             alternativePlayer(c);
-            if(choosing)picker(c);
             return;
         }
         player(c);
         if(eq)equalizer(c,false);else{well(c,15,294,473,467);analyzer(c,20,300,448,162);}
         if(playlist)list(c);else analyzer(c,508,105,262,status<0?296:268);
         statusKeys(c);
-        if(choosing)picker(c);
     }
     private android.graphics.Bitmap flames;
     private int[] heat;
     private final float[] fireBands=new float[AmpSpectrum.BANDS];
     private void releaseFace(){
         face=recycle(face);
+        movie=recycle(movie);scenes=null;
         flames=recycle(flames);
         heat=null;
     }
     private void setSkin(int next){
-        if(next>=SKINS.length||next<0)next=WINAMP;
+        if(next>=SKIN_COUNT||next<0)next=WINAMP;
         if(next==skin)return;
         releaseFace();
         skin=next;pressed=-1;drag=-1;panel=CLOSED;
@@ -275,7 +274,26 @@ final class NAmpCluster extends RetroAudioFace {
         flames.setPixels(heat,0,w,0,0,w,h);
         blit(c,flames,0,0,w,h,359,197,787,369);
     }
-    // Other players use floating playlist and vehicle mixer windows.
+    // Only the two video skins allocate a single low-resolution animation surface.
+    private RetroScenes scenes;
+    private android.graphics.Bitmap movie;
+    private int mediaFilm,gomFilm;
+    private void film(Canvas c){
+        if(scenes==null){
+            scenes=new RetroScenes();
+            movie=opaqueBitmap(RetroScenes.W,RetroScenes.H);
+        }
+        float low=0;
+        if(rate>0)for(int k=0;k<8;k++)low+=levels[k]*.125f;
+        low=clamp(low*(1+.8f*sensitivity),0,1);
+        if(scenes.render(skin==GOM?4+gomFilm:mediaFilm,now,
+                s[7].stale?Float.NaN:v(7),s[0].stale?Float.NaN:v(0),low))
+            movie.setPixels(scenes.pixels,0,RetroScenes.W,0,0,RetroScenes.W,RetroScenes.H);
+        int l=skin==GOM?5:25;
+        blit(c,movie,0,0,RetroScenes.W,RetroScenes.H,l,dockTop(),800-l,dockEnd());
+    }
+
+    // EQ and PL replace the deck contents. The title and transport stay available.
     private static final int CLOSED=0,MIXER=1,LIST=2;
     private int panel;
     private void alternativePlayer(Canvas c){
@@ -289,8 +307,10 @@ final class NAmpCluster extends RetroAudioFace {
         String input=source.isEmpty()?"---":source;
         float progress=music==null?0:music.progress();
         if(skin==JET){
-            analyzer(c,54,104,390,46);
-            equalizer(c,true);
+            if(panel==CLOSED){
+                analyzer(c,54,104,390,46);
+                equalizer(c,true);
+            }else analyzer(c,58,406,282,57);
             if(playing)triangle(c,59,334,1,PAPER);else fill(c,60,329,71,340,HI);
             mono(c,clock,86,345,27,PAPER,LEFT);
             mono(c,duration,215,345,17,WHITE,LEFT);
@@ -299,7 +319,7 @@ final class NAmpCluster extends RetroAudioFace {
             fill(c,57,375,343,378,0xff443913);fill(c,57,375,57+286*progress,378,accent());
         }else if(skin==REAL){
             marquee(c,title,118,178,630,16,INK,Typeface.DEFAULT,36);
-            if(rate!=0){
+            if(panel==CLOSED&&rate!=0){
                 if(realMode==0)fire(c);else{
                     fill(c,359,197,787,369,BLACK);
                     visual(c,365,201,416,166,realMode==1);
@@ -313,7 +333,7 @@ final class NAmpCluster extends RetroAudioFace {
             mono(c,combinedTime,774,468,16,GREEN,RIGHT);
         }else{
             boolean gom=skin==GOM;
-            if(rate!=0)visual(c,gom?30:49,gom?323:313,gom?740:702,gom?29:44,scope);
+            if(panel==CLOSED)film(c);
             int by=gom?375:457;
             bold(c,input,40,by,15,accent(),LEFT);
             marquee(c,title,151,by,418,18,PAPER,Typeface.DEFAULT_BOLD,36);
@@ -323,43 +343,52 @@ final class NAmpCluster extends RetroAudioFace {
                 fill(c,24,394,x,400,ORANGE);dot(c,x,397,6,ORANGE);
             }else control(c,28+(int)(721*progress),369,21,22,false);
         }
-        if(panel!=CLOSED)drawPanel(c,panel==MIXER);
-        if(panel==MIXER){
-            c.save();c.translate(156,-167);equalizer(c,false);c.restore();
-        }else if(hasList()){
+        if(panel!=CLOSED){
+            drawPanel(c,panel==MIXER);
+            int left=switchesX()+(panel==MIXER?0:66);
+            fill(c,left+5,switchesY()+9,left+55,switchesY()+12,skin==GOM?ORANGE:0xff2daa46);
+            if(panel==MIXER){
+                c.save();c.translate(15,mixerY());equalizer(c,false);c.restore();
+                int top=dockTop();
+                well(c,498,top+12,767,top+85);
+                marquee(c,title,506,top+39,254,16,PAPER,Typeface.DEFAULT_BOLD,32);
+                if(skin==JET)analyzer(c,507,top+48,249,29);
+                else if(skin==REAL)visual(c,507,top+48,249,29,scope);
+                else mono(c,combinedTime,632,top+70,17,accent(),CENTER);
+                if(skin==REAL||skin==JET){
+                    bold(c,input,633,top+123,18,INK,CENTER);
+                    mono(c,combinedTime,633,top+155,18,INK,CENTER);
+                }
+            }
+        }
+        if(hasList()){
             c.save();c.translate(listX(),listY());list(c);c.restore();
         }
-        if(panel==MIXER||panel==CLOSED&&(skin==JET||skin==REAL)){
+        if(panel==MIXER||skin==JET||skin==REAL){
             c.save();c.translate(keyX()-500,keyY()-425);statusKeys(c);c.restore();
         }
     }
-    private int keyX(){return panel==MIXER?255:500;}
-    private int keyY(){return panel==MIXER?385:skin==JET?432:skin==REAL?405:425;}
+    private int keyX(){return skin==MEDIA||skin==GOM?480:500;}
+    private int keyY(){return skin==JET?432:skin==REAL?405:skin==WINAMP?425:dockTop()+153;}
     private boolean hasList(){
         return skin==WINAMP?playlist:panel==LIST||panel==CLOSED&&(skin==JET||skin==REAL);
     }
-    private int listX(){return panel==LIST?-248:skin==WINAMP?0:-450;}
-    private int listY(){return panel==LIST?36:skin==REAL?110:skin==JET?307:0;}
-    private int rows(){return panel==LIST||skin==WINAMP?11:skin==JET?2:6;}
+    private int listX(){return panel==LIST?-469:skin==WINAMP?0:-450;}
+    private int listY(){return panel==LIST?dockTop()-88:skin==REAL?110:skin==JET?307:0;}
+    private int rows(){return panel==LIST?(dockEnd()-dockTop()-52)/ROW_HEIGHT:skin==WINAMP?11:skin==JET?2:6;}
     private int scrollRange(){return skin==WINAMP?280:rows()*ROW_HEIGHT-9;}
     private boolean playerTap(float x,float y){
-        if(panel==LIST){
-            if(x<241||x>559||y<85||y>435||x>=515&&y<122){
-                panel=CLOSED;
-                if(!scrolled&&selected<0)first=-1;
-            }
-            else listTap(x-listX(),y-listY());
-            return true;
-        }
-        if(panel==MIXER){
-            if(x<158||x>642||y<85||y>448||x>=596&&y<122)panel=CLOSED;
-            else if(y>=335)keyTap(x,y);
-            else if(y>=123&&y<314)mixerTap(x-156,y+167);
-            return true;
-        }
-        if(y<89){choosing=true;return true;}
+        if(y<88){setSkin((skin+1)%SKIN_COUNT);return true;}
         if(Math.abs(y-switchesY())<=18&&x>=switchesX()-4&&x<switchesX()+130){
-            panel=x<switchesX()+63?MIXER:LIST;
+            int next=x<switchesX()+63?MIXER:LIST;
+            panel=panel==next?CLOSED:next;
+            if(!scrolled&&selected<0)first=-1;
+            return true;
+        }
+        if(panel!=CLOSED&&y>=dockTop()&&y<dockEnd()){
+            if(panel==LIST)listTap(x-listX(),y-listY());
+            else if(x<488)mixerTap(x-15,y-mixerY());
+            else if((skin==MEDIA||skin==GOM)&&y>=keyY()-43&&y<keyY()+40)keyTap(x,y);
             return true;
         }
         if(Math.abs(y-transportY())<=19&&x>=transportX()&&x<transportX()+200){
@@ -383,8 +412,10 @@ final class NAmpCluster extends RetroAudioFace {
                 else if(y>=233&&y<=275){if(x>=680){resetPeaks();peak=false;}else peak=x>=584;}
             }else if(x<505&&y>=306&&y<391)toggleTime();
             else return false;
-        }else if(y>=(skin==MEDIA?114:90)&&y<=(skin==MEDIA?365:352))scope=!scope;
-        else if(skin==MEDIA&&y>=433||skin==GOM&&y>=353&&y<=386)toggleTime();
+        }else if(y>=dockTop()&&y<dockEnd()){
+            if(skin==MEDIA)mediaFilm=(mediaFilm+1)%4;
+            else gomFilm=(gomFilm+1)%4;
+        }else if(skin==MEDIA&&y>=433||skin==GOM&&y>=353&&y<=386)toggleTime();
         else return false;
         return true;
     }
@@ -540,12 +571,14 @@ final class NAmpCluster extends RetroAudioFace {
     private int realMode; // Fire, waveform, spectrum
     int layout(){
         return (scope?0:1)|(eq?0:2)|(playlist?0:4)|(remaining?8:0)|(peak?16:0)
-                |(temperatures?32:0)|(showHistory?64:0)|(gauge<<8)|((status+1)<<12)|(skin<<15)|(realMode<<18);
+                |(temperatures?32:0)|(showHistory?64:0)|(gauge<<8)|((status+1)<<12)|(skin<<15)|(realMode<<18)
+                |(mediaFilm<<20)|(gomFilm<<22);
     }
     float sensitivity(){return sensitivity;}
     float decay(){return fall;}
     void restore(int layout,float gain,float speed){
         setSkin((layout>>>15)&7);second=Long.MIN_VALUE;
+        mediaFilm=(layout>>>20)&3;gomFilm=(layout>>>22)&3;
         realMode=(layout>>>18)&3;if(realMode>2)realMode=0;
         scope=(layout&1)==0;eq=(layout&2)==0;playlist=(layout&4)==0;
         remaining=(layout&8)!=0;peak=(layout&16)!=0;showHistory=(layout&64)!=0;
@@ -579,17 +612,18 @@ final class NAmpCluster extends RetroAudioFace {
         }
         String label=historyOnly?t("최근 재생"):queue.ids==null?t("USB · 제목순"):
                 nowRow<0?t("iPod · 위치 미확인"):t("iPod · 재생 목록");
+        int extra=panel==LIST?432:0;
         boolean paper=skin==MEDIA;
         int heading=paper?0xff001677:skin==REAL?WHITE:skin==GOM?ORANGE:GOLD;
         bold(c,label,510,110,13,heading,Paint.Align.LEFT);
-        mono(c,range,770,110,range.length()>15?11:13,paper?INK:STEEL,Paint.Align.RIGHT);
-        fill(c,505,114,774,115,0xff333744);
+        mono(c,range,770+extra,110,range.length()>15?11:13,paper?INK:STEEL,Paint.Align.RIGHT);
+        fill(c,505,114,774+extra,115,0xff333744);
         int focus=selected<0?nowRow:selected;
         int left=rowCount>=10000?562:rowCount>=1000?552:rowCount>=100?544:536;
         for(int i=first;i<end;i++){
             int y=LIST_TOP+(i-first)*ROW_HEIGHT;
             boolean chosen=i==focus;
-            if(chosen)fill(c,504,y,775,y+ROW_HEIGHT,skin==JET?0xff735019:skin==GOM?0xffaa4300:skin==REAL?0xff1b4d88:BLUE);
+            if(chosen)fill(c,504,y,775+extra,y+ROW_HEIGHT,skin==JET?0xff735019:skin==GOM?0xffaa4300:skin==REAL?0xff1b4d88:BLUE);
             int ink=paper?(chosen?PAPER:INK):i==nowRow?PAPER:skin==JET?0xffffe8b5:skin==GOM?WHITE:GREEN;
             String name,len;
             if(i==nowRow){
@@ -602,23 +636,23 @@ final class NAmpCluster extends RetroAudioFace {
                 if(name==null){name="--";ink=HI;}
             }
             mono(c,(i+1)+".",left-5,y+16,i>=99999?11:14,ink,Paint.Align.RIGHT);
-            float w=(len.isEmpty()?768:723)-left;
+            float w=(len.isEmpty()?768:723)+extra-left;
             if(chosen)marquee(c,name,left,y+16,w,15,ink,Typeface.DEFAULT,25);
             else{
                 c.save();c.clipRect(left,y,left+w,y+ROW_HEIGHT);
                 text(c,name,left,y+16,15,ink,Paint.Align.LEFT,Typeface.DEFAULT);c.restore();
             }
-            if(!len.isEmpty())mono(c,len,771,y+16,14,ink,Paint.Align.RIGHT);
+            if(!len.isEmpty())mono(c,len,771+extra,y+16,14,ink,Paint.Align.RIGHT);
         }
         int by=LIST_TOP+rows()*ROW_HEIGHT+16;
         if(!preview.isEmpty()){
             if(skin==JET&&panel==CLOSED){by=110;fill(c,505,96,775,114,BLACK);}
             bold(c,t("휠 미리보기"),509,by,13,heading,Paint.Align.LEFT);
-            marquee(c,preview,608,by,160,14,heading,Typeface.DEFAULT,25);
+            marquee(c,preview,608,by,160+extra,14,heading,Typeface.DEFAULT,25);
         }else if(queue==null&&(end-first<rows()||skin!=JET||panel==LIST))
             text(c,t("다음 곡 정보 없음"),510,134+ROW_HEIGHT*(end-first),14,paper?0xff555555:0xff808f87,Paint.Align.LEFT,Typeface.DEFAULT);
         int y=94+Math.round(scrollRange()*first/(float)Math.max(1,maxFirst()));
-        if(skin!=WINAMP){control(c,780,y,12,32,false);return;}
+        if(skin!=WINAMP){control(c,780+extra,y,12,32,false);return;}
         fill(c,781,y,792,y+32,0xff93763d);
         rim(c,781,y,792,y+32,0xffffe290,0xff5b4424);
         fill(c,784,y+3,788,y+28,0xffd3b66d);
@@ -652,7 +686,7 @@ final class NAmpCluster extends RetroAudioFace {
             bold(c,KEYS[i],x+27,456,13,keyInk(chosen),Paint.Align.CENTER);
             if(!chosen)continue;
             c.save();
-            if(skin==REAL&&panel==CLOSED){
+            if(skin==REAL){
                 fill(c,9,427,491,463,SILVER);
                 c.translate(-400,49);
             }
@@ -679,8 +713,7 @@ final class NAmpCluster extends RetroAudioFace {
     private int drag=-1;
     boolean beginAdjust(float x,float y){
         drag=-1;
-        if(choosing)return false;
-        if(skin!=WINAMP&&panel==CLOSED&&Math.abs(y-adjustY())<=17){
+        if(skin!=WINAMP&&(skin!=JET||panel==CLOSED)&&Math.abs(y-adjustY())<=17){
             if(x>=gainX()-10&&x<=gainX()+74)drag=0;
             else if(x>=fallX()-10&&x<=fallX()+74)drag=11;
             return drag>=0;
@@ -688,8 +721,9 @@ final class NAmpCluster extends RetroAudioFace {
         if(skin==WINAMP&&x>=187&&x<=315&&y>=151&&y<=177)drag=0;
         else if(skin==WINAMP&&x>=317&&x<=378&&y>=151&&y<=177)drag=11;
         x-=listX();y-=listY();
-        if(hasList()&&maxFirst()>0&&x>=500&&x<=797&&y>=92&&y<=94+scrollRange()+36){
-            if(x>=768)drag=12;
+        int extra=panel==LIST?432:0;
+        if(hasList()&&maxFirst()>0&&x>=500&&x<=797+extra&&y>=92&&y<=94+scrollRange()+36){
+            if(x>=768+extra)drag=12;
             else if(y>=LIST_TOP&&y<LIST_TOP+rows()*ROW_HEIGHT){
                 drag=13;dragY=y;dragFirst=first;scrolled=false;
             }
@@ -709,7 +743,7 @@ final class NAmpCluster extends RetroAudioFace {
             if(scrolled){
                 first=Math.max(0,Math.min(maxFirst(),dragFirst+Math.round((dragY-y)/ROW_HEIGHT)));
                 selected=-1;
-            }else if(up&&x>=500&&x<768)listTap(x,dragY);
+            }else if(up&&x>=500&&x<(panel==LIST?1200:768))listTap(x,dragY);
             return;
         }
         if(drag<0)return;
@@ -720,14 +754,8 @@ final class NAmpCluster extends RetroAudioFace {
         else sensitivity=clamp((x-252)/48,-1,1);
     }
     @Override boolean tap(float x,float y){
-        if(choosing){
-            int row=(int)(y-PICK_TOP)/PICK_STEP;
-            if(x>=184&&x<=616&&y>=PICK_TOP&&row<SKINS.length)setSkin(row);
-            choosing=false;
-            return true;
-        }
         if(skin!=WINAMP)return playerTap(x,y);
-        if(x<487&&y>=52&&y<88){choosing=true;return true;}
+        if(x<487&&y>=52&&y<88){setSkin(JET);return true;}
         if(x>=487){
             if(y>=417)keyTap(Math.min(x,794),Math.max(y,425));
             else if(y>=381&&status>=0)status=-1;

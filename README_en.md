@@ -186,9 +186,14 @@ Economy and engine values are estimates calculated from car signals. Keep ECO in
 
 ### Retro Audio
 
-Open **Retro Audio** under Style in the screen list. Tap **Skin** on the player title bar to choose Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. The choice persists across restarts. Music continues during skin changes.
+Open **Retro Audio** under Style in the screen list. Tap **Skin** on the player title bar to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. The choice persists across restarts. Music continues during skin changes.
 
-Jet-Audio always shows a 32-band spectrum. In Winamp, Windows Media Player and GOM Player, tap the visualization to switch between a white oscilloscope and the spectrum. In RealPlayer 8, tap the panel to the right of the logo to cycle through audio-reactive Fire, waveform and spectrum. In Winamp, EQ and PL expand the spectrum into the corresponding panel. In the other skins, EQ opens the vehicle gauges and PL opens the playlist. Tap × or outside the window to close it. The two horizontal sliders adjust display sensitivity and decay, respectively.
+Tap the **video area** to advance to the next animation. Each player remembers its own choice. These scenes run locally and respond to bass, RPM and speed. They continue at a baseline pace when signals are missing.
+
+- Windows Media Player cycles through a first-person brick maze, plasma, 3D pipes and a neon tunnel.
+- GOM Player cycles through a midnight highway, a city-pop coastal drive, a winding mountain road and a DVD VIDEO logo that changes colour at each bounce.
+
+Jet-Audio always shows a 32-band spectrum. Tap the Winamp waveform to switch between a white oscilloscope and the spectrum. Windows Media Player and GOM Player fill the entire playback area with animation. In RealPlayer 8, tap the panel to the right of the logo to cycle through audio-reactive Fire, waveform and spectrum. In Winamp, EQ and PL expand the spectrum into the corresponding panel. In the other skins, EQ shows vehicle gauges and PL shows the playlist inside the deck. Tap the same button again to return. The horizontal sliders control sensitivity and decay, including the bass response of the animations.
 
 - The EQ panel shows RPM, speed, accelerator, brake pressure, boost, power, torque, oil, coolant and intake temperatures. Tap a gauge to see its name and unit. LIVE shows current readings, PEAK shows maxima observed in this panel and RESET clears them. Audio tone and volume stay unchanged.
 - Tap ESC, TCS, ABS, BRK or TPMS for read-only details. TPMS cycles through pressure, temperature and close. Temperatures appear when valid readings arrive.

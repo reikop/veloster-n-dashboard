@@ -8,9 +8,8 @@ import android.graphics.Shader;
 /** Static artwork and shared control geometry. Only the current face is rasterized. */
 abstract class RetroAudioFace extends ClusterKit {
     static final int WINAMP=0,JET=1,REAL=2,MEDIA=3,GOM=4;
-    static final String[] SKINS={"Winamp","거원 제트오디오","RealPlayer 8","Windows Media Player","곰플레이어"};
+    static final int SKIN_COUNT=5;
     int skin;
-    boolean choosing;
     static final int SILVER=0xffc1c1c1,CREAM=0xffd6d2c9,BLACK=0xff000000,PAPER=0xffffffff,
             ORANGE=0xffff9417,COAL=0xff27282a;
     static final Paint.Align LEFT=Paint.Align.LEFT,CENTER=Paint.Align.CENTER,RIGHT=Paint.Align.RIGHT;
@@ -62,39 +61,6 @@ abstract class RetroAudioFace extends ClusterKit {
         fill(c,l,y+2,r,y+4,active?0xffffdc81:0xff958058);
         fill(c,l+1,y+5,r-1,y+6,active?0xffe2bf69:0xff837046);
     }
-    static final int PICK_TOP=133,PICK_STEP=57;
-    void picker(Canvas c){
-        fill(c,0,52,800,480,0xb0000000);
-        fill(c,174,85,626,429,SILVER);rim(c,174,85,626,429,PAPER,BLACK);
-        fill(c,179,90,621,125,0xff000880);
-        bold(c,t("레트로오디오")+"  /  "+t("스킨"),193,114,18,PAPER,LEFT);
-        bevel(c,587,94,616,121,SILVER,false);
-        line(c,595,101,607,113,2,BLACK);line(c,595,113,607,101,2,BLACK);
-        for(int i=0;i<SKINS.length;i++){
-            int y=PICK_TOP+i*PICK_STEP;
-            boolean on=i==skin;
-            bevel(c,184,y,616,y+52,on?0xff123b88:0xffe4e3dd,on);
-            int ink=on?PAPER:INK;
-            fill(c,195,y+6,263,y+46,i==WINAMP?0xff313146:i==JET?0xffffd36f:BLACK);
-            rim(c,194,y+5,264,y+47,INK,PAPER);
-            if(i==WINAMP){
-                stripe(c,199,y+11,259,true);
-                for(int k=0;k<12;k++)fill(c,200+k*5,y+33-8*(float)Math.sin(k*1.3),203+k*5,y+42,GREEN);
-            }else if(i==JET){
-                for(int k=0;k<5;k++){
-                    int x=205+k*12,j=y+12+(k*31)%19;
-                    fill(c,x-2,y+9,x+2,y+43,INK);bevel(c,x-5,j,x+5,j+10,SILVER,false);
-                    fill(c,x-4,j+4,x+4,j+6,INK);
-                }
-            }else{
-                c.save();c.translate(229,y+26);c.scale(.38f,.38f);
-                if(i==REAL)realLogo(c);else if(i==MEDIA)flag(c);else paw(c);
-                c.restore();
-            }
-            bold(c,t(SKINS[i]),282,y+33,19,ink,LEFT);
-            if(on){line(c,575,y+26,582,y+33,3,PAPER);line(c,582,y+33,596,y+18,3,PAPER);}
-        }
-    }
     private void bevel(Canvas c,int x,int y,int r,int b,int face,boolean down){
         fill(c,x,y,r,b,face);
         rim(c,x,y,r,b,down?BLACK:PAPER,down?PAPER:BLACK);
@@ -106,7 +72,7 @@ abstract class RetroAudioFace extends ClusterKit {
         else bevel(c,x,y,r,b,skin==JET?0xffffe29a:skin==MEDIA?CREAM:SILVER,false);
         int mid=(y+b)/2;
         bold(c,t("스킨"),(x+r)/2-7,mid+5,14,INK,CENTER);
-        for(int j=0;j<6;j++)fill(c,r-21+j,mid-2+j,r-10-j,mid-1+j,INK);
+        triangleSmall(c,r-16,mid,INK);
     }
     private void caption(Canvas c,int x,int r,String name){
         if(skin==JET){
@@ -173,29 +139,6 @@ abstract class RetroAudioFace extends ClusterKit {
         dot(c,-50,-26,6,0xff7694ff);dot(c,-51,-27,3,PAPER);c.restore();
         path.reset();path.moveTo(-1,22);path.lineTo(-10,41);path.lineTo(21,21);path.close();poly(c,BLACK);
         c.save();c.rotate(-7,0,0);bold(c,"real",0,10,32,PAPER,CENTER);c.restore();
-    }
-    private static final int[] FLAG_COLORS={0xfff13c0a,0xff79c417,0xff00a0eb,0xffffc400};
-    private void flag(Canvas c){
-        // The leading four panes share a curved edge with a trail of square pixels.
-        for(int row=0;row<2;row++){
-            int base=row==0?-32:3;
-            for(int i=0;i<65;i++){
-                if(i>=30&&i<35)continue;
-                int y=base-Math.round(6*(float)Math.sin(i*.092));
-                float x=i-1-y*.35f;
-                path.reset();path.moveTo(x,y);path.lineTo(x+1.4f,y);
-                path.lineTo(x-9,y+30);path.lineTo(x-10.4f,y+30);path.close();
-                poly(c,FLAG_COLORS[row*2+(i>30?1:0)]);
-            }
-            for(int j=0;j<4;j++)for(int k=0;k<6;k++){
-                if(k>2&&(k+j+row)%3==0)continue;
-                int y=base+8*j+Math.round(5*(float)Math.sin(k*.83));
-                int w=7-k;
-                float x=-12-k*10-y*.35f;
-                path.reset();path.moveTo(x,y);path.lineTo(x+w,y);path.lineTo(x+w*.65f,y+w);
-                path.lineTo(x-w*.35f,y+w);path.close();poly(c,FLAG_COLORS[row*2]);
-            }
-        }
     }
     private void paw(Canvas c){
         dot(c,0,10,28,ORANGE);dot(c,-27,-18,10,ORANGE);dot(c,-6,-32,10,ORANGE);
@@ -371,7 +314,6 @@ abstract class RetroAudioFace extends ClusterKit {
         caption(c,22,778,"Windows Media Player");
         menuBar(c,30,new String[]{"File","View","Play","Navigate","Favorites","Help"});
         fill(c,25,114,775,365,BLACK);
-        c.save();c.translate(400,220);c.scale(1.62f,1.62f);flag(c);c.restore();
         bevel(c,31,376,768,384,0xffc5c1b9,true);
         for(int x:new int[]{241,572}){
             fill(c,x,398,x+2,422,0xff878787);fill(c,x+2,398,x+4,422,PAPER);
@@ -380,9 +322,7 @@ abstract class RetroAudioFace extends ClusterKit {
     }
     private void gomWindow(Canvas c){
         fill(c,0,52,800,480,COAL);caption(c,3,797,"GOM Player");
-        gradient(c,5,88,795,350,BLACK,0xff1b1b1b);
-        c.save();c.translate(400,195);c.scale(1.95f,1.95f);paw(c);c.restore();
-        bold(c,"GOM PLAYER",400,314,28,ORANGE,CENTER);
+        fill(c,5,88,795,352,BLACK);
         gradient(c,4,387,796,478,0xff454649,0xff18191c);
         rim(c,3,386,797,479,0xff676769,BLACK);
         round(c,273,401,507,463,30,BLACK);
@@ -396,19 +336,19 @@ abstract class RetroAudioFace extends ClusterKit {
         else gomWindow(c);
         adjusters(c);
     }
+    int dockTop(){return skin==JET?94:skin==REAL?194:skin==MEDIA?114:88;}
+    int dockEnd(){return skin==JET?304:skin==REAL?401:skin==MEDIA?365:352;}
+    int mixerY(){return (dockTop()+dockEnd())/2-385;}
     void drawPanel(Canvas c,boolean gauges){
-        fill(c,0,52,800,480,0xaa000000);
-        int l=gauges?158:241,b=gauges?448:435;
-        bevel(c,l,85,800-l,b,skin==GOM?COAL:skin==JET?0xffefc875:skin==MEDIA?CREAM:SILVER,false);
-        fill(c,l+4,89,796-l,121,skin==GOM?BLACK:skin==JET?0xff634719:0xff001585);
-        bold(c,gauges?"Vehicle Equalizer":"Playlist",l+15,111,17,PAPER,LEFT);
-        bevel(c,764-l,92,791-l,118,SILVER,false);
-        line(c,771-l,99,784-l,111,2,INK);line(c,784-l,99,771-l,111,2,INK);
+        int l=skin==MEDIA?25:skin==REAL?10:5;
+        int top=dockTop(),bottom=dockEnd();
+        int base=skin==GOM?COAL:skin==JET?0xffefc875:skin==MEDIA?CREAM:SILVER;
+        fill(c,l,top,800-l,bottom,base);
         if(!gauges){
-            bevel(c,251,125,549,424,skin==MEDIA?PAPER:BLACK,true);
+            bevel(c,l,top,800-l,bottom,skin==MEDIA?PAPER:BLACK,true);
             return;
         }
-        c.save();c.translate(156,-167);
+        c.save();c.translate(15,mixerY());
         keyLabel(c,14,59,"LIVE");keyLabel(c,77,62,"PEAK");keyLabel(c,390,78,"RESET");
         well(c,149,297,379,327);
         for(int k=0;k<10;k++){
