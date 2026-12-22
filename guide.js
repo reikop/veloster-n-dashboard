@@ -119,6 +119,7 @@ const screens = [
     1,
     '05-performance',
     '회전계와 속도계 사이에 현재 기어가 표시됩니다. 오른쪽 차량 그림에서 네 바퀴의 공기압을, 아래에서 온도와 스로틀, G 포스를 확인하세요.',
+    { '이전 값': '05-performance-held' },
   ],
   [
     '택시',
@@ -382,7 +383,7 @@ const installers = [
   {
     file: 'android.apk',
     launch:
-      'Android 8.0 이상 폰이나 태블릿에 APK를 설치하세요. OTG 어댑터를 준비하고 기기에 OTG 설정이 있으면 켜세요. v1.20.4 Android 설치기로 실차 설치는 미확인입니다.',
+      'Android 8.0 이상 폰이나 태블릿에 APK를 설치하세요. OTG 어댑터를 준비하고 기기에 OTG 설정이 있으면 켜세요. v1.20.5 Android 설치기로 실차 설치는 미확인입니다.',
     connection:
       '폰에서 N 계기판 설치 앱을 열고 설치를 누르세요. 안내에 맞춰 폰에 OTG 어댑터를 꽂고 차량과 데이터 케이블로 연결합니다. 폰의 USB 접근 요청을 확인한 뒤 허용하세요.',
     help: '폰에 USB 접근 요청이 떴는지 확인하세요. 요청이 없으면 폰의 USB 호스트(OTG) 지원 여부와 어댑터, 데이터 케이블을 확인하세요.',
@@ -397,7 +398,7 @@ bindChoice('platforms', (index) => {
   const name = 'vn-installer-' + file;
   byId('filename').textContent = name;
   byId('launch').textContent = launch;
-  byId('download').href = 'https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.4/' + name;
+  byId('download').href = 'https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.5/' + name;
   byId('device-label').textContent = platforms.children[index].textContent;
   byId('connection').textContent = connection;
   byId('device-help').textContent = help;
@@ -711,11 +712,11 @@ const faq = [
   ],
   [
     '계기판에 숫자 대신 대시(—)가 표시돼요.',
-    '처음 받지 못했거나 무효 신호가 들어왔을 때, 연결을 초기화한 뒤에는 새 값이 필요합니다. v1.20.4부터 일반 수치는 1분이 지나도 마지막 값을 보여 줍니다. 수신이 끊기면 실제 상태와 다를 수 있습니다. 경고등과 제어 상태는 2초, 타이어 온도는 30초 기준입니다. 배기온과 e-LSD 작동률은 지원하지 않습니다.',
+    '처음 받지 못했거나 무효 신호가 들어왔을 때, 연결을 초기화한 뒤에는 새 값이 필요합니다. v1.20.5부터 일반 수치는 1분이 지나도 마지막 값을 보여 줍니다. 수신이 끊기면 실제 상태와 다를 수 있습니다. 타이어 온도는 30초, 제어 상태와 경고등은 2초가 지나도 마지막 상태를 유지합니다. 공통 신호 중 하나라도 오래되면 시계 아래에 이전 값 표시가 뜹니다. 배기온과 e-LSD 작동률은 지원하지 않습니다.',
   ],
   [
     '업데이트했는데 길안내가 보이지 않아요.',
-    '설정 → 내비에서 패치 상태와 안내 카드 설정을 확인하세요. v1.20.4 업데이트에는 별도 내비 패치 설치가 포함되지 않습니다. 순정 내비가 길안내 중이고 데이터를 보낼 때만 회전 거리와 도착 시각 등이 나타납니다.',
+    '설정 → 내비에서 패치 상태와 안내 카드 설정을 확인하세요. v1.20.5 업데이트에는 별도 내비 패치 설치가 포함되지 않습니다. 순정 내비가 길안내 중이고 데이터를 보낼 때만 회전 거리와 도착 시각 등이 나타납니다.',
   ],
   [
     'iPhone으로 설치하거나 N Drive를 쓸 수 있나요?',
