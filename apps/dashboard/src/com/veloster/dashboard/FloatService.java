@@ -80,6 +80,7 @@ public final class FloatService extends Service implements Runnable {
         if(bar!=0)statusBarHeight=getResources().getDimensionPixelSize(bar);
         com.veloster.i18n.LanguageSettings.init(this);com.veloster.vehicle.Fonts.load(this);
         com.veloster.vehicle.TpmsCar.load(this);
+        VehicleDash.loadTyreTemperature(prefs());
         wanted=true;client=VehicleDataClient.shared(this);client.start();   // already running when the dashboard handed it over: no gap, values kept
         alive=true;Choreographer.getInstance().postFrameCallback(frame);
     }

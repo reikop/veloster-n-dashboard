@@ -5,7 +5,6 @@
   "조회 중단 · 다시 켜면 재시도": "Stopped · toggle off and on to retry",
   "온도 응답 대기": "Waiting for temperature",
   "공기압 수신 대기": "Waiting for tyre pressure",
-  "타이어 온도 (시험)": "Tyre temperature (trial)",
   "공기압 수신 후 BCM에 조회합니다": "Queries BCM after pressure arrives",
   "응답이 있을 때만 °C로 표시합니다": "Shows °C only on a valid reply",
   "현재 섹터": "Sector",

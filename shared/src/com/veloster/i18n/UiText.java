@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1491);
+        static final Map<String,String> EN=new HashMap<String,String>(1490);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -1019,7 +1019,6 @@ public final class UiText {
             EN.put("타이어 공기압 낮음","Low tire pressure");
             EN.put("타이어 온도","Tyre temperature");
             EN.put("타이어 온도 (4바퀴 묶음)","Tyre temperatures (4 wheels)");
-            EN.put("타이어 온도 (시험)","Tyre temperature (trial)");
             EN.put("타코","Tacho");
             EN.put("탑뷰","Top");
             EN.put("태백 스피드웨이","Taebaek Speedway");

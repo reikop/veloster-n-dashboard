@@ -232,6 +232,7 @@ public final class VehicleDash extends View implements Runnable {
     private VehicleDash(Activity a) { super(a); activity=a; artwork=new ArtworkLoader(a,this);
         initRecords(a);
         android.content.SharedPreferences prefs=ui();
+        loadTyreTemperature(prefs);
         try{android.content.SharedPreferences p=prefs;
             Theme.select(p.getString("theme","n"));
             {int[] o=DashboardPage.parse(p.getString("dashboard_order",null));int h=p.getInt("dashboard_hidden",0);
@@ -246,7 +247,6 @@ public final class VehicleDash extends View implements Runnable {
              }}
             clock12=p.getBoolean("clock_12h",false);
             loadFloat(p);loadSound(a,p);
-            DATA.enableTyreTemperature(p.getBoolean("tyre_temperature_trial",false));
             modeColor=p.getBoolean("mode_color",false);modeScreen=p.getBoolean("mode_screen",false);
             naviOsd=p.getBoolean("navi_osd",true);naviTurn=p.getBoolean("navi_turn",true);naviMini=p.getBoolean("navi_mini",true);naviSafety=p.getBoolean("navi_safety",true);naviAlpha=Math.max(0,Math.min(SettingsPanel.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=DriveModes.validTarget(p.getInt(modeKey(k),DriveModes.DEFAULT[k]));
@@ -1143,7 +1143,7 @@ public final class VehicleDash extends View implements Runnable {
         if(a==SettingsPanel.D_TYRE_ON||a==SettingsPanel.D_TYRE_OFF){
             boolean enabled=a==SettingsPanel.D_TYRE_ON;
             DATA.enableTyreTemperature(enabled);
-            ui().edit().putBoolean("tyre_temperature_trial",enabled).apply();
+            ui().edit().putBoolean(TYRE_PREF,enabled).apply();
             syncModeState();invalidate();return;
         }
         if(a==SettingsPanel.D_COLOR_ON||a==SettingsPanel.D_COLOR_OFF){modeColor=a==SettingsPanel.D_COLOR_ON;ui().edit().putBoolean("mode_color",modeColor).apply();syncModeState();return;}
@@ -1442,6 +1442,13 @@ public final class VehicleDash extends View implements Runnable {
     private void restoreAndRestart(){
         if(!backupRestore(activity)){Toast.makeText(activity,UiText.t("저장해 둔 설정을 읽지 못했습니다."),Toast.LENGTH_LONG).show();return;}
         restartAfterRestore();
+    }
+    // Keep the original key so an explicit off survives upgrades. Both entry points
+    // load it before starting the shared receiver, including a floating-only boot.
+    private static final String TYRE_PREF="tyre_temperature_trial";
+    public static void loadTyreTemperature(android.content.SharedPreferences prefs){
+        try{DATA.enableTyreTemperature(prefs.getBoolean(TYRE_PREF,true));}
+        catch(ClassCastException invalid){DATA.enableTyreTemperature(false);}
     }
     public static Telemetry webTelemetry(){return DATA;}
     public static Activity webOwner(){
