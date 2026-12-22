@@ -39,6 +39,9 @@ public final class LapBoard {
     private final Map<String,String> boards=new HashMap<String,String>();
     private final Map<String,Long> boardAt=new HashMap<String,Long>();
     private String viewing;
+    private final RankingRefresh refresh=new RankingRefresh();
+    private String parsed;
+    private Table cached;
 
     public synchronized void attach(Store s){store=s;}
 
@@ -72,7 +75,12 @@ public final class LapBoard {
         return WAIT;
     }
     /** 공유 중지 (from any ranking): nothing more is sent to any board. What the server already shows stays. */
-    public synchronized void off(){for(String w:WANTS)store.put(w,null);store.put(SHARE,null);status="";}
+    public synchronized void off(){
+        for(String w:WANTS)store.put(w,null);
+        store.put(SHARE,null);status="";
+        boards.clear();boardAt.clear();parsed=null;cached=null;
+        if(viewing!=null)refresh.request();
+    }
     /** For N Drive's ranking dialog: the nickname, consent, status, the layout the board is asked with and this car's
      *  bests on the track (lap, then each sector; -1 where none), as JSON. */
     public synchronized String info(String track,String layout){
@@ -86,7 +94,23 @@ public final class LapBoard {
         return b.append("]}").toString();
     }
     /** The circuit screen shows this track: the next sync fetches its board. */
-    public synchronized void viewing(String track){viewing=track;}
+    public synchronized void viewing(String track){
+        if(track==null||track.startsWith("my")){viewing=null;return;}
+        if(!track.equals(viewing)){viewing=track;refresh.request();}
+    }
+    public synchronized boolean due(long now){
+        if(viewing==null||!refresh.due(now))return false;
+        Long at=boardAt.get(viewing);
+        return at==null||now-at>=BOARD_MS;
+    }
+    public synchronized void failed(long now){if(viewing!=null)refresh.failed(now);}
+    synchronized String message(){return refresh.message();}
+    /** Only parse a new response once, outside the per-frame rendering loop. */
+    synchronized Table standings(String track){
+        String json=boards.get(track);
+        if(parsed!=json){cached=table(json);parsed=json;}
+        return cached;
+    }
     /** The last board of a track as the server sent it (JSON), or null. */
     public synchronized String board(String track){return boards.get(track);}
 
@@ -122,50 +146,76 @@ public final class LapBoard {
     // ---- the server -------------------------------------------------------------------------------------------
     /** Claims a wanted nickname, sends bests that improved, fetches the viewed track's board. vin may be null. */
     public void sync(Net net,String vin,long now){
+        publish(net,vin,now);
+        fetch(net,now);
+    }
+    private void publish(Net net,String vin,long now){
         String want,token;
         synchronized(this){want=store.get("want");token=store.get("token");}
         if(want!=null){
-            if(vin==null){synchronized(this){status=NO_VIN;store.put("want",null);}return;}
+            if(vin==null){synchronized(this){if(want.equals(store.get("want"))){status=NO_VIN;store.put("want",null);}}return;}
             String[] r;
             try{r=net.post("{\"op\":\"claim\",\"vin\":\""+vin+"\",\"nick\":\""+esc(want)+"\""+(token==null?"":",\"token\":\""+token+"\"")+"}");}
-            catch(Exception e){synchronized(this){status=OFFLINE;}return;}
+            catch(Exception e){synchronized(this){if(want.equals(store.get("want")))status=OFFLINE;}return;}
             synchronized(this){
+                // A late claim may preserve ownership but cannot restore withdrawn consent.
+                boolean current=want.equals(store.get("want"));
                 if(r[0].equals("200")){
                     String nick=text(r[1],"nick"),t=text(r[1],"token");
                     if(nick!=null)store.put("nick",nick);
                     if(t!=null&&t.matches("[0-9a-f]{64}"))store.put("token",t);
+                    if(!current)return;
                     store.put("want",null);store.put(SHARE,"1");status=OK;
-                }else if(r[0].equals("409")){store.put("want",null);status=TAKEN;}
+                }else if(!current)return;
+                else if(r[0].equals("409")){store.put("want",null);status=TAKEN;}
                 else if(r[0].equals("403")){store.put("want",null);status=OWNED;}
                 else if(r[0].equals("400")){store.put("want",null);status=NO_VIN;}
                 else{status=OFFLINE;return;}
                 token=store.get("token");
             }
         }
-        boolean shared;
-        synchronized(this){shared=shared();}
-        if(token!=null&&shared)for(String track:Circuits.ids()){
+        if(token==null||!shared())return;
+        for(int i=0;i<Circuits.builtIn();i++){
+            String track=Circuits.id(i);
             String body;
-            synchronized(this){body=pending(track,token);}
+            synchronized(this){
+                if(!shared()||!token.equals(store.get("token")))return;
+                body=pending(track,token);
+            }
             if(body==null)continue;
             String[] r;
-            try{r=net.post(body);}catch(Exception e){synchronized(this){status=OFFLINE;}return;}
+            try{r=net.post(body);}catch(Exception e){synchronized(this){if(shared())status=OFFLINE;}return;}
             synchronized(this){
+                if(!shared()||!token.equals(store.get("token")))return;
                 if(r[0].equals("200")){sent(track);boards.put(track,r[1]);boardAt.put(track,now);status=OK;}
                 else if(r[0].equals("403")){store.put("token",null);status=OWNED;return;}
                 else{status=OFFLINE;return;}
             }
         }
-        String track,layout;
+    }
+    /** A panel can read a public board even when registration or publication failed. */
+    public void fetch(Net net,long now){
+        String track,layout,token;
         synchronized(this){
+            if(!due(now))return;
             track=viewing;
-            if(track==null||boardAt.containsKey(track)&&now-boardAt.get(track)<BOARD_MS)return;
-            layout=lastLayout(track);
+            token=shared()?store.get("token"):null;
+            layout=token==null?null:lastLayout(track);
+            if(layout==null)layout=CircuitSession.layout(track);
         }
+        String query="?track="+track+"&layout="+layout;
         try{
-            String[] r=net.get("?track="+track+(layout==null?"":"&layout="+layout),shared?token:null);
-            synchronized(this){if(r[0].equals("200")){boards.put(track,r[1]);boardAt.put(track,now);}}
-        }catch(Exception e){synchronized(this){status=OFFLINE;}}
+            String[] r=net.get(query,token);
+            if(token!=null&&"403".equals(r[0])){token=null;r=net.get(query,null);}
+            synchronized(this){
+                if(!track.equals(viewing)||token!=null&&(!shared()||!token.equals(store.get("token"))))return;
+                if(!"200".equals(r[0])||!track.equals(text(r[1],"track"))){failed(now);return;}
+                Table result=table(r[1]);
+                if(result==null){failed(now);return;}
+                boards.put(track,r[1]);boardAt.put(track,now);refresh.reset();
+                parsed=r[1];cached=result;
+            }
+        }catch(Exception e){synchronized(this){if(track.equals(viewing))failed(now);}}
     }
     /** The newest layout this car timed on the track. */
     private String lastLayout(String track){
@@ -209,7 +259,7 @@ public final class LapBoard {
         return m.find()?m.group(1).replaceAll("\\\\(.)","$1"):null;
     }
     /** The ranking panel opened on this track: the next sync fetches its board again. */
-    public synchronized void refresh(String track){boardAt.remove(track);viewing=track;}
+    public synchronized void refresh(String track){boardAt.remove(track);viewing=null;viewing(track);}
 
     /** A board for the ranking panel. Tab 0 is the lap, tab n the sector Sn of the layout the board was asked with.
      *  Ranks share a place on equal times. myRank is 0 and myMs -1 where this car has no time (or no token was sent). */

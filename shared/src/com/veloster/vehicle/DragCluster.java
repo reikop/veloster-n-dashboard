@@ -351,7 +351,7 @@ final class DragCluster extends ClusterKit {
         bold(c,rankValue(DragBoard.LIVE.best(rankTab)),747,189,20,GR,R);
         if(DragBoard.LIVE.run(rankTab)!=null)bold(c,"›",767,190,22,GR,C);
         if(board==null||board.names[rankTab].length==0){
-            bold(c,t(board==null?"인터넷 연결 시 갱신":"아직 등록된 기록이 없습니다"),532,309,19,MU,C);
+            bold(c,t(board==null?DragBoard.LIVE.message():"아직 등록된 기록이 없습니다"),532,309,19,MU,C);
         }else for(int j=0;j<Math.min(6,board.names[rankTab].length);j++){
             int y=236+j*36;
             String name=board.names[rankTab][j];
@@ -362,7 +362,7 @@ final class DragCluster extends ClusterKit {
             if(board.runs[rankTab]!=null&&board.runs[rankTab][j]!=null)bold(c,"›",767,y,22,ACC,C);
             fill(c,290,y+10,775,y+11,0xff21374c);
         }
-        bold(c,t("웹앱 설정에서 드래그 랭킹 참여"),532,457,15,MU,C);
+        bold(c,t("내 기록 공유는 N Drive에서 선택"),532,457,15,MU,C);
     }
 
     private void selectRun(String owner,String data){

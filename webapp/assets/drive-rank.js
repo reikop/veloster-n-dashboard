@@ -5,7 +5,7 @@
 // board, 공유 중지 in any of them stops every board.
 const DriveRank=(()=>{
  const dialog=$('roadBoard'),tabs=$('rbTabs'),rows=$('rbRows'),note=$('rbNote'),form=$('rbForm');
- const words={NONE:'한 번 참여하면 서킷·와인딩·드래그 기록이 모두 공개됩니다.',WAIT:'차량의 인터넷 연결을 기다리고 있습니다.',
+ const words={NONE:'순위는 참여 없이 볼 수 있습니다. 한 번 참여하면 서킷·와인딩·드래그 기록이 모두 공개됩니다.',WAIT:'랭킹 참여 요청을 처리하는 중입니다.',
   BUSY:'다른 랭킹의 닉네임 등록이 진행 중입니다.',BAD:'한글·영문·숫자·공백·_·-로 2~16자를 입력하세요.',TAKEN:'이미 사용 중인 닉네임입니다.',
   PHONE:'차량에서 선택한 휴대폰으로 연결하세요.',OWNED:'이 차량의 기존 등록 정보를 복원해 주세요.',
   NO_VIN:'차대번호를 확인할 수 없습니다.',OFFLINE:'차량에서 다음 연결 때 다시 시도합니다.'};
@@ -153,7 +153,7 @@ const DriveRank=(()=>{
  // r: a road, null for drag; circuit: {id,name} for a circuit board.
  function open(r,back,circuit){
   track=circuit||null;drag=!r&&!track;road=r;reverse=back;slot=drag?2:0;
-  $('rbConsent').textContent='한 번 참여하면 서킷·와인딩·드래그 순위에 모두 적용됩니다. 이 차의 기존 및 이후 기록을 닉네임과 함께 공개합니다: '+
+  $('rbConsent').textContent='한 번 참여하면 서킷·와인딩·드래그 순위에 모두 적용됩니다. 이 차의 기존 및 이후 기록 중 다음 항목을 닉네임과 함께 공개합니다. '+
    '서킷별 최고 랩 타임과 섹터 시간, 와인딩 코스·방향별 완주 횟수와 섹터 통과 횟수, 드래그 종목별 최고 기록(반응 시간, 0–60·0–100 km/h, 201 m 시간과 통과 속도) 및 해당 주행의 출발·최고 RPM, 최고 속도와 변속별 단수·시간·속도·전후 RPM. '+
    'GPS 좌표와 주행 기록은 전송하지 않습니다. 공유를 중지하면 세 순위 모두 이후 전송을 멈춥니다.';
   $('roadBoardTitle').textContent=track?track.name+' 순위':drag?'드래그 순위':r.name+' 순위';

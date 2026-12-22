@@ -385,8 +385,12 @@ final class CircuitCluster extends ClusterKit {
     /** 서킷 순위 (reikop.io, through the phone): the lap and each sector of the layout this car timed last. */
     private void circuitRank(Canvas c){
         String id=session.circuit>=0?Circuits.id(session.circuit):null;
-        LapBoard.LIVE.viewing(id);   // fetched through the phone only while this panel is open
-        LapBoard.Table board=id==null?null:LapBoard.table(LapBoard.LIVE.board(id));
+        LapBoard.LIVE.viewing(id);
+        if(id==null||session.circuit>=Circuits.builtIn()){
+            fitLabel(c,t(id==null?"서킷을 선택하세요":"직접 기록한 코스는 순위가 없습니다"),494,242,16,280,MU);
+            return;
+        }
+        LapBoard.Table board=id==null?null:LapBoard.LIVE.standings(id);
         int count=board==null?1:board.tabs();
         if(rankTab>=count)rankTab=0;
         String[] tabs=new String[count];
@@ -420,7 +424,7 @@ final class CircuitCluster extends ClusterKit {
         bold(c,t("내 차량")+(myRank>0?"  #"+myRank:""),494,179,17,SEA,Paint.Align.LEFT);
         bold(c,myValue,775,179,18,SEA,Paint.Align.RIGHT);
         if(names==null||names.length==0){
-            fitLabel(c,t(names==null?"인터넷 연결 시 갱신":"아직 등록된 기록이 없습니다"),494,242,16,280,MU);
+            fitLabel(c,t(names==null?(winding?"인터넷 연결 시 갱신":LapBoard.LIVE.message()):"아직 등록된 기록이 없습니다"),494,242,16,280,MU);
         }else for(int j=0;j<Math.min(6,names.length);j++){
             float y=225+j*37;
             bold(c,"#"+ranks[j],494,y,16,ACC,Paint.Align.LEFT);
@@ -428,7 +432,7 @@ final class CircuitCluster extends ClusterKit {
             bold(c,values[j],775,y,16,TX,Paint.Align.RIGHT);
             line(c,494,y+10,775,y+10,1,EDGE);
         }
-        fitLabel(c,t("랭킹 참여는 웹앱에서"),494,458,14,280,MU);
+        fitLabel(c,t("내 기록 공유는 N Drive에서 선택"),494,458,14,280,MU);
     }
     private String remaining(double metres){
         return metres<1000?Math.round(metres)+" m":Fmt.f("%.2f km",metres/1000);
@@ -516,7 +520,7 @@ final class CircuitCluster extends ClusterKit {
         }
         if(circuitRanking&&x>=480&&x<790&&y>=104&&y<150){
             String id=session.circuit>=0?Circuits.id(session.circuit):null;
-            LapBoard.Table board=id==null?null:LapBoard.table(LapBoard.LIVE.board(id));
+            LapBoard.Table board=id==null?null:LapBoard.LIVE.standings(id);
             int count=board==null?1:board.tabs();
             rankTab=Math.min(count-1,(int)((x-480)*count/310));
             return true;

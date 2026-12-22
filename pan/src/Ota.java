@@ -6,6 +6,9 @@ import android.content.pm.*;
 import android.os.*;
 import android.util.Log;
 import com.veloster.carplayhub.usb.*;
+import com.veloster.vehicle.DragBoard;
+import com.veloster.vehicle.LapBoard;
+import com.veloster.vehicle.RankingRefresh;
 import java.io.*;
 import java.net.NetworkInterface;
 import java.util.*;
@@ -38,7 +41,7 @@ final class Ota {
     static boolean verified(){return recentlyVerified(SystemClock.elapsedRealtime());}
     static String netError="";
     static final InternetRecovery recovery=new InternetRecovery();
-    static boolean keepLink(){return busy()||state==State.FETCH||current!=null||probing||EnginePackService.running||DiagScreen.sending;}
+    static boolean keepLink(){return busy()||state==State.FETCH||current!=null||probing||readingRanks||EnginePackService.running||DiagScreen.sending;}
     private static volatile int pathEpoch;
     private static boolean probing;
     private static long probeAfter;
@@ -178,16 +181,52 @@ final class Ota {
         if(on)download();
     }
     static boolean enabled(){return state==State.OFFER||state==State.READY;}
+    // Read on panel open, even during a cached internet check or a GitHub outage. Reuse the
+    // same serial worker and PAN route so a board never races the updater for a temporary route.
+    private static boolean readingRanks;
+    private static final Runnable rankWakeup=new Runnable(){public void run(){
+        main.post(new Runnable(){public void run(){readRanks();}});
+    }};
+    private static void readRanks(){
+        if(address==null||readingRanks||busy())return;
+        long now=SystemClock.elapsedRealtime();
+        if(!DragBoard.LIVE.due(now)&&!LapBoard.LIVE.due(now))return;
+        final int id=pathEpoch;
+        final PanAddress pan=address;
+        final InternetUsage meter=usage;
+        readingRanks=true;
+        worker.execute(new Runnable(){public void run(){
+            Stop stop=new Stop(){public boolean stopped(){return id!=pathEpoch;}};
+            try{
+                long at=SystemClock.elapsedRealtime();
+                if(stop.stopped()||!DragBoard.LIVE.due(at)&&!LapBoard.LIVE.due(at))return;
+                ReleaseHttp http=client(pan,meter);
+                DriveSync.readDrag(context,http,stop,at);
+                if(!stop.stopped())LapSync.read(context,http,stop,SystemClock.elapsedRealtime());
+            }catch(Exception e){
+                if(!stop.stopped()){
+                    long at=SystemClock.elapsedRealtime();
+                    if(DragBoard.LIVE.due(at))DragBoard.LIVE.failed(at);
+                    if(LapBoard.LIVE.due(at))LapBoard.LIVE.failed(at);
+                }
+            }finally{
+                main.post(new Runnable(){public void run(){readingRanks=false;}});
+            }
+        }});
+    }
     static void connected(Context c,PanAddress p,InternetUsage meter){
         usage=meter;
         context=c.getApplicationContext();
         address=p;
+        RankingRefresh.connected(rankWakeup);
+        readRanks();
         if(!busy()&&state!=State.READY&&state!=State.FETCH&&state!=State.CHECK
             &&SystemClock.elapsedRealtime()>=next)check();
     }
     static void offline(){
         if(address==null)return;
         usage=null;
+        RankingRefresh.connected(null);
         recovery.pathLost();address=null;next=verifiedUntil=0;netError="";probing=false;pathEpoch++;probeAfter=probeFailures=0;
         if(busy()||state==State.READY)return;
         if(current!=null)current.cancelled=true;
