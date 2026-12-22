@@ -62,9 +62,6 @@ final class HscanDataClient {
             if(tyreSession<0||tyreSession==lastTyreSession||!active||!gate.accepts()||!data.hasTyrePressure(now)
                 ||(tyreWorker!=null&&tyreWorker.isAlive()))return;
             lastTyreSession=tyreSession;
-            if(!"eng.vmadmin.20250902.081552".equals(android.os.Build.VERSION.INCREMENTAL)){
-                data.endTyreSession(tyreSession);return;
-            }
             final Gate live=new Gate(){public boolean accepts(){return active&&gate.accepts()&&data.tyreSession()==tyreSession;}};
             Thread worker=new Thread(new Runnable(){public void run(){
                 try{

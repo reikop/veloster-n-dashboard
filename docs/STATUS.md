@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-22**. Both car apps and all installers use **1.20.5**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-22**. Both car apps and all installers use **1.20.6**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -19,11 +19,13 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 ## Current release
 
+[N Dashboard 1.20.6 (59) and My Apps 1.20.6 (45)](releases/v1.20.6.md) add five Retro Audio skins and eight scenes. Firmware build numbers no longer limit tyre temperature requests. Drag and circuit boards load independently of sharing and the GitHub connectivity probe. Publishing requires consent. Host tests covered simulated sensor replies and uploads, and anonymous reads of all six circuit boards and the drag board. In-car testing is pending.
+
+## Previous releases
+
 [N Dashboard 1.20.5 (58) and My Apps 1.20.5 (44)](releases/v1.20.5.md) keep the last readings, tyre temperatures, control status and warning lamps visible. Version 1.20.4 was tagged without publishing a release. A held value may differ from the current vehicle state. Live calculations retain the original timestamps. Visible favourites control startup and background work. My Car can finish loading on first launch. N-Amp restores its layout and adds iPod and USB lists. Tyre temperatures default to on for supported Korean JSN units unless explicitly disabled. Verified on the host and emulator. In-car startup, audio and long-running behaviour still need checking.
 
 [N Dashboard 1.20.3 (56) and My Apps 1.20.3 (42)](releases/v1.20.3.md) add N-Amp (beta), opt-in tyre temperatures and door status to the dashboard. Screens share telemetry, defer loading and store opaque backgrounds in 16-bit colour. Artwork stays visible until the home screen takes over. N-Amp uses Android’s audio recording permission for playback visualisation while visible. It does not open the microphone or save or send audio. Host tests and emulator checks do not establish in-car performance, audio and iPod support, wheel order, or door and warning lamp behaviour. My Apps receives a version bump only.
-
-## Previous releases
 
 [N Dashboard 1.20.2 (55) and My Apps 1.20.2 (41)](releases/v1.20.2.md) give the circuit screen the winding roads' header and ranking panel (lap and sector tabs, this car's place, the first six) and open circuit standings in N Drive's shared ranking dialog. One opt-in now covers the circuit, winding and drag rankings (and 공유 중지 stops all three); before, a winding or drag claim also posted circuit laps without asking. The head unit fetches a board only while its panel is open, and the app-link route now carries the circuit commands. Host tests and rendered screens only; not yet in the car. My Apps receives a version bump only.
 
@@ -76,6 +78,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-22 · [1.20.6 변경 내역](releases/v1.20.6.md)**
+
+N 계기판 1.20.6(59)과 내 앱 1.20.6(45)입니다. 레트로오디오에 스킨 5종과 장면 8종을 넣었습니다. 타이어 온도는 빌드 번호로 조회를 막지 않습니다. 드래그와 서킷 공개 순위를 열면 연결 확인 주기와 관계없이 요청하며 기록 업로드에는 동의가 필요합니다. 호스트에서 모의 온도 응답·공유 중지와 공개 순위 조회를 시험했습니다. 실차는 미확인입니다.
 
 **2026-12-22 · [1.20.5 변경 내역](releases/v1.20.5.md)**
 

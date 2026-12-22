@@ -49,7 +49,7 @@ import android.media.audiofx.Visualizer;
 import java.util.concurrent.TimeUnit;
 public class AmpCaptureHarness {
     static void awaitRate(AmpSpectrum s,int expected)throws Exception{
-        float[] bars=new float[32],caps=new float[32],wave=new float[76];
+        float[] bars=new float[32],caps=new float[32],wave=new float[AmpSpectrum.SAMPLES];
         long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(2);
         while(s.copy(bars,caps,wave,100)!=expected){
             assert System.nanoTime()<deadline:"did not recover "+expected;

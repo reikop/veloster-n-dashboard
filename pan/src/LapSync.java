@@ -104,16 +104,24 @@ final class LapSync {
             }finally{r.close();}
         }catch(java.io.IOException e){return com.veloster.vehicle.LapLog.HEADER+"\n";}
     }
+    private static LapBoard.Net network(final ReleaseHttp http,final ReleaseFile.Stop stop){
+        return new LapBoard.Net(){
+            public String[] post(String json)throws Exception{return http.laps(null,json,null,stop);}
+            public String[] get(String query,String token)throws Exception{return http.laps(query,null,token,stop);}
+        };
+    }
+    static void read(Context c,ReleaseHttp http,ReleaseFile.Stop stop,long now){
+        if(!LapBoard.LIVE.due(now))return;
+        attach(c);
+        LapBoard.LIVE.fetch(network(http,stop),now);
+    }
     /** On the internet worker: never throws, failures only wait for the next probe. */
     static void run(Context c,final ReleaseHttp http,final ReleaseFile.Stop stop){
         if(c==null)return;
         try{
             attach(c);
             String vin=LapBoard.WAIT.equals(LapBoard.LIVE.status())?VehicleIdentity.vin(c):null;
-            LapBoard.LIVE.sync(new LapBoard.Net(){
-                public String[] post(String json)throws Exception{return http.laps(null,json,null,stop);}
-                public String[] get(String query,String token)throws Exception{return http.laps(query,null,token,stop);}
-            },vin,android.os.SystemClock.elapsedRealtime());
+            LapBoard.LIVE.sync(network(http,stop),vin,android.os.SystemClock.elapsedRealtime());
             android.util.Log.i("N-PAN","laps="+LapBoard.LIVE.status());
         }catch(RuntimeException e){android.util.Log.w("N-PAN","laps=ERROR "+e.getClass().getSimpleName());}
     }

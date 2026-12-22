@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1489);
+        static final Map<String,String> EN=new HashMap<String,String>(1497);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -89,7 +89,6 @@ public final class UiText {
             EN.put("N 에이펙스","N APEX");
             EN.put("N 퍼포먼스 화면","N Performance screen");
             EN.put("NEMESIS 녹음 음원 6종","Six NEMESIS recording profiles");
-            EN.put("N앰프","N-Amp");
             EN.put("OFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.","OFF: returns to normal USB mode and can drop the PC connection.");
             EN.put("OFF는 PC 연결을 끊을 수 있습니다 · 시동을 껐다 켜면 저절로 꺼집니다","OFF can drop the PC connection · it switches off by itself when the engine restarts");
             EN.put("R · 부스트","R · boost");
@@ -152,6 +151,7 @@ public final class UiText {
             EN.put("개입 없음","No intervention");
             EN.put("거리","Distance");
             EN.put("거리·시간 요금","Distance/time");
+            EN.put("거원 제트오디오","COWON Jet-Audio");
             EN.put("검색 요청 실패: ","Discovery request failed: ");
             EN.put("검색 종료","Stop discovery");
             EN.put("검색 종료 상태를 확인하지 못했습니다.","Could not confirm that discovery stopped.");
@@ -186,6 +186,7 @@ public final class UiText {
             EN.put("곡명 · 가수 · 앨범 표지","Title · Artist · Cover");
             EN.put("곡선 타코","Curved tach");
             EN.put("곧 출발","Get ready");
+            EN.put("곰플레이어","GOM Player");
             EN.put("공기압 수신 대기","Waiting for tyre pressure");
             EN.put("공기압 수신 후 BCM에 조회합니다","Queries BCM after pressure arrives");
             EN.put("공장 출고 설정","Factory setting");
@@ -265,6 +266,7 @@ public final class UiText {
             EN.put("낮은 톤","Low tone");
             EN.put("내 구성","Custom");
             EN.put("내 구성 편집","Edit custom readings");
+            EN.put("내 기록 공유는 N Drive에서 선택","Choose sharing in N Drive");
             EN.put("내 모양","My layout");
             EN.put("내 앱","My Apps");
             EN.put("내 앱 / My Apps","My Apps");
@@ -347,13 +349,13 @@ public final class UiText {
             EN.put("람보","Lambo");
             EN.put("랩","Lap");
             EN.put("랩 타이머","Lap timer");
-            EN.put("랭킹 참여는 웹앱에서","Join the leaderboard in the web app");
             EN.put("레드","Red");
             EN.put("레드 링","Red ring");
             EN.put("레이스","Race");
             EN.put("레이스 버저","Race buzzer");
             EN.put("레인보우","Rainbow");
             EN.put("레트로","Retro");
+            EN.put("레트로오디오","Retro Audio");
             EN.put("로그를 모두 삭제하지 못했습니다","Some logs could not be deleted");
             EN.put("로그를 삭제했습니다","Logs deleted");
             EN.put("로즈","Rose");
@@ -519,6 +521,7 @@ public final class UiText {
             EN.put("서킷 지도·랩 타임","Circuit map · lap times");
             EN.put("서킷 트랙","Racetrack");
             EN.put("서킷까지 %s","%s to the circuit");
+            EN.put("서킷을 선택하세요","Choose a circuit");
             EN.put("서툰이야기 (Poor Story)","Poor Story");
             EN.put("선 그래프","Line");
             EN.put("선택","Select");
@@ -575,6 +578,8 @@ public final class UiText {
             EN.put("순간 연료소모","Fuel rate");
             EN.put("순간 연비","Instant economy");
             EN.put("순위","Ranks");
+            EN.put("순위 불러오는 중…","Loading rankings…");
+            EN.put("순위 조회 실패 · 다시 시도합니다","Rankings unavailable · Retrying");
             EN.put("순정","Stock");
             EN.put("순정 N 모드 서비스의 주행 모드 알림을 읽기만 합니다","Only reads the stock N-mode service's drive-mode notices");
             EN.put("순정 · 앱에 포함된 글꼴 · 내비에 설치된 글꼴","Factory, in-app and installed fonts");
@@ -594,6 +599,7 @@ public final class UiText {
             EN.put("스로틀","Throttle");
             EN.put("스로틀 %","Throttle %");
             EN.put("스로틀 개도","Throttle position");
+            EN.put("스킨","Skin");
             EN.put("스타일","Style");
             EN.put("스튜디오","Studio");
             EN.put("스펙트럼·재생 목록","Spectrum and playlist");
@@ -757,7 +763,6 @@ public final class UiText {
             EN.put("원형 RPM·다운시프트","Round rpm · downshift");
             EN.put("원형 게이지","Round gauges");
             EN.put("원형 계기 · 주야간 조명","Dials · Day/Night");
-            EN.put("웹앱 설정에서 드래그 랭킹 참여","Join Drag rankings in web app settings");
             EN.put("위","Top");
             EN.put("위치를 바꿀 칸","Choose a slot to swap");
             EN.put("유리 톡","Glass tap");
@@ -927,6 +932,7 @@ public final class UiText {
             EN.put("직전 코너 최대 횡가속","Last corner's peak lateral G");
             EN.put("직전 코너 최저 속도","Last corner's lowest speed");
             EN.put("직접 고르기","Pick myself");
+            EN.put("직접 기록한 코스는 순위가 없습니다","No rankings for custom courses");
             EN.put("직접 선택","Chosen by you");
             EN.put("직진","Straight");
             EN.put("진하게","Solid");

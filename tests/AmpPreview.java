@@ -13,7 +13,7 @@ public final class AmpPreview {
         r.draw(c,800,height,false,data,time,6500,false,state.snapshot(time));
         return c;
     }
-    private static void check(boolean ok){if(!ok)throw new AssertionError("N-Amp");}
+    private static void check(boolean ok){if(!ok)throw new AssertionError("Retro Audio");}
     public static void render(String folder)throws Exception{
         UiText.configure("ko","ko");
         PitRenderer r=new PitRenderer();
@@ -22,7 +22,7 @@ public final class AmpPreview {
         MediaState state=new MediaState();
         Canvas blank=frame(r,state,480,800);blank.write(folder+"/namp-idle.png");
         check(blank.texts.contains("재생 중인 곡 없음")&&r.amp.session()==0);
-        check(blank.texts.contains("N앰프"));
+        check(blank.texts.contains("레트로오디오"));
         check(blank.texts.contains("--")&&blank.texts.contains("WAVE"));
         check(r.screenTap(DashboardPage.NAMP,78,153)&&frame(r,state,480,900).texts.contains("FFT"));
         check(r.screenTap(DashboardPage.NAMP,78,153));
@@ -54,6 +54,162 @@ public final class AmpPreview {
         sample(0,3580);
         check(live.texts.contains("3580")&&live.texts.contains("엔진 회전수"));
         live.write(folder+"/namp.png");
+        UiText.configure("en","en");
+        PitRenderer englishDeck=new PitRenderer();
+        englishDeck.setPage(DashboardPage.NAMP);
+        englishDeck.setTabScroll(DashboardPage.reveal(DashboardPage.NAMP,0));
+        englishDeck.amp().restore(0,0,1);
+        englishDeck.amp().spectrum=new AmpSpectrum(15);
+        englishDeck.amp().spectrum.accept(fft,wave,44100,1050);
+        MediaState en=new MediaState();
+        en.update(2,true,"Night Drive",true,"Neon City",true,93000,true,228000,false,1000);
+        en.playback(2,1);
+        frame(englishDeck,en,480,1100);
+        englishDeck.amp().setQueue(new AmpQueue(new long[tracks.length],new String[]{"Night Drive","Glass Road","After Hours","2 AM","Neon Boulevard","Low Light","Skyline","Summer Tape","Old Cassette"},"Night Drive"));
+        frame(englishDeck,en,480,1100).write(folder+"/namp-en.png");
+        check(englishDeck.amp().tap(395,68));
+        check(englishDeck.amp().skin==RetroAudioFace.JET);
+        frame(englishDeck,en,425,1100).write(folder+"/retro-jet-en.png");
+        englishDeck.trim(-1);
+        UiText.configure("ko","ko");
+        // A single short peak between the old 76 sampled points must be visible.
+        byte[] impulse=new byte[1024];
+        java.util.Arrays.fill(impulse,(byte)128);
+        r.amp.spectrum.accept(fft,impulse,44100,1050);
+        Canvas silent=frame(r,state,480,1100);
+        impulse[3]=(byte)255;
+        r.amp.spectrum.accept(fft,impulse,44100,1050);
+        check(frame(r,state,480,1100).pixel(40,145)!=silent.pixel(40,145));
+        r.amp.spectrum.accept(fft,wave,44100,1050);
+        int original=r.amp.layout();
+        java.lang.reflect.Field face=NAmpCluster.class.getDeclaredField("face");
+        face.setAccessible(true);
+        NAmpCluster invalid=new NAmpCluster();
+        invalid.restore(7<<15,0,1);
+        check(invalid.layout()==0);
+        for(int skin=1;skin<=5;skin++){
+            android.graphics.Bitmap old=(android.graphics.Bitmap)face.get(r.amp);
+            int choice=skin%5;
+            check(r.screenTap(DashboardPage.NAMP,skin==1?395:659,68));
+            check(old.isRecycled());
+            Canvas changed=frame(r,state,480,1100);
+            check(r.amp.skin==choice&&r.amp.consume()==NAmpCluster.NONE);
+            check(changed.texts.contains("네온시티 - Night Drive")&&r.amp.session()==15);
+            check(changed.texts.contains("유리빛 도로")== (choice<=2));
+            check(changed.texts.contains("3580")== (choice<=1));
+            if(choice==0)break;
+            if(choice==2){
+                check(changed.texts.contains("Fire"));
+                r.amp.spectrum=null;
+                Canvas noSignal=frame(r,state,480,1100);
+                check(noSignal.pixel(560,320)!=changed.pixel(560,320));
+                r.amp.spectrum=new AmpSpectrum(15);
+                r.amp.spectrum.accept(fft,wave,44100,1050);
+            }
+            changed.write(folder+"/retro-audio-"+choice+".png");
+            if(choice<=2){
+                check(r.amp.beginAdjust(154,choice==1?453:314));
+                r.amp.adjust(154,choice==1?411:272,true);
+                check(frame(r,state,480,1100).texts.contains("새벽 두 시"));
+                check(r.amp.tap(298,choice==1?412:215));
+                check(frame(r,state,480,1100).texts.contains("유리빛 도로"));
+            }
+            NAmpCluster copy=new NAmpCluster();
+            copy.restore(r.amp.layout(),0,1);
+            check(copy.skin==choice&&copy.layout()==r.amp.layout());
+            int ty=r.amp.transportY(),tx=r.amp.transportX();
+            boolean desktop=choice==2||choice==3;
+            check(r.amp.tap(tx+(desktop?140:20),ty)&&r.amp.consume()==-1);
+            check(r.amp.tap(tx+180,ty)&&r.amp.consume()==1);
+            check(r.amp.tap(tx+(desktop?60:100),ty)&&r.amp.consume()==0);
+            check(r.amp.beginAdjust(r.amp.gainX(),r.amp.adjustY())&&r.amp.adjustingDisplay());
+            r.amp.adjust(r.amp.gainX()+32,r.amp.adjustY(),true);
+            check(r.amp.sensitivity()==0);
+            int sx=r.amp.switchesX(),sy=r.amp.switchesY();
+            check(r.amp.tap(sx+30,sy));
+            int keyY=choice==1?452:choice==2?426:r.amp.dockTop()+170;
+            check(r.amp.tap(740,keyY)&&r.amp.tap(740,keyY));
+            Canvas mixer=frame(r,state,425,1100);
+            check(mixer.texts.contains("°C")&&mixer.texts.contains("3580")&&r.amp.tap(740,keyY));
+            mixer.write(folder+"/mixer-"+choice+".png");
+            check(r.amp.tap(sx+96,sy));
+            Canvas list=frame(r,state,480,1100);
+            check(list.texts.contains("유리빛 도로"));
+            list.write(folder+"/playlist-"+choice+".png");
+            check(r.amp.tap(sx+96,sy));
+            int before=r.amp.layout();
+            if(choice==RetroAudioFace.JET){
+                check(!r.amp.tap(122,119)&&r.amp.layout()==before);
+                // Jet-Audio always renders the same spectrum regardless of the saved scope.
+                r.amp.restore(before^1,0,1);
+                Canvas other=frame(r,state,480,1100);
+                for(int x=54;x<444;x++)for(int y=104;y<150;y++)
+                    check(changed.pixel(x,y)==other.pixel(x,y));
+                r.amp.restore(before,0,1);
+                frame(r,state,425,1100).write(folder+"/retro-bars-1.png");
+                continue;
+            }
+            if(choice>=3){
+                for(int i=0;i<4;i++){
+                    int saved=r.amp.layout();
+                    NAmpCluster restoredFilm=new NAmpCluster();
+                    restoredFilm.restore(saved,0,1);
+                    check(restoredFilm.layout()==saved);
+                    Canvas movie=frame(r,state,480,1100+50*i);
+                    if(choice==RetroAudioFace.GOM&&i==3){
+                        int left=800,right=0,top=480,bottom=0;
+                        for(int y=88;y<352;y++)for(int x=5;x<795;x++){
+                            if((movie.pixel(x,y)&0xffffff)==0)continue;
+                            left=Math.min(x,left);right=Math.max(x,right);
+                            top=Math.min(y,top);bottom=Math.max(y,bottom);
+                        }
+                        if(right-left+1!=56||bottom-top+1!=29)
+                            throw new AssertionError("DVD size "+(right-left+1)+"x"+(bottom-top+1));
+                    }
+                    movie.write(folder+"/film-"+choice+"-"+i+".png");
+                    check(r.amp.tap(400,i%2==0?210:337)&&r.amp.layout()!=saved&&r.amp.consume()==NAmpCluster.NONE);
+                }
+                check(before==r.amp.layout());
+                continue;
+            }
+            int x=540,y=200;
+            check(r.amp.tap(x,y)&&r.amp.layout()!=before);
+            if(choice==2)check(r.amp.tap(x,y));
+            frame(r,state,425,1100).write(folder+"/retro-bars-"+choice+".png");
+            check(r.amp.tap(x,y)&&r.amp.layout()==before);
+        }
+        check(r.amp.layout()==original);
+        check(r.amp.skin==RetroAudioFace.WINAMP);
+        RetroScenes tour=new RetroScenes();
+        for(int step=0;step<660;step++)check(tour.render(0,step*100,70,3600,.2f));
+        NAmpCluster perSkin=new NAmpCluster();
+        perSkin.restore(3<<15,0,1);
+        check(perSkin.tap(320,200)&&perSkin.tap(650,65)&&perSkin.tap(320,200)&&perSkin.tap(320,200));
+        int pair=perSkin.layout();
+        check(((pair>>20)&3)==1&&((pair>>22)&3)==2);
+        perSkin.restore(pair,0,1);check(perSkin.layout()==pair);
+        // The DVD mark remains fully visible through changes of direction and tint.
+        RetroScenes dvd=new RetroScenes();
+        int lastInk=0,changes=0;
+        for(int step=0;step<100;step++){
+            dvd.render(7,step*100,0,0,0);
+            int ink=0,lit=0;
+            for(int pixel:dvd.pixels)if(pixel!=0xff000000){lit++;ink=pixel;}
+            check(lit>1200&&dvd.dvdX>=0&&dvd.dvdX<=1&&dvd.dvdY>=0&&dvd.dvdY<=1);
+            if(lastInk!=0&&lastInk!=ink)changes++;
+            lastInk=ink;
+        }
+        check(changes>=7);
+        for(int n=0;n<8;n++){
+            RetroScenes scene=new RetroScenes();
+            check(scene.render(n,1100,Float.NaN,Float.NaN,0));
+            int[] still=scene.pixels.clone();
+            float firstX=scene.dvdX,firstY=scene.dvdY;
+            check(!scene.render(n,1110,0,0,0));
+            for(int i=1;i<6;i++)check(scene.render(n,1100+i*50,83,3700,.6f));
+            if(n==7)check(firstX!=scene.dvdX&&firstY!=scene.dvdY);
+            else check(!java.util.Arrays.equals(still,scene.pixels));
+        }
         check(r.screenTap(DashboardPage.NAMP,78,154));
         Canvas bars=frame(r,state,480,1110);
         check(bars.pixel(40,165)!=live.pixel(40,165));
@@ -183,11 +339,11 @@ public final class AmpPreview {
         check(frame(r,state,480,100000).texts.contains("--"));
         data.clear();r.setListOpen(true);
         Canvas menu=frame(r,state,480,1400);
-        check(java.util.Collections.frequency(menu.texts,"N앰프")==2);
+        check(java.util.Collections.frequency(menu.texts,"레트로오디오")==2);
         menu.write(folder+"/namp-menu.png");
         UiText.configure("en","en");
         Canvas english=frame(r,state,480,1500);
-        check(java.util.Collections.frequency(english.texts,"N-Amp")==2);
+        check(java.util.Collections.frequency(english.texts,"Retro Audio")==2);
         english.write(folder+"/namp-menu-en.png");
         r.trim(-1);
         DashboardPage.setCurrent(DashboardPage.OVERVIEW);UiText.configure("en","en");

@@ -8,7 +8,7 @@ See [Language settings](LANGUAGES.md) for Korean/English selection. Button label
 
 **Installing the apps and enabling a way to reopen them are separate steps.** The APKs do not automatically appear in the factory home menu. The recommended path is installation → first ADB launch → enable the v10 [quick-entry shortcut](QUICK_ENTRY.md) → verify reopening from HOME. OEM menu modification is an optional fallback, not a requirement for every user.
 
-This procedure is limited to **product `jsn_kr`, Android API `17`, incremental `eng.vmadmin.20250902.081552`**. The new installation tool checks that identity; it does not provide a bypass for other builds. Factory-menu modification additionally requires matching original APK and ODEX files. Similar vehicle names, Android versions, or hardware do not establish compatibility.
+The installer checks **product `jsn_kr` and Android API `17`**. If the firmware differs from the tested build `eng.vmadmin.20250902.081552`, it warns and continues. Factory-menu modification additionally requires matching original APK and ODEX files. Similar vehicle names, Android versions, or hardware do not establish compatibility.
 
 On 2026-10-27, public v6/v10 installation and APK readback hashes were verified; the owner confirmed HOME edge-button reopening. Full power-off restoration and extended operation remain unverified. See [current verification](STATUS.md) and the separately dated [release history](RELEASE.md).
 
@@ -27,7 +27,7 @@ adb -s "$VN_SERIAL" shell getprop ro.build.version.sdk
 adb -s "$VN_SERIAL" shell getprop ro.build.version.incremental
 ```
 
-Replace `YOUR_DEVICE_SERIAL` with the actual serial shown by `adb devices -l`. The device state must be `device`; the properties must be `jsn_kr`, `17`, and `eng.vmadmin.20250902.081552`, respectively. Resolve missing, `offline`, or `unauthorized` devices before attempting installation. Use ordinary `adb shell`; `adb shell -T` failed with this head unit's old adbd.
+Replace `YOUR_DEVICE_SERIAL` with the actual serial shown by `adb devices -l`. The device state must be `device`. The first two properties must be `jsn_kr` and `17`. The third is the firmware build number for reference. Resolve missing, `offline`, or `unauthorized` devices before attempting installation. Use ordinary `adb shell`; `adb shell -T` failed with this head unit's old adbd.
 
 ## 2. Install or update both apps
 
@@ -111,7 +111,7 @@ If neither shortcut nor menu is available, reconnect the computer and use step 3
 | Installation succeeds but My Apps is not visible | Launch using step 3, then configure and test [v10 Quick entry](QUICK_ENTRY.md). |
 | `pm path` returns no package path | Verify the target serial and installation-tool result. |
 | My Apps opens but N Dashboard does not | Check `pm path com.veloster.dashboard` and the launch error. |
-| App opens but extra readings show `-` | Check the exact supported build, ignition/service readiness, actual reception, and 60-second expiry. Do not send ECU requests to fill missing values. |
+| App opens but extra readings show `-` | Check ignition, service readiness, initial reception, invalid signals and reconnections. The last valid reading stays visible after 60 seconds. Do not send ECU requests to fill missing values. |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Preserve the existing APK and stop. Do not automatically delete or re-sign it to bypass the mismatch. |
 | `INSTALL_FAILED_MISSING_SHARED_LIBRARY` | The required OEM `automotive` library is missing. Copying another head unit's framework is not a supported remedy. |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | A higher version may be installed; see recovery limitations below. |
