@@ -27,7 +27,7 @@ public final class DriveStats {
     public boolean warmUp;private long lastHardAt=Long.MIN_VALUE/2,stoppedAt=-1,hardFrameAt=Long.MIN_VALUE;
     /** Hard-use time per frame (start ms, length ms), oldest first, kept for HARD_WINDOW_MS; and whether the current stop
      *  followed enough of it. */
-    private final java.util.ArrayDeque<long[]> hard=new java.util.ArrayDeque<long[]>();private boolean coolNeeded;
+    private java.util.ArrayDeque<long[]> hard;private boolean coolNeeded;
     // G trail, oldest first when read through trailX/trailY(i).
     private final float[] tx=new float[TRAIL],ty=new float[TRAIL];private int tHead,tCount;
     private float prevSpeed=Float.NaN;private long prevSpeedAt=Long.MIN_VALUE,prevGAt=Long.MIN_VALUE;
@@ -42,6 +42,33 @@ public final class DriveStats {
     private boolean inCorner,inPull;private long cornerAbove,cornerBelow,pullAbove,pullBelow,latAt=Long.MIN_VALUE,pedalAt=Long.MIN_VALUE;
     private float runMin,runLat,runBoost;
 
+    // The race and F1 panels share samples with records, but only the records page owns saved runs.
+    private boolean records=true,race=true,tiles=true;
+    void collect(boolean log,boolean racePanel,boolean f1){
+        if(records&&!log){
+            java.util.Arrays.fill(running,false);java.util.Arrays.fill(armed,false);
+            java.util.Arrays.fill(last,Float.NaN);java.util.Arrays.fill(best,Float.NaN);
+            java.util.Arrays.fill(finishedAt,0);
+            prevSpeed=Float.NaN;prevSpeedAt=Long.MIN_VALUE;
+            maxLat=maxDecel=maxRpm=Float.NaN;
+        }
+        if(race&&!racePanel){
+            hard=null;hardFrameAt=Long.MIN_VALUE;stoppedAt=-1;coolNeeded=false;
+            lastHardAt=Long.MIN_VALUE/2;warmUp=false;
+        }
+        if(tiles&&!racePanel&&!f1){
+            tHead=tCount=0;inCorner=inPull=false;maxG=Float.NaN;
+            latAt=pedalAt=prevGAt=Long.MIN_VALUE;
+            cornerMinSpeed=cornerMaxLat=pullMaxBoost=Float.NaN;
+        }
+        records=log;race=racePanel;tiles=racePanel||f1;
+    }
+
+    boolean needsAcceleration(){return records||tiles;}
+    boolean needsRpm(){return records||race;}
+    boolean needsCooling(){return race;}
+    boolean needsPedal(){return tiles;}
+    void peaks(long at,float speed,float boost){now=at;maxBoost=max(maxBoost,boost);maxSpeed=max(maxSpeed,speed);}
     private static float[] nan(int n){float[] a=new float[n];for(int i=0;i<n;i++)a[i]=Float.NaN;return a;}
     private static float max(float a,float b){return Float.isNaN(a)?b:Float.isNaN(b)?a:Math.max(a,b);}
 
@@ -64,23 +91,28 @@ public final class DriveStats {
     }
     /** throttle is the accelerator pedal %; NaN (not received) never advances the pull timer. */
     public void update(long now,float speed,long speedAt,float rpm,float boost,float lat,float lon,long gAt,float coolant,float throttle){
-        corner(speed,lat,gAt);pull(boost,throttle,now);
-        this.now=now;
-        maxRpm=max(maxRpm,rpm);maxBoost=max(maxBoost,boost);maxSpeed=max(maxSpeed,speed);
-        if(!Float.isNaN(lat))maxLat=max(maxLat,Math.abs(lat));
-        if(!Float.isNaN(lon)&&lon<0)maxDecel=max(maxDecel,-lon);
-        warmUp=!Float.isNaN(coolant)&&coolant<WARM_C;
-        long frame=hardFrameAt==Long.MIN_VALUE?0:Math.max(0,Math.min(GAP_MS,now-hardFrameAt));hardFrameAt=now;   // a hole counts nothing
-        if((!Float.isNaN(boost)&&boost>=HARD_BOOST)||(!Float.isNaN(rpm)&&rpm>=HARD_RPM)){lastHardAt=now;if(frame>0)hard.addLast(new long[]{now,frame});}
-        while(!hard.isEmpty()&&now-hard.peekFirst()[0]>HARD_WINDOW_MS)hard.removeFirst();
-        for(int i=0;i<3;i++)if(running[i]&&now-prevSpeedAt>GAP_MS)running[i]=false;   // speed stopped arriving
+        if(tiles){corner(speed,lat,gAt);pull(boost,throttle,now);}
+        peaks(now,speed,boost);
+        if(records){
+            maxRpm=max(maxRpm,rpm);
+            if(!Float.isNaN(lat))maxLat=max(maxLat,Math.abs(lat));
+            if(!Float.isNaN(lon)&&lon<0)maxDecel=max(maxDecel,-lon);
+            for(int i=0;i<3;i++)if(running[i]&&now-prevSpeedAt>GAP_MS)running[i]=false;
+        }
+        if(race){
+            if(hard==null)hard=new java.util.ArrayDeque<long[]>();
+            warmUp=!Float.isNaN(coolant)&&coolant<WARM_C;
+            long frame=hardFrameAt==Long.MIN_VALUE?0:Math.max(0,Math.min(GAP_MS,now-hardFrameAt));hardFrameAt=now;
+            if((!Float.isNaN(boost)&&boost>=HARD_BOOST)||(!Float.isNaN(rpm)&&rpm>=HARD_RPM)){lastHardAt=now;if(frame>0)hard.addLast(new long[]{now,frame});}
+            while(!hard.isEmpty()&&now-hard.peekFirst()[0]>HARD_WINDOW_MS)hard.removeFirst();
+        }
         if(!Float.isNaN(speed)&&speedAt!=prevSpeedAt){
             if(!Float.isNaN(prevSpeed)&&speedAt-prevSpeedAt>GAP_MS){for(int i=0;i<3;i++)running[i]=false;prevSpeed=Float.NaN;}   // no crossing inside a hole
-            runs(speed,speedAt);
-            if(speed<STOP_KMH&&stoppedAt<0){stoppedAt=speedAt;long sum=0;for(long[] h:hard)sum+=h[1];coolNeeded=sum>=HARD_SUM_MS;}   // decided once, at the stop
+            if(records)runs(speed,speedAt);
+            if(race&&speed<STOP_KMH&&stoppedAt<0){stoppedAt=speedAt;long sum=0;for(long[] h:hard)sum+=h[1];coolNeeded=sum>=HARD_SUM_MS;}   // decided once, at the stop
             else if(speed>=STOP_KMH)stoppedAt=-1;
             prevSpeed=speed;prevSpeedAt=speedAt;}
-        if(!Float.isNaN(lat)&&!Float.isNaN(lon)&&gAt!=prevGAt){
+        if(tiles&&!Float.isNaN(lat)&&!Float.isNaN(lon)&&gAt!=prevGAt){
             maxG=max(maxG,(float)Math.sqrt(lat*lat+lon*lon));
             tx[tHead]=lat;ty[tHead]=lon;tHead=(tHead+1)%TRAIL;if(tCount<TRAIL)tCount++;
             prevGAt=gAt;

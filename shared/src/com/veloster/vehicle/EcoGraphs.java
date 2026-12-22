@@ -65,7 +65,7 @@ final class EcoGraphs {
         text(c,"RPM",259,86,13,SOFT,34,L);
         summary(c,304,123,UiText.t("목표 공회전"),v[IDLE],"%.0f","rpm");
         summary(c,427,128,UiText.t("순간 연비"),frame.kmPerLitre(),"%.1f","km/L");
-        summary(c,555,126,UiText.t("실행 후 연비"),frame.sessionAverage,"%.1f","km/L");
+        summary(c,555,126,UiText.t("평균 연비"),frame.sessionAverage,"%.1f","km/L");
         summary(c,681,112,UiText.t("주행 가능"),v[RANGE],"%.0f","km");
     }
     private static float x(int index){return LEFT+index*(RIGHT-LEFT)/(float)(POINTS-1);}

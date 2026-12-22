@@ -80,6 +80,8 @@ On supported vehicles, the dashboard requests tyre temperatures by default from 
 
 Version 1.20.3 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
+**Starting with the next version**, only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.
+
 Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](docs/images/screens/ko/24-racer.png) on black. Tap once to add or remove dials (one to three) or leave full screen. Tap a dial to [preview its settings](docs/images/screens/en/24-racer-editor.png). The model, lighting and ceremony apply to all dials. Choose each scale separately. Lighting follows the head unit by default. The turbo dial shows calculated positive boost only.
 
 We updated the Taxi, My Car and floating settings screenshots in the v1.18.0 gallery. All captures use an **800×480 Android emulator**. The [capture build](scripts/emulator_screens.py) uses simulated driving, launch, music and guidance inputs. Fonts may differ on the head unit. Neon Drive is in demo mode, Circuit is waiting for GPS and Retro has no turn signals. My Car's test controls operate the lights, doors, bonnet and hatch in these pictures.
@@ -172,11 +174,11 @@ In Retro, **Rainbow, Perspective road and VFD** flash once as the display powers
 
 ### ECO
 
-**Full list → Driving data → ECO** is a fuel economy screen. The dial compares instant fuel use with the average since the app started: the middle is the average, the left saves fuel and the right uses more. The rim turns green when you are at least 10% better than the average and orange when at least 10% worse. Below 5 km/h it shows fuel flow (L/h).
+**Full list → Driving data → ECO** is a fuel economy screen. The dial compares instant fuel use with the average for this ECO session: the middle is the average, the left saves fuel and the right uses more. The rim turns green when you are at least 10% better than the average and orange when at least 10% worse. Below 5 km/h it shows fuel flow (L/h).
 
-The right side shows fuel used since launch, the last two minutes, the share used while moving or stopped, and the fuel cost (1,650 KRW/L by default; tap to change). The graph shows the last two minutes of fuel flow or efficiency against the average. Turn on a **target economy** to see progress. The engine graph button plots fuel flow, load, rail pressure, manifold pressure, ignition timing and fuel trims for the last 30 seconds.
+The right side shows fuel used this session, the last two minutes, the share used while moving or stopped, and the fuel cost (1,650 KRW/L by default; tap to change). The graph shows the last two minutes of fuel flow or efficiency against the average. Turn on a **target economy** to see progress. The engine graph button plots fuel flow, load, rail pressure, manifold pressure, ignition timing and fuel trims for the last 30 seconds.
 
-Economy and engine values are estimates calculated from car signals. They count from app launch and reset when the app is closed.
+Economy and engine values are estimates calculated from car signals. Keep ECO in your favourites to continue counting on other screens. Removing it from favourites or closing the app completely resets the totals.
 
 ### N-Amp
 
@@ -186,14 +188,14 @@ Open **N-Amp** under Style in the screen list. Tap below the playback timer to s
 - Tap ESC, TCS, ABS, BRK or TPMS for read-only details. TPMS cycles through pressure, temperature and close. Temperatures appear when valid readings arrive.
 - iPod shows the playback order supplied by the stock iAP2 service. The current row is marked only when the dashboard can identify it. USB lists indexed music by title, independent of folder or shuffle settings. Bluetooth shows recent tracks received from the player.
 - Swipe the list or drag the scrollbar. Tap the track count to return to the current row. When a full list is available, tap **NAMP PLAYLIST** to switch between that list and recent tracks. Tap a row to scroll a long title. Shuffle and repeat are decorative.
-- From startup, the dashboard keeps the last 100 reported tracks per source in memory. Wheel previews are excluded. History survives page changes and clears on process exit. The waveform mode, EQ and PL layout, selected gauge, timer mode and bar settings persist across restarts.
+- N-Amp keeps the last 100 reported tracks per source in memory. Wheel previews are excluded. Pin N-Amp to keep the history across screen changes. Removing it from favourites or closing the app completely clears the history. The waveform mode, EQ and PL layout, selected gauge, timer mode and bar settings persist across restarts.
 - N-Amp reads only the selected playback session while visible. Graphs stay blank without a signal. On Bluetooth, advancing track timestamps can restart the visualizer even when the reported playback state lags behind.
 
 ### Cassette and Taxi
 
 **Cassette** requests the current track when you open or return to the deck. It picks one of 14 colour families when the source supplies cover art. As the song advances, tape moves from the left reel to the right. The left needle shows accelerator position (%) and the right shows calculated boost (bar). The boost scale starts at 1.0 bar and expands in 0.5 bar steps when needed.
 
-**Taxi** starts the first ride as soon as the app launches. It runs two estimates together using the Korean region at departure and the Tokyo tariff. Switch between KR and JP without losing the distance, time or fares. Payment finalises both amounts. Vacant or Cancel clears both.
+**Taxi** starts a ride at launch when pinned. To turn off automatic rides, move Taxi below the favourites line or hide it in **Settings → Screens**. This stops the meter and fare region lookups. The app also stops listening for GPS fixes when neither Circuit nor its live phone view needs them. Below the line, Taxi starts a new ride each time you open it. It runs two estimates together using the Korean region at departure and the Tokyo tariff. Switch between KR and JP without losing the distance, time or fares. Payment finalises both amounts. Vacant or Cancel clears both.
 
 The Korean display draws on 1990s electronic taxi meters. Tap a colored key or its label. The fifth key switches to the Japanese meter. The amounts under N Performance show the base fare and extra charges as they appear on the receipt. The Korean meter’s horse cycles through five vector poses at a pace set by vehicle speed. Unlit legs, hooves and tail segments remain faintly visible.
 

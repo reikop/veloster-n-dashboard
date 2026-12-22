@@ -74,12 +74,12 @@ public final class FloatService extends Service implements Runnable {
     public IBinder onBind(Intent intent){return null;}
     public void onCreate(){
         super.onCreate();
-        DriveSync.attach(this);LapSync.attach(this);VehicleDash.loadCourses(this);FloatPanel.dayNightReset();
+        DriveSync.attach(this);LapSync.attach(this);FloatPanel.dayNightReset();
         windows=(WindowManager)getSystemService(Context.WINDOW_SERVICE);
         int bar=getResources().getIdentifier("status_bar_height","dimen","android");
         if(bar!=0)statusBarHeight=getResources().getDimensionPixelSize(bar);
         com.veloster.i18n.LanguageSettings.init(this);com.veloster.vehicle.Fonts.load(this);
-        com.veloster.vehicle.TpmsCar.load(this);
+        com.veloster.vehicle.TpmsCar.floating(this,true);
         VehicleDash.loadTyreTemperature(prefs());
         wanted=true;client=VehicleDataClient.shared(this);client.start();   // already running when the dashboard handed it over: no gap, values kept
         alive=true;Choreographer.getInstance().postFrameCallback(frame);
@@ -304,6 +304,7 @@ public final class FloatService extends Service implements Runnable {
     public void onDestroy(){
         alive=false;Choreographer.getInstance().removeFrameCallback(frame);handler.removeCallbacksAndMessages(null);remove();VehicleDash.floatGone();
         wanted=false;if(client!=null){if(!DashboardActivity.resumed)client.stop();client=null;}
+        com.veloster.vehicle.TpmsCar.floating(this,false);
         super.onDestroy();
     }
 }

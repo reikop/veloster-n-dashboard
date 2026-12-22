@@ -22,7 +22,7 @@ import java.util.UUID;
 public final class ExternalGps implements Runnable {
     private static final UUID SPP=UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
     private static final String PREFS="pit_vehicle_ui",KEY="external_gps";
-    private static ExternalGps running;
+    private static volatile ExternalGps running;
     /** What the circuit screen shows: 꺼짐, 찾는 중, 연결 중, n Hz. */
     private static void status(String s){GpsFix.externalStatus=s;}
     private static volatile long lastFix;
@@ -31,12 +31,13 @@ public final class ExternalGps implements Runnable {
     private final Context context;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private volatile boolean stop;
+    private Thread worker;
     private volatile BluetoothSocket socket;
 
     private ExternalGps(Context c){context=c.getApplicationContext();}
 
     private static Context app;
-    /** The dashboard starts: remembers the context and starts the link if it is switched on. */
+    /** The circuit view starts: remembers the context and starts the link if it is switched on. */
     public static synchronized void init(Context c){
         app=c.getApplicationContext();
         GpsFix.externalToggle=new Runnable(){public void run(){toggle();}};
@@ -56,15 +57,24 @@ public final class ExternalGps implements Runnable {
         GpsFix.externalOn=on;
         if(on)resume(c);else stopNow();
     }
-    /** Starts the link if it is switched on (the dashboard starts). */
+    /** Starts the link if it is switched on for circuit timing. */
     public static synchronized void resume(Context c){
         if(running!=null||!enabled(c))return;
         running=new ExternalGps(c);
-        Thread t=new Thread(running,"external-gps");t.setDaemon(true);t.start();
+        Thread t=new Thread(running,"external-gps");running.worker=t;t.setDaemon(true);t.start();
+    }
+    /** Drop the live link without changing the saved external receiver preference. */
+    static synchronized void pause(){
+        stopNow();
+        GpsFix.externalToggle=null;
+        GpsFix.externalOn=false;
+        GpsFix.externalLast=lastFix=0;
+        app=null;
     }
     private static synchronized void stopNow(){
         if(running==null)return;
         running.stop=true;
+        running.worker.interrupt();
         try{if(running.socket!=null)running.socket.close();}catch(Exception ignored){}
         running=null;status("");
     }
@@ -76,15 +86,17 @@ public final class ExternalGps implements Runnable {
                 BluetoothAdapter a=BluetoothAdapter.getDefaultAdapter();
                 if(a==null||!a.isEnabled()){status("블루투스 꺼짐");pause(5000);continue;}
                 BluetoothDevice d=paired(a);
-                if(d==null){status("찾는 중");d=discover(a);if(d==null){pause(10000);continue;}bond(d);pause(4000);continue;}
+                if(d==null){status("찾는 중");d=discover(a);if(stop)break;if(d==null){pause(10000);continue;}bond(d);pause(4000);continue;}
                 status("연결 중");
                 a.cancelDiscovery();
                 socket=open(d);
+                if(stop)break;
                 socket.connect();
                 status("연결됨");
                 android.util.Log.i("VehicleDash","external GPS connected");
                 read(socket);
             }catch(Exception e){
+                if(stop)break;
                 android.util.Log.w("VehicleDash","external GPS: "+e.getClass().getSimpleName());
                 status("다시 연결 중");
             }finally{
@@ -94,7 +106,7 @@ public final class ExternalGps implements Runnable {
             pause(3000);
         }
     }
-    private void pause(long ms){if(!stop)SystemClock.sleep(ms);}
+    private void pause(long ms){if(!stop)try{Thread.sleep(ms);}catch(InterruptedException ignored){}}
     private static boolean gps(BluetoothDevice d){String n=d.getName();return n!=null&&n.toUpperCase(java.util.Locale.US).contains("GPS");}
     private static BluetoothDevice paired(BluetoothAdapter a){
         for(BluetoothDevice d:a.getBondedDevices())if(gps(d))return d;
@@ -110,7 +122,7 @@ public final class ExternalGps implements Runnable {
         context.registerReceiver(r,new IntentFilter(BluetoothDevice.ACTION_FOUND));
         try{
             a.startDiscovery();
-            for(int i=0;i<24&&found[0]==null&&!stop;i++)SystemClock.sleep(500);
+            for(int i=0;i<24&&found[0]==null&&!stop;i++)pause(500);
         }finally{a.cancelDiscovery();try{context.unregisterReceiver(r);}catch(RuntimeException ignored){}}
         return found[0];
     }
@@ -128,12 +140,13 @@ public final class ExternalGps implements Runnable {
         long windowStart=SystemClock.elapsedRealtime();int count=0;
         for(String line;!stop&&(line=in.readLine())!=null;){
             long arrival=System.nanoTime()/1000000;   // GpsFix's clock
+            if(stop)break;
             if(!nmea.line(line))continue;
             final double la=nmea.lat,lo=nmea.lon;final float acc=nmea.accuracy(),kmh=nmea.kmh;final long at=nmea.clock(arrival);
             long now=SystemClock.elapsedRealtime();lastFix=now;GpsFix.externalLast=arrival;count++;
             if(now-windowStart>=2000){hz=count*1000f/(now-windowStart);count=0;windowStart=now;status(Math.round(hz)+" Hz");GpsFix.externalHz=hz;}
             ui.post(new Runnable(){public void run(){
-                if(running==null)return;
+                if(running!=ExternalGps.this||stop)return;
                 GpsFix.set(la,lo,acc,kmh,at,true);
                 CircuitSession.LIVE.sync();
                 Telemetry.Sample speed=VehicleDash.webTelemetry().sample(7,SystemClock.elapsedRealtime());

@@ -27,6 +27,8 @@ public final class DashboardPage {
     public static final int FAV_DEFAULT=7;
     /** The favourites line's row in 설정 → 화면 (rows). */
     public static final int LINE=-1;
+    /** No visible favourites. Show the picker without opening any dashboard underneath. */
+    static final int PICKER=-1;
     /** Each page's tab width, by page id. */
     private static final int[] WIDTH={100,72,84,110,120,84,72,84,84,72,120,84,0,72,72,72,84,84,60,72,72,84,114,124,76,88};
     /** Korean names (UiText at the call) and the settings list's second line. */
@@ -109,8 +111,21 @@ public final class DashboardPage {
     public static void configure(int[] newOrder,int newHidden){configure(newOrder,newHidden,fav);}
     public static void configure(int[] newOrder,int newHidden,int newFav){order=validOrder(newOrder);hidden=validHidden(newHidden);fav=validFav(newFav);shown=slots(order,hidden);tabs=tabs(order,hidden,fav,current);}
     /** The screen on show (VehicleDash.setPage): it gets a tab at the end of the strip when it is not a favourite. */
-    public static void setCurrent(int page){current=normalize(page);tabs=tabs(order,hidden,fav,current);}
+    public static void setCurrent(int page){current=page==PICKER?PICKER:normalize(page);tabs=tabs(order,hidden,fav,current);}
     public static int fav(){return fav;}
+    /** Only saved, visible favourites own background work. tabs[] may also include a temporary page. */
+    static int pinnedMask(){
+        int mask=0;
+        for(int i=0;i<fav;i++)mask|=1<<order[i];
+        return mask&~hidden;
+    }
+    static boolean pinned(int p){return p>=0&&p<ID_LIMIT&&(pinnedMask()&(1<<normalize(p)))!=0;}
+    /** Never reopen a temporary screen automatically. The favourites can all be hidden. */
+    static int startup(int saved){
+        if(pinned(saved))return normalize(saved);
+        for(int p:shown)if(starred(p))return p;
+        return PICKER;
+    }
 
     // ---- favourites (i30 PD build v1.22) -------------------------------------------------------------------------
     /** A saved count of favourites: at least one, at most every screen. */
@@ -128,8 +143,7 @@ public final class DashboardPage {
         for(int i=0;i<f;i++)if((h&(1<<o[i]))==0)out[n++]=o[i];
         return java.util.Arrays.copyOf(out,n);
     }
-    /** The strip's tabs: the bar, and after it the screen on show when it is not one of them (picked from the list, or
-     *  opened by a drive mode), so the strip always shows where you are. */
+    /** The strip's tabs: the bar, and after it the screen on show when it is not one of them (picked from the list), so the strip always shows where you are. */
     public static int[] tabs(int[] o,int h,int f,int cur){
         int[] b=bar(o,h,f);if(cur<0||cur>=ID_LIMIT)return b;
         cur=normalize(cur);if((h&(1<<cur))!=0)return b;

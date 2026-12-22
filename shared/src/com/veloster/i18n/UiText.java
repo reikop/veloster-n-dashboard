@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1490);
+        static final Map<String,String> EN=new HashMap<String,String>(1489);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -615,7 +615,6 @@ public final class UiText {
             EN.put("실행 가능한 액티비티가 없습니다: ","No launchable activity: ");
             EN.put("실행 바로가기 / Quick entry","Quick entry");
             EN.put("실행 실패: ","Launch failed: ");
-            EN.put("실행 후 연비","App avg");
             EN.put("심야","Night");
             EN.put("심야 할증은 시계로 자동 적용","Night surcharge follows the clock");
             EN.put("아이스","Ice");
@@ -904,7 +903,7 @@ public final class UiText {
             EN.put("주행·자세","Motion");
             EN.put("주행가능거리","Range");
             EN.put("주행거리","Odometer");
-            EN.put("줄을 누르면 보이기·숨기기, ▲▼로 순서 변경 · 즐겨찾기 줄 위 화면이 상단 바에 나옵니다","Tap a row to show or hide it, ▲▼ to reorder · the screens above the favourites line are on the top bar");
+            EN.put("줄을 눌러 표시·숨김, ▲▼로 이동 · 즐겨찾기 줄 아래는 열 때만 실행","Tap to show or hide · ▲▼ to move · Screens below the line run only when open");
             EN.put("중 (+6 dB)","Medium (+6 dB)");
             EN.put("중간","Fair");
             EN.put("중미산","Jungmisan");

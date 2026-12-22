@@ -756,6 +756,17 @@ public class PerformancePreview {
   // it receives fixes or that independent off-screen counters get any ticks.
   {
    PitRenderer background=new PitRenderer();Telemetry data=fixture();
+   background.activePages(1<<DashboardPage.OVERVIEW);
+   for(int second=1;second<=4;second++){
+    data.speed(90,second*1000);
+    background.draw(new Canvas(800,480),800,480,false,data,second*1000);
+   }
+   background.activePages(1<<DashboardPage.WARP);
+   background.setPage(DashboardPage.WARP);
+   Canvas cold=new Canvas(800,480);background.draw(cold,800,480,false,data,4800);
+   check(cold.texts.contains("0.0 km"),"unpinned warp accumulated distance "+cold.texts);
+   background.trim(-1);background.activePages(0);
+   background.activePages((1<<DashboardPage.WARP)|(1<<DashboardPage.CIRCUIT));
    background.setPage(DashboardPage.OVERVIEW);
    for(int second=1;second<=4;second++){
     data.speed(90,second*1000);

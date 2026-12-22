@@ -64,7 +64,7 @@ public final class Circuits {
 
     public static int count(){return CircuitData.TRACKS.length+mine.length;}
     public static String id(int i){return row(i)[0];}
-    public static String[] ids(){String[] out=new String[count()];for(int i=0;i<out.length;i++)out[i]=id(i);return out;}
+    public static synchronized String[] ids(){String[] out=new String[count()];for(int i=0;i<out.length;i++)out[i]=id(i);return out;}
     public static String name(int i){return row(i)[1];}
     public static int lengthM(int i){return Integer.parseInt(row(i)[3]);}
     /** The start / finish line is an estimate (no official map or OSM finish node behind it). */
@@ -79,6 +79,7 @@ public final class Circuits {
         }
         return b;
     }
+    static synchronized void releasePaths(){java.util.Arrays.fill(pts,null);}
     private static synchronized int[] vertices(int i){
         if(pts[i]==null)pts[i]=TaxiZones.polyline(row(i)[4]);
         return pts[i];

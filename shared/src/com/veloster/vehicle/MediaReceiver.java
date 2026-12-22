@@ -22,7 +22,7 @@ public final class MediaReceiver extends BroadcastReceiver {
     private long previewUntil;
     void ampVisible(boolean on){
         amp=on;
-        if(!on)previewSource=-1;
+        if(!on){previewSource=-1;preview="";previewUntil=0;}
     }
     String preview(String source,long now){
         return previewSource>=0&&now<previewUntil&&MediaState.modeForSource(source)==(previewSource==0?0x31:0x34)?preview:"";
