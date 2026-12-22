@@ -166,7 +166,7 @@ Choose **Auto** for six moving camera views, including a low wheel shot and a vi
 
 Open **N APEX** from the nine-dot screen list. Speed, gear and rpm stay on the left. Select Corner for the two-second G trace, steering angle, throttle and brake pressure. Engine shows ten seconds of boost, power, torque and four temperatures. Tyres pairs each wheel’s pressure with its speed and shows battery voltage and charge. On Tyres, choose **Side** (default), **Top** or **Number**. Number hides the car and enlarges the pressures. The app remembers your panel and tyre view. The smaller tyre displays on Performance, Race and the floating panel use the top view. Power, torque and boost are calculated. The red band on the tachometer follows the shift alert target set on F1.
 
-**Tyre temperature** is on by default on the Korean JSN V141.250902. Turning it off under **Settings → Drive mode → Tyre temperature** keeps it off across updates. Once pressure is available, the dashboard queries the body control module (BCM) and shows valid readings in °C for each wheel. The reading reflects the temperature near the TPMS sensor inside the tyre. Tread temperature can differ. The display has been confirmed on a Korean JSN. Rear wheel order still needs a separate check.
+**Tyre temperature** is on by default. In v1.20.5 the dashboard only requested temperatures on one firmware build. The next update removes that restriction. Turning it off under **Settings → Drive mode → Tyre temperature** keeps it off across updates. Once pressure is available, the dashboard queries the body control module (BCM) and shows valid readings in °C for each wheel. The reading reflects the temperature near the TPMS sensor inside the tyre. Tread temperature can differ. The display has been confirmed on a Korean JSN. Rear wheel order still needs a separate check.
 
 When temperatures are available, tap the tyre readings in Overview, F1, Race, the 12-gauge grid or the floating window to switch between **psi and °C**. A delayed response keeps the selected unit. Turning the feature off restores pressure. Tap the floating window heading to open the dashboard. N Apex, Performance, the six-gauge grid and graphs show both readings together. You can also select each wheel’s temperature separately in the field picker.
 
@@ -217,7 +217,7 @@ Drag the **navigation card** inside the dashboard to save its position for that 
 
 ## Compatibility
 
-The guarded installer supports **Korean Veloster N JSN**, product `jsn_kr`, **Android 4.2.2 / API 17**, incremental build `eng.vmadmin.20250902.081552` (`250902`, `STD_H`). The dashboard requires the factory `automotive` library. Other models, regions, firmware and ordinary Android devices are not validated.
+The installer checks for a **Korean Veloster N JSN**, product `jsn_kr`, **API 17**. The test car ran Android 4.2.2, build `eng.vmadmin.20250902.081552` (`250902`, `STD_H`). A different build number only triggers a warning. The dashboard requires the factory `automotive` library. Other models, regions, firmware and ordinary Android devices are not validated.
 
 **v1.19.2** was tested on the target car for installation, ignition reconnection, iPhone and Android N Drive connections, odometer and destination entry, per-car backup with restore, and OTA download with verification. **v1.19.4** applied N CUSTOM (exhaust) on a 6MT car and refused an unconfirmed ESC OFF. Background download and OTA installation, GPS lap timing and DCT cars remain to be checked in the car. [Verification by version](docs/STATUS.md)
 

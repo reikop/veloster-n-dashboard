@@ -8,7 +8,7 @@ import com.hkmc.hscan.IHscanMicomListener;
 import com.hkmc.hscan.IHscanMicomService;
 import com.veloster.vehicle.Telemetry;
 
-/** JSN V141 only. The socket remains receive-only. Only the fixed BCM tyre read goes via the OEM service. */
+/** The socket remains receive-only. Only the fixed BCM tyre read goes via the OEM service. */
 final class TyreReader extends IHscanMicomListener.Stub {
     private final HscanDataClient.Gate gate;
     private final TyrePoll poll;

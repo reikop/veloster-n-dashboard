@@ -74,7 +74,7 @@
 | `@@FILE <경로>` | 진단 기록·기록 파일 |
 | `@@DONE ok` / `@@DONE fail <내용>` | 끝 |
 
-`jsn_kr`이 아닌 기기·다른 빌드·동봉 APK 불일치는 `-Gui`에서도 그대로 멈춥니다.
+`-Gui`에서도 제품·API 또는 동봉 APK가 일치하지 않으면 설치를 멈춥니다. 펌웨어 빌드 번호가 다르면 경고 후 계속합니다.
 
 ## 배포 (관리자)
 
@@ -96,8 +96,8 @@ bash installer/android/test/test.sh       # 휴대폰 설치 앱(JDK 17)
 python3 -m unittest tests/test_installer_packaging.py
 ```
 
-- `run.sh`: 가짜 adb(`test/fakeadb.py`)로 설치, 같은 버전 건너뛰기, 새 버전 설치, 검증되지 않은 빌드 거부, 진단 기록(가림·읽기만), 연결 끊김 중 삭제, 삭제, 바뀐 동봉 APK·`bundle.txt` 없음 거부, `--gui`(차 기다림 `@@WAIT`, `@@ASK`에 아니오/예, `@@DONE`), 업데이트(가짜 릴리스 서버 `test/fakerelease.py`: 최신이면 조용함, 새 버전 `@@UPDATE`, 받기·확인·풀기 후 `@@OPEN`, 해시가 다르면 거부)를 확인합니다.
+- `run.sh`: 가짜 adb(`test/fakeadb.py`)로 설치, 같은 버전 건너뛰기, 새 버전 설치, 다른 빌드에서 경고 후 설치, 진단 기록(가림·읽기만), 연결 끊김 중 삭제, 삭제, 바뀐 동봉 APK·`bundle.txt` 없음 거부, `--gui`(차 기다림 `@@WAIT`, `@@ASK`에 아니오/예, `@@DONE`), 업데이트(가짜 릴리스 서버 `test/fakerelease.py`: 최신이면 조용함, 새 버전 `@@UPDATE`, 받기·확인·풀기 후 `@@OPEN`, 해시가 다르면 거부)를 확인합니다.
 - `windows.ps1`: 같은 시나리오를 Windows PowerShell 5.1에서 `install.ps1`로 확인하고 `install.ps1`·`gui.ps1` 구문을 검사합니다.
-- `android/test/test.sh`: 가짜 adbd로 새 키 설치, 서명 충돌 재설치, 삭제, `jsn_kr`이 아닌 기기·다른 빌드에서 멈춤, 같은 버전 건너뛰기, 가린 진단 기록, 바뀐 동봉 APK·`bundle.txt` 없음 거부를 확인합니다.
+- `android/test/test.sh`: 가짜 adbd로 새 키 설치, 서명 충돌 재설치, 삭제, 다른 제품·API에서 설치 중단, 다른 빌드에서 경고 후 설치, 같은 버전 건너뛰기, 가린 진단 기록, 바뀐 동봉 APK·`bundle.txt` 없음 거부를 확인합니다.
 - `test_installer_packaging.py`: APK 없이는 포장하지 않음, 패키지가 다른 APK 거부, `bundle.txt` 내용, (맥에서) `.app` 구조·서명·`plutil`과 창을 띄웠다 닫는 시험.
 - 2026-11-24 macOS에서 위 시험이 통과했고, 맥 창 설치기는 가짜 adb로 설치·건너뛰기·진단 기록·서명 충돌(아니오/예)·삭제를 끝까지 확인했습니다. `install.ps1 -Gui`와 `gui.ps1`(Windows)은 이 환경에 PowerShell이 없어 실행·구문 검사를 하지 못했습니다. 실제 차·폰·Windows에서는 아직 이 설치기로 설치해 보지 않았습니다.
