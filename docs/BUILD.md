@@ -4,7 +4,7 @@
 
 ## 설치 파일과 빌드 결과 구분
 
-설치할 파일은 [정식 릴리스](https://github.com/reikop/veloster-n-dashboard/releases/latest)에서 받으세요. 저장소의 `apks/`에는 과거 버전이 있습니다. 아래 공개 빌더는 **서명 전 APK**를 만들며 차량에 연결하지 않습니다.
+설치할 파일은 [v1.20.5 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5)에서 받으세요. 저장소의 `apks/`에는 과거 버전이 있습니다. 아래 공개 빌더는 **서명 전 APK**를 만들며 차량에 연결하지 않습니다.
 
 새 코드를 실제 차량에 설치하려면 해당 기기가 허용하는 서명과 Android 4.2 호환 V1 서명 형식이 필요합니다. 아무 로컬 키로 서명하면 되는 것으로 확인하지 않았습니다. 기존 설치본 업데이트에는 서명 일치도 필요합니다. 이 배포에는 키 발급·OTA 서명·차량 신뢰정책 변경 기능이 없습니다.
 
@@ -63,7 +63,7 @@ python3 scripts/build.py hub \
 
 ## 실행 바로가기와 선택형 메뉴 도구
 
-두 앱과 모든 설치기는 같은 릴리스 버전을 사용합니다. v1.20.6의 버전 코드는 N 계기판 59, 내 앱 45입니다. 계기판은 [블루투스 인터넷과 앱 업데이트](../pan/README.md)에 필요한 HTTPS 모듈을 포함합니다.
+차량 앱 버전과 최초 설치기 버전을 분리합니다. v1.20.6의 버전 코드는 N 계기판 59, 내 앱 45입니다. 계기판은 [블루투스 인터넷과 앱 업데이트](../pan/README.md)에 필요한 HTTPS 모듈을 포함합니다.
 
 [단일 설치 명령](INSTALL.md)은 Python 표준 라이브러리와 ADB만 사용합니다. 빌드 도구나 키가 필요하지 않습니다. [선택형 OEM 메뉴 재구성](MENU_ENTRY_ko.md)에만 별도 JDK·Androguard·smali·개인 원본이 필요합니다. 관련 소스는 `menu-entry/`와 `scripts/build_menu_entry.py`이며, 외부 키를 받아 해당 로컬 메뉴 APK를 서명하는 경로입니다. OEM 코드가 포함된 생성물을 공개하지 않습니다.
 
@@ -85,6 +85,6 @@ The AVRCP Cover Art and SystemUI experiment sources, and the wireless CarPlay, U
 릴리스는 GitHub Actions가 소스에서 만듭니다. 손으로 APK를 빌드해 올리지 않습니다.
 
 - **CI (`.github/workflows/ci.yml`)**: main에 올리거나 PR을 열 때마다 버전 일치(`scripts/check_versions.py`), 번역, 호스트 시험, 두 앱 빌드(서명 전)를 돌립니다.
-- **릴리스 (`.github/workflows/release.yml`)**: 소스의 버전과 같은 태그 `vMAJOR.MINOR.PATCH`를 올리면 두 앱을 AOSP 플랫폼 테스트 키로 서명하고, 폰 설치 앱과 설치기 4종을 만들어 릴리스를 만듭니다. 수동 실행은 `test` 사전 배포를 갱신합니다. 비밀값: `INSTALLER_KEYSTORE_B64`, `INSTALLER_KEYSTORE_PASS`(폰 설치 앱 서명 키).
-- **도구**: `scripts/ci_tools.sh`가 SDK 플랫폼 16 `android.jar`, R8 8.3.37, AOSP 플랫폼 테스트 키를 SHA-256으로 고정해 받습니다. 같은 일을 맥에서는 `scripts/build_release.sh`로 할 수 있습니다.
-- **버전**: 두 앱 매니페스트의 versionName, `Flow.VERSION`, `install.ps1`, `설치.command`가 같은 MAJOR.MINOR.PATCH여야 합니다. 올릴 때는 이 다섯 곳과 두 앱의 versionCode를 함께 올립니다.
+- **릴리스**는 Ubuntu에서 두 앱을 빌드하고 `USB_UPDATE_KEY`로 OTA 묶음과 차량용 안내를 서명합니다. `scripts/build_release.sh`에서 차량의 검증 코드로 확인하고, 버전 태그를 올렸을 때만 세 파일을 게시합니다. 수동 실행은 시험용 Actions 산출물을 만듭니다.
+- **검증**은 별도 Linux 실행기에서 태그의 APK를 다시 빌드해 공개 ZIP의 두 APK와 비교합니다. N Drive 웹은 별도 작업으로 배포합니다.
+- **버전**은 차량 앱 매니페스트 두 곳의 versionName과 versionCode를 올립니다. 휴대폰 설치기의 `Flow.VERSION`과 PC 설치기 버전은 마지막 전체 설치판 1.20.5로 유지합니다.

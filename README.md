@@ -14,11 +14,11 @@ N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한�
 
 ## v1.20.6 · 레트로오디오, 공개 순위와 타이어 온도 개선
 
-[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.6) · [v1.20.6 변경 내역](docs/releases/v1.20.6.md) · [v1.20.5](docs/releases/v1.20.5.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 25개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
+[처음 설치 · v1.20.5](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [차량 업데이트 · v1.20.6](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.6) · [v1.20.6 변경 내역](docs/releases/v1.20.6.md) · [v1.20.5](docs/releases/v1.20.5.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 25개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
 
 **이번 업데이트** · N앰프가 레트로오디오로 바뀌었습니다. 스킨 5종과 애니메이션 8종을 만나 보세요. 드래그·서킷 순위는 기록 공유에 동의하지 않아도 볼 수 있습니다. 타이어 온도 조회에서 펌웨어 번호 제한을 없앴습니다.
 
-**처음 설치할 때는 설치기를 사용하세요.** v1.18.1이나 v1.19.2에서 업데이트할 때는 설치기나 USB 업데이트로 계기판과 내 앱을 함께 올리세요. 이후 버전은 계기판이 백그라운드에서 받아 두고 **휴대폰 아이콘 → 앱 업데이트**에서 설치합니다. 1.20.0부터는 설치된 앱에서 바뀌지 않은 부분을 복사하고 바뀐 부분만 받습니다. 자동 버전 확인과 다운로드에는 휴대폰 데이터 요금이 발생할 수 있습니다.
+**처음 설치할 때는 [v1.20.5 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5)로 두 앱을 설치하세요.** 이후 휴대폰 테더링을 연결하고 **휴대폰 아이콘 → 앱 업데이트 → 지금 설치**에서 v1.20.6으로 올립니다. 기존 v1.19.3 이상 사용자는 바로 업데이트할 수 있습니다. v1.20.0 이상은 계기판 변경분을 우선 받습니다. 복원이 안 되면 전체 파일을 받으며 데이터 요금이 발생할 수 있습니다.
 
 **휴대폰 아이콘 → 연결 설정**에서 페어링한 기기를 고르면 시동 시 블루투스 인터넷 연결과 복구를 시도합니다. 자동 연결을 끄거나 이번 연결의 계기판 인터넷 사용량 추정치를 볼 수 있습니다. 순정 블루투스는 인터넷 공유(PAN)가 꺼져 있어서, 같은 화면에서 차에 있는 순정 블루투스로 만드는 블루투스 패치를 설치하고 되돌릴 수 있습니다. [연결과 업데이트 안내](pan/README.md)
 
@@ -245,7 +245,7 @@ Windows Media Player와 곰플레이어는 **영상 영역**을 누르면 다음
 
 정차·시동 켠 상태에서 합니다. Windows·맥 컴퓨터, 리눅스 PC·라즈베리파이, 또는 OTG 어댑터를 쓸 수 있는 안드로이드 폰·태블릿 중 하나가 있으면 됩니다. 설치기마다 두 앱이 들어 있어 차에서 인터넷이 없어도 됩니다.
 
-1. [최신 릴리스](https://github.com/reikop/veloster-n-dashboard/releases/latest)에서 기기에 맞는 설치기를 **받습니다**.
+1. [v1.20.5 설치판](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5)에서 기기에 맞는 설치기를 **받습니다**.
 
    | 기기 | 파일 | 실행 |
    | --- | --- | --- |
@@ -267,7 +267,7 @@ Windows Media Player와 곰플레이어는 **영상 영역**을 누르면 다음
 4. 차 USB 포트와 컴퓨터를 **연결**하고(충전 전용이 아닌 데이터 케이블) 설치를 시작합니다. 설치기가 `jsn_kr`·API 17인지 확인한 뒤(빌드 번호가 다르면 경고만 함) 두 앱을 설치하고 차 화면에 '내 앱'을 엽니다.
 5. **USB 디버깅은 시동을 껐다 켜면 저절로 꺼집니다.**
 
-**업데이트:** 설치기를 다시 실행하면 됩니다. 1.15.0부터는 USB 메모리로도 됩니다([USB 업데이트](docs/USB_UPDATE.md)). 같은 버전이 깔린 앱은 건너뜁니다. 새 릴리스가 나오면 Windows·맥 창 설치기에 **[업데이트]** 단추가 떠서 새 설치기를 받아(해시 확인) 열어 주고, 폰 설치 앱은 업데이트 띠를, 콘솔 설치기는 받을지 묻습니다.
+**업데이트**는 차량에서 진행하세요. v1.20.6부터 새 PC·Android 설치기와 USB 도구는 게시하지 않습니다. 기존 PC 설치기의 자체 업데이트 제안은 건너뛰세요. v1.15.0 이상에서는 [USB 업데이트](docs/USB_UPDATE.md)로도 두 앱을 올릴 수 있습니다.
 
 지우기, 진단 기록, 안 될 때: [차주용 설치 안내](INSTALL.md) · [ADB 연결](docs/ADB.md) · [설치기 자세히](installer/README.md)
 

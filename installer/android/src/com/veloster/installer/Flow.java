@@ -45,7 +45,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "1.20.6";   // the release version (MAJOR.MINOR.PATCH), shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "1.20.5";   // Last published phone installer. Existing clients check this value on main.
     static final String RELEASES = "https://github.com/reikop/veloster-n-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/reikop/veloster-n-dashboard/";
     static final String APK_NAME = "vn-installer-android.apk";
@@ -319,7 +319,7 @@ final class Flow {
         ui.say(url.substring(url.lastIndexOf('/') + 1) + ": 받음 (" + dst.length() / 1024 + " KB)");
     }
 
-    /** The phone installer's VERSION on main (what the latest release's vn-installer-android.apk is built from), or null offline. */
+    /** The phone installer's VERSION on main, or null offline. */
     static String newerVersion() {
         try {
             URLConnection c = new URL(RAW + "main/installer/android/src/com/veloster/installer/Flow.java").openConnection();
@@ -340,8 +340,8 @@ final class Flow {
         Matcher m = Pattern.compile("^(\\d+)\\.(\\d+)\\.(\\d+)$").matcher(v.trim());
         return m.matches() ? Long.parseLong(m.group(1)) * 1_000_000L + Long.parseLong(m.group(2)) * 1_000L + Long.parseLong(m.group(3)) : -1;
     }
-    /** The latest release's phone installer APK (the [업데이트] band downloads it; versionCode is checked before installing). */
-    static String apkUrl() { return RELEASES + "/latest/download/" + APK_NAME; }
+    /** The first-install release's phone installer APK (the [업데이트] band downloads it; versionCode is checked before installing). */
+    static String apkUrl() { return RELEASES + "/download/v" + VERSION + "/" + APK_NAME; }
 
     /** This phone's adb key, kept so the car's "항상 허용" holds next time. */
     static KeyPair key(File dir) throws Exception {

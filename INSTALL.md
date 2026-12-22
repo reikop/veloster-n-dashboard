@@ -13,11 +13,11 @@
 
 - Windows 노트북, 맥, 리눅스(라즈베리파이 포함), 또는 안드로이드 폰(8.0 이상)
 - 차 USB 포트와 노트북을 잇는 데이터 케이블. 케이블을 바꿔서 연결된 사례가 있습니다. 폰은 OTG 어댑터(USB-C 수 → USB-A 암) + USB A–A 케이블. **차 – A to C 젠더 – C to A 케이블 – A to C 젠더 – 폰** 구성으로 연결된 사례도 있습니다.
-- [Releases](https://github.com/reikop/veloster-n-dashboard/releases/latest)에서 **내 기기에 맞는 설치기 하나만** 받습니다. 두 앱(N 계기판 · '내 앱')은 설치기 안에 들어 있어 따로 받을 것이 없고, 차 옆에서 인터넷이 없어도 됩니다.
+- [v1.20.5 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5)에서 **내 기기에 맞는 설치기 하나만** 받습니다. 두 앱(N 계기판 · '내 앱')은 설치기 안에 들어 있어 따로 받을 것이 없고, 차 옆에서 인터넷이 없어도 됩니다.
   - `vn-installer-windows.zip` (Windows), `vn-installer-mac.zip` (맥), `vn-installer-linux.zip` (리눅스), `vn-installer-android.apk` (안드로이드 폰)
   - 릴리스의 `SHA256SUMS.txt`와 받은 파일이 같은지 확인할 수 있습니다: Windows `certutil -hashfile 파일 SHA256`, 맥·리눅스 `shasum -a 256 파일`
   - 설치기는 안에 든 두 APK가 함께 든 `bundle.txt`의 SHA-256과 다르면 설치하지 않습니다.
-  - 테스트 버전(실차 검증 전)은 `test` 사전 배포에 있는 다른 설치기입니다. 설치기는 안에 든 버전만 설치합니다.
+  - 최초 설치용 마지막 버전은 v1.20.5입니다. PC 설치기에 새 버전 알림이 떠도 건너뛰세요. 설치 후 휴대폰 테더링을 연결하고 차량의 **휴대폰 아이콘 → 앱 업데이트 → 지금 설치**를 누르세요. 또는 [USB 업데이트](docs/USB_UPDATE.md)를 이용하세요.
 
 ## 설치 프로그램으로 하기 (쉬운 방법)
 
@@ -62,12 +62,12 @@ unzip vn-installer-linux.zip -d vn && cd vn && bash install.sh
 
 - 준비물: OTG 어댑터(USB-C 수 → USB-A 암) + USB A–A 케이블. 폰 설정에 OTG 켜기가 있으면 켜 둡니다.
   - 다른 연결 구성: **차 – A to C 젠더 – C to A 케이블 – A to C 젠더 – 폰**. 이 구성으로도 연결에 성공한 사례가 있습니다.
-- [Releases](https://github.com/reikop/veloster-n-dashboard/releases/latest)에서 `vn-installer-android.apk`를 받아 폰에 설치합니다("출처를 알 수 없는 앱" 허용이 필요합니다). 앱 이름은 **N 계기판 설치**입니다. 두 앱은 이 APK 안에 들어 있습니다.
+- [v1.20.5 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5)에서 `vn-installer-android.apk`를 받아 폰에 설치합니다("출처를 알 수 없는 앱" 허용이 필요합니다). 앱 이름은 **N 계기판 설치**입니다. 두 앱은 이 APK 안에 들어 있습니다.
 - 앱 위쪽에 `이 설치기에 든 버전`이 나옵니다. [설치] 또는 [삭제]를 누르고, 화면 안내대로 **1단계**·**2단계**를 한 다음 케이블을 연결합니다.
 - 폰에 USB 접근 허용 창이 뜨면 [확인], 차에 "USB 디버깅 허용" 창이 뜨면 [항상 허용]을 누릅니다.
 - [삭제]는 한 번 묻고 두 앱만 지웁니다. '내 앱'에서 ☆ 버튼을 계기판으로 써 왔다면 지우기 전에 '내 앱'에서 ☆를 끄세요. 이미 지웠다면 ☆를 길게 눌러 나오는 순정 설정에서 원래 기능을 고르면 됩니다.
 - [진단 기록]은 차를 연결해 상태와 앱 기록만 읽고(MAC·전화번호·메일·기기 번호는 가림) `vn_진단기록_<시각>.txt`로 공유 화면을 띄웁니다. 보낼 앱은 직접 고릅니다.
-- 위쪽에 주황 띠(`새 설치 앱 …`)와 **[업데이트]**가 보이면 이 휴대폰 설치 앱의 새 버전이 나온 것입니다. 누르면 최신 릴리스의 `vn-installer-android.apk`를 받아 폰의 설치 화면을 띄웁니다. 거기서 [업데이트]를 누르고 앱을 다시 여세요. 인터넷이 없으면 띠만 안 나오고 설치는 그대로 됩니다.
+- 휴대폰 설치 앱을 새로 받을 때는 위의 v1.20.5 설치판 링크를 사용하세요. 차량 앱은 차량에서 업데이트합니다.
 - 이미 같은 버전이 깔려 있으면 건너뜁니다.
 - 실제 폰·차에서는 아직 이 앱으로 설치해 보지 않았습니다. 안 되면 [공유]로 화면 기록을 보내 주세요. 소스는 [`installer/android/`](installer/android/)에 있습니다.
 

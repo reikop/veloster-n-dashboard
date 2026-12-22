@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
-"""One release version for everything: both app manifests (versionName), the phone installer (Flow.VERSION) and the
-PC installers (install.ps1 $InstallerVersion, 설치.command INSTALLER_VERSION) must name the same MAJOR.MINOR.PATCH.
-With --tag vX.Y.Z (the release workflow passes the pushed tag) the tag must name it too. Prints the version.
-Local files only."""
+"""Check both vehicle app versions against the OTA tag. First-install packages stay at v1.20.5."""
 import argparse
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = {
+INSTALLER_VERSION = "1.20.5"
+APP_SOURCES = {
     "apps/dashboard/AndroidManifest.xml": r'android:versionName="([^"]+)"',
     "apps/hub/AndroidManifest.xml": r'android:versionName="([^"]+)"',
+}
+INSTALLERS = {
     "installer/android/src/com/veloster/installer/Flow.java": r'static final String VERSION = "([^"]+)"',
     "installer/install.ps1": r"\$InstallerVersion = '([^']+)'",
     "installer/설치.command": r"^INSTALLER_VERSION='([^']+)'",
 }
 
 
-def versions():
+def versions(sources):
     found = {}
-    for rel, pattern in SOURCES.items():
+    for rel, pattern in sources.items():
         m = re.search(pattern, (ROOT / rel).read_text(encoding="utf-8-sig"), re.M)
         found[rel] = m.group(1) if m else None
     return found
@@ -30,7 +30,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--tag")
     args = p.parse_args()
-    found = versions()
+    # The shipped phone installer reads Flow.VERSION from main when checking for updates.
+    for path, value in versions(INSTALLERS).items():
+        if value != INSTALLER_VERSION:
+            sys.exit(f"{path}: expected the last published installer {INSTALLER_VERSION}, got {value}")
+    found = versions(APP_SOURCES)
     names = set(found.values())
     bad = [f"{rel}: {v}" for rel, v in found.items() if v is None or not re.fullmatch(r"\d+\.\d+\.\d+", v)]
     if bad or len(names) != 1:
