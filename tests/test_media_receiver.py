@@ -52,17 +52,58 @@ public interface ServiceConnection {
  void onServiceConnected(ComponentName name,android.os.IBinder binder);
  void onServiceDisconnected(ComponentName name);
 }''',
-    'com/tcc/iap2/Iap2DbHandler.java': 'package com.tcc.iap2; public class Iap2DbHandler {}',
+    'com/tcc/iap2/Iap2DbHandler.java': 'package com.tcc.iap2; public class Iap2DbHandler { public Iap2DbHandler(int id){assert id==0;} }',
     'com/tcc/iap2/IIap2Service.java': '''package com.tcc.iap2;
+import com.veloster.vehicle.AmpTest;
+import com.veloster.vehicle.AmpTest.Node;
 public class IIap2Service {
- public static int reads;
+ public static int reads,batches,tracks;
+ public static boolean reorder;
  public static class Stub {
   public static IIap2Service asInterface(android.os.IBinder binder){return new IIap2Service();}
  }
- public long[] Iap2SvcGetIdListPlayBack(){reads++;return new long[0];}
+ public long[] Iap2SvcGetIdListPlayBack(){
+  reads++;
+  long[] ids=new long[tracks];
+  for(int i=0;i<tracks;i++)ids[i]=i+1;
+  if(reorder&&reads%2==0)ids[0]=900;
+  return ids;
+ }
+ public boolean Iap2SvcDbInitHandler(Iap2DbHandler handler,int id){return id==0;}
+ public Node Iap2SvcPlayBackListGetName(Iap2DbHandler h,int start,int n){
+  batches++;
+  assert n>0&&n<=64&&start+n<=tracks;
+  Node[] groups=new Node[n];
+  for(int i=0;i<n;i++){
+   int id=start+n-i;
+   groups[i]=new Node(3,AmpTest.row(id,"Song "+id));
+  }
+  return new Node(0,groups);
+ }
+}''',
+    'android/net/Uri.java': '''package android.net;
+public class Uri { public static Uri parse(String s){assert s.equals("content://media/external_udisk/audio/media");return new Uri();} }''',
+    'android/database/Cursor.java': '''package android.database;
+public class Cursor {
+ public boolean closed;private int at=-1;
+ public int getCount(){return 300;}
+ public boolean moveToNext(){return ++at<300;}
+ public String getString(int n){assert n==0;return "USB "+at;}
+ public void close(){closed=true;}
+}''',
+    'android/content/ContentResolver.java': '''package android.content;
+public class ContentResolver {
+ public android.database.Cursor cursor;
+ public android.database.Cursor query(android.net.Uri u,String[] columns,String filter,String[] args,String order){
+  assert columns.length==1&&columns[0].equals("title");
+  assert filter.equals("is_music=1")&&order.startsWith("title COLLATE NOCASE");
+  return cursor=new android.database.Cursor();
+ }
 }''',
     'android/content/Context.java': '''package android.content;
 public class Context {
+ public final ContentResolver resolver=new ContentResolver();
+ public ContentResolver getContentResolver(){return resolver;}
  public String bindResult;public ServiceConnection registered;public int unbinds;
  public boolean bindService(Intent i,ServiceConnection c,int flags){
   if("early denial".equals(bindResult))throw new SecurityException();
@@ -103,19 +144,56 @@ public class MediaReceiverHarness {
  static Intent track(int n,String title){return new Intent(MediaState.ACTIONS[n]).put("filename",title);}
  static void checkIpodBindings()throws Exception{
   // Invoke the worker operation synchronously so every check runs after its finally block.
-  java.lang.reflect.Method read=IpodQueueReader.class.getDeclaredMethod("read",Context.class,String.class);
+  java.lang.reflect.Method read=IpodQueueReader.class.getDeclaredMethod("read",Context.class,String.class,AmpQueue.class);
   read.setAccessible(true);
   for(String outcome:new String[]{"unavailable","denied","early denial","connected"}){
    Context c=new Context();c.bindResult=outcome;
    boolean denied="denied".equals(outcome)||"early denial".equals(outcome);
-   try{read.invoke(null,c,"Track");assert !denied;}
+   try{read.invoke(null,c,"Track",null);assert !denied;}
    catch(java.lang.reflect.InvocationTargetException e){assert denied&&e.getCause() instanceof SecurityException:e;}
    assert c.unbinds==1&&c.registered==null:outcome;
   }
   assert com.tcc.iap2.IIap2Service.reads==1;
+  Context c=new Context();c.bindResult="connected";
+  com.tcc.iap2.IIap2Service.tracks=521;
+  AmpQueue q=IpodQueueReader.read(c,"Song 500",null);
+  assert q.current==499&&q.titles.length==521&&q.titles[520].equals("Song 521");
+  assert com.tcc.iap2.IIap2Service.batches==9;
+  AmpQueue reused=IpodQueueReader.read(c,"Song 501",q);
+  assert reused.current==500&&reused.titles==q.titles&&com.tcc.iap2.IIap2Service.batches==9;
+  com.tcc.iap2.IIap2Service.reorder=true;
+  assert IpodQueueReader.read(c,"Song 500",null)==null;
+  assert c.unbinds==3;
+  AmpQueue usb=AmpLibrary.index(c,"USB 270");
+  assert usb.ids==null&&usb.titles.length==300&&usb.current==270&&c.resolver.cursor.closed;
+  MediaState media=new MediaState();media.mode(0x31);
+  AmpLibrary library=new AmpLibrary();
+  MediaState.Snapshot song=media.snapshot(100);
+  assert library.update(c,song,100)==null;
+  for(int i=0;i<100&&library.update(c,song,100)==null;i++)Thread.sleep(5);
+  assert library.update(c,song,100).titles.length==300;
+  media.mode(0x36);
+  assert library.update(c,media.snapshot(200),200)==null;
+  library.clear();
  }
  public static void main(String[] args)throws Exception{
   checkIpodBindings();
+  Context boot=new Context();MediaState startup=new MediaState();MediaReceiver receiver=new MediaReceiver(startup);
+  receiver.start(boot);
+  assert boot.requests==1&&boot.target.equals("com.daudio.av.app.btaudio.ui");
+  receiver.onReceive(boot,track(1,"Start"));
+  receiver.onReceive(boot,track(1,"Start").put("artist","Band"));
+  receiver.onReceive(boot,track(1,"Second"));
+  MediaState.Snapshot early=startup.snapshot(100);
+  assert early.recent.length==2&&early.recent[0].line.equals("Band - Start");
+  receiver.onReceive(boot,mode(52));receiver.onReceive(boot,track(2,"Apple"));
+  assert startup.snapshot(100).recent.length==1;
+  receiver.onReceive(boot,mode(54));receiver.onReceive(boot,track(1,"Second"));
+  assert startup.snapshot(100).recent.length==2;
+  for(int n=0;n<150;n++)receiver.onReceive(boot,track(1,"Track "+n));
+  assert startup.snapshot(100).recent.length==100&&startup.snapshot(100).recent[0].title.equals("Track 50");
+  assert early.recent.length==2&&early.recent[0].line.equals("Band - Start");
+  receiver.stop();
   Context c=new Context();MediaState s=new MediaState();MediaReceiver r=new MediaReceiver(s);
   c.initial=track(1,"Already playing").put("artist","Band");
   r.start(c);r.start(c);
@@ -140,7 +218,10 @@ public class MediaReceiverHarness {
   r.onReceive(c,mode(54));Handler.fire();assert c.requests==7 && Handler.pending==null;
   r.cassetteVisible(false);r.cassetteVisible(true);assert c.requests==8;
   r.cassetteVisible(false);assert Handler.pending==null && c.receiver==r;
-  r.onReceive(c,mode(49));assert c.requests==8;
+  r.onReceive(c,mode(49));assert c.requests==9&&Handler.pending==null;
+  r.onReceive(c,track(0,"Before N-Amp"));
+  r.onReceive(c,track(0,"Wheel").put("color",true));
+  assert s.snapshot(100).recent.length==1&&s.snapshot(100).title.equals("Before N-Amp");
   r.ampVisible(true);
   r.onReceive(c,mode(52));r.onReceive(c,track(2,"Playing"));
   r.onReceive(c,track(2,"Candidate").put("color",true));
@@ -171,7 +252,8 @@ class MediaReceiverTests(unittest.TestCase):
     def test_cassette_refresh(self):
         java, javac = java_tools()
         with tempfile.TemporaryDirectory() as tmp:
-            files = [VEHICLE / name for name in ('MediaReceiver.java', 'MediaState.java', 'IpodQueueReader.java', 'AmpQueue.java')]
+            files = [VEHICLE / name for name in ('MediaReceiver.java', 'MediaState.java', 'IpodQueueReader.java', 'AmpQueue.java', 'AmpLibrary.java', 'AmpSpectrum.java')]
+            files.append(Path(__file__).with_name('AmpTest.java'))
             for name, text in {**STUBS, 'MediaReceiverHarness.java': HARNESS}.items():
                 path = Path(tmp) / name
                 path.parent.mkdir(parents=True, exist_ok=True)

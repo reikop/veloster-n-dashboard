@@ -20,7 +20,7 @@ public final class Telemetry {
     public static final int CORE=30;
     public static boolean tyreTemperature(int id){return id>=TIRE_TEMP_FL&&id<=TIRE_TEMP_RR;}
     public static boolean tyrePressure(int id){return id>=TPMS_FL&&id<=TPMS_RR;}
-    /** Picker availability is independent of the local BCM opt-in. */
+    /** Picker availability is independent of the BCM temperature setting. */
     public static boolean noSource(int s){return s!=DRIVE_MODE&&!tyreTemperature(s)&&(s<0||s>=CORE||s==ELSD);}   // the drive mode comes from the N-mode service (DriveModes)
     public static final float CLUTCH_WARM=150,CLUTCH_HOT=180;
     public static int clutchLevel(float t){return Float.isNaN(t)?0:t>=CLUTCH_HOT?2:t>=CLUTCH_WARM?1:0;}
@@ -394,10 +394,10 @@ public final class Telemetry {
         int raw=(b[1]&255)|((b[2]&255)<<8);
         put(ELSD,raw*0.1f,raw!=65535,now);
     }
-    // The experimental BCM read is local to this car. A generation change cancels pending replies.
+    // The app loads the local BCM setting before starting the receiver. A generation change cancels pending replies.
     private boolean tyreEnabled;
     private long tyreGeneration,tyreStopped=-1;
-    public synchronized void endTyreTrial(long session){
+    public synchronized void endTyreSession(long session){
         if(session==tyreGeneration)tyreStopped=session;
     }
     public synchronized boolean tyreStopped(){return tyreStopped==tyreGeneration;}

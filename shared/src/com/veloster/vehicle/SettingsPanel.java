@@ -383,7 +383,7 @@ public final class SettingsPanel {
         fitted(c,UiText.t("순정 N 모드 서비스의 주행 모드 알림을 읽기만 합니다"),PREVIEW_L+4,PREVIEW_T+150,11,PANE_R-PREVIEW_L-8,MUTED);
         fitted(c,UiText.t("모드 색: SPORT·N 빨강, N CUSTOM 보라, ECO 초록"),PREVIEW_L+4,PREVIEW_T+172,11,PANE_R-PREVIEW_L-8,MUTED);
         panel(c,PREVIEW_L,PREVIEW_T+198,PANE_R-PREVIEW_L,110,0xff0b0f12,LINE);
-        fitted(c,UiText.t("타이어 온도 (시험)"),PREVIEW_L+12,PREVIEW_T+225,16,PANE_R-PREVIEW_L-24,WHITE);
+        fitted(c,UiText.t("타이어 온도"),PREVIEW_L+12,PREVIEW_T+225,16,PANE_R-PREVIEW_L-24,WHITE);
         fitted(c,UiText.t("공기압 수신 후 BCM에 조회합니다"),PREVIEW_L+12,PREVIEW_T+253,12,PANE_R-PREVIEW_L-24,MUTED);
         fitted(c,s.tyreTemperature?s.tyreStatus:UiText.t("응답이 있을 때만 °C로 표시합니다"),PREVIEW_L+12,PREVIEW_T+277,12,PANE_R-PREVIEW_L-24,s.tyreTemperature?BLUE:MUTED);
         button(c,UiText.t("켜기"),PREVIEW_L,TOGGLE_T1,PANE_R-PREVIEW_L,TOGGLE_H,s.tyreTemperature,15);

@@ -12,7 +12,7 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.3 · N-Amp (beta), dashboard startup and home screen transitions
+## v1.20.3 · N-Amp, dashboard startup and home screen transitions
 
 [Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.3) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
@@ -74,7 +74,7 @@ Floating window, settings backup, records room, themes, screen list, race/Λ/tac
 
 Special thanks to Threads [@trigger.1997](https://www.threads.com/@trigger.1997).
 
-Vehicle telemetry uses existing receive paths by default. If you enable experimental tyre temperatures on a supported vehicle, the dashboard requests temperatures from the body control module (BCM) after receiving tyre pressures. Missing or expired readings stay unknown. Bluetooth album-art reception, exhaust temperature and e-LSD remain unresolved. Wireless CarPlay is unavailable. Installation always needs confirmation. [Full limitations](docs/LIMITATIONS.md)
+On supported vehicles, the dashboard requests tyre temperatures by default from the body control module (BCM) after receiving tyre pressures. Missing or expired readings stay unknown. Bluetooth album-art reception, exhaust temperature and e-LSD remain unresolved. Wireless CarPlay is unavailable. Installation always needs confirmation. [Full limitations](docs/LIMITATIONS.md)
 
 ## Screens
 
@@ -160,7 +160,7 @@ Choose **Auto** for six moving camera views, including a low wheel shot and a vi
 
 Open **N APEX** from the nine-dot screen list. Speed, gear and rpm stay on the left. Select Corner for the two-second G trace, steering angle, throttle and brake pressure. Engine shows ten seconds of boost, power, torque and four temperatures. Tyres pairs each wheel’s pressure with its speed and shows battery voltage and charge. On Tyres, choose **Side** (default), **Top** or **Number**. Number hides the car and enlarges the pressures. The app remembers your panel and tyre view. The smaller tyre displays on Performance, Race and the floating panel use the top view. Power, torque and boost are calculated. The red band on the tachometer follows the shift alert target set on F1.
 
-**Tyre temperature (trial)** is off by default. On the Korean JSN V141.250902 dashboard, enable it under **Settings → Drive mode**. Once pressure is available, the dashboard queries the body control module (BCM) and shows valid readings in °C for each wheel. The reading reflects the temperature near the TPMS sensor inside the tyre. Tread temperature can differ. Vehicle support and rear wheel order still need confirmation on the Korean JSN.
+**Tyre temperature** is on by default on the Korean JSN V141.250902. Turning it off under **Settings → Drive mode → Tyre temperature** keeps it off across updates. Once pressure is available, the dashboard queries the body control module (BCM) and shows valid readings in °C for each wheel. The reading reflects the temperature near the TPMS sensor inside the tyre. Tread temperature can differ. The display has been confirmed on a Korean JSN. Rear wheel order still needs a separate check.
 
 When temperatures are available, tap the tyre readings in Overview, F1, Race, the 12-gauge grid or the floating window to switch between **psi and °C**. Pressure returns when the temperature feed expires. Tap the floating window heading to open the dashboard. N Apex, Performance, the six-gauge grid and graphs show both readings together. You can also select each wheel’s temperature separately in the field picker.
 
@@ -178,14 +178,16 @@ The right side shows fuel used since launch, the last two minutes, the share use
 
 Economy and engine values are estimates calculated from car signals. They count from app launch and reset when the app is closed.
 
-### N-Amp(beta)
+### N-Amp
 
-Open **N-Amp(beta)** under Style in the screen list. Tap below the playback timer to switch between a white waveform and a 32-band spectrum. EQ and PL expand the spectrum into the corresponding panel. The horizontal sliders adjust display sensitivity and decay.
+Open **N-Amp** under Style in the screen list. Tap below the playback timer to switch between a white waveform and a 32-band spectrum. EQ and PL expand the spectrum into the corresponding panel. The horizontal sliders adjust display sensitivity and decay.
 
 - The EQ panel shows RPM, speed, accelerator, brake pressure, boost, power, torque, oil, coolant and intake temperatures. Tap a gauge to see its name and unit. LIVE shows current readings, PEAK shows maxima observed in this panel and RESET clears them. Audio tone and volume stay unchanged.
-- Tap ESC, TCS, ABS, BRK or TPMS for read-only details. TPMS cycles through pressure, temperature and close. Temperature depends on the existing trial feature.
-- On iPod, the dashboard lists up to eight upcoming titles when it can verify the playback order and match a unique current title in a queue of up to 256 songs. Bluetooth and USB show recent tracks. iPod and USB wheel previews appear separately. Tap a row to scroll a long title. Shuffle and repeat are decorative.
-- N-Amp reads only the selected playback session while visible. Graphs stay blank without a signal. Playback capture and iPod queue access still need testing on the vehicle.
+- Tap ESC, TCS, ABS, BRK or TPMS for read-only details. TPMS cycles through pressure, temperature and close. Temperatures appear when valid readings arrive.
+- iPod shows the playback order supplied by the stock iAP2 service. The current row is marked only when the dashboard can identify it. USB lists indexed music by title, independent of folder or shuffle settings. Bluetooth shows recent tracks received from the player.
+- Swipe the list or drag the scrollbar. Tap the track count to return to the current row. When a full list is available, tap **NAMP PLAYLIST** to switch between that list and recent tracks. Tap a row to scroll a long title. Shuffle and repeat are decorative.
+- From startup, the dashboard keeps the last 100 reported tracks per source in memory. Wheel previews are excluded. History survives page changes and clears on process exit. The waveform mode, EQ and PL layout, selected gauge, timer mode and bar settings persist across restarts.
+- N-Amp reads only the selected playback session while visible. Graphs stay blank without a signal. On Bluetooth, advancing track timestamps can restart the visualizer even when the reported playback state lags behind.
 
 ### Cassette and Taxi
 

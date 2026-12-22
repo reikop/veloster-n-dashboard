@@ -53,27 +53,27 @@ final class HscanDataClient {
         private long sequence;
         final Thread reader, decoder;
         private volatile Thread tyreWorker;
-        private long lastTrial=-1;
+        private long lastTyreSession=-1;
 
         // Start only alongside live HSCAN traffic. Never block the receiver or UI on an OEM call.
         private void checkTyres(long now){
             final Telemetry data=VehicleDash.webTelemetry();
-            final long trial=data.tyreSession();
-            if(trial<0||trial==lastTrial||!active||!gate.accepts()||!data.hasTyrePressure(now)
+            final long tyreSession=data.tyreSession();
+            if(tyreSession<0||tyreSession==lastTyreSession||!active||!gate.accepts()||!data.hasTyrePressure(now)
                 ||(tyreWorker!=null&&tyreWorker.isAlive()))return;
-            lastTrial=trial;
+            lastTyreSession=tyreSession;
             if(!"eng.vmadmin.20250902.081552".equals(android.os.Build.VERSION.INCREMENTAL)){
-                data.endTyreTrial(trial);return;
+                data.endTyreSession(tyreSession);return;
             }
-            final Gate live=new Gate(){public boolean accepts(){return active&&gate.accepts()&&data.tyreSession()==trial;}};
+            final Gate live=new Gate(){public boolean accepts(){return active&&gate.accepts()&&data.tyreSession()==tyreSession;}};
             Thread worker=new Thread(new Runnable(){public void run(){
                 try{
-                    if(live.accepts())new TyreReader(live,data,trial).runSession();
+                    if(live.accepts())new TyreReader(live,data,tyreSession).runSession();
                 }catch(InterruptedException stop){Thread.currentThread().interrupt();}
                 catch(android.os.RemoteException e){android.util.Log.w("VehicleDash","TPMS BCM disconnected",e);}
                 catch(RuntimeException e){android.util.Log.w("VehicleDash","TPMS BCM unavailable",e);}
                 catch(LinkageError e){android.util.Log.w("VehicleDash","TPMS BCM unsupported",e);}
-                finally{data.endTyreTrial(trial);}
+                finally{data.endTyreSession(tyreSession);}
             }},"n-tyre-temperature");
             worker.setDaemon(true);
             tyreWorker=worker;

@@ -22,8 +22,20 @@ public final class VehicleDash extends View implements Runnable {
     private final Activity activity;
     private final PitRenderer renderer=new PitRenderer();
     private AmpCapture ampCapture;
-    private IpodQueueReader ampQueue;
+    private AmpLibrary ampQueue;
     private boolean adjustingAmp,ampActive;
+    private void restoreAmp(){
+        NAmpCluster amp=renderer.amp();
+        try{
+            android.content.SharedPreferences prefs=ui();
+            amp.restore(prefs.getInt("namp_layout",0),prefs.getFloat("namp_gain",0),prefs.getFloat("namp_decay",1));
+        }catch(ClassCastException invalid){amp.restore(0,0,1);}
+    }
+    private void saveAmp(){
+        NAmpCluster amp=renderer.amp();
+        ui().edit().putInt("namp_layout",amp.layout()).putFloat("namp_gain",amp.sensitivity())
+                .putFloat("namp_decay",amp.decay()).apply();
+    }
     private void stopAmp(){
         if(!ampActive)return;
         ampActive=adjustingAmp=false;
@@ -31,7 +43,7 @@ public final class VehicleDash extends View implements Runnable {
         ampCapture.select(0);
         if(renderer.amp!=null){
             renderer.amp.spectrum=null;
-            renderer.amp.next=null;
+            renderer.amp.setQueue(null);
             renderer.amp.preview="";
         }
         ampQueue.clear();
@@ -220,6 +232,7 @@ public final class VehicleDash extends View implements Runnable {
     private VehicleDash(Activity a) { super(a); activity=a; artwork=new ArtworkLoader(a,this);
         initRecords(a);
         android.content.SharedPreferences prefs=ui();
+        loadTyreTemperature(prefs);
         try{android.content.SharedPreferences p=prefs;
             Theme.select(p.getString("theme","n"));
             {int[] o=DashboardPage.parse(p.getString("dashboard_order",null));int h=p.getInt("dashboard_hidden",0);
@@ -234,7 +247,6 @@ public final class VehicleDash extends View implements Runnable {
              }}
             clock12=p.getBoolean("clock_12h",false);
             loadFloat(p);loadSound(a,p);
-            DATA.enableTyreTemperature(p.getBoolean("tyre_temperature_trial",false));
             modeColor=p.getBoolean("mode_color",false);modeScreen=p.getBoolean("mode_screen",false);
             naviOsd=p.getBoolean("navi_osd",true);naviTurn=p.getBoolean("navi_turn",true);naviMini=p.getBoolean("navi_mini",true);naviSafety=p.getBoolean("navi_safety",true);naviAlpha=Math.max(0,Math.min(SettingsPanel.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=DriveModes.validTarget(p.getInt(modeKey(k),DriveModes.DEFAULT[k]));
@@ -712,12 +724,12 @@ public final class VehicleDash extends View implements Runnable {
             return;
         }
         if(page==DashboardPage.NAMP&&resumed&&isShown()&&getWindowVisibility()==VISIBLE&&!settings&&!listOpen&&!blocked){
-            if(ampCapture==null)ampCapture=new AmpCapture();
-            if(ampQueue==null)ampQueue=new IpodQueueReader();
+            if(ampCapture==null){ampCapture=new AmpCapture();restoreAmp();}
+            if(ampQueue==null)ampQueue=new AmpLibrary();
             ampActive=true;
             mediaReceiver.ampVisible(true);
             renderer.amp().preview=mediaReceiver.preview(track.source,now);
-            renderer.amp().next=ampQueue.update(activity.getApplicationContext(),track,now);
+            renderer.amp().setQueue(ampQueue.update(activity.getApplicationContext(),track,now));
         }else stopAmp();
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
         if(ampActive)renderer.amp().spectrum=ampCapture.select(renderer.amp().session());
@@ -803,10 +815,11 @@ public final class VehicleDash extends View implements Runnable {
         if(ampActive&&page==DashboardPage.NAMP&&!settings&&!listOpen&&!blocked){
             if(event.getAction()==MotionEvent.ACTION_DOWN){
                 adjustingAmp=renderer.amp().beginAdjust(x,y);
-                if(adjustingAmp){downY=y;touching=false;}
+                if(adjustingAmp){downX=x;downY=y;touching=false;}
             }
             if(adjustingAmp){
-                if(event.getAction()!=MotionEvent.ACTION_CANCEL)renderer.amp().adjust(x);
+                if(event.getAction()!=MotionEvent.ACTION_CANCEL)renderer.amp().adjust(x,y,event.getAction()==MotionEvent.ACTION_UP);
+                if(event.getAction()==MotionEvent.ACTION_UP&&downY<180&&downX<487)saveAmp();
                 if(event.getAction()==MotionEvent.ACTION_UP||event.getAction()==MotionEvent.ACTION_CANCEL)adjustingAmp=false;
                 invalidate();return true;
             }
@@ -885,6 +898,7 @@ public final class VehicleDash extends View implements Runnable {
         if(tap&&!blocked&&tapTyre(x,y)){
             playSoundEffect(android.view.SoundEffectConstants.CLICK);invalidate();return true;
         }
+        int ampLayout=page==DashboardPage.NAMP?renderer.amp().layout():0;
         boolean wasAudible=renderer.dragAudio();
         int oldPanel=page==DashboardPage.APEX?renderer.apexPanel():-1;
         int oldGoal=page==DashboardPage.ECO?renderer.eco().goal():-1;
@@ -894,6 +908,7 @@ public final class VehicleDash extends View implements Runnable {
             if(page==DashboardPage.RETRO||page==DashboardPage.APEX&&renderer.apexPanel()!=oldPanel)
                 renderer.enter(page);
             if(page==DashboardPage.NAMP){
+                if(ampLayout!=renderer.amp().layout())saveAmp();
                 int command=renderer.amp().consume();
                 if(command!=NAmpCluster.NONE)requestMedia(command);
             }
@@ -1128,7 +1143,7 @@ public final class VehicleDash extends View implements Runnable {
         if(a==SettingsPanel.D_TYRE_ON||a==SettingsPanel.D_TYRE_OFF){
             boolean enabled=a==SettingsPanel.D_TYRE_ON;
             DATA.enableTyreTemperature(enabled);
-            ui().edit().putBoolean("tyre_temperature_trial",enabled).apply();
+            ui().edit().putBoolean(TYRE_PREF,enabled).apply();
             syncModeState();invalidate();return;
         }
         if(a==SettingsPanel.D_COLOR_ON||a==SettingsPanel.D_COLOR_OFF){modeColor=a==SettingsPanel.D_COLOR_ON;ui().edit().putBoolean("mode_color",modeColor).apply();syncModeState();return;}
@@ -1427,6 +1442,13 @@ public final class VehicleDash extends View implements Runnable {
     private void restoreAndRestart(){
         if(!backupRestore(activity)){Toast.makeText(activity,UiText.t("저장해 둔 설정을 읽지 못했습니다."),Toast.LENGTH_LONG).show();return;}
         restartAfterRestore();
+    }
+    // Keep the original key so an explicit off survives upgrades. Both entry points
+    // load it before starting the shared receiver, including a floating-only boot.
+    private static final String TYRE_PREF="tyre_temperature_trial";
+    public static void loadTyreTemperature(android.content.SharedPreferences prefs){
+        try{DATA.enableTyreTemperature(prefs.getBoolean(TYRE_PREF,true));}
+        catch(ClassCastException invalid){DATA.enableTyreTemperature(false);}
     }
     public static Telemetry webTelemetry(){return DATA;}
     public static Activity webOwner(){

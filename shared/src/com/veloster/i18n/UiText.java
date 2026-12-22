@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1486);
+        static final Map<String,String> EN=new HashMap<String,String>(1490);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -89,12 +89,13 @@ public final class UiText {
             EN.put("N 에이펙스","N APEX");
             EN.put("N 퍼포먼스 화면","N Performance screen");
             EN.put("NEMESIS 녹음 음원 6종","Six NEMESIS recording profiles");
-            EN.put("N앰프(beta)","N-Amp(beta)");
+            EN.put("N앰프","N-Amp");
             EN.put("OFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.","OFF: returns to normal USB mode and can drop the PC connection.");
             EN.put("OFF는 PC 연결을 끊을 수 있습니다 · 시동을 껐다 켜면 저절로 꺼집니다","OFF can drop the PC connection · it switches off by itself when the engine restarts");
             EN.put("R · 부스트","R · boost");
             EN.put("RED ALERT · 급제동","RED ALERT · hard braking");
             EN.put("RPM 막대","RPM bar");
+            EN.put("USB · 제목순","USB · By title");
             EN.put("USB 디버깅","USB debugging");
             EN.put("USB 디버깅 ","USB debugging ");
             EN.put("USB 메모리 맨 위에 vn-update 폴더를 넣고 다시 꽂으세요.","Put the vn-update folder at the top level of the USB stick and plug it in again.");
@@ -111,6 +112,8 @@ public final class UiText {
             EN.put("e-LSD 수치","e-LSD value");
             EN.put("i30 PD 포팅에서 가져옴 · 벨로스터 N 실차 소리 확인","From the i30 PD port · heard in this car");
             EN.put("i30 PD 포팅에서 가져옴 · 실차 미확인","From the i30 PD port · not checked in the car");
+            EN.put("iPod · 위치 미확인","iPod · No position");
+            EN.put("iPod · 재생 목록","iPod · Play queue");
             EN.put("sung9155/i30-pd-dashboard (i30 PD 포팅, MIT)에서 가져와 벨로스터 N에 맞춤","adapted from sung9155/i30-pd-dashboard (i30 PD port, MIT) for the Veloster N");
             EN.put("Λ RPM·속도계","Λ rpm and speed");
             EN.put("‘원래 화면’이면 처음 보던 화면으로 돌아갑니다","'Previous screen' goes back to where you were");
@@ -954,6 +957,7 @@ public final class UiText {
             EN.put("최고 속도","Top speed");
             EN.put("최고 연료소모","Peak fuel rate");
             EN.put("최근 2분","Last 2 min");
+            EN.put("최근 재생","Recently played");
             EN.put("최대 감속G","Max decel G");
             EN.put("최대 부스트","Max boost");
             EN.put("최대 횡G","Max lat G");
@@ -1015,7 +1019,6 @@ public final class UiText {
             EN.put("타이어 공기압 낮음","Low tire pressure");
             EN.put("타이어 온도","Tyre temperature");
             EN.put("타이어 온도 (4바퀴 묶음)","Tyre temperatures (4 wheels)");
-            EN.put("타이어 온도 (시험)","Tyre temperature (trial)");
             EN.put("타코","Tacho");
             EN.put("탑뷰","Top");
             EN.put("태백 스피드웨이","Taebaek Speedway");

@@ -16,6 +16,32 @@ public final class MediaState {
     private String announced="";
     private long pendingAt=-1,noticeUntil;
     private long artSerial;
+
+    // Process lifetime, per source. No artwork, audio or track metadata is written to disk.
+    private static final Played[] NONE=new Played[0];
+    private final Played[][] recent=new Played[ACTIONS.length][];
+    static final class Played {
+        final String title,artist,line,time;
+        final long duration;
+        Played(Track t){
+            title=t.title;artist=t.artist;duration=t.duration;
+            line=artist.isEmpty()?title:artist+" - "+title;
+            time=duration>0?MediaState.time(duration):"--:--";
+        }
+    }
+    private void remember(int source,Track t){
+        if(t.title.isEmpty())return;
+        Played[] old=recent[source]==null?NONE:recent[source];
+        Played last=old.length==0?null:old[old.length-1];
+        boolean same=last!=null&&last.title.equals(t.title)
+                &&(last.artist.equals(t.artist)||last.artist.isEmpty()||t.artist.isEmpty());
+        if(same&&last.artist.equals(t.artist)&&last.duration/1000==t.duration/1000)return;
+        int n=Math.min(100,old.length+(same?0:1));
+        Played[] updated=new Played[n];
+        System.arraycopy(old,old.length-n+(same?0:1),updated,0,n-1);
+        updated[n-1]=new Played(t);
+        recent[source]=updated;
+    }
     private static final class Track {
         String title="",artist="";
         int playState=-1;
@@ -30,7 +56,9 @@ public final class MediaState {
         public final String artworkUri;
         public final byte[] artworkBytes;
         public final int playState;
-        private Snapshot(String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track){
+        final Played[] recent;
+        private Snapshot(String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track,Played[] history){
+            recent=history==null?NONE:history;
             source=s;title=t;artist=a;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;
             noticeAgeMs=noticeAge;artworkRevision=track==null?0:track.artworkRevision;
             artworkUri=track==null?"":track.artworkUri;artworkBytes=track==null?null:track.artworkBytes;
@@ -96,6 +124,7 @@ public final class MediaState {
         boolean switched=!modeKnown && hasTitle && t.title.length()>0 && active!=source;
         if(switched)active=source;
         if(active==source){
+            if(hasTitle||hasArtist||hasDuration)remember(source,t);
             if(t.title.length()==0){pendingAt=-1;noticeUntil=0;announced="";}
             else if(switched || !before.equals(t.title+"\n"+t.artist))pendingAt=now;
         }
@@ -117,7 +146,7 @@ public final class MediaState {
             t.artworkUri=next;t.artworkBytes=null;t.artworkRevision=++artSerial;
         }
     }
-    private static final Snapshot EMPTY=new Snapshot("","","",-1,-1,-1,false,0,null);
+    private static final Snapshot EMPTY=new Snapshot("","","",-1,-1,-1,false,0,null,null);
     /** Advance title settling on every page without allocating a snapshot just to check the banner. */
     synchronized boolean notice(long now){
         if(active<0)return false;
@@ -134,7 +163,7 @@ public final class MediaState {
         Track t=tracks[active];
         return new Snapshot(SOURCES[active],t.title,t.artist,t.position,t.duration,
             t.timeAt<0?-1:Math.max(0,now-t.timeAt),notice(now),
-            Math.max(0,now-(noticeUntil-NOTICE_MS)),t);
+            Math.max(0,now-(noticeUntil-NOTICE_MS)),t,recent[active]);
     }
     public static String time(long ms){
         if(ms<0)return "—";

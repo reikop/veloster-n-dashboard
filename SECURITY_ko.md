@@ -63,7 +63,7 @@ N 계기판 (`com.veloster.dashboard`)
 | `ACCESS_FINE_LOCATION` | 택시 지역 요금, 서킷 랩 타이머, 주야간 |
 | `SYSTEM_ALERT_WINDOW` | 플로팅 창 |
 | `RECEIVE_BOOT_COMPLETED` | 부팅 뒤 N Drive 시작과 선택한 PAN·플로팅 창 복원 |
-| `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` | 설정 백업, 기록, 글꼴 |
+| `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` | 설정 백업, 기록, 글꼴, N앰프의 USB 음악 제목 조회 |
 | `REBOOT` | 글꼴 변경 뒤 재시작 |
 
 내 앱 (`com.veloster.carplayhub`)

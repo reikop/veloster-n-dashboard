@@ -78,10 +78,11 @@ public class FontPanePreview {
   }
   for(String ui:new String[]{"ko","en"}){
    UiText.configure(ui,ui);
-   SettingsPanel.State trial=new SettingsPanel.State();trial.cat=SettingsPanel.DRIVE;
-   trial.tyreTemperature=true;trial.tyreStatus=UiText.t("온도 수신 중");
-   Canvas drive=new Canvas(800,480);new SettingsPanel().draw(drive,trial,1000);
-   check(drive.texts.contains(trial.tyreStatus),"tyre status is visible");
+   SettingsPanel.State tyres=new SettingsPanel.State();tyres.cat=SettingsPanel.DRIVE;
+   tyres.tyreTemperature=true;tyres.tyreStatus=UiText.t("온도 수신 중");
+   Canvas drive=new Canvas(800,480);new SettingsPanel().draw(drive,tyres,1000);
+   check(drive.texts.contains(tyres.tyreStatus),"tyre status is visible");
+   check(drive.texts.contains(ui.equals("ko")?"타이어 온도":"Tyre temperature"),"standard tyre temperature setting");
    check(SettingsPanel.hit(SettingsPanel.DRIVE,660,400)==SettingsPanel.D_TYRE_ON,"tyre query on");
    check(SettingsPanel.hit(SettingsPanel.DRIVE,660,447)==SettingsPanel.D_TYRE_OFF,"tyre query off");
    drive.write(args[0]+"/tyre-settings-"+ui+".png");
