@@ -16,13 +16,16 @@ STUBS = {
     "com/veloster/diagnostics/ErrorLog.java": "package com.veloster.diagnostics;public class ErrorLog {public static void record(String s,Throwable e){}}",
 "android/content/SharedPreferences.java": '''package android.content;
 public interface SharedPreferences {
- int getInt(String k,int d); String getString(String k,String d); float getFloat(String k,float d); boolean getBoolean(String k,boolean d);
- Editor edit(); interface Editor {Editor putInt(String k,int v);Editor putString(String k,String v);Editor putFloat(String k,float v);Editor putBoolean(String k,boolean v);boolean commit();}
+ boolean contains(String k); int getInt(String k,int d); String getString(String k,String d); float getFloat(String k,float d); boolean getBoolean(String k,boolean d);
+ Editor edit(); interface Editor {void apply();Editor remove(String k);Editor putInt(String k,int v);Editor putString(String k,String v);Editor putFloat(String k,float v);Editor putBoolean(String k,boolean v);boolean commit();}
 }''',
 "android/content/MemoryPreferences.java": '''package android.content;
 import java.util.HashMap;
 public final class MemoryPreferences implements SharedPreferences, SharedPreferences.Editor {
  public final HashMap<String,Object> values=new HashMap<String,Object>();public boolean fail;
+ public boolean contains(String k){return values.containsKey(k);}
+ public void apply(){commit();}
+ public Editor remove(String k){values.remove(k);return this;}
  public int getInt(String k,int d){return values.containsKey(k)?(Integer)values.get(k):d;}
  public String getString(String k,String d){return values.containsKey(k)?(String)values.get(k):d;}
  public float getFloat(String k,float d){return values.containsKey(k)?(Float)values.get(k):d;}
@@ -33,6 +36,7 @@ public final class MemoryPreferences implements SharedPreferences, SharedPrefere
 }''',
 "android/content/Intent.java": '''package android.content;
 public class Intent {
+ public static final String ACTION_TIME_CHANGED="time",ACTION_DATE_CHANGED="date",ACTION_TIMEZONE_CHANGED="zone";
  public static final String ACTION_SCREEN_OFF="android.intent.action.SCREEN_OFF",ACTION_SCREEN_ON="android.intent.action.SCREEN_ON",ACTION_USER_PRESENT="android.intent.action.USER_PRESENT",ACTION_BOOT_COMPLETED="android.intent.action.BOOT_COMPLETED";
  public static final String ACTION_MAIN="android.intent.action.MAIN",ACTION_MY_PACKAGE_REPLACED="android.intent.action.MY_PACKAGE_REPLACED";
  public static final int FLAG_ACTIVITY_NEW_TASK=0x10000000,FLAG_ACTIVITY_CLEAR_TOP=0x4000000,FLAG_ACTIVITY_SINGLE_TOP=0x20000000;
@@ -45,7 +49,7 @@ public class Intent {
  public Intent setAction(String a){action=a;return this;}public String getAction(){return action;}
  public Intent addFlags(int f){flags|=f;return this;}
 }''',
-"android/content/IntentFilter.java": '''package android.content;public class IntentFilter {public final java.util.Set<String> actions=new java.util.HashSet<String>();public void addAction(String a){actions.add(a);}}''',
+"android/content/IntentFilter.java": '''package android.content;public class IntentFilter {public IntentFilter(){}public IntentFilter(String a){addAction(a);}public final java.util.Set<String> actions=new java.util.HashSet<String>();public void addAction(String a){actions.add(a);}}''',
 "android/content/BroadcastReceiver.java": '''package android.content;public abstract class BroadcastReceiver {public abstract void onReceive(Context c,Intent i);}''',
 "android/content/ComponentName.java": '''package android.content;public class ComponentName {}''',
 "android/content/Context.java": '''package android.content;
@@ -58,6 +62,7 @@ public class Context {
   public int starts,foregroundStarts,stops,activities,stopSelf,unregisters;public boolean foreground,failForeground,failRegister,failStart;
   public BroadcastReceiver receiver;public IntentFilter screenFilter;public Service running;public Intent lastStarted,lastActivity;
  }
+ public Context getApplicationContext(){return this;}
  public SharedPreferences getSharedPreferences(String name,int mode){return env.prefs;}
  public Object getSystemService(String name){if(name.equals(WINDOW_SERVICE))return env.windows;if(name.equals(POWER_SERVICE))return env.power;if(name.equals(KEYGUARD_SERVICE))return env.keyguard;if(name.equals(NOTIFICATION_SERVICE))return env.notifications;return null;}
  public ComponentName startService(Intent i){if(env.failStart)throw new SecurityException("denied");env.starts++;env.lastStarted=i;return new ComponentName();}
@@ -81,6 +86,7 @@ import android.content.Context;import android.content.Intent;import android.cont
 public abstract class Service extends Context {
  public static final int START_NOT_STICKY=2,START_STICKY=1;
  public void onCreate(){env.running=this;}public int onStartCommand(Intent i,int f,int id){return 0;}
+ public boolean stopSelfResult(int id){stopSelf();return true;}
  public void startForeground(int id,Notification n){if(env.failForeground)throw new SecurityException("denied");env.foreground=true;}
  public void stopForeground(boolean remove){env.foreground=false;}public void stopSelf(){env.stopSelf++;}
  public void onConfigurationChanged(Configuration c){}public void onDestroy(){env.running=null;}public abstract IBinder onBind(Intent i);
@@ -154,6 +160,29 @@ public class Button extends View {public String label;public Button(Context c){}
  public void setPadding(int a,int b,int c,int d){}public void setMinWidth(int i){}public void setMinimumWidth(int i){}public void setMinHeight(int i){}public void setMinimumHeight(int i){}
 }''',
 "android/R.java": '''package android;public class R {public static class drawable {public static final int ic_menu_view=1,ic_menu_close_clear_cancel=2;}}''',
+"android/os/Handler.java": '''package android.os;
+public class Handler {
+ public static Runnable task;
+ public static long delay;
+ public boolean postDelayed(Runnable r,long ms){assert task==null;task=r;delay=ms;return true;}
+ public void removeCallbacks(Runnable r){if(task==r)task=null;}
+ public static void fire(){Runnable r=task;task=null;r.run();}
+}''',
+"com/hkmc/setup/VideoSetupManager.java": '''package com.hkmc.setup;
+public class VideoSetupManager {
+ public static VideoSetupListener listener;
+ public static int mode,level=500,writes;
+ public static boolean missing,reject;
+ public VideoSetupManager(android.content.Context c){if(missing)throw new NoClassDefFoundError();}
+ public void addListener(VideoSetupListener l){assert listener==null;listener=l;}
+ public void removeListener(VideoSetupListener l){assert listener==l;listener=null;}
+ public int getDim(){return mode;}
+ public int getLastManualBrightLevel(){return level;}
+ public int getMinManualBrightLevel(){return 10;}
+ public boolean getIlluminateStatus(){return true;}
+ public void setDim(int value){if(!reject){mode=value;listener.onDimChanged(value);}}
+ public void setManualBrightness(int value){level=value;writes++;}
+}''',
 "com/veloster/carplayhub/HubActivity.java": '''package com.veloster.carplayhub;public class HubActivity {}''',
 "com/veloster/vehicle/FloatPanel.java": '''package com.veloster.vehicle;
 public class FloatPanel {public static final int OFF=0,LAST_SHAPE=19,MAX_CELLS=7;}''',
@@ -448,6 +477,10 @@ class QuickEntryRuntimeTests(unittest.TestCase):
             sources.append(harness)
             production = ROOT / "apps/hub/src/com/veloster/carplayhub"
             sources.append(ROOT / "apps/dashboard/src/com/veloster/dashboard/BootReceiver.java")
+            sources.append(ROOT / "compile-stubs/src/com/hkmc/setup/VideoSetupListener.java")
+            sources.append(ROOT / "shared/src/com/veloster/vehicle/DayPhase.java")
+            sources.append(ROOT / "tests/BrightnessRuntimeHarness.java")
+            sources.extend(production / (name + ".java") for name in ("BrightnessService", "BrightnessProfiles", "OemDisplay"))
             sources.extend((ROOT / "shared/src/com/veloster/i18n" / (name + ".java")) for name in ("UiText", "LanguageSettings"))
             sources.extend(production / (name + ".java") for name in ("QuickEntryPolicy", "QuickEntryService", "QuickEntryReceiver", "DashBadge"))
             classes = base / "classes"
@@ -460,6 +493,7 @@ class QuickEntryRuntimeTests(unittest.TestCase):
             self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
             self.assertIn("PASS: 25", ran.stdout)
             subprocess.run([java, "-ea", "-cp", str(classes), "com.veloster.dashboard.BootHarness"], check=True)
+            subprocess.run([java, "-ea", "-cp", str(classes), "com.veloster.carplayhub.BrightnessRuntimeHarness"], check=True)
 
     def test_manifest_keeps_controls_private_and_boot_scoped(self):
         manifest = ET.parse(ROOT / "apps/hub/AndroidManifest.xml").getroot()
@@ -468,6 +502,10 @@ class QuickEntryRuntimeTests(unittest.TestCase):
         service = next(item for item in app.findall("service") if item.get(a + "name").endswith("QuickEntryService"))
         receiver = next(item for item in app.findall("receiver") if item.get(a + "name").endswith("QuickEntryReceiver"))
         self.assertEqual(service.get(a + "exported"), "false")
+        display = next(item for item in app.findall("service") if item.get(a + "name").endswith("BrightnessService"))
+        self.assertEqual(display.get(a + "exported"), "false")
+        library = next(item for item in app.findall("uses-library") if item.get(a + "name") == "automotive")
+        self.assertEqual(library.get(a + "required"), "false")
         self.assertEqual(receiver.get(a + "exported"), "false")
         actions = {item.get(a + "name") for item in receiver.findall("intent-filter/action")}
         self.assertEqual(actions, {"android.intent.action.BOOT_COMPLETED", "android.intent.action.MY_PACKAGE_REPLACED",

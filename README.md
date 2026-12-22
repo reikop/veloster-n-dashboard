@@ -284,6 +284,8 @@ Windows Media Player와 곰플레이어는 **영상 영역**을 누르면 다음
 
 ## 개발
 
+개발판의 **내 앱 → 화면 밝기**에서 내비 전체의 대낮·낮에 미등 켬·야간 밝기를 따로 조절합니다. 기본은 순정 설정이며 v1.20.6에는 포함되지 않습니다. [화면과 사용법](docs/MY_APPS_ko.md#개발판-화면-밝기)
+
 [`apps/`](apps/)는 두 앱, [`shared/`](shared/)는 계기판 UI·데이터 처리 소스입니다. [`compile-stubs/`](compile-stubs/)는 빌드 전용 OEM 선언이고, [`scripts/`](scripts/)·[`tests/`](tests/)는 빌드·무결성·호스트 검사 도구입니다. [`installer/`](installer/README.md)는 차주용 설치기(Windows·macOS·리눅스)입니다.
 
 [빌드·테스트](docs/BUILD.md) · [개발 과정](docs/RESEARCH_ko.md)

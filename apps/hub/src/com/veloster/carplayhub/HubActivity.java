@@ -57,6 +57,7 @@ public final class HubActivity extends Activity {
     private SharedPreferences prefs;
     private WifiManager wifi;
     private BluetoothPanel bluetoothPanel;
+    private BrightnessPanel brightnessPanel;
     private RebootRequest rebootRequest;
     private AlertDialog rebootDialog;
     private final String trialSsid = "VN-CarPlay";
@@ -80,6 +81,7 @@ public final class HubActivity extends Activity {
             }
         });
         QuickEntryService.restore(this); // Restore only an already opted-in setting.
+        BrightnessService.restore(this);
         page=initialPage(getIntent());
     }
     protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); go(initialPage(intent)); }
@@ -93,6 +95,7 @@ public final class HubActivity extends Activity {
     protected void onPause(){
         QuickEntryService.unobserve(quickEntryStatus);
         QuickEntryService.hubVisible(false);
+        if(brightnessPanel!=null)brightnessPanel.stop();
         if(bluetoothPanel!=null)bluetoothPanel.stop();
         if(rebootRequest!=null)rebootRequest.cancel();
         if(rebootDialog!=null){rebootDialog.dismiss();rebootDialog=null;}
@@ -120,6 +123,7 @@ public final class HubActivity extends Activity {
 
     private void render(){
         boolean home="apps".equals(page), entering=!page.equals(shownPage);
+        if(brightnessPanel!=null){brightnessPanel.stop();brightnessPanel=null;}
         if(bluetoothPanel!=null&&!"bluetooth".equals(page))bluetoothPanel.stop();
         LinearLayout root=column();
         root.setBackgroundColor(BG);
@@ -128,11 +132,13 @@ public final class HubActivity extends Activity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         if(!home)control(bar,Kind.BACK,"",UiText.t("내 앱"),new Runnable(){public void run(){go("apps");}});
         String name=home?UiText.t("내 앱"):"radio".equals(page)?UiText.t("연결 점검"):
+            "brightness".equals(page)?word("화면 밝기","Brightness"):
             "android".equals(page)?UiText.t("기본앱"):UiText.t("블루투스");
         TextView title=label(name,24,TXT,true);
         if(home)icon(title,Kind.BRAND,ICE,30);
         else title.setPadding(8,0,0,0);
         bar.addView(title,cell(-2,0,0));
+        if(home)control(bar,Kind.SUN,word("화면 밝기","Brightness"),null,new Runnable(){public void run(){go("brightness");}});
         if(home)control(bar,Kind.HELP,word("사용 안내","Help"),null,new Runnable(){public void run(){guide();}});
         control(bar,Kind.WORLD,"Language / 언어",null,new Runnable(){public void run(){
             language();
@@ -148,6 +154,7 @@ public final class HubActivity extends Activity {
         setContentView(root);
         entryState=null;
         if(home)appsPage(entering);
+        else if("brightness".equals(page))brightnessPanel=new BrightnessPanel(this,content);
         else if("radio".equals(page))radioPage();
         else if("android".equals(page))androidAppsPage();
         else if("bluetooth".equals(page))bluetoothPanel.show(content);
