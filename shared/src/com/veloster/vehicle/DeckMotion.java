@@ -1,7 +1,13 @@
 package com.veloster.vehicle;
 
-/** Presentation only. Media timestamps and telemetry readings always come from their sources. */
+/** Presentation only. Media timestamps and audio readings always come from their sources. */
 final class DeckMotion {
+    // Quadratic ease-out. The remaining travel reaches zero with zero velocity.
+    static float insertionLift(float elapsedMs){
+        float left=1-Math.max(0,Math.min(1,elapsedMs/560f));
+        return left*left;
+    }
+
     /** Damped spring with a faster attack and slower release. Integrate the exact response
      * for this elapsed time, so dropped frames do not amplify the bounce. */
     static final class Needle {
@@ -33,50 +39,43 @@ final class DeckMotion {
         }
     }
 
-    final Needle throttle=new Needle(),boost=new Needle();
-    static final float RED_FRACTION=.8f;
-    private float boostRange=1;
-    float boostRange(){return boostRange;}
-
-    // Keep the scale steady after a pull. The stock face ends at 1.0 bar, with
-    // half-bar extensions for cars that actually report higher pressure.
-    void includePeak(float bar){
-        if(bar>boostRange&&!Float.isInfinite(bar))boostRange=(float)Math.ceil(bar*2)/2;
+    final Needle rms=new Needle(),peak=new Needle();
+    private final MediaState.Playback playback=new MediaState.Playback();
+    static final float RED_FRACTION=5f/6;
+    static float level(float db){return Float.isNaN(db)?0:Math.max(0,Math.min(1,1+db/36));}
+    private float dt;
+    private long last=-1;
+    void levels(float rmsDb,float peakDb){
+        rms.follow(playing?level(rmsDb):0,dt);
+        peak.follow(playing?level(peakDb):0,dt);
     }
-    private long last=-1,movingUntil;
     private MediaState.Snapshot previous;
     float wound=.5f,leftAngle,rightAngle;
     boolean playing;
 
     void reset(){
         previous=null;
-        boostRange=1;
+        playing=false;
         last=-1;
-        movingUntil=0;
+        playback.reset();
     }
 
     // Each turn stores a different length. Cross-sectional area tracks the amount of tape.
-    private static float radius(float fraction){
+    static float radius(float fraction){
         return (float)Math.sqrt(36*36+(104*104-36*36)*fraction);
     }
     float leftRadius(){return radius(1-wound);}
     float rightRadius(){return radius(wound);}
 
-    void update(long now,MediaState.Snapshot track,float pedal,float pressureBar,boolean seated){
-        float dt=last<0?-1:(now-last)/1000f;
+    void update(long now,MediaState.Snapshot track,boolean seated){
+        dt=last<0?-1:(now-last)/1000f;
         last=now;
-        throttle.follow(pedal,dt);
-        includePeak(pressureBar);
-        boost.follow(pressureBar/boostRange,dt);
         boolean known=track!=null&&track.hasProgress();
         boolean same=track!=null&&previous!=null&&track.source.equals(previous.source)
             &&track.title.equals(previous.title)&&track.durationMs==previous.durationMs;
-        // A timestamp-only source needs two advancing samples before the hubs spin.
-        if(!same||track.playState>=0||track.positionMs<previous.positionMs)movingUntil=0;
-        else if(previous.positionMs>=0&&track.positionMs>previous.positionMs&&track.timeAgeMs<1600)
-            movingUntil=now+1600-track.timeAgeMs;
+        if(!same)playback.reset();
+        playing=playback.playing(track,now);
         float progress=known?track.progress():.5f;
-        playing=track!=null&&(track.playState==1||track.playState<0&&now<movingUntil)&&progress<1;
         // Ease small forward steps up to the latest received position. Snap on seeks and song changes.
         if(playing&&known&&same&&previous.hasProgress()&&dt>=0&&progress>wound&&progress-wound<.025f)
             wound+=(progress-wound)*Math.min(1,dt*8);

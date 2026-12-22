@@ -181,9 +181,13 @@ public class MediaReceiverHarness {
   Context boot=new Context();MediaState startup=new MediaState();MediaReceiver receiver=new MediaReceiver(startup);
   receiver.start(boot);
   assert boot.requests==1&&boot.target.equals("com.daudio.av.app.btaudio.ui");
-  receiver.onReceive(boot,track(1,"Start"));
+  receiver.onReceive(boot,track(1,"Start").put("album","First Album"));
   receiver.onReceive(boot,track(1,"Start").put("artist","Band"));
+  assert startup.snapshot(100).album.equals("First Album");
   receiver.onReceive(boot,track(1,"Second"));
+  assert startup.snapshot(100).album.isEmpty();
+  receiver.onReceive(boot,new Intent(MediaState.ACTIONS[1]).put("album_name","Second Album"));
+  assert startup.snapshot(100).album.equals("Second Album");
   MediaState.Snapshot early=startup.snapshot(100);
   assert early.recent.length==2&&early.recent[0].line.equals("Band - Start");
   receiver.onReceive(boot,mode(52));receiver.onReceive(boot,track(2,"Apple"));

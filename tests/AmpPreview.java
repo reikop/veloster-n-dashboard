@@ -14,6 +14,122 @@ public final class AmpPreview {
         return c;
     }
     private static void check(boolean ok){if(!ok)throw new AssertionError("Retro Audio");}
+    private static void cassette(String folder,byte[] fft,byte[] wave)throws Exception{
+        MediaState state=new MediaState();
+        state.update(2,true,"Night Drive",true,"네온시티",true,93000,true,228000,false,1000);
+        state.playback(2,1);
+        AmpSpectrum input=new AmpSpectrum(15);
+        input.accept(fft,wave,44100,1050);
+        PitRenderer deck=new PitRenderer();
+        deck.setPage(DashboardPage.CASSETTE);DashboardPage.setCurrent(DashboardPage.CASSETTE);
+        deck.setTabScroll(DashboardPage.reveal(DashboardPage.CASSETTE,0));
+        deck.loadDeck(new android.content.Context());
+        deck.deck().spectrum=input;
+        Canvas running=frame(deck,state,480,1100);
+        check(deck.deck().session()==15&&running.texts.contains("RMS")&&running.texts.contains("HOLD"));
+        check(!running.texts.contains("— dB")&&deck.amp==null);
+        running.write(folder+"/cassette-ko.png");
+        UiText.configure("en","en");
+        state.update(2,false,null,true,"Neon City",false,-1,false,-1,false,1100);
+        frame(deck,state,480,1100).write(folder+"/cassette-en.png");
+        UiText.configure("ko","ko");
+        // A short transient lights only the peak lamp, even after the waveform falls back.
+        state.update(2,false,null,true,"네온시티",false,-1,false,-1,false,1110);
+        byte[] transientWave=wave.clone();
+        transientWave[7]=(byte)244;
+        input.accept(fft,transientWave,44100,1120);
+        frame(deck,state,480,1120);
+        input.accept(fft,wave,44100,1270);
+        Canvas peak=frame(deck,state,480,1270);
+        check(peak.pixel(760,101)==0xffff4322&&peak.pixel(574,101)==running.pixel(574,101));
+        peak.write(folder+"/cassette-peak.png");
+        input.accept(fft,wave,44100,1320);
+        check(frame(deck,state,480,1320).pixel(760,101)==running.pixel(760,101));
+        byte[] loud=new byte[1024];
+        for(int i=0;i<loud.length;i++)loud[i]=(byte)((i&1)==0?32:224);
+        input.accept(fft,loud,44100,1350);
+        Canvas both=frame(deck,state,480,1350);
+        check(both.pixel(574,101)==0xffff4322&&both.pixel(760,101)==0xffff4322);
+        Canvas stale=frame(deck,state,480,1700);
+        check(stale.pixel(760,101)==running.pixel(760,101)&&stale.pixel(574,101)==running.pixel(574,101));
+        check(stale.texts.contains("— dB")&&stale.pixel(441,321)!=running.pixel(441,321));
+        deck.deck().spectrum=new AmpSpectrum(11);
+        deck.deck().spectrum.accept(fft,wave,44100,1710);
+        check(frame(deck,state,480,1720).texts.contains("— dB"));
+        deck.deck().spectrum=input;
+        input.accept(fft,wave,44100,1730);
+        state.playback(2,0);
+        check(frame(deck,state,480,1740).texts.contains("— dB")&&deck.deck().session()==0);
+        deck.trim(-1);
+        check(deck.deck().spectrum==null);
+        exchange(folder);
+        DashboardPage.setCurrent(DashboardPage.NAMP);
+    }
+    private static void exchange(String folder)throws Exception{
+        PitRenderer deck=new PitRenderer();
+        deck.setPage(DashboardPage.CASSETTE);
+        deck.setTabScroll(DashboardPage.reveal(DashboardPage.CASSETTE,0));
+        deck.loadDeck(new android.content.Context());
+        android.graphics.Bitmap red=new android.graphics.Bitmap(32,32),blue=new android.graphics.Bitmap(32,32);
+        red.eraseColor(0xffdf2332);blue.eraseColor(0xff1554de);
+        MediaState state=new MediaState();
+        state.update(2,true,"First",true,"Band",true,60000,true,200000,false,1000);
+        state.album(2,"A");state.playback(2,0);
+        deck.setArtwork(red);
+        Canvas first=frame(deck,state,480,1000);
+        state.update(2,true,"Second",true,"Band",true,0,true,180000,false,1100);
+        state.album(2,"a");deck.setArtwork(null,true);
+        Canvas same=frame(deck,state,480,1100);
+        check(same.texts.contains("Second")&&same.pixel(54,129)==first.pixel(54,129)&&!deck.tapeNeedsFrame());
+        deck.setArtwork(red);
+        frame(deck,state,480,1150);
+        state.update(2,true,"Skip",true,"Group",true,0,true,180000,false,1200);
+        state.album(2,"B");deck.setArtwork(null,true);
+        frame(deck,state,480,1200);
+        Canvas rising=frame(deck,state,480,1340);
+        check(deck.tapeNeedsFrame()&&rising.texts.contains("Second")&&!rising.texts.contains("Skip"));
+        Canvas empty=frame(deck,state,480,1520);
+        check(!empty.texts.contains("Second")&&!empty.texts.contains("Skip"));
+        empty.write(folder+"/cassette-empty.png");
+        state.update(2,true,"Third",true,"Group",true,0,true,180000,false,1600);
+        state.album(2,"C");
+        state.artwork(2,true,"image",null,false);
+        frame(deck,state,480,1600);
+        // A stale bitmap retained by the decoder must not be used, even after a long wait.
+        deck.setArtwork(red,true);
+        check(!frame(deck,state,480,5100).texts.contains("Third"));
+        deck.setArtwork(blue);
+        frame(deck,state,480,5200);
+        Canvas lowering=frame(deck,state,480,5480);
+        check(deck.tapeNeedsFrame()&&lowering.texts.contains("Third")&&!lowering.texts.contains("Skip"));
+        Canvas inserted=frame(deck,state,480,5760);
+        check(!deck.tapeNeedsFrame()&&inserted.texts.contains("Third")&&inserted.pixel(54,129)!=first.pixel(54,129));
+        // Missing album tags and reused iPod image path. Match a fresh decode by its pixels.
+        state.update(2,true,"Fourth",true,"Group",true,0,true,180000,false,5800);
+        state.artwork(2,true,"image",null,false);
+        deck.setArtwork(null,true);frame(deck,state,480,5800);
+        android.graphics.Bitmap copy=new android.graphics.Bitmap(64,64);
+        copy.eraseColor(0xff1554de);deck.setArtwork(copy);
+        check(frame(deck,state,480,5900).texts.contains("Fourth")&&!deck.tapeNeedsFrame());
+        state.update(2,true,"Fifth",true,"Group",true,0,true,180000,false,6000);
+        state.artwork(2,true,"image",null,false);
+        deck.setArtwork(red);
+        check(frame(deck,state,480,6000).texts.contains("Fourth")&&deck.tapeNeedsFrame());
+        check(!frame(deck,state,480,6320).texts.contains("Fifth"));
+        frame(deck,state,480,6600);
+        check(frame(deck,state,480,7160).texts.contains("Fifth")&&!deck.tapeNeedsFrame());
+        // A different album with the same title still has to eject. A missing broadcast
+        // is not the same as a confirmed no-cover response.
+        state.album(2,"First Album");frame(deck,state,480,7200);
+        state.album(2,"Another Album");deck.setArtwork(null);
+        frame(deck,state,480,7300);
+        frame(deck,state,480,7640);
+        check(!frame(deck,state,480,12000).texts.contains("Fifth"));
+        state.artwork(2,false,null,null,true);
+        frame(deck,state,480,12100);
+        check(frame(deck,state,480,12660).texts.contains("Fifth"));
+        deck.setArtwork(null);deck.trim(-1);
+    }
     public static void render(String folder)throws Exception{
         UiText.configure("ko","ko");
         PitRenderer r=new PitRenderer();
@@ -41,6 +157,7 @@ public final class AmpPreview {
         byte[] wave=new byte[1024];
         for(int k=0;k<wave.length;k++)wave[k]=(byte)(128+32*Math.cos(k*.037)+17*Math.sin(k*.18));
         r.amp.spectrum.accept(fft,wave,44100,1050);
+        cassette(folder,fft,wave);
         Canvas live=frame(r,state,480,1100);
         check(live.texts.contains("유리빛 도로")&&live.texts.contains("iPod")&&r.amp.session()==15);
         Telemetry.Sample[] held=new Telemetry.Sample[Telemetry.LABELS.length];
@@ -81,6 +198,7 @@ public final class AmpPreview {
         r.amp.spectrum.accept(fft,impulse,44100,1050);
         check(frame(r,state,480,1100).pixel(40,145)!=silent.pixel(40,145));
         r.amp.spectrum.accept(fft,wave,44100,1050);
+
         int original=r.amp.layout();
         java.lang.reflect.Field face=NAmpCluster.class.getDeclaredField("face");
         face.setAccessible(true);
@@ -105,6 +223,7 @@ public final class AmpPreview {
                 check(noSignal.pixel(560,320)!=changed.pixel(560,320));
                 r.amp.spectrum=new AmpSpectrum(15);
                 r.amp.spectrum.accept(fft,wave,44100,1050);
+
             }
             changed.write(folder+"/retro-audio-"+choice+".png");
             if(choice<=2){

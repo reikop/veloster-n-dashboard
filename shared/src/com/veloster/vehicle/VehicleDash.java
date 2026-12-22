@@ -46,7 +46,8 @@ public final class VehicleDash extends View implements Runnable {
             renderer.amp.setQueue(null);
             renderer.amp.preview="";
         }
-        ampQueue.clear();
+        renderer.clearDeckSpectrum();
+        if(ampQueue!=null)ampQueue.clear();
     }
     private PhoneLink phone;
     /** One track for the process: the floating window reads it while the dashboard is away (floatMusic). */
@@ -343,7 +344,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     private boolean uses(int id){return (activePages&(1<<id))!=0;}
     private static final int BOOST_PAGES=(1<<DashboardPage.RECORDS)|(1<<DashboardPage.RACE)|(1<<DashboardPage.F1)
-            |(1<<DashboardPage.CASSETTE)|(1<<DashboardPage.RETRO)|(1<<DashboardPage.WARP);
+            |(1<<DashboardPage.RETRO)|(1<<DashboardPage.WARP);
     private static final int MEDIA_PAGES=(1<<DashboardPage.OVERVIEW)|(1<<DashboardPage.GAUGES)|(1<<DashboardPage.F1)
             |(1<<DashboardPage.RACE)|(1<<DashboardPage.CASSETTE)|(1<<DashboardPage.NAMP)|(1<<DashboardPage.NEON);
 
@@ -357,7 +358,8 @@ public final class VehicleDash extends View implements Runnable {
             if(!uses(DashboardPage.OVERVIEW))overviewLayout=null;
             if(!uses(DashboardPage.GAUGES)){gaugeLayout=null;gaugeEditor=null;}
             if(!uses(DashboardPage.GRAPHS)){graphLayout=null;graphEditor=null;}
-            if(!uses(DashboardPage.NAMP)){ampQueue=null;ampCapture=null;}
+            if(!uses(DashboardPage.NAMP))ampQueue=null;
+            if(!uses(DashboardPage.NAMP)&&!uses(DashboardPage.CASSETTE)){stopAmp();ampCapture=null;}
         }
         renderer.activePages(next);
         DATA.recording(uses(DashboardPage.GRAPHS),uses(DashboardPage.APEX),uses(DashboardPage.GCIRCLE),uses(DashboardPage.ECO));
@@ -479,7 +481,7 @@ public final class VehicleDash extends View implements Runnable {
         FloatPanel.screen=page;
         if(page==before&&page==DashboardPage.RACER&&save&&!settings&&!renderer.racer().full())renderer.racer().enter();
         if(page!=before){
-            if(before==DashboardPage.NAMP)stopAmp();
+            if(before==DashboardPage.NAMP||before==DashboardPage.CASSETTE)stopAmp();
             if(before==DashboardPage.RETRO)stopRetroFeed();
             cancelTapeFrame();
             if(page==DashboardPage.NEON||page==DashboardPage.CAR3D){
@@ -818,7 +820,8 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setTabScroll(tabScroll);renderer.setClock12(clock12);renderer.setListOpen(listOpen);
         if(taxiPage&&taxi!=null)renderer.setTaxi(taxi,taxiSpeed(now),hour(),taxiReceipt,taxiPressed);
         else renderer.setTaxi(null,Float.NaN,0,false,-1);
-        renderer.setArtwork(artwork.bitmap());
+        boolean coverLoading=page==DashboardPage.CASSETTE&&artwork.loading();
+        renderer.setArtwork(artwork.bitmap(),coverLoading);
         renderer.setGaugeLayout(gauges?gaugeLayout:null);
         renderer.setGraphLayout(graphs?graphLayout:null);
         renderer.setOverviewLayout(overviewLayout);
@@ -829,16 +832,22 @@ public final class VehicleDash extends View implements Runnable {
             renderer.drawIntro(c,getWidth(),getHeight(),intro);
             return;
         }
-        if(page==DashboardPage.NAMP&&resumed&&isShown()&&getWindowVisibility()==VISIBLE&&!settings&&!listOpen&&!blocked){
-            if(ampCapture==null){ampCapture=new AmpCapture();restoreAmp();}
-            if(ampQueue==null)ampQueue=new AmpLibrary();
+        if((page==DashboardPage.NAMP||page==DashboardPage.CASSETTE)&&resumed&&isShown()
+                &&getWindowVisibility()==VISIBLE&&!settings&&!listOpen&&!blocked){
+            if(ampCapture==null)ampCapture=new AmpCapture();
             ampActive=true;
-            mediaReceiver.ampVisible(true);
-            renderer.amp().preview=mediaReceiver.preview(track.source,now);
-            renderer.amp().setQueue(ampQueue.update(activity.getApplicationContext(),track,now));
+            if(page==DashboardPage.NAMP){
+                if(ampQueue==null){ampQueue=new AmpLibrary();restoreAmp();}
+                mediaReceiver.ampVisible(true);
+                renderer.amp().preview=mediaReceiver.preview(track.source,now);
+                renderer.amp().setQueue(ampQueue.update(activity.getApplicationContext(),track,now));
+            }
         }else stopAmp();
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
-        if(ampActive)renderer.amp().spectrum=ampCapture.select(renderer.amp().session());
+        if(ampActive){
+            if(page==DashboardPage.CASSETTE)renderer.deck().spectrum=ampCapture.select(renderer.deck().session());
+            else renderer.amp().spectrum=ampCapture.select(renderer.amp().session());
+        }
         if(page==DashboardPage.DRAG){
             int cue=renderer.dragCue(now);
             if(cue!=0){
@@ -849,7 +858,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         // Motion uses display frames without increasing the data/sound polling rate.
         if(resumed&&!listOpen&&!settings){
-            if(intro>=1&&renderer.tapePlaying()){
+            if(intro>=1&&renderer.tapeNeedsFrame()){
                 if(!tapePending){
                     tapePending=true;
                     postOnAnimationDelayed(tapeFrame,Math.max(0,24-(SystemClock.elapsedRealtime()-now)));

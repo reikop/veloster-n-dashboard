@@ -99,7 +99,7 @@ v1.20.6에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 열
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/11-neon.png" alt="네온 드라이브" width="100%"><br><b>11. 네온 드라이브</b> · 도트 드라이브 화면</td><td width="50%" valign="top"><img src="docs/images/screens/ko/12-night.png" alt="나이트" width="100%"><br><b>12. 나이트</b> · 밤용 최소 화면</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/14-hud.png" alt="HUD" width="100%"><br><b>13. HUD</b> · 전투기 HUD</td><td width="50%" valign="top"><img src="docs/images/screens/ko/15-gcircle.png" alt="G 원" width="100%"><br><b>14. G 원</b> · 마찰원·G 꼬리</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/16-warp.png" alt="워프" width="100%"><br><b>15. 워프</b> · 우주선 워프</td><td width="50%" valign="top"><img src="docs/images/screens/ko/17-drag.png" alt="드래그" width="100%"><br><b>16. 드래그</b> · 출발등·0–100 km/h·RPM과 변속 기록</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/18-cassette.png" alt="카세트" width="100%"><br><b>17. 카세트</b> · 앨범 표지와 재생 시간에 맞춰 감기는 테이프 · 가속 페달(%)과 부스트(bar)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/19-show.png" alt="쇼" width="100%"><br><b>18. 쇼</b> · 출력 곡선·부스트·G 원</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/18-cassette.png" alt="카세트" width="100%"><br><b>17. 카세트</b> · 앨범 표지와 재생 시간에 맞춰 감기는 테이프 · 32밴드 스펙트럼과 VU·피크 미터 (개발판)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/19-show.png" alt="쇼" width="100%"><br><b>18. 쇼</b> · 출력 곡선·부스트·G 원</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/20-circuit.png" alt="서킷" width="100%"><br><b>19. 서킷</b> · 서킷 지도·랩 타임</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 3D 모델·램프·핸들 연동</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-doors.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 문·후드 열림(시험 버튼)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-hatch.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 오른쪽 문 2개·트렁크 열림(시험 버튼)</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-1.png" alt="트윈 포드" width="100%"><br><b>21. 레트로</b> · 트윈 포드 (오른쪽을 누르면 다음, 왼쪽은 이전 스타일)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-2.png" alt="그린 아크" width="100%"><br><b>21. 레트로</b> · 그린 아크</td></tr>
@@ -219,7 +219,9 @@ Windows Media Player와 곰플레이어는 **영상 영역**을 누르면 다음
 
 ### 카세트와 택시
 
-**카세트**는 화면을 열거나 다시 돌아올 때 현재 재생 중인 곡을 조회합니다. 표지를 받으면 14가지 색 계열에서 테이프 색을 고릅니다. 곡이 진행되면 왼쪽 릴의 테이프가 줄고 오른쪽 릴은 채워집니다. 왼쪽 바늘은 가속 페달(%), 오른쪽은 계산한 부스트(bar)입니다. 부스트 눈금은 1.0 bar에서 시작해 필요할 때 0.5 bar씩 확장됩니다.
+**카세트**는 화면을 열거나 다시 돌아올 때 현재 재생 중인 곡을 조회합니다. 표지를 받으면 14가지 색 계열에서 테이프 색을 고릅니다. 곡이 진행되면 왼쪽 릴의 테이프가 줄고 오른쪽 릴은 채워집니다. 개발판에서는 같은 앨범의 다음 곡으로 넘어가도 테이프가 그대로 있습니다. 앨범이 바뀌면 테이프가 위로 빠지고, 새 표지가 준비되면 새 테이프가 내려옵니다. 앨범명이 없으면 표지를 비교합니다. 내비에서 표지가 없다고 알리거나 표지를 읽을 수 없으면 기본 테이프를 씁니다.
+
+오른쪽에는 32밴드 스펙트럼과 두 개의 바늘이 있습니다. USB·Bluetooth·iPod의 재생 신호를 받을 때 왼쪽 바늘은 평균 레벨(RMS), 오른쪽은 0.2초간 유지되는 피크를 보여 줍니다. dB는 내비에서 받은 단일 파형을 기준으로 한 상대값입니다. 파형이 없으면 두 미터에 `— dB`가 표시됩니다.
 
 **택시**를 즐겨찾기에 두면 앱 실행과 함께 첫 운행을 시작합니다. 자동 운행을 끄려면 **설정 → 화면**에서 택시를 즐겨찾기 줄 아래로 옮기거나 숨기세요. 미터기와 요금 구역 조회가 멈춥니다. 서킷이나 휴대폰의 실시간 서킷 화면도 사용하지 않으면 계기판 앱의 GPS 수신도 중단됩니다. 줄 아래의 택시는 열 때마다 새 운행으로 시작합니다. 한 번 출발하면 한국의 출발 지역 요금과 일본 도쿄 요금을 함께 계산합니다. KR과 JP를 바꿔도 거리·시간·요금이 이어집니다. 지불하면 양쪽 요금이 확정되고, 빈차나 취소를 누르면 둘 다 초기화됩니다. 한국형은 1990년대 전자식 미터기를 참고했습니다. 하단의 다섯 번째 키로 일본형으로 전환합니다. 색상 키와 바로 위 글자 중 어느 쪽을 눌러도 됩니다. N Performance 아래에 영수증과 같은 기준으로 기본요금과 추가요금이 표시됩니다. 한국형 미터의 말은 차량 속도에 맞춰 다섯 자세로 달립니다. 꺼진 다리와 발굽, 꼬리의 선도 희미하게 남습니다. 요금은 참고용입니다.
 

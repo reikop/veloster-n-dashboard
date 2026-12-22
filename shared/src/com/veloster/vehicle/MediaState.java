@@ -4,6 +4,29 @@ package com.veloster.vehicle;
 public final class MediaState {
     public static final String[] ACTIONS={"com.hkmc.audio.usb.widgetupdate","com.hkmc.audio.btaudio.widgetupdate",
         "com.hkmc.audio.ipod.widgetupdate","com.hkmc.dipoaudio.widgetupdate","com.hkmc.gpmaudio.widgetupdate"};
+    /** Shared transport rule for the cassette reels and both players' visualizers. */
+    static final class Playback {
+        private long movingUntil,position=-1,positionAt=-1;
+        private int lastPlayState=-1;
+        void reset(){movingUntil=0;position=positionAt=-1;lastPlayState=-1;}
+        boolean playing(Snapshot track,long now){
+            if(track==null){reset();return false;}
+            int state=track.playState;
+            long pos=track.positionMs,len=track.durationMs;
+            boolean bt="Bluetooth".equals(track.source);
+            long at=track.timeAgeMs<0?-1:now-track.timeAgeMs;
+            // A fresh pause wins. Only advancing timestamps can override a stale Bluetooth pause.
+            if((!bt&&state>=0)||(state==0&&lastPlayState!=0)||pos<position||at<0){
+                movingUntil=0;
+            }else if(position>=0&&pos>position){
+                boolean seek=bt&&(at<=positionAt||pos-position>at-positionAt+1500);
+                movingUntil=seek?0:at+(bt?3500:1600);
+            }
+            position=pos;positionAt=at;lastPlayState=state;
+            boolean moving=now<movingUntil;
+            return (state==1||moving)&&(len<=0||pos<len||bt&&moving&&pos>len);
+        }
+    }
     private static final String[] SOURCES={"USB","Bluetooth","iPod","CarPlay","Android Auto"};
     private static final int[] MODES={0x31,0x36,0x34,0x73,0x74};
     public static int modeForSource(String source){for(int i=0;i<SOURCES.length;i++)if(SOURCES[i].equals(source))return MODES[i];return -1;}
@@ -56,13 +79,15 @@ public final class MediaState {
         recent[source]=updated;
     }
     private static final class Track {
-        String title="",artist="";
+        String title="",artist="",album="";
+        boolean artworkDefault;
         int playState=-1;
         long position=-1,duration=-1,timeAt=-1;
         String artworkUri="";byte[] artworkBytes;long artworkRevision;
     }
     public static final class Snapshot {
-        public final String source,title,artist;
+        public final String source,title,artist,album;
+        public final boolean artworkDefault;
         public final long positionMs,durationMs,timeAgeMs;
         public final boolean notice;
         public final long noticeAgeMs,artworkRevision;
@@ -71,6 +96,7 @@ public final class MediaState {
         public final int playState;
         final Played[] recent;
         private Snapshot(String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track,Played[] history){
+            album=track==null?"":track.album;artworkDefault=track!=null&&track.artworkDefault;
             recent=history==null?NONE:history;
             source=s;title=t;artist=a;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;
             noticeAgeMs=noticeAge;artworkRevision=track==null?0:track.artworkRevision;
@@ -127,6 +153,7 @@ public final class MediaState {
                 // A new track must not inherit the previous track's elapsed time or artist.
                 t.position=-1;t.duration=-1;t.timeAt=-1;
                 t.artworkUri="";t.artworkBytes=null;t.artworkRevision=++artSerial;
+                t.album="";t.artworkDefault=false;
                 if(!hasArtist)t.artist="";
             }
             t.title=next;
@@ -142,11 +169,23 @@ public final class MediaState {
             else if(switched || !before.equals(t.title+"\n"+t.artist))pendingAt=now;
         }
     }
+    synchronized void album(int source,String value){
+        if(source<0||source>=tracks.length||tracks[source]==null)return;
+        Track t=tracks[source];
+        String next=clean(value);
+        if(next.isEmpty()||"<unknown>".equalsIgnoreCase(next))return;
+        if(!t.album.isEmpty()&&!t.album.equalsIgnoreCase(next)){
+            // Two different albums may contain a track with the same title.
+            t.artworkUri="";t.artworkBytes=null;t.artworkRevision=++artSerial;t.artworkDefault=false;
+        }
+        t.album=next;
+    }
     public synchronized void artwork(int source,boolean hasUri,String uri,byte[] bytes,boolean clear){
         if(source<0||source>=tracks.length)return;
         Track t=tracks[source];if(t==null)tracks[source]=t=new Track();
-        if(clear){t.artworkUri="";t.artworkBytes=null;t.artworkRevision=++artSerial;return;}
+        if(clear){t.artworkDefault=true;t.artworkUri="";t.artworkBytes=null;t.artworkRevision=++artSerial;return;}
         if(bytes!=null && bytes.length>0 && bytes.length<=2*1024*1024){
+            t.artworkDefault=false;
             if(!java.util.Arrays.equals(t.artworkBytes,bytes)){
                 t.artworkBytes=bytes.clone();t.artworkUri="";t.artworkRevision=++artSerial;
             }
@@ -156,7 +195,7 @@ public final class MediaState {
             if(source==3 && "artwork_update".equals(next))next="/data/data/com.daudio.app.dipo/files/image";
             if(source==4 && "/data/data/com.google.android.projection.sink/files/gpm_artwork".equals(next))next="/data/data/com.google.android.projection.sink/files/image";
             // OEM reuses the same image pathname for subsequent covers.
-            t.artworkUri=next;t.artworkBytes=null;t.artworkRevision=++artSerial;
+            t.artworkDefault=next.isEmpty();t.artworkUri=next;t.artworkBytes=null;t.artworkRevision=++artSerial;
         }
     }
     private static final Snapshot EMPTY=new Snapshot("","","",-1,-1,-1,false,0,null,null);

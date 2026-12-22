@@ -89,7 +89,7 @@ public class ArtworkHarness {
   media.artwork(0,true,"content://local/cover",null,false);
   MediaState.Snapshot same=media.snapshot(2);
   art.request(same);
-  assert c.reading.await(5,TimeUnit.SECONDS);
+  assert c.reading.await(5,TimeUnit.SECONDS)&&art.loading();
   art.request(null);art.request(same);art.close();
   // The worker is still blocked. It can keep the loader alive but must not own the screen.
   assert screen.reads==0 && context.get(art)==c;
@@ -97,7 +97,7 @@ public class ArtworkHarness {
   art.request(same);art.open();art.request(same);
   // The previous worker must discard its image even though the revision number is the same.
   c.proceed.countDown();v.next().run();
-  assert art.bitmap().id==2 && c.reads==2 && BitmapFactory.decoded==1 && v.invalidations==1;
+  assert !art.loading() && art.bitmap().id==2 && c.reads==2 && BitmapFactory.decoded==1 && v.invalidations==1;
   art.open();art.request(same);
   assert art.bitmap().id==2;
   media.artwork(0,true,"/media/usb.mp3",null,false);
@@ -115,7 +115,7 @@ public class ArtworkHarness {
   art.close();assert art.bitmap()==null;
   media.artwork(0,true,"https://invalid.invalid",null,false);
   art.open();art.request(media.snapshot(7));v.next().run();
-  assert art.bitmap()==null && c.reads==3 && MediaMetadataRetriever.embedded==1;
+  assert !art.loading() && art.bitmap()==null && c.reads==3 && MediaMetadataRetriever.embedded==1;
   // Simulate losing the page between post and dispatch without depending on GC timing.
   media.artwork(0,false,null,new byte[]{8},false);
   art.request(media.snapshot(8));Runnable queued=v.next();
