@@ -258,17 +258,13 @@ public final class PitRenderer {
         markX=x+(dw+HeaderClock.GAP)*k;
         markSize=HeaderClock.MARK_SIZE*k;
     }
-    private boolean heldReadings;
     private void drawClock(Canvas c){
         clock();
-        boolean held=heldReadings&&page!=DashboardPage.PICKER&&!settingsOpen&&!listOpen;
-        float baseline=held?clockBase-6:clockBase;
         for(int i=0;i<clockDigits.length();i++){
             char ch=clockDigits.charAt(i);
-            text(c,ch==':'?":":DIGIT[ch-'0'],clockX[i],baseline,clockSize,WHITE,true);
+            text(c,ch==':'?":":DIGIT[ch-'0'],clockX[i],clockBase,clockSize,WHITE,true);
         }
-        if(!clockMark.isEmpty())text(c,clockMark,markX,baseline,markSize,MUTED,true);
-        if(held)centered(c,UiText.t("이전 값"),HeaderClock.cell(clock12)/2,47,12,0xffffbb48,true);
+        if(!clockMark.isEmpty())text(c,clockMark,markX,clockBase,markSize,MUTED,true);
     }
     public void setPerformancePage(boolean value){performancePage=value;}
     private TaxiMeter taxi;
@@ -298,7 +294,7 @@ public final class PitRenderer {
     private float vfdKm,warpKm;
     /** These totals continue while the opaque startup badge covers the gauges. */
     void advanceReadings(Telemetry model,long now){
-        heldReadings=model.displaySnapshot(now,samples);
+        model.displaySnapshot(now,samples);
         Telemetry.Sample speed=samples[7];
         float v=speed.valid&&!speed.stale&&!Float.isInfinite(speed.value)?speed.value:Float.NaN;
         boolean vfd=active(DashboardPage.RETRO)||page==DashboardPage.RETRO;

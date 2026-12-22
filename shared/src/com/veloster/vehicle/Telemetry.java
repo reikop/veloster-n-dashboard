@@ -266,14 +266,8 @@ public final class Telemetry {
         for(int i=0;i<LABELS.length;i++)result[i]=sampleLocked(i,now,false);
     }
     /** Renderer-owned array. Held values have stale=true and must not drive measurements. */
-    synchronized boolean displaySnapshot(long now,Sample[] result){
-        boolean held=lamps!=0&&warningLamps(now)!=lamps;
-        for(int i=0;i<LABELS.length;i++){
-            Sample s=sampleLocked(i,now,true);
-            result[i]=s;
-            if(s.stale&&s.valid)held=true;
-        }
-        return held;
+    synchronized void displaySnapshot(long now,Sample[] result){
+        for(int i=0;i<LABELS.length;i++)result[i]=sampleLocked(i,now,true);
     }
     public static String gearLabel(int raw) { return raw>=1&&raw<=6?String.valueOf(raw):"—"; }
     /** GEAR_SELECTOR value: 0=P 1=R 2=N 3=D 4=M. Never received on the Veloster N JSN path. */

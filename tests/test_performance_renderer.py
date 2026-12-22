@@ -656,7 +656,7 @@ public class PerformancePreview {
   heatOverview.setGaugeLayout(null);heatOverview.setPage(DashboardPage.OVERVIEW);
   check(heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"select temperature before the live timeout");
   Canvas expired=new Canvas(800,480);heatOverview.draw(expired,800,480,false,warm,31000);
-  check(expired.texts.contains("°C")&&expired.texts.contains("34")&&expired.texts.contains(UiText.t("이전 값")),"selected temperature held after 30s");
+  check(expired.texts.contains("°C")&&expired.texts.contains("34"),"selected temperature held after 30s");
   check(heatOverview.tyreTap(DashboardPage.OVERVIEW,0,Tiles.TIRES),"can still switch to pressure");
   Canvas staleTyres=new Canvas(800,480);tyreView.draw(staleTyres,800,480,false,warm,31000);
   check(staleTyres.texts.contains("34°C")&&staleTyres.texts.contains("37"),"held temperature and pressure");
@@ -980,7 +980,7 @@ public class PerformancePreview {
     check(lit.texts.contains(key),"live lamp: "+key+" on "+style);
    lit.write(args[0]+"/lamps-"+style+".png");
    Canvas heldLamps=new Canvas(800,480);retro.draw(heldLamps,800,480,false,lamps,3000);
-   for(String key:new String[]{"TCS OFF","ABS WARN","CHECK ENGINE","LOW FUEL",UiText.t("이전 값")})
+   for(String key:new String[]{"TCS OFF","ABS WARN","CHECK ENGINE","LOW FUEL"})
     check(heldLamps.texts.contains(key),"held lamp: "+key+" on "+style);
    retro.setTurns(false,false);
    check(android.graphics.BitmapFactory.reads==faceReads+style+1,"load only the active retro face, once");

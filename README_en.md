@@ -12,7 +12,7 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.5 · Last readings, My Car startup and favourite screens
+## v1.20.5 · Dashboard readings, My Car startup and favourite screens
 
 [Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
@@ -84,9 +84,9 @@ Only visible favourites above the line can open at startup or on a drive mode ch
 
 Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](docs/images/screens/en/24-racer.png) on black. Tap once to add or remove dials (one to three) or leave full screen. Tap a dial to [preview its settings](docs/images/screens/en/24-racer-editor.png). The model, lighting and ceremony apply to all dials. Choose each scale separately. Lighting follows the head unit by default. The turbo dial shows calculated positive boost only.
 
-The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. When any shared reading is old, an amber [Last reading](docs/images/screens/en/05-performance-held.png) label appears under the clock. The floating window keeps the numbers only. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
+The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
 
-We checked the 25 main views on an **800×480 Android emulator** and added a v1.20.5 example with the feed paused. Driving data, music and audio visualisation are simulated. Fonts can differ in the car. Circuit is waiting for GPS. My Car uses model controls for the door, bonnet and hatch examples.
+We checked the 25 main views on an **800×480 Android emulator** for v1.20.5. Driving data, music and audio visualisation are simulated. Fonts can differ in the car. Circuit is waiting for GPS. My Car uses model controls for the door, bonnet and hatch examples.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
