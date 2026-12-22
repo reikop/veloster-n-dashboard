@@ -140,8 +140,19 @@ public final class AmpPreview {
             check(list.texts.contains("유리빛 도로"));
             list.write(folder+"/playlist-"+choice+".png");
             check(r.amp.tap(537,104));
-            int x=choice==1?122:540,y=choice==1?119:200;
             int before=r.amp.layout();
+            if(choice==RetroAudioFace.JET){
+                check(!r.amp.tap(122,119)&&r.amp.layout()==before);
+                // Jet-Audio always renders the same spectrum regardless of the saved scope.
+                r.amp.restore(before^1,0,1);
+                Canvas other=frame(r,state,480,1100);
+                for(int x=54;x<444;x++)for(int y=104;y<150;y++)
+                    check(changed.pixel(x,y)==other.pixel(x,y));
+                r.amp.restore(before,0,1);
+                frame(r,state,425,1100).write(folder+"/retro-bars-1.png");
+                continue;
+            }
+            int x=540,y=200;
             check(r.amp.tap(x,y)&&r.amp.layout()!=before);
             if(choice==2)check(r.amp.tap(x,y));
             frame(r,state,425,1100).write(folder+"/retro-bars-"+choice+".png");

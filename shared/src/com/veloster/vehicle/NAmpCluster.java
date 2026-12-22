@@ -289,7 +289,7 @@ final class NAmpCluster extends RetroAudioFace {
         String input=source.isEmpty()?"---":source;
         float progress=music==null?0:music.progress();
         if(skin==JET){
-            visual(c,54,104,390,46,scope);
+            analyzer(c,54,104,390,46);
             equalizer(c,true);
             if(playing)triangle(c,59,334,1,PAPER);else fill(c,60,329,71,340,HI);
             mono(c,clock,86,345,27,PAPER,LEFT);
@@ -378,8 +378,7 @@ final class NAmpCluster extends RetroAudioFace {
             else if(x<49&&y>=194&&y<=401)toggleHistory();
             else return false;
         }else if(skin==JET){
-            if(y<178&&x<502)scope=!scope;
-            else if(y>=178&&y<306){
+            if(y>=178&&y<306){
                 if(x<507)gauge=(int)clamp((x-37)/47,0,9);
                 else if(y>=233&&y<=275){if(x>=680){resetPeaks();peak=false;}else peak=x>=584;}
             }else if(x<505&&y>=306&&y<391)toggleTime();
