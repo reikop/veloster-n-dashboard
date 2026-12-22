@@ -30,7 +30,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/RoadAhead.java"]
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
     sources += [neon / (name + ".java") for name in ("DriveSignals", "DriveModel", "DriveFeed", "CarPaint", "Theme", "SolarClock", "PixelFont")]
-    sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "RebootRequest", "QuickEntryPolicy")]
+    sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "RebootRequest", "QuickEntryPolicy", "BrightnessProfiles")]
     tests = sorted((ROOT / "tests").glob("*Test.java"))
     sources += [ROOT / "shared/src/com/veloster/diagnostics/ErrorLog.java", ROOT / "shared/src/com/veloster/vehicle/DashboardPage.java", ROOT / "shared/src/com/veloster/vehicle/HeaderClock.java",
                 ROOT / "shared/src/com/veloster/vehicle/TaxiMeter.java"]

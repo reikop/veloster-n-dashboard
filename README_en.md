@@ -12,11 +12,11 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.6 · Retro Audio, public rankings and tyre temperatures
+## v1.20.7 · System brightness and a music-driven cassette deck
 
-[First install · v1.20.5](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [Car update · v1.20.6](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.6) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[First install · v1.20.5](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [Car update · v1.20.7](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.7) · [v1.20.7 notes (Korean)](docs/releases/v1.20.7.md) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
-**New in this release** · N-Amp is now Retro Audio. Try five skins and eight animated scenes. Drag and circuit rankings open without sharing your records. Tyre temperature queries no longer depend on the firmware build number.
+**My Apps → Brightness** sets separate levels for daylight, daytime with the lights on and night across the head unit. **Cassette** adds a 32-band spectrum, RMS and peak meters, and a tape change when you switch albums.
 
 **For a first installation, install both apps with the [v1.20.5 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5).** Then connect phone tethering and choose **phone icon → 앱 업데이트 → 지금 설치**. Existing v1.19.3 or later installations can upgrade directly. Starting with v1.20.0 the dashboard downloads changed parts first, with a full download if reconstruction fails. Mobile charges may apply.
 
@@ -46,6 +46,14 @@ The Korean taxi meter has a revised face, controls and a vacant, reserved and of
 | --- | --- |
 | ![N Carbon and the team wheel picker](docs/images/f1-wheels-en.png) | ![Dashboard shortcut and favourite apps](docs/images/my-apps-en.png) |
 | Tap the logo to choose a wheel. Hold a small instrument to change its reading. | Open the dashboard on the left. Pick an app or a tool on the right. [Edit app list](docs/images/my-apps-editor-en.png) |
+
+### System display brightness
+
+![Factory settings and three brightness levels in My Apps](docs/images/my-apps-brightness-en.png)
+
+In **My Apps → Brightness**, adjust daylight (80), daytime with lights on (55) and night (30) between 10 and 100. Factory settings remain the default. **Three brightness levels → Apply** switches the head unit to manual brightness for all screens, including the map and home screen, even after closing My Apps. Choose **Factory settings** to restore the original mode.
+
+The head unit clock and monthly sunrise and sunset estimates for Seoul determine night hours. The illumination signal selects the daytime level. No GPS or network access is needed. Lamp polarity and cold boot behavior still need in-car verification. [How it works and how to restore the original mode](docs/MY_APPS.md#brightness)
 
 These screenshots come from an emulator with simulated driving and music data.
 
@@ -80,7 +88,7 @@ On supported vehicles, the dashboard requests tyre temperatures by default from 
 
 ## Screens
 
-Version 1.20.6 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+Version 1.20.7 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
 Only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.
 
@@ -88,7 +96,7 @@ Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](
 
 The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
 
-The 25 views show the current interface using the **800×480 Android emulator** and the app’s host renderer. The Retro Audio skins and sample ranking panels were rendered from v1.20.6. Driving, music and standings use sample data. Fonts may differ in the car.
+The 25 views show the current interface using the **800×480 Android emulator** and the app’s host renderer. Cassette and My Apps were captured again for v1.20.7. Driving, music and standings use sample data. Fonts may differ in the car.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -99,7 +107,7 @@ The 25 views show the current interface using the **800×480 Android emulator** 
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/11-neon.png" alt="Neon Drive" width="100%"><br><b>11. Neon Drive</b> · Pixel-art drive screen</td><td width="50%" valign="top"><img src="docs/images/screens/en/12-night.png" alt="Night" width="100%"><br><b>12. Night</b> · Night minimal</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/14-hud.png" alt="HUD" width="100%"><br><b>13. HUD</b> · Fighter HUD</td><td width="50%" valign="top"><img src="docs/images/screens/en/15-gcircle.png" alt="G circle" width="100%"><br><b>14. G circle</b> · Friction circle · G trail</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/16-warp.png" alt="Warp" width="100%"><br><b>15. Warp</b> · Starship warp</td><td width="50%" valign="top"><img src="docs/images/screens/en/17-drag.png" alt="Drag" width="100%"><br><b>16. Drag</b> · Starting lights, 0–100 km/h, rpm and shift times</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/18-cassette.png" alt="Cassette" width="100%"><br><b>17. Cassette</b> · Album cover, moving tape and playback counter · Pedal (%) and boost (bar)</td><td width="50%" valign="top"><img src="docs/images/screens/en/19-show.png" alt="Show" width="100%"><br><b>18. Show</b> · Powerband · boost · G circle</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/18-cassette.png" alt="Cassette" width="100%"><br><b>17. Cassette</b> · Album cover, moving tape and playback counter · 32-band spectrum and VU/peak meters</td><td width="50%" valign="top"><img src="docs/images/screens/en/19-show.png" alt="Show" width="100%"><br><b>18. Show</b> · Powerband · boost · G circle</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/20-circuit.png" alt="Circuit" width="100%"><br><b>19. Circuit</b> · Circuit map · lap times</td><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d.png" alt="My Car" width="100%"><br><b>20. My Car</b> · 3D model with live lamps and steering</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d-doors.png" alt="My Car" width="100%"><br><b>20. My Car</b> · doors and bonnet open (test buttons)</td><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d-hatch.png" alt="My Car" width="100%"><br><b>20. My Car</b> · right doors and hatch open (test buttons)</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-1.png" alt="Twin pods" width="100%"><br><b>21. Retro</b> · Twin pods (tap right for the next style, left for the previous)</td><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-2.png" alt="Green arcs" width="100%"><br><b>21. Retro</b> · Green arcs</td></tr>
@@ -215,11 +223,13 @@ Jet-Audio always shows a 32-band spectrum. Tap the Winamp waveform to switch bet
 - iPod shows the playback order supplied by the stock iAP2 service. The current row is marked only when the dashboard can identify it. USB lists indexed music by title, independent of folder or shuffle settings. Bluetooth shows recent tracks received from the player.
 - Swipe the list or drag the scrollbar. Tap the track count to return to the current row. When a full list is available, tap the Winamp playlist title or the source label above the list in other skins to switch between that list and recent tracks. Tap a row to scroll a long title. The classic window decorations, file and radio menus, shuffle and repeat indicators are decorative.
 - Retro Audio keeps the last 100 reported tracks per source in memory. Wheel previews are excluded. Pin Retro Audio to keep the history across screen changes. Removing it from favourites or closing the app completely clears the history. The waveform mode, Winamp EQ and PL layout, selected gauge, timer mode and bar settings persist across restarts.
-- Retro Audio reads only the selected playback session while visible. Graphs stay blank without a signal. On Bluetooth, advancing track timestamps can restart the visualizer even when the reported playback state lags behind.
+- Cassette and Retro Audio share one capture path, active only while either view is visible. Graphs stay blank without a signal. On Bluetooth, advancing track timestamps can restart the visualizer even when the reported playback state lags behind.
 
 ### Cassette and Taxi
 
-**Cassette** requests the current track when you open or return to the deck. It picks one of 14 colour families when the source supplies cover art. As the song advances, tape moves from the left reel to the right. The left needle shows accelerator position (%) and the right shows calculated boost (bar). The boost scale starts at 1.0 bar and expands in 0.5 bar steps when needed.
+**Cassette** requests the current track when you open or return to the deck. It picks one of 14 colour families when the source supplies cover art. As the song advances, tape moves from the left reel to the right. The cassette stays in place for tracks on the same album. When the album changes, the tape lifts out and the new one slides in once its cover is ready. If an album name is missing, the deck compares the cover images. It uses a plain cassette when the head unit reports no cover or the image cannot be decoded.
+
+The right panel shows a 32-band spectrum and two meters. When USB, Bluetooth or iPod playback data is available, the left needle shows RMS level and the right holds peaks for 0.2 seconds. Both use dB relative to the capture range of the single waveform supplied by the head unit. The meters show `— dB` when that waveform is unavailable.
 
 **Taxi** starts a ride at launch when pinned. To turn off automatic rides, move Taxi below the favourites line or hide it in **Settings → Screens**. This stops the meter and fare region lookups. The app also stops listening for GPS fixes when neither Circuit nor its live phone view needs them. Below the line, Taxi starts a new ride each time you open it. It runs two estimates together using the Korean region at departure and the Tokyo tariff. Switch between KR and JP without losing the distance, time or fares. Payment finalises both amounts. Vacant or Cancel clears both.
 

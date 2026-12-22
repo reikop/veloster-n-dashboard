@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-22**. Both car apps and all installers use **1.20.6**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-23**. Both car apps use **1.20.7**. The first-install packages remain at **1.20.5**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -18,6 +18,8 @@ Reviewed **2026-12-22**. Both car apps and all installers use **1.20.6**. The la
 The installer checks the live product, SDK and incremental build. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.20.7 (60) and My Apps 1.20.7 (46)](releases/v1.20.7.md) add cassette meters, album changes and optional system brightness profiles. Host tests used synthetic playback, a simulated display service and an 800×480 emulator. Actual source availability, illumination polarity, panel brightness and startup still need in-car checks.
 
 [N Dashboard 1.20.6 (59) and My Apps 1.20.6 (45)](releases/v1.20.6.md) add five Retro Audio skins and eight scenes. Firmware build numbers no longer limit tyre temperature requests. Drag and circuit boards load independently of sharing and the GitHub connectivity probe. Publishing requires consent. Host tests covered simulated sensor replies and uploads, and anonymous reads of all six circuit boards and the drag board. In-car testing is pending.
 
@@ -78,6 +80,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-23 · [1.20.7 변경 내역](releases/v1.20.7.md)**
+
+N 계기판 1.20.7(60)에 카세트 미터와 앨범별 테이프 교체, 내 앱 1.20.7(46)에 내비 전체 밝기를 추가했습니다. 순정 설정이 기본입니다. 합성 음원과 모의 순정 서비스, 800×480 에뮬레이터에서 확인했습니다. 실제 음원별 파형, 조명 신호 방향, 광량과 재시동 복원은 실차 확인 전입니다. 최초 설치기는 v1.20.5입니다.
 
 **2026-12-22 · [1.20.6 변경 내역](releases/v1.20.6.md)**
 

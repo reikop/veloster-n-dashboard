@@ -5,6 +5,16 @@ public final class DeckMotionTest {
         assert Math.abs(a-b)<.0001f:a+" != "+b;
     }
     public static void main(String[] args){
+        close(DeckMotion.insertionLift(0),1);
+        close(DeckMotion.insertionLift(280),.25f);
+        close(DeckMotion.insertionLift(560),0);
+        close(DeckMotion.insertionLift(900),0);
+        float step=1;
+        for(int ms=40;ms<=560;ms+=40){
+            float delta=DeckMotion.insertionLift(ms-40)-DeckMotion.insertionLift(ms);
+            assert delta>0&&delta<step;
+            step=delta;
+        }
         DeckMotion.Needle n=new DeckMotion.Needle();
         n.follow(.1f,-1);
         n.follow(.7f,.05f);
@@ -29,67 +39,69 @@ public final class DeckMotionTest {
             assert n.value()>=0&&n.value()<=1;
         }
         DeckMotion m=new DeckMotion();
-        m.includePeak(Float.NaN);
-        m.includePeak(1f);
-        close(m.boostRange(),1);
-        close(m.boostRange()*DeckMotion.RED_FRACTION,.8f);
-        m.includePeak(1.01f);
-        close(m.boostRange(),1.5f);
-        close(m.boostRange()*DeckMotion.RED_FRACTION,1.2f);
-        m.update(500,null,0,1.7f,true);
-        close(m.boostRange(),2);
-        close(m.boostRange()*DeckMotion.RED_FRACTION,1.6f);
-        close(m.boost.value(),.85f);
-        m.update(600,null,0,.2f,true);
-        close(m.boostRange(),2);
-        m.reset();
-        close(m.boostRange(),1);
+        close(DeckMotion.level(-36),0);
+        close(DeckMotion.level(-18),.5f);
+        close(DeckMotion.level(-6),DeckMotion.RED_FRACTION);
+        close(DeckMotion.level(Float.NaN),0);
+        close(DeckMotion.level(Float.NEGATIVE_INFINITY),0);
+        close(DeckMotion.level(0),1);
         MediaState audio=new MediaState();
         audio.update(1,true,"First",false,null,true,0,true,100000,false,1000);
         audio.playback(1,1);
-        m.update(1000,audio.snapshot(1000),.1f,.5f,false);
-        m.update(1050,audio.snapshot(1050),.1f,.5f,false);
+        m.update(1000,audio.snapshot(1000),false);
+        m.update(1050,audio.snapshot(1050),false);
         assert m.playing&&m.leftAngle==0&&m.rightAngle==0;
-        m.update(1100,audio.snapshot(1100),.7f,.3f,true);
-        assert m.playing&&m.throttle.value()>.1f&&m.boost.value()<.5f;
+        m.update(1100,audio.snapshot(1100),true);
+        m.levels(-18,-6);
+        assert m.playing&&m.rms.value()>0&&m.peak.value()>m.rms.value();
         assert m.leftRadius()>m.rightRadius()&&Math.abs(m.leftAngle)<Math.abs(m.rightAngle);
         float full=m.leftRadius(),empty=m.rightRadius();
         audio.update(1,false,null,false,null,true,50000,false,-1,false,1200);
-        m.update(1200,audio.snapshot(1200),0,0,true);
+        m.update(1200,audio.snapshot(1200),true);
         close(m.leftRadius(),m.rightRadius());
         close((full*full+empty*empty)/(2*m.leftRadius()*m.leftRadius()),1);
         audio.playback(1,0);
         float l=m.leftAngle,r=m.rightAngle;
-        m.update(1300,audio.snapshot(1300),1,1,true);
+        m.update(1300,audio.snapshot(1300),true);
         assert !m.playing&&m.leftAngle==l&&m.rightAngle==r;
         audio.update(1,false,null,false,null,true,95000,false,-1,false,1400);
-        m.update(1400,audio.snapshot(1400),0,0,true);
+        m.update(1400,audio.snapshot(1400),true);
         assert m.leftRadius()<m.rightRadius()&&!m.playing&&m.rightAngle==r;
         audio.playback(1,1);
-        m.update(1500,audio.snapshot(1500),0,0,true);
+        m.update(1500,audio.snapshot(1500),true);
         assert m.playing&&Math.abs(m.leftAngle-l)>Math.abs(m.rightAngle-r);
         audio.update(1,false,null,false,null,true,101000,false,-1,false,1600);
-        m.update(1600,audio.snapshot(1600),0,0,true);
+        m.update(1600,audio.snapshot(1600),true);
         close(m.leftRadius(),empty);
         close(m.rightRadius(),full);
         assert !m.playing;
         audio.update(1,true,"New",false,null,false,-1,false,-1,false,1700);
-        m.update(1700,audio.snapshot(1700),0,0,true);
+        m.update(1700,audio.snapshot(1700),true);
         close(m.wound,.5f);
         audio.playback(1,-1);
         audio.update(1,false,null,false,null,true,1000,true,180000,false,2000);
-        m.update(2000,audio.snapshot(2000),0,0,true);
+        m.update(2000,audio.snapshot(2000),true);
         assert !m.playing;
         audio.update(1,false,null,false,null,true,2000,false,-1,false,3000);
-        m.update(3000,audio.snapshot(3000),0,0,true);
+        m.update(3000,audio.snapshot(3000),true);
         assert m.playing;
-        m.update(4800,audio.snapshot(4800),0,0,true);
+        m.update(6600,audio.snapshot(6600),true);
         assert !m.playing;
+        audio.playback(1,0);
+        m.update(6700,audio.snapshot(6700),true);
+        assert !m.playing;
+        audio.update(1,false,null,false,null,true,3000,false,-1,false,7000);
+        m.update(7000,audio.snapshot(7000),true);
+        assert m.playing; // Stale Bluetooth pause, but position is advancing.
+        audio.update(1,false,null,false,null,true,60000,false,-1,false,7100);
+        m.update(7100,audio.snapshot(7100),true);
+        assert !m.playing; // Seeking while paused must not re-enable capture.
         m.reset();
-        m.update(4900,null,.8f,.3f,true);
+        m.update(7200,null,true);
         assert !m.playing;
-        close(m.throttle.value(),.8f);
-        close(m.boost.value(),.3f);
+        m.levels(-3,0);
+        close(m.rms.value(),0);
+        close(m.peak.value(),0);
         System.out.println("PASS: VU attack, overshoot, release, elapsed-time stability and tape transport");
     }
 }

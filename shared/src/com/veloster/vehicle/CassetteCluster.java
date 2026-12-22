@@ -11,35 +11,37 @@ import android.graphics.Typeface;
 import java.io.IOException;
 import java.io.InputStream;
 
-/** The tape and counter follow the audio transport. The two moving-coil meters follow the car. */
+/** The tape follows the transport. The meters and spectrum follow its playback session. */
 final class CassetteCluster extends ClusterKit {
     @Override boolean showsMusic(){return true;}   // the label is the track
     private static final int VF=0xff5effc0,VF_OFF=0xff0b2a20,INK=0xff1f3a8a,FACE=0xffefe3c2;
     private static final float LEFT=166,RIGHT=380,AXIS=199;
     private final DeckMotion motion=new DeckMotion();
-    boolean playing(){return motion.playing;}
-    private Bitmap shell,meter,key,display,pedalFace,boostFace;
+    boolean needsFrame(){return motion.playing||stage==UP||stage==DOWN;}
+    AmpSpectrum spectrum;
+    private final float[] bars=new float[AmpSpectrum.BANDS],caps=new float[AmpSpectrum.BANDS],db=new float[2];
+    int session(){return motion.playing&&music!=null?AmpSpectrum.session(music.source):0;}
+    private Bitmap shell,pocket,meter,key,display,meterFace,panel;
     private Bitmap tapeWindow;
     private Canvas tapeCanvas;
     private int leftSize,rightSize;
     private final Paint coverPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
-    private float boostLimit;
-    private static final float CONTACT=.46f,SEATED=.56f;
     float entryPhase=1;
     private final Shader window=new LinearGradient(0,167,0,231,
         new int[]{0xb5000000,0x27ffe1c5,0x00ffffff,0x1bfcd3ad,0x91000000},
         new float[]{0,.22f,.52f,.78f,1},Shader.TileMode.CLAMP);
 
-    // Native-size artwork, shared by the two meters and all five keys.
+    // Source artwork is shared by the two meters and all five keys.
     void load(Context context){
         if(shell==null)shell=read(context,"tape");
+        if(pocket==null)pocket=read(context,"well");
         if(key==null)key=read(context,"key");
         if(display==null)display=read(context,"display");
         if(meter==null)meter=read(context,"vu");
     }
     private static Bitmap read(Context context,String name){
         try{
-            InputStream stream=context.getAssets().open("deck/"+name+".png");
+            InputStream stream=context.getAssets().open("deck/"+name+("well".equals(name)?".jpg":".png"));
             // The tape shell keeps its translucent plastic and cut-outs, including when recoloured.
             try{return "tape".equals(name)?BitmapFactory.decodeStream(stream):decodeOpaque(stream,false);}
             finally{stream.close();}
@@ -47,10 +49,11 @@ final class CassetteCluster extends ClusterKit {
     }
     @Override void trim(){
         super.trim();
-        shell=recycle(shell);meter=recycle(meter);key=recycle(key);display=recycle(display);
-        pedalFace=recycle(pedalFace);boostFace=recycle(boostFace);
+        pocket=recycle(pocket);shell=recycle(shell);meter=recycle(meter);key=recycle(key);display=recycle(display);
+        panel=recycle(panel);meterFace=recycle(meterFace);spectrum=null;
         tapeCanvas=null;tapeWindow=recycle(tapeWindow);
-        printed=recycle(printed);palette=null;tapeArt=null;music=null;printHoldUntil=0;motion.reset();
+        printed=recycle(printed);palette=null;tapeArt=sampled=null;music=mounted=target=null;
+        stage=SEATED_TAPE;lift=0;coverLoading=false;motion.reset();
     }
     /** 카세트 찰칵 소리 switch (설정 → 사운드). The click fires only when a key is pressed on screen — never on play/track
      *  changes coming from the phone (those arrive as 재생 중인 곡 없음 then the new track, which clicked twice and grated). */
@@ -62,45 +65,50 @@ final class CassetteCluster extends ClusterKit {
     // The decoder owns tapeArt. We own only the cached print, never the cover itself.
     private Bitmap tapeArt,printed;
     private TapePalette palette;
-    private long printHoldUntil;
-    private final int[] swatch=new int[32*32];
+    private static final int SEATED_TAPE=0,UP=1,EMPTY=2,DOWN=3;
+    private static final long RAISE_MS=320,EMPTY_MS=240;
+    private int stage;
+    private long stageAt,trackAt;
+    private float lift,liftFrom,oldWound;
+    boolean coverLoading;
+    private MediaState.Snapshot mounted,target;
+    private Bitmap sampled;
+    private final int[] swatch=new int[32*32],mountedPixels=new int[32*32];
 
     @Override protected void draw(Canvas c){
-        float pedal=v(9),boost=v(Telemetry.BOOST);
-        // Telemetry publishes accelerator position as a percentage and computed boost
-        // in bar, with vacuum clamped to zero. Both scales must start at zero.
-        float tl=Float.isNaN(pedal)?0:pedal/100;
         boolean known=music!=null&&music.hasProgress();
         boolean has=music!=null&&(!music.title.isEmpty()||music.positionMs>=0||music.playState==1);
-        if(st!=null)motion.includePeak(st.maxBoost);
-        motion.update(now,has?music:null,tl,Float.isNaN(boost)?0:boost,entryPhase>=SEATED);
-        float top=motion.boostRange();
-        if(boostLimit!=top){
-            boostFace=recycle(boostFace);
-            boostLimit=top;
-        }
-        if(meter!=null){
-            if(pedalFace==null)pedalFace=dial(true,100);
-            if(boostFace==null)boostFace=dial(false,top);
-        }
+        updateTape(has?music:null);
+        float entryLift=DeckMotion.insertionLift(entryPhase*DashMotion.ENTRY_MS);
+        motion.update(now,has?music:null,entryLift==0&&stage==SEATED_TAPE&&mounted==music);
+        String[] scale=spectrum!=null&&session()==spectrum.session?spectrum.copyDeck(bars,caps,db,now):null;
+        if(scale==null)db[0]=db[1]=Float.NaN;
+        motion.levels(db[0],db[1]);
+        if(meter!=null&&meterFace==null)meterFace=dial();
         boolean playing=motion.playing;
-        fill(c,0,52,800,480,0xff201f20);
-        round(c,11,58,532,467,13,0xff625f5c);
-        round(c,13,60,530,465,11,0xff302f2e);
-        round(c,29,353,518,455,11,0xff100e0d);
-        round(c,20,60,528,356,10,0xff090807);
-        outline(c,20,60,528,356,10,2,0xff484440);
-        if(entryPhase<SEATED){
-            c.save();
-            c.clipRect(20,60,528,356);
-            float f=Math.min(1,entryPhase/CONTACT);
-            float drop=-292*(1-f)*(1-f)*(1+1.2f*f);
-            if(entryPhase>CONTACT)drop=-3*(float)Math.sin((entryPhase-CONTACT)*Math.PI/(SEATED-CONTACT));
-            well(c,349+drop);
-            // A single moving assembly: shell, label, tape packs, window and both hubs.
+        if(panel==null)panel=faceplate();
+        blit(c,panel,0,0,800,428,0,52,800,480);
+        // Keep the tape, its insertion travel and both reels in the shell's native coordinates.
+        c.save();
+        c.translate(5,31);
+        c.scale(.75f,.75f);
+        float drop=-298*Math.max(entryLift,lift);
+        c.clipRect(24,61,520,356);
+        if(drop<0)well(c,349+drop);
+        if(drop>-292){
             c.translate(0,drop);
+            drawTape(c);
         }
-        selectTape(has?artwork:null,has&&(music.artworkBytes!=null||!music.artworkUri.isEmpty()));
+        c.restore();
+        int pressed=playing?1:has&&music.playState==0&&(!known||music.progress()<1)?4:-1;
+        for(int i=0;i<5;i++)key(c,i,i==pressed||i==tapKey&&now<tapUntil);
+        vu(c,416,motion.rms.value(),db[0],"VU","RMS");
+        vu(c,602,motion.peak.value(),db[1],"PEAK","HOLD");
+        analyzer(c,scale);
+        counter(c,has,known);
+    }
+
+    private void drawTape(Canvas c){
         if(shell!=null)blit(c,printed!=null?printed:shell,0,0,480,282,34,67,514,349);
         else{
             round(c,34,67,514,349,12,0xff503c2d);
@@ -108,100 +116,116 @@ final class CassetteCluster extends ClusterKit {
             fill(c,60,89,487,110,0xffd9542b);
             round(c,126,162,421,236,36,0xff221d1a);
         }
-        label(c,has);
-        reels(c,known);
-        if(entryPhase<SEATED)c.restore();
-        int pressed=playing?1:has&&music.playState==0&&(!known||music.progress()<1)?4:-1;
-        for(int i=0;i<5;i++)key(c,i,i==pressed||i==tapKey&&now<tapUntil);
-        // VU meters
-        vu(c,62,pedalFace,true,motion.throttle.value(),tl,t("L · 가속 페달"),fmt("%.0f",pedal)+" %");
-        vu(c,188,boostFace,false,motion.boost.value(),boost/top,t("R · 부스트"),fmt("%.2f",boost)+" bar");
-        counter(c,has,known);
+        label(c,mounted);
+        reels(c,mounted!=null&&mounted.hasProgress(),mounted==music?motion.wound:oldWound);
     }
 
-    /** Only the recessed liner and its guides belong to the empty deck. */
+    private static final int KEY_X=26,KEY_STEP=75,KEY_WIDTH=68;
+    private static final int SILVER=0xffdeddd6,AMBER=0xffffba59;
+    private static final String[] KEYS={"PREV","PLAY","NEXT","STOP","PAUSE"};
+    // Cache the brushed metal, trim, lettering and recessed display in one opaque layer.
+    private Bitmap faceplate(){
+        Bitmap plate=opaqueBitmap(800,428);
+        Canvas c=new Canvas(plate);
+        c.translate(0,-52);
+        p.setShader(new LinearGradient(0,52,0,480,new int[]{0xff525454,0xff323436,0xff222326,0xff38393b,0xff202123},
+                new float[]{0,.17f,.59f,.77f,1},Shader.TileMode.CLAMP));
+        fill(c,0,52,800,480,0xffffffff);p.setShader(null);
+        for(int y=54;y<477;y+=2)fill(c,0,y,800,y+1,y%6==0?0x07ffffff:0x10000000);
+        line(c,0,53,800,53,2,0xff888b8b);
+        line(c,0,477,800,477,2,0xff101112);
+        line(c,406,65,406,465,1,0xff131517);
+        line(c,407,65,407,465,1,0xff555759);
+        round(c,17,70,401,308,7,0xff676969);
+        round(c,17,69,401,306,7,0xff111214);
+        outline(c,22,74,396,300,5,2,0xff020303);
+        round(c,23,75,395,299,5,0xff090807);
+        line(c,34,302,384,302,1,0xff373837);
+        for(int i=0;i<5;i++)
+            bold(c,KEYS[i],KEY_X+KEY_STEP*i+KEY_WIDTH/2,334,13,SILVER,Paint.Align.CENTER);
+        round(c,18,345,401,459,6,0xff646465);
+        round(c,18,344,401,457,6,0xff101113);
+        round(c,21,347,398,454,5,0xff050506);
+        round(c,414,70,784,202,5,0xff6b6b69);
+        round(c,414,69,784,200,5,0xff090908);
+        if(display!=null)blit(c,display,0,0,244,158,414,208,784,461);
+        else round(c,414,208,784,461,6,0xff06100c);
+        bold(c,"SPECTRUM ANALYZER",440,241,13,0xfface5d4,Paint.Align.LEFT);
+        bold(c,"32 BAND  /  Hz",758,241,12,0xfface5d4,Paint.Align.RIGHT);
+        line(c,440,352,758,352,1,0xff285043);
+        return plate;
+    }
+
+    /** The pocket is fixed. The spindles travel with the cassette. */
     private void well(Canvas c,float edge){
-        round(c,38,69,510,347,13,0xff151516);
-        outline(c,39,70,509,346,12,2,0xff343333);
-        for(int side=0;side<2;side++){
-            float x=side==0?50:486;
-            round(c,x,87,x+12,326,5,0xff080809);
-            round(c,x+4,96,x+8,315,2,0xff343638);
-        }
-        round(c,91,323,457,336,5,0xff080809);
-        line(c,101,336,447,336,1,0xff393939);
+        if(pocket!=null)blit(c,pocket,0,0,480,282,27,61,520,356);
+        else round(c,27,61,520,356,8,0xff151516);
+        // Darken the pocket under the translucent shell before switching to the seated face.
+        if(edge>325)fill(c,27,61,520,356,(Math.round((edge-325)*255/24)<<24)|0x090807);
         // Narrow contact shadow follows the leading edge down the slot.
         fill(c,40,edge,508,Math.min(350,edge+12),0x44000000);
         fill(c,40,edge,508,Math.min(350,edge+5),0x66000000);
     }
 
     private void counter(Canvas c,boolean has,boolean known){
-        c.save();c.translate(540,314);
-        if(display!=null)blit(c,display,0,0,244,158,0,0,244,158);
-        else round(c,0,0,244,158,6,0xff06100c);
-        final int amber=0xffffb856;
         boolean end=known&&music.positionMs>=music.durationMs;
         boolean paused=has&&music.playState==0&&!end;
-        int light=motion.playing?VF:amber;
+        int light=motion.playing?VF:AMBER;
         String status=motion.playing?"PLAY":end?"END":paused?"PAUSE":has?"READY":"STOP";
         if(motion.playing){
-            path.reset();path.moveTo(23,22);path.lineTo(35,29);path.lineTo(23,36);path.close();poly(c,VF);
+            path.reset();path.moveTo(441,361);path.lineTo(452,368);path.lineTo(441,375);path.close();poly(c,VF);
         }else if(paused){
-            fill(c,23,23,27,35,amber);fill(c,30,23,34,35,amber);
-        }else fill(c,23,24,34,35,light);
-        bold(c,status,42,34,14,light,Paint.Align.LEFT);
+            fill(c,441,362,445,374,light);fill(c,448,362,452,374,light);
+        }else fill(c,441,363,452,374,light);
+        bold(c,status,459,374,15,light,Paint.Align.LEFT);
         String source=music==null||music.source.isEmpty()?"TAPE":music.source;
-        bold(c,source,221,34,14,0xffa0dace,Paint.Align.RIGHT);
-        line(c,22,43,222,43,1,0xff255244);
-
+        // The outgoing shell keeps its print. Its artwork must not appear on the new counter.
+        Bitmap currentArt=mounted==music&&!coverLoading?tapeArt:null;
+        boolean cover=currentArt!=null;
+        float right=cover?666:758;
+        bold(c,source,right,374,15,0xffa0dace,Paint.Align.RIGHT);
+        if(currentArt!=null){
+            float scale=78f/Math.max(currentArt.getWidth(),currentArt.getHeight());
+            float hw=currentArt.getWidth()*scale/2,hh=currentArt.getHeight()*scale/2;
+            r.set(719-hw,400-hh,719+hw,400+hh);
+            c.drawBitmap(currentArt,null,r,coverPaint);
+            outline(c,719-hw,400-hh,719+hw,400+hh,0,1,0x66ffe5b4);
+        }
         // Keep the last received position visible, including during a pause.
         long pos=known?Math.min(music.positionMs,music.durationMs):has?music.positionMs:-1;
         String elapsed=pos<0?"--:--":mmss(pos);
-        boolean cover=tapeArt!=null||printHoldUntil!=0;
-        if(tapeArt!=null){
-            float scale=86f/Math.max(tapeArt.getWidth(),tapeArt.getHeight());
-            float hw=tapeArt.getWidth()*scale/2,hh=tapeArt.getHeight()*scale/2;
-            r.set(64-hw,92-hh,64+hw,92+hh);
-            c.drawBitmap(tapeArt,null,r,coverPaint);
-            outline(c,64-hw,92-hh,64+hw,92+hh,0,1,0x66ffe5b4);
-        }
-        float left=cover?120:22;
-        float height=Math.min(cover?36:46,(cover?98:130)/(elapsed.length()*.67f-.65f));
+        float height=Math.min(38,(cover?127:180)/(elapsed.length()*.67f-.65f));
         segGlow=2;
-        seg7(c,elapsed,left,(cover?70:77)-height/2,height,VF,VF_OFF,true);
+        seg7(c,elapsed,440,403-height/2,height,VF,VF_OFF,true);
         segGlow=0;
-        bold(c,"REMAIN",cover?left:222,cover?110:69,11,amber,cover?Paint.Align.LEFT:Paint.Align.RIGHT);
+        bold(c,"REMAIN",right,396,12,AMBER,Paint.Align.RIGHT);
         String remaining=known?"-"+MediaState.time(music.durationMs-pos/1000*1000):"--:--";
-        float size=Math.min(19,19*(cover?55:65)/Math.max(1,width(remaining,19,Typeface.DEFAULT_BOLD)));
-        bold(c,remaining,222,cover?111:94,size,amber,Paint.Align.RIGHT);
-        int segments=cover?20:32;
+        float size=Math.min(21,21*(cover?85:120)/Math.max(1,width(remaining,21,Typeface.DEFAULT_BOLD)));
+        bold(c,remaining,right,421,size,AMBER,Paint.Align.RIGHT);
+        int segments=cover?32:40;
         int lit=known?(int)(motion.wound*segments):0;
-        float step=(223-left)/segments,y=cover?122:114;
+        float step=(right-438)/segments;
         for(int i=0;i<segments;i++){
-            float x=left+i*step;
-            fill(c,x,y,x+step-1.5f,y+11,i<lit?(i<segments*.875f?VF:amber):0xff17332b);
+            float x=440+i*step;
+            fill(c,x,431,x+step-2,439,i<lit?VF:0xff17332b);
         }
-        if(!cover)for(int i=0;i<=4;i++){
-            float x=23+i*49.5f;
-            line(c,x,129,x,133,1,0xff8fba9f);
-        }
-        c.restore();
     }
-    private void label(Canvas c,boolean has){
+    private void label(Canvas c,MediaState.Snapshot track){
+        boolean has=track!=null;
         int ink=palette==null?INK:palette.ink;
         bold(c,"A",74,105,16,0xffffffff,Paint.Align.LEFT);
         bold(c,"C-60  ·  TYPE II",474,104,12,0xffffffff,Paint.Align.RIGHT);
         float tx=73;
-        String title=has?(music.title.isEmpty()?music.source:music.title):t("재생 중인 곡 없음");
-        inscription(c,title,tx,476,145,28,Typeface.DEFAULT_BOLD,ink);
+        String title=has?(track.title.isEmpty()?track.source:track.title):t("재생 중인 곡 없음");
+        inscription(c,title,tx,476,145,30,Typeface.DEFAULT_BOLD,ink);
         fill(c,tx,154,475,155,0x55000000|(ink&0xffffff));
         float limit=474;
-        if(has&&music.durationMs>0){
-            String time=MediaState.time(music.durationMs);
-            text(c,time,474,259,17,ink,Paint.Align.RIGHT,Typeface.DEFAULT);
-            limit-=width(time,17,Typeface.DEFAULT)+12;
+        if(has&&track.durationMs>0){
+            String time=MediaState.time(track.durationMs);
+            text(c,time,474,259,19,ink,Paint.Align.RIGHT,Typeface.DEFAULT);
+            limit-=width(time,19,Typeface.DEFAULT)+12;
         }
-        if(has&&!music.artist.isEmpty())inscription(c,music.artist,73,limit,259,17,Typeface.DEFAULT,ink);
+        if(has&&!track.artist.isEmpty())inscription(c,track.artist,73,limit,259,19,Typeface.DEFAULT,ink);
     }
     private void inscription(Canvas c,String s,float start,float end,float y,float size,Typeface face,int ink){
         float w=width(s,size,face);
@@ -214,32 +238,97 @@ final class CassetteCluster extends ClusterKit {
     }
     /** A key press drives the media (VehicleDash reads keyCmd) and makes the only click. */
     @Override boolean tap(float x,float y){
-        if(y<372||y>444)return false;
-        for(int i=0;i<5;i++){float kx=44+i*93;if(x>=kx&&x<=kx+78){
+        if(y<364||y>449)return false;
+        for(int i=0;i<5;i++){float kx=KEY_X+i*KEY_STEP;if(x>=kx&&x<=kx+KEY_WIDTH){
             tapKey=i;tapUntil=now+180;
             cue=(i==0||i==2)?ShiftBeep.TAP:ShiftBeep.LATCH;   // ◀◀/▶▶ spring back, ▶/■/❚❚ latch
             keyCmd=i==0?-1:i==2?1:i==1?2:5;   // VehicleDash routes the three transport keys through requestMedia(0)
             return true;}}
         return false;
     }
-    private void selectTape(Bitmap art,boolean requested){
-        // Track metadata arrives before the asynchronous bitmap. Keep the print and counter layout
-        // briefly during decoding, but never put the previous sleeve next to the new track title.
-        if(art==null&&requested&&printed!=null){
-            tapeArt=null;
-            if(printHoldUntil==0)printHoldUntil=now+220;
-            if(now<printHoldUntil)return;
+    private static boolean sameTrack(MediaState.Snapshot a,MediaState.Snapshot b){
+        return a==b||a!=null&&b!=null&&a.source.equals(b.source)&&a.title.equals(b.title)
+                &&a.album.equalsIgnoreCase(b.album);
+    }
+
+    // Widget metadata and artwork may arrive in separate broadcasts. The old print, track
+    // label and winding stay together until the whole cassette has cleared the opening.
+    private void updateTape(MediaState.Snapshot track){
+        if(!sameTrack(target,track)){
+            trackAt=now;
+            if(mounted==target)oldWound=motion.wound;
         }
-        if(tapeArt==art&&printHoldUntil==0)return;
-        printHoldUntil=0;
+        target=track;
+        Bitmap art=track==null||coverLoading?null:artwork;
+        if(track==null||track.title.isEmpty()){
+            // Some phones briefly clear the widget between tracks.
+            if(mounted!=null&&now-trackAt<800)return;
+            stage=SEATED_TAPE;lift=0;mounted=track;selectTape(null);
+            return;
+        }
+        boolean named=mounted!=null&&!mounted.album.isEmpty()&&!track.album.isEmpty();
+        boolean changed=!sameTrack(mounted,track);
+        boolean requested=track.artworkBytes!=null||!track.artworkUri.isEmpty();
+        // An explicit default or a finished decode with no image selects plain stock.
+        // A source that sends no art fields at all must still work. Never time out a decode.
+        boolean ready=art!=null||!coverLoading&&(track.artworkDefault||requested);
+        boolean untagged=!named&&!coverLoading&&!requested&&now-trackAt>=2500;
+        if(stage==DOWN){
+            lift=DeckMotion.insertionLift(now-stageAt);
+            if(lift==0)stage=SEATED_TAPE;
+        }
+        if(stage!=UP&&stage!=EMPTY&&changed&&mounted!=null&&!mounted.title.isEmpty()){
+            boolean different=named&&!mounted.album.equalsIgnoreCase(track.album);
+            if(!named&&tapeArt!=null){
+                if(!ready&&!untagged)return; // No album tag. Compare the decoded covers, never their reused URIs.
+                different=art!=null&&!sameCover(art);
+            }
+            if(different){
+                stage=UP;
+                liftFrom=lift;stageAt=now;
+            }
+        }
+        if(stage==UP){
+            float f=Math.min(1,(now-stageAt)/(float)RAISE_MS);
+            lift=liftFrom+(1-liftFrom)*f*f*(3-2*f);
+            if(f<1)return;
+            stage=EMPTY;stageAt=now;
+        }
+        if(stage==EMPTY){
+            if(!ready||now-stageAt<EMPTY_MS||now-trackAt<180)return;
+            stage=DOWN;stageAt=now;
+        }
+        mounted=track;
+        if(ready||untagged)selectTape(art);
+    }
+
+    private void sample(Bitmap art){
+        if(sampled==art)return;
+        Bitmap small=Bitmap.createScaledBitmap(art,32,32,true);
+        try{small.getPixels(swatch,0,32,0,0,32,32);}
+        finally{if(small!=art)small.recycle();}
+        sampled=art;
+    }
+    private boolean sameCover(Bitmap art){
+        if(art==tapeArt)return true;
+        sample(art);
+        // Tolerate small JPEG/scale differences without grouping covers by dominant colour.
+        int error=0;
+        for(int i=0;i<swatch.length;i++){
+            int a=swatch[i],b=mountedPixels[i];
+            for(int shift=0;shift<=16;shift+=8)error+=Math.abs((a>>shift&255)-(b>>shift&255));
+        }
+        return error<=swatch.length*3*4;
+    }
+    private void selectTape(Bitmap art){
+        if(tapeArt==art)return;
         tapeArt=art;
         TapePalette next=null;
-        if(art!=null&&shell!=null){
-            Bitmap sample=Bitmap.createScaledBitmap(art,32,32,true);
-            try{sample.getPixels(swatch,0,32,0,0,32,32);}
-            finally{if(sample!=art)sample.recycle();}
-            next=TapePalette.choose(swatch);
-        }
+        if(art!=null){
+            sample(art);
+            System.arraycopy(swatch,0,mountedPixels,0,swatch.length);
+            if(shell!=null)next=TapePalette.choose(swatch);
+        }else sampled=null;
         if(next==null){
             printed=recycle(printed);
             palette=null;
@@ -251,11 +340,11 @@ final class CassetteCluster extends ClusterKit {
         }
     }
 
-    private void reels(Canvas c,boolean known){
+    private void reels(Canvas c,boolean known,float wound){
         // Android 4.2 rasterises each different circle at full diameter even behind a small clip.
         // Cache just the 150 x 64 window, rounding the tape radii to half a pixel. The marker and
         // both rotating spindles still follow the unrounded motion on every frame.
-        int left=Math.round(motion.leftRadius()*2),right=Math.round(motion.rightRadius()*2);
+        int left=Math.round(DeckMotion.radius(1-wound)*2),right=Math.round(DeckMotion.radius(wound)*2);
         if(tapeWindow==null){
             tapeWindow=opaqueBitmap(150,64);
             tapeCanvas=new Canvas(tapeWindow);
@@ -268,7 +357,7 @@ final class CassetteCluster extends ClusterKit {
         }
         r.set(198,167,348,231);
         c.drawBitmap(tapeWindow,null,r,coverPaint);
-        if(known)line(c,223+100*motion.wound,191,223+100*motion.wound,209,3,palette==null?0xffff723a:palette.marker);
+        if(known)line(c,223+100*wound,191,223+100*wound,209,3,palette==null?0xffff723a:palette.marker);
         hub(c,LEFT,motion.leftAngle);hub(c,RIGHT,motion.rightAngle);
     }
     private void paintWindow(Canvas c,float left,float right){
@@ -308,16 +397,14 @@ final class CassetteCluster extends ClusterKit {
     }
 
     private void key(Canvas c,int index,boolean down){
-        float x=44+index*93,y=372+(down?5:0),cx=x+39,cy=y+32;
-        round(c,x-2,370,x+80,447,6,0xff020202);
-        if(key!=null)blit(c,key,0,0,78,72,x,y,x+78,444);
-        else round(c,x,y,x+78,444,6,0xffd4cdbd);
+        float x=KEY_X+index*KEY_STEP,y=364+(down?5:0),cx=x+KEY_WIDTH/2,cy=y+39;
+        if(key!=null)blit(c,key,0,0,78,72,x,y,x+KEY_WIDTH,449);
+        else round(c,x,y,x+KEY_WIDTH,449,6,0xffd4cdbd);
         if(down){
-            round(c,x+2,y+2,x+76,438,5,0x66ff850f);
-            dot(c,cx,364,7,0x244df5a7);
+            round(c,x+2,y+2,x+KEY_WIDTH-2,444,5,0x66ff850f);
+            round(c,cx-18,351,cx+18,360,3,0x354df5a7);
         }
-        dot(c,cx,364,4.5f,0xff050605);
-        dot(c,cx,364,3.2f,down?0xff63ffb8:0xff343632);
+        round(c,cx-14,353,cx+14,358,1,down?0xff63ffb8:0xff343632);
         if(index==0||index==2){
             float dx=index==0?-6:6;
             triangle(c,cx-dx,cy,dx,9);triangle(c,cx+dx,cy,dx,9);
@@ -334,53 +421,67 @@ final class CassetteCluster extends ClusterKit {
     }
 
     private static final int BLACK=0xff352314,RED=0xffb2231b;
-    private static final float CX=122,CY=106,RAD=68,SWEEP=126;
+    private static final float CX=90,CY=113,RAD=59,SWEEP=126;
     private static float angle(float fraction){return (fraction-.5f)*SWEEP;}
-    private Bitmap dial(boolean pedal,float limit){
-        Bitmap face=opaqueBitmap(244,118);
+    private void analyzer(Canvas c,String[] scale){
+        boolean live=scale!=null;
+        for(int i=0;i<AmpSpectrum.BANDS;i++){
+            float x=440+10*i;
+            int lit=live?Math.round(16*bars[i]):0,cap=live?Math.round(16*caps[i]):0;
+            fill(c,x,249,x+8,328,0xff102d26);
+            if(lit>0)fill(c,x,329-5*Math.min(11,lit),x+8,328,VF);
+            if(lit>11)fill(c,x,329-5*Math.min(14,lit),x+8,273,AMBER);
+            if(lit>14)fill(c,x,329-5*lit,x+8,258,0xffff5343);
+            if(cap>lit)fill(c,x,329-5*cap,x+8,333-5*cap,cap>14?0xffff6657:0xffffcf77);
+        }
+        for(int i=1;i<16;i++)fill(c,439,328-i*5,759,329-i*5,0xff05110f);
+        if(live){
+            for(int i=0;i<scale.length;i++)
+                mono(c,scale[i],444+50*i,345,12,0xff91c5b4,i==0?Paint.Align.LEFT:Paint.Align.CENTER);
+        }
+    }
+    private Bitmap dial(){
+        Bitmap face=opaqueBitmap(180,127);
         Canvas c=new Canvas(face);
-        blit(c,meter,0,0,244,118,0,0,244,118);
-        scaleMarks(c,pedal,limit);
+        blit(c,meter,0,0,244,118,0,0,180,127);
+        scaleMarks(c);
         return face;
     }
-    private void scaleMarks(Canvas c,boolean pedal,float limit){
+    private void scaleMarks(Canvas c){
         r.set(CX-RAD,CY-RAD,CX+RAD,CY+RAD);
         p.setStyle(Paint.Style.STROKE);
         float red=DeckMotion.RED_FRACTION;
         p.setStrokeWidth(1.5f);p.setColor(BLACK);c.drawArc(r,-90+angle(0),SWEEP*red,false,p);
         p.setStrokeWidth(4);p.setColor(RED);c.drawArc(r,-90+angle(red),SWEEP*(1-red),false,p);
-        // Five labeled intervals put a major tick at the start of the red arc.
-        int minor=pedal?4:Math.min(5,Math.round(limit*2));
-        int count=5*minor;
-        for(int i=0;i<=count;i++){
-            float fraction=i/(float)count,d=angle(fraction);
-            int color=fraction>=red?RED:BLACK;
-            boolean numbered=i%minor==0;
-            float end=RAD+(numbered?8:4);
+        for(int i=0;i<=36;i++){
+            float d=angle(i/36f);
+            int color=i>=30?RED:BLACK;
+            boolean numbered=i%6==0;
+            float end=RAD+(numbered?8:i%3==0?5:3);
             line(c,px(CX,RAD,d),py(CY,RAD,d),px(CX,end,d),py(CY,end,d),numbered?1.7f:1,color);
-            if(numbered){
-                String mark=pedal?String.valueOf(Math.round(fraction*100)):Fmt.f("%.1f",fraction*limit);
-                bold(c,mark,px(CX,86,d),py(CY,86,d)+4,12,color,Paint.Align.CENTER);
-            }
+            if(numbered)bold(c,String.valueOf(i-36),px(CX,78,d)+(i==0?5:i<12?-4:i<18?-2:0),py(CY,78,d)+(i==0?0:4),11,color,Paint.Align.CENTER);
         }
-        bold(c,pedal?"%":"bar",CX,74,18,BLACK,Paint.Align.CENTER);
     }
-    private void vu(Canvas c,float y,Bitmap face,boolean pedal,float n,float reading,String label,String sub){
-        c.save();c.translate(540,y);
-        if(face!=null)blit(c,face,0,0,244,118,0,0,244,118);
-        else{round(c,8,8,236,110,5,FACE);scaleMarks(c,pedal,pedal?100:boostLimit);}
-        float labelSize=Math.min(12,12*68/Math.max(1,width(label,12,Typeface.DEFAULT_BOLD)));
-        bold(c,label,19,97,labelSize,BLACK,Paint.Align.LEFT);
-        bold(c,sub,225,97,12,BLACK,Paint.Align.RIGHT);
-        c.clipRect(13,14,231,104);
+    private void vu(Canvas c,float x,float n,float reading,String label,String mode){
+        c.save();c.translate(x,71);
+        if(meterFace!=null)blit(c,meterFace,0,0,180,127,0,0,180,127);
+        else{round(c,6,8,174,118,5,FACE);scaleMarks(c);}
+        bold(c,label,CX,82,17,BLACK,Paint.Align.CENTER);
+        bold(c,mode,13,104,12,BLACK,Paint.Align.LEFT);
+        String sub=Float.isNaN(reading)?"— dB":Float.isInfinite(reading)?"−∞ dB":Fmt.f("%.1f dB",reading);
+        bold(c,sub,167,104,12,BLACK,Paint.Align.RIGHT);
+        c.clipRect(10,14,170,111);
         float d=angle(n),tx=px(CX,RAD+6,d),ty=py(CY,RAD+6,d);
         line(c,CX+3,CY,tx+3,ty+2,2.5f,0x55321e12);
         line(c,CX,CY,tx,ty,1.8f,0xff211810);
         line(c,px(CX,RAD-11,d),py(CY,RAD-11,d),tx,ty,1.8f,0xffd9381d);
         dot(c,CX,CY,10,BLACK);
         ring(c,CX,CY,8,1,0xffb69166);
-        dot(c,218,27,4,BLACK);
-        dot(c,218,27,2.7f,reading>=DeckMotion.RED_FRACTION?0xffff4322:0xff762917);
+        boolean hot=reading>=-6;
+        if(hot)dot(c,158,30,10,0x4aff3c09);
+        dot(c,158,30,5,BLACK);
+        dot(c,158,30,3.8f,hot?0xffff4322:0xff762917);
+        if(hot)dot(c,157,28,1.2f,0xffffd67e);
         c.restore();
     }
     private static String mmss(long ms){long s=ms/1000;return Fmt.f("%02d:%02d",s/60,s%60);}

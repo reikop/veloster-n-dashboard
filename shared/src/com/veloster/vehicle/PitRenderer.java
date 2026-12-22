@@ -118,9 +118,10 @@ public final class PitRenderer {
     NAmpCluster amp;
     NAmpCluster amp(){if(amp==null)amp=new NAmpCluster();return amp;}
     private CassetteCluster cassette;
-    private CassetteCluster deck(){if(cassette==null)cassette=new CassetteCluster();return cassette;}
+    void clearDeckSpectrum(){if(cassette!=null)cassette.spectrum=null;}
+    CassetteCluster deck(){if(cassette==null)cassette=new CassetteCluster();return cassette;}
     public void loadDeck(android.content.Context context){deck().load(context);}
-    boolean tapePlaying(){return page==DashboardPage.CASSETTE&&cassette!=null&&cassette.playing();}
+    boolean tapeNeedsFrame(){return page==DashboardPage.CASSETTE&&cassette!=null&&cassette.needsFrame();}
     private NightCluster night;
     private HudCluster hud;
     private GCircleCluster gcircle;
@@ -279,7 +280,11 @@ public final class PitRenderer {
     private boolean taxiReceipt;
     public void setTaxi(TaxiMeter meter,float speed,int hour,boolean receipt,int pressed){taxi=meter;taxiSpeed=speed;taxiHour=hour;taxiReceipt=receipt;if(meter!=null)taxiFace().setPressed(pressed);}
     public void loadTaxi(android.content.Context context,int region){taxiFace().load(context,region);}
-    public void setArtwork(Bitmap value){artwork=value;ClusterKit.artwork=value;}
+    public void setArtwork(Bitmap value){setArtwork(value,false);}
+    public void setArtwork(Bitmap value,boolean loading){
+        artwork=value;ClusterKit.artwork=value;
+        if(page==DashboardPage.CASSETTE)deck().coverLoading=loading;
+    }
     public void setGaugeLayout(GaugeLayout value){gaugeLayout=value;}
     public void setGraphLayout(GraphLayout value){graphLayout=value;}
     public void setOverviewLayout(OverviewLayout value){if(value!=null)overviewLayout=value;}

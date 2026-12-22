@@ -14,7 +14,7 @@
 - 외부 Android SDK `android.jar` API 16 또는 17. 공개 준비 검증은 기존 API 16 JAR로 컴파일하고 min/target SDK는 17로 지정했습니다.
 - AAPT2 실행 파일과 D8가 포함된 R8 JAR. 도구는 사용자 설치 경로를 인자로 전달하며 이 폴더에 배포하지 않습니다.
 
-소스는 Java 7 언어/클래스 수준으로 컴파일하고 D8 `--min-api 17`을 사용합니다. 제조사 API 선언은 별도 클래스 디렉터리에 컴파일해 javac의 classpath에만 넣고, 앱 DEX에 패키징하지 않습니다. 실제 실행에는 차량의 OEM `automotive` 라이브러리가 필요합니다.
+소스는 Java 7 언어/클래스 수준으로 컴파일하고 D8 `--min-api 17`을 사용합니다. 제조사 API 선언은 별도 클래스 디렉터리에 컴파일해 javac와 D8의 classpath에만 넣고, 앱 DEX에 패키징하지 않습니다. 계기판 실행에는 차량의 OEM `automotive` 라이브러리가 필요합니다. 내 앱은 이 라이브러리를 선택 사항으로 선언하고 사용자가 상황별 밝기를 켤 때만 순정 화면 제어 서비스에 연결합니다.
 
 계기판 빌드는 `pan/src`와 내 앱의 USB 검증·설치 클래스, [API 17용 HTTPS 모듈과 인증서](../pan/README.md)를 포함합니다. 빌드 시 보관한 바이너리와 인증서의 SHA256 및 완성 APK의 구성 요소를 검사합니다. 네이티브 모듈 자체의 컴파일은 이 빌드에 포함되지 않습니다.
 
@@ -63,7 +63,7 @@ python3 scripts/build.py hub \
 
 ## 실행 바로가기와 선택형 메뉴 도구
 
-차량 앱 버전과 최초 설치기 버전을 분리합니다. v1.20.6의 버전 코드는 N 계기판 59, 내 앱 45입니다. 계기판은 [블루투스 인터넷과 앱 업데이트](../pan/README.md)에 필요한 HTTPS 모듈을 포함합니다.
+차량 앱 버전과 최초 설치기 버전을 분리합니다. v1.20.7의 버전 코드는 N 계기판 60, 내 앱 46입니다. 두 앱 모두 `assets/licenses/`에 MIT 전문과 출처를 포함합니다. 계기판에는 de22ev-ves, dexlib2 및 Chakra Petch 고지도 넣습니다. 계기판은 [블루투스 인터넷과 앱 업데이트](../pan/README.md)에 필요한 HTTPS 모듈을 포함합니다.
 
 [단일 설치 명령](INSTALL.md)은 Python 표준 라이브러리와 ADB만 사용합니다. 빌드 도구나 키가 필요하지 않습니다. [선택형 OEM 메뉴 재구성](MENU_ENTRY_ko.md)에만 별도 JDK·Androguard·smali·개인 원본이 필요합니다. 관련 소스는 `menu-entry/`와 `scripts/build_menu_entry.py`이며, 외부 키를 받아 해당 로컬 메뉴 APK를 서명하는 경로입니다. OEM 코드가 포함된 생성물을 공개하지 않습니다.
 

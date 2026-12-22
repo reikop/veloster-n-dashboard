@@ -43,15 +43,15 @@ public class PerformancePreview {
   deck.draw(c,800,480,false,fixture(),now,6500,false,audio.snapshot(now));
   return c;
  }
- // The scrolling title starts at x=73. Sample the unprinted left margin on every host font.
- static int tapePaper(Canvas frame){return frame.pixel(65,130);}
+ // The scrolling title starts at x=60. Sample the unprinted left margin on every host font.
+ static int tapePaper(Canvas frame){return frame.pixel(54,129);}
  // Java2D texture paint and the direct bitmap path round premultiplied colours differently.
  static boolean sameMaterial(int a,int b){
   for(int shift=0;shift<24;shift+=8)if(Math.abs((a>>shift&255)-(b>>shift&255))>2)return false;
   return true;
  }
  static boolean sameReel(Canvas a,Canvas b,int x){
-  for(int i=x-20;i<=x+20;i++)for(int y=179;y<=219;y++)if(a.pixel(i,y)!=b.pixel(i,y))return false;
+  for(int i=x-15;i<=x+15;i++)for(int y=165;y<=195;y++)if(a.pixel(i,y)!=b.pixel(i,y))return false;
   return true;
  }
  static void cassette(String folder)throws Exception{
@@ -69,28 +69,20 @@ public class PerformancePreview {
   audio.playback(1,1);
   Canvas start=tapeFrame(deck,audio,1000),moving=tapeFrame(deck,audio,1100);
   check(start.texts.contains("PLAY")&&start.texts.contains("Bluetooth")&&start.texts.contains("-1:40"),"playback display");
-  check(!sameReel(start,moving,166)&&!sameReel(start,moving,380),"both spindles rotate");
+  check(!sameReel(start,moving,130)&&!sameReel(start,moving,290),"both spindles rotate");
   audio.playback(1,0);
   Canvas pause=tapeFrame(deck,audio,1200),hold=tapeFrame(deck,audio,1500);
-  check(hold.texts.contains("PAUSE")&&sameReel(moving,pause,166)&&sameReel(pause,hold,380),"paused reels");
+  check(hold.texts.contains("PAUSE")&&sameReel(moving,pause,130)&&sameReel(pause,hold,290),"paused reels");
   audio.update(1,false,null,false,null,true,100000,false,0,false,1600);
   Canvas end=tapeFrame(deck,audio,1600);
   check(end.texts.contains("END")&&end.texts.contains("-0:00"),"end of track");
-  check(start.pixel(240,182)==end.pixel(306,182)&&start.pixel(306,182)==end.pixel(240,182)
-    &&start.pixel(240,182)!=start.pixel(306,182),"the tape transfers between the two reels");
+  check(start.pixel(185,168)==end.pixel(234,168)&&start.pixel(234,168)==end.pixel(185,168)
+    &&start.pixel(185,168)!=start.pixel(234,168),"the tape transfers between the two reels");
   start.write(folder+"/tape-start.png");end.write(folder+"/tape-end.png");
-  stats.maxBoost=1f;
-  Canvas standard=tapeFrame(deck,audio,1650);
-  for(int x=545;x<774;x++)for(int y=204;y<260;y++)
-   check(standard.pixel(x,y)==end.pixel(x,y),"1.0 bar retains the standard dial");
   stats.maxBoost=1.7f;
-  Canvas wider=tapeFrame(deck,audio,1700);
-  boolean changed=false;
-  for(int x=545;x<774;x++)for(int y=204;y<260;y++){
-   if(wider.pixel(x,y)!=end.pixel(x,y))changed=true;
-   check(wider.pixel(x,y-126)==end.pixel(x,y-126),"unchanged pedal scale");
-  }
-  check(changed,"boost dial widens with the recorded peak");
+  Canvas unchanged=tapeFrame(deck,audio,1700);
+  for(int x=416;x<782;x++)for(int y=71;y<198;y++)
+   check(unchanged.pixel(x,y)==end.pixel(x,y),"vehicle readings never drive the audio meters");
   audio.update(1,true,"Extended mix with a long title across the entire cassette",true,
     "Long artist name that needs its own scrolling lane on the label",false,-1,false,-1,false,1800);
   deck.setArtwork(new android.graphics.Bitmap(180,180));
@@ -99,16 +91,17 @@ public class PerformancePreview {
   check(shortScreen.texts.contains("--:--")&&!shortScreen.texts.contains("-0:00"),"no borrowed timing");
   shortScreen.write(folder+"/tape-cover.png");
   Canvas cover=tapeFrame(deck,audio,1820);
-  for(String layer:new String[]{"pedalFace","boostFace","tapeWindow"})
+  for(String layer:new String[]{"pocket","panel","meterFace","tapeWindow"})
    EntryChecks.checkLayer(deck,"cassette",layer,android.graphics.Bitmap.Config.RGB_565);
   for(String layer:new String[]{"shell","printed"})
    EntryChecks.checkLayer(deck,"cassette",layer,android.graphics.Bitmap.Config.ARGB_8888);
   deck.setArtwork(null);
+  audio.artwork(1,false,null,null,true);
   Canvas noCover=tapeFrame(deck,audio,1820);
-  check(cover.pixel(590,385)!=noCover.pixel(590,385),"cover on the lower right");
+  check(cover.pixel(719,400)!=noCover.pixel(719,400),"cover on the lower right");
   check(tapePaper(cover)!=tapePaper(noCover),"the paper changes with the cover");
-  check(cover.pixel(261,318)!=noCover.pixel(261,318),"the plastic shell takes the same dye");
-  check(sameMaterial(cover.pixel(50,82),noCover.pixel(50,82)),"the mounting screws stay metallic");
+  check(cover.pixel(201,270)!=noCover.pixel(201,270),"the plastic shell takes the same dye");
+  check(sameMaterial(cover.pixel(42,92),noCover.pixel(42,92)),"the mounting screws stay metallic");
   check(cover.pixel(150,400)==noCover.pixel(150,400),"deck controls keep their own material");
   android.graphics.Bitmap red=new android.graphics.Bitmap(32,32);
   red.eraseColor(0xffdf2332);
@@ -121,14 +114,16 @@ public class PerformancePreview {
   Canvas cobalt=tapeFrame(deck,audio,1820);
   int redPaper=tapePaper(crimson),bluePaper=tapePaper(cobalt);
   check((redPaper>>16&255)>(redPaper&255)+80&&(bluePaper&255)>(bluePaper>>16&255)+80,"red to blue cover change");
-  check(crimson.pixel(93,187)!=cobalt.pixel(93,187),"the wing print follows the dye");
-  check(crimson.pixel(380,199)==cobalt.pixel(380,199),"reel spindle is not recoloured");
+  check(crimson.pixel(75,171)!=cobalt.pixel(75,171),"the wing print follows the dye");
+  check(crimson.pixel(290,180)==cobalt.pixel(290,180),"reel spindle is not recoloured");
   check(tapePaper(tapeFrame(deck,audio,1870))==bluePaper,"steady stock on the next frame");
   deck.setArtwork(null);
   audio.artwork(1,true,"file:///next-cover",null,false);
+  deck.setArtwork(null,true);
   Canvas decoding=tapeFrame(deck,audio,1880);
   check(tapePaper(decoding)==bluePaper,"no flash of cream stock during asynchronous decode");
-  check(decoding.pixel(590,385)!=cobalt.pixel(590,385),"do not show an old cover while waiting");
+  check(decoding.pixel(719,400)!=cobalt.pixel(719,400),"do not show an old cover while waiting");
+  deck.setArtwork(null,false);
   check(tapePaper(tapeFrame(deck,audio,2150))==tapePaper(noCover),"failed decode resets to cream");
   deck.setArtwork(blue);
   check(tapePaper(tapeFrame(deck,audio,2210))==bluePaper,"late artwork still wins");
@@ -136,16 +131,16 @@ public class PerformancePreview {
   audio.artwork(1,false,null,null,true);
   check(tapePaper(tapeFrame(deck,audio,2220))==tapePaper(noCover),"explicit clear resets immediately");
   check(noCover.texts.contains("PAUSE")&&noCover.texts.contains("--:--"),"counter survives loss of cover");
-  for(int i=0;i<5;i++)check(deck.screenTap(DashboardPage.CASSETTE,83+i*93,408),"transport key");
-  check(!deck.screenTap(DashboardPage.CASSETTE,129,408)&&!deck.screenTap(DashboardPage.CASSETTE,83,365),"key gaps");
-  check(android.graphics.BitmapFactory.reads==reads+4,"cache the four deck textures");
+  for(int i=0;i<5;i++)check(deck.screenTap(DashboardPage.CASSETTE,60+i*75,408),"transport key");
+  check(!deck.screenTap(DashboardPage.CASSETTE,97,408)&&!deck.screenTap(DashboardPage.CASSETTE,60,355),"key gaps");
+  check(android.graphics.BitmapFactory.reads==reads+5,"cache the five deck textures");
   deck.trim(-1);
   deck.loadDeck(context);
-  check(android.graphics.BitmapFactory.reads==reads+8,"reload on re-entry");
+  check(android.graphics.BitmapFactory.reads==reads+10,"reload on re-entry");
   deck.trim(-1);
   Canvas scale=tapeFrame(deck,audio,1900);
-  check(scale.texts.contains("%")&&scale.texts.contains("bar")&&scale.texts.contains("100")
-    &&scale.texts.contains("1.6")&&scale.texts.contains("2.0")&&!scale.texts.contains("-20"),"meter units match vehicle data");
+  check(scale.texts.contains("VU")&&scale.texts.contains("PEAK")&&scale.texts.contains("-36")
+    &&scale.texts.contains("-6")&&scale.texts.contains("0")&&!scale.texts.contains("bar"),"audio meter scale");
  }
  static void checkEcoCircle(Canvas c,int height){
   // Measure the outer bezel in screen pixels, after the dashboard viewport transform.
@@ -1922,13 +1917,14 @@ public class EntryChecks {
   r.draw(partial,800,480,false,data,3110);
   r.draw(insert,800,480,false,data,3330);
   r.draw(seated,800,480,false,data,4090);
-  for(int x:new int[]{166,380}){
-   for(Canvas first:new Canvas[]{empty,partial})for(int i=x-35;i<=x+35;i++)for(int j=164;j<=234;j++)
-    check(first.pixel(i,j)==first.pixel(273,j),"reel visible in the empty pocket at "+x);
-   int hub=seated.pixel(x,199);
+  for(int x:new int[]{130,290}){
+   // The ambient entry fade changes brightness, but no pale hub teeth may appear in the empty sockets.
+   for(Canvas first:new Canvas[]{empty,partial})for(int i=x-17;i<=x+17;i++)for(int j=163;j<=197;j++)
+    check((first.pixel(i,j)&255)<115,"reel visible in the empty pocket at "+x);
+   int hub=seated.pixel(x,180);
    boolean moving=false;
-   for(int y=90;y<163;y++)if(insert.pixel(x,y)==hub) moving=true;
-   check(moving&&insert.pixel(x,199)!=hub&&seated.pixel(x+9,199)!=hub,"reel travels with shell at "+x);
+   for(int y=99;y<154;y++)if(insert.pixel(x,y)==hub) moving=true;
+   check(moving&&insert.pixel(x,180)!=hub&&seated.pixel(x+7,180)!=hub,"reel travels with shell at "+x);
   }
   r.setPage(NEON);r.enter(NEON);
   Canvas c=new Canvas(800,425);

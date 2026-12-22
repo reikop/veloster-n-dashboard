@@ -12,8 +12,35 @@ final class AmpSpectrum {
     private final long[] hold=new long[BANDS];
     private final int[] edge=new int[BANDS+1];
     private int length,rate;
+    // Publish an immutable legend when the capture format changes. The first bins can
+    // be a single FFT sample wide, so nominal octave labels would be misleading.
+    private String[] labels;
+    private void updateLabels(){
+        String[] next=new String[7];
+        for(int i=0;i<next.length;i++){
+            int k=i*5;
+            int hz=Math.round((edge[k]+edge[k+1]-1)*.5f*rate/length);
+            next[i]=hz<1000?Integer.toString(hz):hz>=10000?Math.round(hz/1000f)+"k":Math.round(hz/100f)/10f+"k";
+        }
+        labels=next;
+    }
     private final float[] trace=new float[SAMPLES];
     private boolean hasWave;
+    // The Visualizer waveform is a single unsigned 8-bit signal. Levels are relative to
+    // its capture range, not calibrated SPL or separate left and right channel samples.
+    private float rmsDb,peakDb;
+    private long peakUntil;
+    private static float db(double amplitude){
+        return amplitude>0?(float)(20*Math.log10(amplitude)):Float.NEGATIVE_INFINITY;
+    }
+    synchronized String[] copyDeck(float[] levels,float[] caps,float[] db,long now){
+        if(stamp<0||now-stamp>300)return null;
+        System.arraycopy(bars,0,levels,0,BANDS);
+        System.arraycopy(peaks,0,caps,0,BANDS);
+        db[0]=hasWave?rmsDb:Float.NaN;
+        db[1]=hasWave?peakDb:Float.NaN;
+        return labels;
+    }
     private long stamp=-1;
     AmpSpectrum(int id){session=id;}
 
@@ -28,6 +55,7 @@ final class AmpSpectrum {
                 int bin=(int)Math.round(Math.pow(stop,i/(double)BANDS));
                 edge[i]=Math.min(stop-BANDS+i,Math.max(edge[i-1]+1,bin));
             }
+            updateLabels();
         }
         boolean reset=stamp<0||now-stamp>300;
         long dt=reset?0:Math.max(0,now-stamp);
@@ -36,8 +64,19 @@ final class AmpSpectrum {
         if(hasWave){
             // Preserve the full capture. A shared Visualizer may use a smaller buffer.
             int n=Math.min(wave.length,SAMPLES);
-            for(int j=0;j<SAMPLES;j++)trace[j]=((wave[j*n/SAMPLES]&255)-128)/128f;
-        }
+            int sum=0,peak=0;
+            for(int j=0;j<SAMPLES;j++){
+                int sample=(wave[j*n/SAMPLES]&255)-128;
+                trace[j]=sample/128f;
+                peak=Math.max(peak,Math.abs(sample));
+                sum+=sample*sample;
+            }
+            rmsDb=db(Math.sqrt(sum/(double)SAMPLES)/128);
+            float instant=db(peak/128f);
+            if(reset||now>=peakUntil||instant>=peakDb){
+                peakDb=instant;peakUntil=now+200;
+            }
+        }else peakUntil=0;
         for(int i=0;i<BANDS;i++){
             int power=0;
             for(int k=edge[i];k<edge[i+1];k++){

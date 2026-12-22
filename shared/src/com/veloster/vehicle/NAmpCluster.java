@@ -19,11 +19,10 @@ final class NAmpCluster extends RetroAudioFace {
     int rate;
     private int pressed=-1,cmd=NONE;
     static final int NONE=9;
-    private long lift,movingUntil,positionAt;
-    private int lastPlayState=-1;
-    private static final int BT_PROGRESS_MS=3500;
+    private long lift;
+    private final MediaState.Playback playback=new MediaState.Playback();
     private String combinedTime="",clock="",source="",last="",lastArtist="",titleLine="",time="",duration="";
-    private long second=Long.MIN_VALUE,total=Long.MIN_VALUE,position=-1;
+    private long second=Long.MIN_VALUE,total=Long.MIN_VALUE;
     private boolean playing,eq=true,playlist=true,remaining,scope=true;
     private float fall=1;
     private float sensitivity;
@@ -35,7 +34,7 @@ final class NAmpCluster extends RetroAudioFace {
     @Override boolean ownsMediaToggle(){return true;}
     @Override void trim(){
         super.trim();releaseFace();panel=CLOSED;spectrum=null;queue=null;preview="";playing=false;
-        source=last=lastArtist=titleLine="";resetProgress();
+        source=last=lastArtist=titleLine="";playback.reset();
         resetList();
         rate=rowCount=0;
         selected=pressed=drag=-1;cmd=NONE;music=null;
@@ -43,41 +42,21 @@ final class NAmpCluster extends RetroAudioFace {
     int consume(){int action=cmd;cmd=NONE;return action;}
     int session(){return playing?AmpSpectrum.session(source):0;}
 
-    private void resetProgress(){
-        movingUntil=0;position=positionAt=-1;lastPlayState=-1;
-    }
-    private void updatePlayback(long pos,long len){
-        int state=music==null?-1:music.playState;
-        boolean bt="Bluetooth".equals(source);
-        long at=music==null||music.timeAgeMs<0?-1:now-music.timeAgeMs;
-        // Bluetooth position broadcasts can outlive a stale paused flag. A new pause wins
-        // immediately. Only fresh forward progress can reopen this source's visualizer.
-        if((!bt&&state>=0)||(state==0&&lastPlayState!=0)||pos<position||at<0){
-            movingUntil=0;
-        }else if(position>=0&&pos>position){
-            boolean seek=bt&&(at<=positionAt||pos-position>at-positionAt+1500);
-            movingUntil=seek?0:at+(bt?BT_PROGRESS_MS:1600);
-        }
-        position=pos;positionAt=at;lastPlayState=state;
-        boolean moving=now<movingUntil;
-        playing=(state==1||moving)&&(len<=0||pos<len||bt&&moving&&pos>len);
-    }
-
     private void update(){
         String input=music==null?"":music.source;
         String title=music==null?"":music.title;
         String artist=music==null?"":music.artist;
         if(!source.equals(input)){
             source=input;last=lastArtist=titleLine="";queue=null;
-            resetProgress();resetList();
+            playback.reset();resetList();
         }
         if(!last.equals(title)||!lastArtist.equals(artist)){
-            if(!last.equals(title)){resetList();resetProgress();}
+            if(!last.equals(title)){resetList();playback.reset();}
             last=title;lastArtist=artist;
             titleLine=artist.isEmpty()?title:artist+" - "+title;
         }
         long pos=music==null?-1:music.positionMs,len=music==null?-1:music.durationMs;
-        updatePlayback(pos,len);
+        playing=playback.playing(music,now);
         long secs=pos<0?-1:(remaining&&len>0?Math.max(0,len-pos):pos)/1000;
         if(second!=secs||total!=len){
             second=secs;total=len;

@@ -67,14 +67,15 @@ def main():
     app = ROOT / "apps" / args.app
     shared = ROOT / "shared" / "src"
     sources = sorted((app / "src").rglob("*.java"))
-    classpath = str(sdk)
+    abi = out / "compile-only-abi"
+    abi.mkdir()
+    stub_root = ROOT / "compile-stubs/src"
+    stubs = sorted(stub_root.rglob("*.java") if args.app == "dashboard" else
+                   (stub_root / "com/hkmc/setup").glob("VideoSetup*.java"))
+    run("compile-abi", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
+                        "-classpath", sdk, "-d", abi, *stubs])
+    classpath = os.pathsep.join([str(sdk), str(abi)] + [str(l) for l in libs])
     if args.app == "dashboard":
-        abi = out / "compile-only-abi"
-        abi.mkdir()
-        stubs = sorted((ROOT / "compile-stubs" / "src").rglob("*.java"))
-        run("compile-abi", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
-                            "-classpath", sdk, "-d", abi, *stubs])
-        classpath = os.pathsep.join([str(sdk), str(abi)] + [str(l) for l in libs])
         sources += sorted(shared.rglob("*.java"))   # with UsbDebugControl: 설정 → 정보 → USB 디버깅
         # Neon Drive is a dashboard page (NeonDrivePage); apps/neondrive holds its sources only, no app of its own.
         sources += sorted((ROOT / "apps/neondrive/src").rglob("*.java"))
@@ -84,10 +85,19 @@ def main():
         sources += sorted((ROOT / "apps/hub/src/com/veloster/carplayhub/usb").glob("*.java"))
     else:
         sources.append(shared / "com/veloster/vehicle/UsbDebugControl.java")
+        sources.append(shared / "com/veloster/vehicle/DayPhase.java")
         sources += sorted((shared / "com/veloster/i18n").rglob("*.java"))
         sources += sorted((shared / "com/veloster/diagnostics").rglob("*.java"))
-    tracked = list(sources) + libs + [app / 'AndroidManifest.xml', Path(__file__).resolve()]
+    tracked = list(sources) + stubs + libs + [app / 'AndroidManifest.xml', Path(__file__).resolve()]
     tracked += [ROOT / "scripts/navipatch-shrink.pro"] if libs else []
+    # Carry the notices in the installed apps too, including on differential OTA updates.
+    notices = ["LICENSE", "NOTICE.md"]
+    if args.app == "dashboard":
+        notices += ["third_party/de22ev-ves/LICENSE.txt", "third_party/dexlib2/LICENSE-smali.txt",
+                    "third_party/chakra-petch/OFL.txt"]
+    for name in notices:
+        tracked.append(ROOT / name)
+        native_assets["assets/licenses/" + name] = (ROOT / name).read_bytes()
     bridge_root = app / "navi-bridge"
     if args.app == "dashboard":
         tracked += sorted(bridge_root.rglob("*.java"))
@@ -133,7 +143,7 @@ def main():
                     dst.writestr(e, src.read(e))
         lib_inputs = [kept]
     run("d8", [java, "-cp", r8, "com.android.tools.r8.D8", "--min-api", "17",
-               "--lib", sdk, "--output", out, *sorted(classes.rglob("*.class")), *lib_inputs])
+               "--lib", sdk, "--classpath", abi, "--output", out, *sorted(classes.rglob("*.class")), *lib_inputs])
     if args.app == "dashboard":
         # VnOsdBridge: the dashboard's code that goes into the patched navigation (compiled against declarations of the
         # navigation's classes, which never enter any dex), shipped as an asset for NaviPatcher.
@@ -198,6 +208,10 @@ def main():
                          *("assets/nweb/" + key for key in car_assets)):
                 if apk.read(name) != native_assets[name]:
                     raise SystemExit("Missing or different dashboard asset: " + name)
+    with zipfile.ZipFile(target) as apk:
+        for name in notices:
+            if apk.read("assets/licenses/" + name) != (ROOT / name).read_bytes():
+                raise ValueError("Missing or different license " + name)
     for name, digest in source_hashes.items():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest:
             raise SystemExit('Source changed during build: ' + name)

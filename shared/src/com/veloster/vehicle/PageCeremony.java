@@ -124,10 +124,10 @@ final class PageCeremony {
                 rail(c,30,440,278,delay(t,.21f),GOLD);
                 break;
             case CASSETTE:
-                if(t>.49f)glint(c,38,70,509,344,delay(t,.49f));
-                rim(c,662,168,90,207,126,delay(t,.12f),GOLD);
-                rim(c,662,294,90,207,126,delay(t,.18f),GOLD);
-                rail(c,562,762,357,delay(t,.34f),MINT);
+                if(t>.49f)glint(c,31,81,390,293,delay(t,.49f));
+                rim(c,506,184,59,207,126,delay(t,.12f),GOLD);
+                rim(c,692,184,59,207,126,delay(t,.18f),GOLD);
+                rail(c,440,758,352,delay(t,.34f),MINT);
                 break;
             case SHOW:
                 rim(c,400,252,158,140,260,t,accent);

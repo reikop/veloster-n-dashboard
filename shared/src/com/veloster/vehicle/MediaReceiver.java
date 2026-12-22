@@ -121,6 +121,11 @@ public final class MediaReceiver extends BroadcastReceiver {
                 int selected=state.selectedSource();
                 if(selected==source||selected==MediaState.UNKNOWN_SOURCE)handler.removeCallbacks(retry);
             }
+            if(!hidden){
+                String album=intent.getStringExtra("album");
+                if(album==null)album=intent.getStringExtra("album_name");
+                if(album!=null)state.album(source,album);
+            }
             state.artwork(source,intent.hasExtra("artwork_uri"),intent.getStringExtra("artwork_uri"),
                 intent.getByteArrayExtra("artwork_raw_image"),intent.getBooleanExtra("default",false));
             if(source==1&&intent.hasExtra("playing_state"))state.playback(source,intent.getBooleanExtra("playing_state",false)?1:0);

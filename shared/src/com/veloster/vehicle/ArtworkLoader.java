@@ -19,9 +19,10 @@ public final class ArtworkLoader {
     private long revision=-1,generation;
     private String trackKey="";
     private MediaState.Snapshot pending;
-    private boolean running,closed;
+    private boolean running,closed,loading;
     private volatile Bitmap bitmap;
     public ArtworkLoader(Context c,View v){context=c.getApplicationContext();view=new WeakReference<View>(v);}
+    synchronized boolean loading(){return loading;}
     public Bitmap bitmap(){return bitmap;}
     /** Pass null when the current screen no longer displays a cover. */
     public synchronized void request(MediaState.Snapshot track){
@@ -35,7 +36,7 @@ public final class ArtworkLoader {
         revision=track.artworkRevision;
         String nextKey=track.source+"\n"+track.title;
         if(!trackKey.equals(nextKey))bitmap=null;
-        trackKey=nextKey;pending=track;
+        trackKey=nextKey;pending=track;loading=true;
         if(running)return;
         running=true;
         new Thread(new Runnable(){public void run(){decodePending();}},"NMode-artwork").start();
@@ -45,7 +46,7 @@ public final class ArtworkLoader {
     private void clear(){
         if(revision<0)return;
         // A return to the same track can reuse its revision while the old read is still in flight.
-        generation++;revision=-1;pending=null;bitmap=null;trackKey="";
+        generation++;revision=-1;pending=null;bitmap=null;trackKey="";loading=false;
     }
     private synchronized boolean current(long job){return generation==job;}
     private void decodePending(){
@@ -68,7 +69,7 @@ public final class ArtworkLoader {
             catch(OutOfMemoryError e){android.util.Log.i("VehicleDash","Album artwork exceeds decoder memory");}
             synchronized(this){
                 if(generation!=job)continue;
-                bitmap=decoded;
+                bitmap=decoded;loading=false;
             }
             postRedraw(job);
         }

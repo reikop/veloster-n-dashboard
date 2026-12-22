@@ -6,7 +6,7 @@ See [Language settings](LANGUAGES.md) for Korean/English selection. Button label
 
 **English** | [한국어](MY_APPS_ko.md) | [Project](../README_en.md)
 
-**My Apps (내 앱)** is a separate companion app for opening N Dashboard, other installed apps, and selected head-unit settings. It is not required for telemetry decoding, and it does not replace the factory home screen. The current release is **`1.18.1`** (versionCode 28), package `com.veloster.carplayhub`. The historical package name does not mean that wireless CarPlay is implemented.
+**My Apps (내 앱)** is a separate companion app for opening N Dashboard, other installed apps, and selected head-unit settings. It is not required for telemetry decoding, and it does not replace the factory home screen. The package is `com.veloster.carplayhub`. The historical package name does not mean that wireless CarPlay is implemented.
 
 [Download the installer for both apps](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [Installation guide](INSTALL_EN.md) · [Quick-entry setup](QUICK_ENTRY.md) · [Reopening after reboot](INSTALL_EN.md#after-reboot)
 
@@ -16,11 +16,31 @@ Installation hashes and reopening from the factory home screen were checked with
 
 ![My Apps home with shortcuts](images/my-apps-en.png)
 
-The 1.18.0 layout was captured in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. Earlier releases may have a different layout.
+The 1.20.7 layout was captured in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. Earlier releases may have a different layout.
 
 - Tap **N Dashboard** on the left to launch it. The animated needle is decorative.
 - The right side shows up to four apps per page. Change pages with the arrows. Use **Edit app list** to choose apps or **Add your favorite apps** if the list is empty.
 - Open **Help** for shortcut recovery instructions. Use the upper left arrow to return from **System** or a tool.
+
+## Brightness
+
+![My Apps factory settings and three brightness levels](images/my-apps-brightness-en.png)
+
+Open **My Apps → Brightness**. This menu was added in v1.20.7. The screenshot shows an 800×480 emulator.
+
+1. **Factory settings** is the default. Set each slider or tap − / + to choose a manual display level between 10 and 100. A higher device minimum takes precedence.
+2. Select **Three brightness levels → Apply**. This switches the head unit to manual brightness across the factory map, home screen and other apps. It keeps working when you close My Apps, even with the dashboard and shortcut off. My Apps tries to resume control on boot.
+3. Select **Factory settings** to return to the original mode and restore a valid previous manual level. The factory day and night adjustments remain intact. If you change the factory mode or manual level while the service runs, it yields on the next check.
+
+| Profile | Default | When it applies |
+| --- | ---: | --- |
+| Daylight | 80 | Daytime with the daytime illumination signal |
+| Day · lights on | 55 | Daytime with the nighttime illumination signal |
+| Night | 30 | From sunset to the next sunrise regardless of the lights |
+
+Daytime uses the head unit clock and monthly sunrise and sunset estimates for Seoul. No GPS or network access is needed. Local light conditions and exact times vary by date and location.
+
+My Apps reads back the mode and level from the factory service. Actual panel output, lamp signal polarity and cold boot behavior still need an in-car check. If restore fails, select **Retry restore** or check **Settings → Display → Brightness** on the head unit. Restore factory settings before uninstalling My Apps.
 
 ## What each button does
 
