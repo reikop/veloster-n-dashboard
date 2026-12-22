@@ -384,7 +384,7 @@ const installers = [
   {
     file: 'android.apk',
     launch:
-      'Android 8.0 이상 폰이나 태블릿에 APK를 설치하세요. OTG 어댑터를 준비하고 기기에 OTG 설정이 있으면 켜세요. v1.20.6 Android 설치기로 실차 설치는 미확인입니다.',
+      'Android 8.0 이상 폰이나 태블릿에 APK를 설치하세요. OTG 어댑터를 준비하고 기기에 OTG 설정이 있으면 켜세요. v1.20.5 Android 설치기로 실차 설치는 미확인입니다.',
     connection:
       '폰에서 N 계기판 설치 앱을 열고 설치를 누르세요. 안내에 맞춰 폰에 OTG 어댑터를 꽂고 차량과 데이터 케이블로 연결합니다. 폰의 USB 접근 요청을 확인한 뒤 허용하세요.',
     help: '폰에 USB 접근 요청이 떴는지 확인하세요. 요청이 없으면 폰의 USB 호스트(OTG) 지원 여부와 어댑터, 데이터 케이블을 확인하세요.',
@@ -399,7 +399,7 @@ bindChoice('platforms', (index) => {
   const name = 'vn-installer-' + file;
   byId('filename').textContent = name;
   byId('launch').textContent = launch;
-  byId('download').href = 'https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.6/' + name;
+  byId('download').href = 'https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.5/' + name;
   byId('device-label').textContent = platforms.children[index].textContent;
   byId('connection').textContent = connection;
   byId('device-help').textContent = help;
@@ -733,7 +733,7 @@ const faq = [
   ],
   [
     '자동 업데이트로 데이터가 소모되나요?',
-    '휴대폰을 통한 버전 조회와 파일 다운로드에 요금이 발생할 수 있습니다. 휴대폰 아이콘에서 인터넷 사용량 추정치를 보고 자동 받기를 조정하세요. 설치하려면 직접 확인해야 합니다. USB 메모리로도 업데이트할 수 있습니다.',
+    'v1.20.6부터 차량에서 직접 업데이트합니다. 설치기가 필요하면 최초 설치판 v1.20.5를 받으세요. 휴대폰 데이터 요금이 발생할 수 있습니다. 휴대폰 아이콘에서 인터넷 사용량 추정치를 보고 자동 받기를 조정하세요. 설치하려면 직접 확인해야 합니다. USB 메모리로도 업데이트할 수 있습니다.',
   ],
   [
     '영수증 사진이나 위치는 어디에 저장되나요?',

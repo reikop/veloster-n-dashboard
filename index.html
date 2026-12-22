@@ -324,7 +324,7 @@
             <li id="installer">
               <h3>기기에 맞는 설치기 받기</h3>
               <p>
-                설치할 컴퓨터나 Android 기기를 선택하세요. 설치기 하나에 N 계기판과 내 앱이 모두 들어 있습니다.
+                처음 설치할 때는 <b>v1.20.5 설치기</b>로 두 앱을 설치한 뒤 차량에서 <b>v1.20.6</b>으로 업데이트하세요. PC 설치기의 새 버전 알림은 건너뛰세요.
                 PC에 내비 연결 도구(ADB)가 없으면 처음 한 번 인터넷이 필요합니다. USB 메모리 업데이트 파일은
                 최초 설치에 사용할 수 없습니다.
               </p>
@@ -343,13 +343,13 @@
                 <a
                   class="btn primary"
                   id="download"
-                  href="https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.6/vn-installer-windows.zip"
-                  ><i data-icon="download"></i>v1.20.6 다운로드</a
+                  href="https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.5/vn-installer-windows.zip"
+                  ><i data-icon="download"></i>v1.20.5 다운로드</a
                 >
               </div>
               <a
                 class="sub-link"
-                href="https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.6/SHA256SUMS.txt"
+                href="https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.5/SHA256SUMS.txt"
                 >SHA-256 체크섬 받기</a
               >
               <details class="install-help" id="verify-file">
@@ -488,8 +488,8 @@
                 <div>
                   <h4>완료 확인</h4>
                   <p>
-                    두 앱의 설치 결과와 내비에 열린 <b>내 앱</b>을 확인하세요. 이번 설치기 기준으로 N 계기판은
-                    <b>1.20.6 (59)</b>, 내 앱은 <b>1.20.6 (45)</b>입니다.
+                    두 앱의 설치 결과와 내비에 열린 <b>내 앱</b>을 확인하세요. v1.20.5 설치기로 설치한 N 계기판은
+                    <b>1.20.5 (58)</b>, 내 앱은 <b>1.20.5 (44)</b>입니다. 다음으로 휴대폰 테더링을 연결하고 <b>휴대폰 아이콘 → 앱 업데이트 → 지금 설치</b>를 누르세요.
                   </p>
                 </div>
               </div>
@@ -623,7 +623,7 @@
             <li>
               <h3>휴대폰으로 업데이트 받기</h3>
               <p>
-                v1.19.3~v1.20.5에서 v1.20.6로 올릴 때는 블루투스 테더링을 연결한 뒤
+                v1.19.3~v1.20.5에서 v1.20.6으로 올릴 때는 블루투스 테더링을 연결한 뒤
                 <b>휴대폰 아이콘 → 앱 업데이트</b>를 여세요. 자동 받기를 켜면 백그라운드에서 다운로드합니다. v1.20.0부터 계기판은 바뀐 구간만 우선 받고, 복원에 실패하면 전체 파일을 다시 받습니다.
                 데이터 요금이 발생할 수 있습니다. 정차 후 <b>지금 설치</b>를 눌러 완료를 확인하세요.
               </p>
@@ -638,8 +638,7 @@
                 >을 풀어 FAT32 메모리 최상위에 <code>vn-update</code> 폴더를 넣으세요. 차량에 꽂고
                 <b>내 앱 → USB 업데이트 → 설치 → 지금 설치</b>를 선택하세요.
                 <a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.6/docs/USB_UPDATE.md"
-                  >USB 준비 방법</a
-                >
+                  >USB 준비 방법</a> · <a href="https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.6/SHA256SUMS.txt">차량용 체크섬</a>
               </p>
             </li>
             <li>
