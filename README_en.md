@@ -12,9 +12,11 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.5 · Dashboard readings, My Car startup and favourite screens
+## v1.20.6 · Retro Audio, public rankings and tyre temperatures
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.6) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+
+**New in this release** · N-Amp is now Retro Audio. Try five skins and eight animated scenes. Drag and circuit rankings open without sharing your records. Tyre temperature queries no longer depend on the firmware build number.
 
 **Use an installer for a first installation.** To upgrade both car apps from v1.18.1 or v1.19.2, use an installer or USB. Later releases download in the background; install them from the **phone icon → 앱 업데이트** on the head unit. From 1.20.0 on, unchanged parts are copied from the installed app and only the changes are downloaded. Mobile data charges may apply to automatic checks and downloads.
 
@@ -78,7 +80,7 @@ On supported vehicles, the dashboard requests tyre temperatures by default from 
 
 ## Screens
 
-Version 1.20.5 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+Version 1.20.6 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
 Only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.
 
@@ -86,7 +88,7 @@ Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](
 
 The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
 
-We checked the 25 main views on an **800×480 Android emulator** for v1.20.5. Driving data, music and audio visualisation are simulated. Fonts can differ in the car. Circuit is waiting for GPS. My Car uses model controls for the door, bonnet and hatch examples.
+The 25 views show the current interface using the **800×480 Android emulator** and the app’s host renderer. The Retro Audio skins and sample ranking panels were rendered from v1.20.6. Driving, music and standings use sample data. Fonts may differ in the car.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -141,6 +143,11 @@ After stopping, tap **Run details** or the lower graph to enlarge the 12-second 
 To upload your results, register a nickname in N Drive under **순위 → 랭킹 참여 → 동의하고 참여**. One choice covers circuit, winding and drag results. **공유 중지** stops future uploads across all three boards. Published results remain public.
 
 <table>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/17-drag-rank.png" alt="Drag rankings" width="100%"><br><b>Drag rankings</b></td><td width="50%" valign="top"><img src="docs/images/screens/en/20-circuit-rank.png" alt="Circuit lap and sector rankings" width="100%"><br><b>Circuit lap and sector rankings</b></td></tr>
+</table>
+
+
+<table>
 <tr><td width="50%" valign="top"><img src="docs/images/green-en.png" alt="Green start lights" width="100%"><br>Green start lights</td><td width="50%" valign="top"><img src="docs/images/trace-en.png" alt="Speed, rpm and shifts over 12 seconds" width="100%"><br>Speed, rpm and shifts over 12 seconds</td></tr>
 </table>
 
@@ -168,7 +175,7 @@ Choose **Auto** for six moving camera views, including a low wheel shot and a vi
 
 Open **N APEX** from the nine-dot screen list. Speed, gear and rpm stay on the left. Select Corner for the two-second G trace, steering angle, throttle and brake pressure. Engine shows ten seconds of boost, power, torque and four temperatures. Tyres pairs each wheel’s pressure with its speed and shows battery voltage and charge. On Tyres, choose **Side** (default), **Top** or **Number**. Number hides the car and enlarges the pressures. The app remembers your panel and tyre view. The smaller tyre displays on Performance, Race and the floating panel use the top view. Power, torque and boost are calculated. The red band on the tachometer follows the shift alert target set on F1.
 
-**Tyre temperature** is on by default. In v1.20.5 the dashboard only requested temperatures on one firmware build. The next update removes that restriction. Turning it off under **Settings → Drive mode → Tyre temperature** keeps it off across updates. Once pressure is available, the dashboard queries the body control module (BCM) and shows valid readings in °C for each wheel. The reading reflects the temperature near the TPMS sensor inside the tyre. Tread temperature can differ. The display has been confirmed on a Korean JSN. Rear wheel order still needs a separate check.
+**Tyre temperature** is on by default. As of v1.20.6, the dashboard requests readings regardless of the firmware build number. Turning it off under **Settings → Drive mode → Tyre temperature** keeps it off across updates. Once pressure is available, the dashboard queries the body control module (BCM) and shows valid readings in °C for each wheel. The reading reflects the temperature near the TPMS sensor inside the tyre. Tread temperature can differ. The display has been confirmed on a Korean JSN. Rear wheel order still needs a separate check.
 
 When temperatures are available, tap the tyre readings in Overview, F1, Race, the 12-gauge grid or the floating window to switch between **psi and °C**. A delayed response keeps the selected unit. Turning the feature off restores pressure. Tap the floating window heading to open the dashboard. N Apex, Performance, the six-gauge grid and graphs show both readings together. You can also select each wheel’s temperature separately in the field picker.
 
@@ -189,6 +196,12 @@ Economy and engine values are estimates calculated from car signals. Keep ECO in
 ### Retro Audio
 
 Open **Retro Audio** under Style in the screen list. Tap **Skin** on the player title bar to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. The choice persists across restarts. Music continues during skin changes.
+
+<table>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-1.png" alt="COWON Jet-Audio" width="100%"><br><b>COWON Jet-Audio</b></td><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-2.png" alt="RealPlayer 8" width="100%"><br><b>RealPlayer 8</b></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-3.png" alt="Windows Media Player" width="100%"><br><b>Windows Media Player</b></td><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-4.png" alt="GOM Player" width="100%"><br><b>GOM Player</b></td></tr>
+</table>
+
 
 Tap the **video area** to advance to the next animation. Each player remembers its own choice. These scenes run locally and respond to bass, RPM and speed. They continue at a baseline pace when signals are missing.
 
