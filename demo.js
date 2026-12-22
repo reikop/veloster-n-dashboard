@@ -41,7 +41,7 @@
     ],
     ['warp', '우주선 조종석을 닮은 계기판에서 속도가 오를 때의 효과를 확인하세요.'],
     ['drag', '드래그 측정 화면입니다. 가속 기록과 변속 그래프는 조작법 보기에서 확인하세요.'],
-    ['cassette', '테이프가 감기면서 왼쪽 바늘은 가속 페달에, 오른쪽 바늘은 부스트에 반응합니다.'],
+    ['cassette', '32밴드 스펙트럼과 평균·피크 미터가 음악에 반응합니다. 8초에 같은 앨범에서 곡을 넘기고, 16초 무렵 새 앨범으로 교체합니다.'],
     ['show', '출력 곡선과 부스트, G 원의 움직임을 함께 보세요. 출력과 부스트는 계산한 값입니다.'],
     ['circuit', '인제 스피디움 코스를 따라 가상 GPS 위치가 움직입니다. 실제 GPS 랩 계측은 실차 검증 전입니다.'],
     ['car', '앱의 자동 카메라가 앞바퀴, 운전석, 후면 등 여섯 시점을 따라 움직입니다.'],
@@ -195,7 +195,7 @@
     scenes.hidden = mode !== 11;
     apex.hidden = mode !== 22;
     note.textContent = normalNote;
-    const source = 'assets/' + clip + '.mp4';
+    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' ? '?v=1.20.7' : '');
     if (video.getAttribute('src') !== source) {
       cancelAnimationFrame(frame);
       pending = t;
