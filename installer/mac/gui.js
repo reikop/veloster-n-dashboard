@@ -287,7 +287,7 @@ function build() {
   logView.editable = false;
   logView.font = $.NSFont.monospacedSystemFontOfSizeWeight(11, 0);
   win.contentView.addSubview(sv);
-  say('[설치]는 차(jsn_kr · 검증 빌드)에만 두 앱을 설치합니다. 차가 아닌 기기·다른 빌드에는 아무것도 하지 않습니다.');
+  say('[설치]는 jsn_kr · API 17 내비에 두 앱을 설치합니다. 펌웨어 빌드 번호가 다르면 경고 후 설치를 계속합니다.');
   say('[진단 기록]은 차를 읽기만 해서 문제를 알릴 때 보낼 파일을 바탕화면에 만듭니다.');
   idle(true);
   win.center;

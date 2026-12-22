@@ -2,7 +2,7 @@ package com.veloster.vehicle;
 
 /** Only the dedicated JSN playback sessions. Never attach to the global mix or microphone. */
 final class AmpSpectrum {
-    static final int BANDS=32,BLUETOOTH=13;
+    static final int BANDS=32,BLUETOOTH=13,SAMPLES=1024;
     static int session(String source){
         return "USB".equals(source)?11:"Bluetooth".equals(source)?BLUETOOTH:"iPod".equals(source)?15:0;
     }
@@ -12,7 +12,7 @@ final class AmpSpectrum {
     private final long[] hold=new long[BANDS];
     private final int[] edge=new int[BANDS+1];
     private int length,rate;
-    private final float[] trace=new float[76];
+    private final float[] trace=new float[SAMPLES];
     private boolean hasWave;
     private long stamp=-1;
     AmpSpectrum(int id){session=id;}
@@ -32,9 +32,12 @@ final class AmpSpectrum {
         boolean reset=stamp<0||now-stamp>300;
         long dt=reset?0:Math.max(0,now-stamp);
         stamp=now;
-        hasWave=wave!=null&&wave.length>=trace.length;
-        if(hasWave)for(int j=0;j<trace.length;j++)
-            trace[j]=((wave[j*wave.length/trace.length]&255)-128)/128f;
+        hasWave=wave!=null&&wave.length>=128;
+        if(hasWave){
+            // Preserve the full capture. A shared Visualizer may use a smaller buffer.
+            int n=Math.min(wave.length,SAMPLES);
+            for(int j=0;j<SAMPLES;j++)trace[j]=((wave[j*n/SAMPLES]&255)-128)/128f;
+        }
         for(int i=0;i<BANDS;i++){
             int power=0;
             for(int k=edge[i];k<edge[i+1];k++){

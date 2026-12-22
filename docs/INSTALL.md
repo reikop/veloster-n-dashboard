@@ -8,7 +8,7 @@
 
 **설치와 실행 바로가기 설정은 서로 다른 단계입니다.** APK 두 개를 설치해도 순정 홈에 ‘내 앱’이 자동으로 나타나지는 않습니다. 권장 순서는 설치 → ADB로 첫 실행 → v10의 [실행 바로가기](QUICK_ENTRY_ko.md) 활성화 → HOME에서 재실행 확인입니다. OEM 메뉴 수정은 바로가기를 사용할 수 없을 때 검토하는 선택 사항입니다.
 
-아래는 **product `jsn_kr`, Android API `17`, incremental `eng.vmadmin.20250902.081552`**에 한정한 절차입니다. 새 설치 도구는 이 대상을 확인하며, 다른 빌드로 우회하는 옵션을 제공하지 않습니다. 메뉴 수정은 이 조건 외에도 해당 차량의 원본 APK·ODEX가 지원 원본과 일치해야 합니다. 다른 지역·연식·업데이트 버전의 호환성을 의미하지 않습니다.
+설치 도구는 **product `jsn_kr`, Android API `17`**을 확인합니다. 시험한 빌드 `eng.vmadmin.20250902.081552`와 번호가 다르면 경고 후 설치를 계속합니다. 메뉴 수정은 이 조건 외에도 해당 차량의 원본 APK·ODEX가 지원 원본과 일치해야 합니다. 다른 지역·연식·업데이트 버전의 호환성을 의미하지 않습니다.
 
 2026-10-27 공개 N 계기판 v6·내 앱 v10 설치와 APK readback 해시 일치를 확인했고, 사용자는 HOME 가장자리 버튼 재실행을 확인했습니다. 완전 전원 종료 후 복원·장시간 동작은 미검증입니다. [현재 확인 범위](STATUS.md#한국어)와 [배포 당시 기록](RELEASE.md)을 구분해 참고하세요.
 
@@ -27,7 +27,7 @@ adb -s "$VN_SERIAL" shell getprop ro.build.version.sdk
 adb -s "$VN_SERIAL" shell getprop ro.build.version.incremental
 ```
 
-`YOUR_DEVICE_SERIAL`은 `adb devices -l`에 표시된 본인 기기의 일련번호로 바꿉니다. 장치 상태가 `device`여야 하며 속성은 순서대로 `jsn_kr`, `17`, `eng.vmadmin.20250902.081552`여야 합니다. 장치가 없거나 `offline`·`unauthorized`이면 APK 설치보다 연결 문제를 먼저 해결합니다. 구형 adbd에 `adb shell -T`를 사용하지 않습니다.
+`YOUR_DEVICE_SERIAL`은 `adb devices -l`에 표시된 본인 기기의 일련번호로 바꿉니다. 장치 상태가 `device`여야 하며 첫 두 속성은 순서대로 `jsn_kr`, `17`이어야 합니다. 세 번째 속성은 참고용 빌드 번호입니다. 장치가 없거나 `offline`·`unauthorized`이면 APK 설치보다 연결 문제를 먼저 해결합니다. 구형 adbd에 `adb shell -T`를 사용하지 않습니다.
 
 ## 2. N 계기판과 ‘내 앱’ 설치·업데이트
 
@@ -111,7 +111,7 @@ adb -s "$VN_SERIAL" shell am start -n com.veloster.dashboard/.DashboardActivity
 | 설치 성공인데 ‘내 앱’ 아이콘이 없음 | 위 3단계 ADB 직접 실행 후 [v10 바로가기](QUICK_ENTRY_ko.md) 설정·화면 확인 |
 | `pm path`에 패키지 경로가 없음 | 대상 일련번호와 설치 도구 결과 확인 |
 | ‘내 앱’은 열리지만 계기판 실행 실패 | `pm path com.veloster.dashboard`와 실행 오류 확인 |
-| 앱이 열리지만 추가 값이 `-` | 정확한 지원 빌드·시동 상태·서비스 준비·최초 수신·잘못된 값·재연결 여부 확인. 일반 수치·타이어 온도·제어 상태·경고등은 시간이 지나도 마지막 정상 수신값을 표시 |
+| 앱이 열리지만 추가 값이 `-` | 시동 상태·서비스 준비·최초 수신·잘못된 값·재연결 여부 확인. 일반 수치·타이어 온도·제어 상태·경고등은 시간이 지나도 마지막 정상 수신값을 표시 |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | 기존 APK를 보존하고 중단. 기존 앱을 자동 삭제하거나 다시 서명해 우회하지 않음 |
 | `INSTALL_FAILED_MISSING_SHARED_LIBRARY` | 필요한 OEM `automotive` 라이브러리가 없음. 다른 기기용 프레임워크를 복사하는 해결법은 미제공 |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | 더 높은 버전이 설치됐을 수 있음. 아래 복귀 제한 확인 |

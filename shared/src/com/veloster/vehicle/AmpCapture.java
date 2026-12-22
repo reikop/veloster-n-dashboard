@@ -18,7 +18,7 @@ final class AmpCapture implements Runnable {
             current=session==0?null:new AmpSpectrum(session);
             notifyAll();
             if(worker==null&&current!=null){
-                worker=new Thread(this,"N-Amp FFT");
+                worker=new Thread(this,"Retro Audio FFT");
                 worker.start();
             }
         }

@@ -112,7 +112,7 @@ Before ADB was available, USB-exported logs helped distinguish requested debug s
 
 After connecting, we read vehicle properties and copied relevant original APK/ODEX/framework files for hash comparison. The actual build was `eng.vmadmin.20250902.081552`; the download was the `260114` package. The N Mode APK/ODEX pair matched in our comparison, while 30 compared framework files differed. A matching app therefore did not make the entire downloaded system identical to the vehicle.
 
-This comparison is why the additional receiver in the current app checks both product `jsn_kr` and the exact incremental build. Merely installing a later official firmware is not a verified way to enable this app or ADB.
+Early versions checked the exact incremental build. The current receiver checks product `jsn_kr` and validates the incoming frames. Merely installing a later official firmware is not a verified way to enable this app or ADB.
 
 ## 6. Prototype the UI, then separate the app
 

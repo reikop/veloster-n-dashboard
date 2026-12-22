@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1489);
+        static final Map<String,String> EN=new HashMap<String,String>(1493);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -89,7 +89,6 @@ public final class UiText {
             EN.put("N 에이펙스","N APEX");
             EN.put("N 퍼포먼스 화면","N Performance screen");
             EN.put("NEMESIS 녹음 음원 6종","Six NEMESIS recording profiles");
-            EN.put("N앰프","N-Amp");
             EN.put("OFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.","OFF: returns to normal USB mode and can drop the PC connection.");
             EN.put("OFF는 PC 연결을 끊을 수 있습니다 · 시동을 껐다 켜면 저절로 꺼집니다","OFF can drop the PC connection · it switches off by itself when the engine restarts");
             EN.put("R · 부스트","R · boost");
@@ -152,6 +151,7 @@ public final class UiText {
             EN.put("개입 없음","No intervention");
             EN.put("거리","Distance");
             EN.put("거리·시간 요금","Distance/time");
+            EN.put("거원 제트오디오","COWON Jet-Audio");
             EN.put("검색 요청 실패: ","Discovery request failed: ");
             EN.put("검색 종료","Stop discovery");
             EN.put("검색 종료 상태를 확인하지 못했습니다.","Could not confirm that discovery stopped.");
@@ -186,6 +186,7 @@ public final class UiText {
             EN.put("곡명 · 가수 · 앨범 표지","Title · Artist · Cover");
             EN.put("곡선 타코","Curved tach");
             EN.put("곧 출발","Get ready");
+            EN.put("곰플레이어","GOM Player");
             EN.put("공기압 수신 대기","Waiting for tyre pressure");
             EN.put("공기압 수신 후 BCM에 조회합니다","Queries BCM after pressure arrives");
             EN.put("공장 출고 설정","Factory setting");
@@ -354,6 +355,7 @@ public final class UiText {
             EN.put("레이스 버저","Race buzzer");
             EN.put("레인보우","Rainbow");
             EN.put("레트로","Retro");
+            EN.put("레트로오디오","Retro Audio");
             EN.put("로그를 모두 삭제하지 못했습니다","Some logs could not be deleted");
             EN.put("로그를 삭제했습니다","Logs deleted");
             EN.put("로즈","Rose");
@@ -594,6 +596,7 @@ public final class UiText {
             EN.put("스로틀","Throttle");
             EN.put("스로틀 %","Throttle %");
             EN.put("스로틀 개도","Throttle position");
+            EN.put("스킨","Skin");
             EN.put("스타일","Style");
             EN.put("스튜디오","Studio");
             EN.put("스펙트럼·재생 목록","Spectrum and playlist");

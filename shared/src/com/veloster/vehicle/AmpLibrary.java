@@ -6,7 +6,7 @@ import android.net.Uri;
 import android.os.SystemClock;
 import java.util.Arrays;
 
-/** Read only the selected source while N-Amp is visible. Never issue TUNE or playback commands. */
+/** Read only the selected source while Retro Audio is visible. Never issue TUNE or playback commands. */
 final class AmpLibrary {
     private String source="",title="",artist="";
     private int revision;
@@ -59,7 +59,7 @@ final class AmpLibrary {
                         }
                     }
                 }
-            },"N-Amp library");
+            },"Retro Audio library");
             worker.start();
         }
         return changed||now>=expires?null:queue;
