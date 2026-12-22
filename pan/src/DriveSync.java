@@ -38,7 +38,7 @@ final class DriveSync {
         SharedPreferences.Editor e=prefs.edit().remove(LapBoard.SHARE);
         for(String w:LapBoard.WANTS)e.remove(w);
         e.apply();
-        drag.received(null,null);board.clearBoards();status(true,"");status(false,"");
+        drag.stoppedSharing();board.clearBoards();status(true,"");status(false,"");
         LapSync.attach(c);LapBoard.LIVE.off();
     }
     /** Keep every split paired with the precise run in which it was set. */
@@ -75,8 +75,8 @@ final class DriveSync {
         try{
             boolean shared=shared();
             DriveBoard.Board cached=racing?drag.board():board.board(id);
-            if(racing)drag.request(true);
-            else if(shared&&board.requested()==null)board.request(id);
+            // N Drive already fetches its own public board. Do not open a dashboard panel from the phone.
+            if(!racing&&shared&&board.requested()==null)board.request(id);
             String problem=racing?dragError:error;
             JSONObject info=new JSONObject().put("nick",prefs.getString("nick","")).put("shared",shared)
                 .put("status",!problem.isEmpty()?problem:claimPending()?"WAIT":shared?"OK":"NONE");
@@ -134,6 +134,27 @@ final class DriveSync {
         }
         return result;
     }
+    /** Reading standings never publishes a run or starts a claim. Public reads carry no credentials. */
+    static void readDrag(Context c,ReleaseHttp http,ReleaseFile.Stop stop,long now){
+        if(!drag.due(now))return;
+        try{
+            attach(c);
+            String token=shared()?prefs.getString("token",null):null;
+            String[] reply=null;
+            if(token!=null){
+                // Ask only for the signed-in car's place, without bests or run details.
+                reply=http.laps(new JSONObject().put("op","drag").put("token",token).toString(),stop);
+                if("403".equals(reply[0]))token=null;
+            }
+            if(token==null)reply=http.laps("?drag=1",null,null,stop);
+            if(!"200".equals(reply[0])){drag.failed(now);return;}
+            DriveBoard.Board result=decode("drag",reply[1]);
+            synchronized(DriveSync.class){
+                if(token!=null&&(!shared()||!token.equals(prefs.getString("token",null))))return;
+                drag.received(result,null);
+            }
+        }catch(Exception unavailable){drag.failed(now);}
+    }
     /** One snapshot per internet probe. Never hold a UI lock during I/O. */
     static void run(Context c,ReleaseHttp http,ReleaseFile.Stop stop){
         if(c==null)return;
@@ -143,12 +164,11 @@ final class DriveSync {
             racing=prefs.contains("drag.want");
             String want=prefs.getString(racing?"drag.want":"drive.want",null);
             if(want!=null&&!claim(c,want,racing,http,stop))return;
-            boolean shareDrag=shared();
             String road=board.requested();
-            if(want==null)racing=drag.requested()||(shareDrag&&drag.pending()&&road==null);
+            String token=shared()?prefs.getString("token",null):null;
+            if(want==null)racing=token!=null&&drag.pending()&&road==null;
+            if(racing&&token==null)return;
             String id=racing?"drag":road;
-            boolean shared=shareDrag;
-            String token=shared?prefs.getString("token",null):null;
             if(id==null&&token!=null)id=board.pending();
             if(id==null)return;
             JSONObject req=new JSONObject().put("op",racing?"drag":"drive");
@@ -163,6 +183,7 @@ final class DriveSync {
                     req.put(racing?"best":"counts",values);
                 }
             }
+            if(token!=null&&(!shared()||!token.equals(prefs.getString("token",null))))return;
             String[] reply=http.laps(req.toString(),stop);
             if(!"200".equals(reply[0])){status(racing,"403".equals(reply[0])?"OWNED":"OFFLINE");return;}
             DriveBoard.Board result=decode(id,reply[1]);

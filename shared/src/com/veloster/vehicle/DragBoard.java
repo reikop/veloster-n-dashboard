@@ -12,7 +12,8 @@ public final class DragBoard {
     private final String[] runs=new String[SIZE];
     private DriveBoard.Store store;
     private DriveBoard.Board board;
-    private boolean requested;
+    private final RankingRefresh refresh=new RankingRefresh();
+    private boolean requested,viewing;
 
     public synchronized void attach(DriveBoard.Store storage){
         store=storage;
@@ -54,7 +55,7 @@ public final class DragBoard {
                 for(String runInfo:runs)data.append(';').append(runInfo==null?"":runInfo);
                 store.write(KEY,data.toString());
             }
-            board=null;
+            if(viewing)request(true);else board=null;
         }
     }
     public synchronized String[] runs(){return runs.clone();}
@@ -68,8 +69,19 @@ public final class DragBoard {
         if(sent!=null&&store!=null)store.write(SENT,DriveBoard.csv(sent));
         board=sent==null||Arrays.equals(best,sent)?result:null;
         requested=false;
+        refresh.reset();
     }
-    public synchronized void request(boolean open){requested=open;}
+    public synchronized void request(boolean open){
+        viewing=requested=open;
+        if(open)refresh.request();
+    }
+    public synchronized void stoppedSharing(){
+        board=null;
+        if(viewing)request(true);
+    }
+    public synchronized boolean due(long now){return requested&&refresh.due(now);}
+    public synchronized void failed(long now){if(requested)refresh.failed(now);}
+    synchronized String message(){return refresh.message();}
     public synchronized boolean requested(){return requested;}
     public synchronized DriveBoard.Board board(){return board;}
 }

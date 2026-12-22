@@ -10,7 +10,7 @@ public final class LapBoardTest {
     static boolean down;
     static final LapBoard.Net NET=new LapBoard.Net(){
         public String[] post(String json)throws Exception{if(down)throw new java.io.IOException();posts.add(json);return next;}
-        public String[] get(String q,String token)throws Exception{if(down)throw new java.io.IOException();gets.add(q+" "+token);return new String[]{"200","{\"track\":\"inje\",\"laps\":[{\"nick\":\"\\uB808\\uC774\",\"ms\":91000,\"at\":1}],\"me\":{\"nick\":\"x\",\"lap\":{\"ms\":95000,\"rank\":3}}}"};}
+        public String[] get(String q,String token)throws Exception{if(down)throw new java.io.IOException();gets.add(q+" "+token);return new String[]{"200","{\"track\":\"inje\",\"laps\":[{\"nick\":\"\\uB808\\uC774\",\"ms\":91000,\"at\":1}],\"sectors\":[],\"me\":{\"nick\":\"x\",\"lap\":{\"ms\":95000,\"rank\":3}}}"};}
     };
     public static void main(String[] a){
         LapBoard b=new LapBoard();

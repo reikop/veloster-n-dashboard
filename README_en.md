@@ -136,7 +136,9 @@ Hold the brake at rest with the accelerator released for 1.5 seconds to stage. A
 
 After stopping, tap **Run details** or the lower graph to enlarge the 12-second speed and RPM plot. Vertical lines mark shifts. The bars compare RPM before each shift (amber) and after it (mint) on the same scale. Use the arrows to page through up to eight shifts in pairs. Saved leaderboard runs show bars for the measured splits. Missing readings appear as a dash.
 
-**Ranks** compares reaction, 0–60, 0–100 and 201 m by shortest time, and trap speed by highest speed. A clean start, a continuous speed signal and reaching 60 km/h qualify a run for the milestones reached. Tap a result marked **›** to inspect that particular run. Opt in separately under **설정 → 드래그 랭킹** in the web app.
+**Ranks** compares reaction, 0–60, 0–100 and 201 m by shortest time, and trap speed by highest speed. A clean start, a continuous speed signal and reaching 60 km/h qualify a run for the milestones reached. Tap a result marked **›** to inspect that particular run. You can view public drag and circuit rankings without joining. Select a built-in circuit to see its standings. Custom courses have no public board.
+
+To upload your results, register a nickname in N Drive under **순위 → 랭킹 참여 → 동의하고 참여**. One choice covers circuit, winding and drag results. **공유 중지** stops future uploads across all three boards. Published results remain public.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/green-en.png" alt="Green start lights" width="100%"><br>Green start lights</td><td width="50%" valign="top"><img src="docs/images/trace-en.png" alt="Speed, rpm and shifts over 12 seconds" width="100%"><br>Speed, rpm and shifts over 12 seconds</td></tr>
