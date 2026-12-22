@@ -4,7 +4,7 @@
 
 A standalone dashboard for the Veloster N factory head unit, with **My Apps** for opening your dashboard and installed apps. Korean and English included. Installs alongside factory N Mode.
 
-**[Preview all 23 dashboards and follow the installation guide (Korean)](https://reikop.github.io/veloster-n-dashboard/)**
+**[Preview all 25 dashboards and follow the installation guide (Korean)](https://reikop.github.io/veloster-n-dashboard/)**
 
 [Install](#install) · [Compatibility & status](docs/STATUS.md) · [Documentation](docs/README.md) · [Security & verification](SECURITY.md)
 
@@ -12,9 +12,9 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.3 · N-Amp, dashboard startup and home screen transitions
+## v1.20.4 · Last readings, My Car startup and favourite screens
 
-[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.3) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Download](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.4) · [v1.20.4 notes (Korean)](docs/releases/v1.20.4.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
 **Use an installer for a first installation.** To upgrade both car apps from v1.18.1 or v1.19.2, use an installer or USB. Later releases download in the background; install them from the **phone icon → 앱 업데이트** on the head unit. From 1.20.0 on, unchanged parts are copied from the installed app and only the changes are downloaded. Mobile data charges may apply to automatic checks and downloads.
 
@@ -78,13 +78,15 @@ On supported vehicles, the dashboard requests tyre temperatures by default from 
 
 ## Screens
 
-Version 1.20.3 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+Version 1.20.4 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
-**Starting with the next version**, only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.
+Only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.
 
-Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](docs/images/screens/ko/24-racer.png) on black. Tap once to add or remove dials (one to three) or leave full screen. Tap a dial to [preview its settings](docs/images/screens/en/24-racer-editor.png). The model, lighting and ceremony apply to all dials. Choose each scale separately. Lighting follows the head unit by default. The turbo dial shows calculated positive boost only.
+Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](docs/images/screens/en/24-racer.png) on black. Tap once to add or remove dials (one to three) or leave full screen. Tap a dial to [preview its settings](docs/images/screens/en/24-racer-editor.png). The model, lighting and ceremony apply to all dials. Choose each scale separately. Lighting follows the head unit by default. The turbo dial shows calculated positive boost only.
 
-We updated the Taxi, My Car and floating settings screenshots in the v1.18.0 gallery. All captures use an **800×480 Android emulator**. The [capture build](scripts/emulator_screens.py) uses simulated driving, launch, music and guidance inputs. Fonts may differ on the head unit. Neon Drive is in demo mode, Circuit is waiting for GPS and Retro has no turn signals. My Car's test controls operate the lights, doors, bonnet and hatch in these pictures.
+The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures still expire after 30 seconds, control activity and warning lamps after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
+
+All 25 main views were captured again on an **800×480 Android emulator** for v1.20.4. Driving data, music and audio visualisation are simulated. Fonts can differ in the car. Circuit is waiting for GPS. My Car uses model controls for the door, bonnet and hatch examples.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -104,6 +106,8 @@ We updated the Taxi, My Car and floating settings screenshots in the v1.18.0 gal
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-7.png" alt="Amber triple" width="100%"><br><b>21. Retro</b> · Amber triple</td><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-8.png" alt="Twin circles" width="100%"><br><b>21. Retro</b> · Twin circles</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-9.png" alt="VFD" width="100%"><br><b>21. Retro</b> · VFD (tap left from the first style)</td><td width="50%" valign="top"><img src="docs/images/screens/en/23-apex-corner.png" alt="N APEX · Corner" width="100%"><br><b>22. N APEX</b> · Corner</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/23-apex-engine.png" alt="N APEX · Engine" width="100%"><br><b>22. N APEX</b> · Engine</td><td width="50%" valign="top"><img src="docs/images/screens/en/23-apex-tyres.png" alt="N APEX · Tyres" width="100%"><br><b>22. N APEX</b> · Tyres</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/24-racer.png" alt="DF Gauge" width="100%"><br><b>23. DF Gauge</b> · One to three full-screen dials</td><td width="50%" valign="top"><img src="docs/images/screens/en/24-racer-editor.png" alt="DF Gauge" width="100%"><br><b>23. DF Gauge</b> · Style, lighting and ceremony</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/25-eco.png" alt="ECO" width="100%"><br><b>24. ECO</b> · Relative economy and trip fuel cost</td><td width="50%" valign="top"><img src="docs/images/screens/en/26-namp.png" alt="N-Amp" width="100%"><br><b>25. N-Amp</b> · Spectrum, playlist and vehicle readings</td></tr>
 </table>
 
 Two-digit screen numbers stay the same when you reorder the list. **Performance** pairs a tachometer with a speedometer. **Night** shows engine speed as a dim arc around the speed readout. **Retro** pairs nine digital clusters with period interiors, from walnut and brass to smoked glass. Tap the right half for the next style or the left half for the previous one.

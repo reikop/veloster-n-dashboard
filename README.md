@@ -4,7 +4,7 @@
 
 벨로스터 N 순정 내비게이션용 독립 계기판과 앱 실행 도우미 **‘내 앱’**입니다. 한국어·영어를 지원하며 순정 N 모드와 별도로 설치합니다.
 
-**[계기판 23종 가상 주행과 설치 안내 보기](https://reikop.github.io/veloster-n-dashboard/)**
+**[계기판 25종 가상 주행과 설치 안내 보기](https://reikop.github.io/veloster-n-dashboard/)**
 
 [설치](#설치) · [호환성·확인 범위](docs/STATUS.md#한국어) · [문서](docs/README.md) · [보안·검증](SECURITY_ko.md)
 
@@ -12,9 +12,9 @@
 
 N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
-## v1.20.3 · N앰프, 계기판 시작과 홈 화면 전환 개선
+## v1.20.4 · 1분 뒤에도 수치 유지, 내 차 시작과 즐겨찾기 개선
 
-[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.3) · [v1.20.3 변경 내역](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 25개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
+[다운로드](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.4) · [v1.20.4 변경 내역](docs/releases/v1.20.4.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 25개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
 
 **처음 설치할 때는 설치기를 사용하세요.** v1.18.1이나 v1.19.2에서 업데이트할 때는 설치기나 USB 업데이트로 계기판과 내 앱을 함께 올리세요. 이후 버전은 계기판이 백그라운드에서 받아 두고 **휴대폰 아이콘 → 앱 업데이트**에서 설치합니다. 1.20.0부터는 설치된 앱에서 바뀌지 않은 부분을 복사하고 바뀐 부분만 받습니다. 자동 버전 확인과 다운로드에는 휴대폰 데이터 요금이 발생할 수 있습니다.
 
@@ -78,13 +78,15 @@ Special thanks to Threads [@trigger.1997](https://www.threads.com/@trigger.1997)
 
 ## 화면
 
-v1.20.3에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
+v1.20.4에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
 
-**다음 버전부터** 즐겨찾기 줄 위에 보이는 화면만 앱 시작과 주행 모드 자동 전환 때 열립니다. 즐겨찾기를 모두 숨기면 전체 목록에서 시작합니다. 줄 아래의 화면은 전체 목록에서 직접 열 때만 작동하며, 다른 화면으로 이동하거나 계기판을 나가면 임시 집계를 지웁니다. 저장한 설정과 기록실 기록은 유지됩니다.
+즐겨찾기 줄 위에 보이는 화면만 앱 시작과 주행 모드 자동 전환 때 열립니다. 즐겨찾기를 모두 숨기면 전체 목록에서 시작합니다. 줄 아래의 화면은 전체 목록에서 직접 열 때만 작동하며, 다른 화면으로 이동하거나 계기판을 나가면 임시 집계를 지웁니다. 저장한 설정과 기록실 기록은 유지됩니다.
 
 **전체 목록 → 스타일 → 23 DF게이지**를 열면 검은 배경에 [게이지만 전체 화면](docs/images/screens/ko/24-racer.png)으로 나옵니다. 화면을 한 번 누르면 **+**와 **×**로 1~3개를 배치하거나 왼쪽 아래에서 전체 화면을 끝낼 수 있습니다. 게이지를 누르면 [미리보기와 설정](docs/images/screens/ko/24-racer-editor.png)이 열립니다. **스타일**에서 제품·조명·세레모니를 함께 바꾸고 **표시 항목**에서 각 게이지의 눈금을 선택하세요. 조명은 기본으로 내비의 주야간 설정을 따릅니다. 터보는 차량에서 계산한 양압만 표시합니다.
 
-**800×480 Android 에뮬레이터**에서 촬영했습니다. v1.18.0 갤러리에서 택시, 내 차, 플로팅 설정 화면을 이번 버전에 맞게 교체했습니다. [촬영용 빌드](scripts/emulator_screens.py)에만 가상 주행·가속, 음악과 내비 예시를 넣었습니다. 글꼴은 실차와 다를 수 있습니다. 네온 드라이브는 데모 모드이고 서킷은 GPS 대기 상태입니다. 레트로 방향지시등은 신호가 없어 꺼져 있습니다. 내 차의 램프와 문·후드·트렁크는 모형 조작으로 열거나 켰습니다.
+계기판과 플로팅 창은 새 신호가 1분간 없어도 마지막 정상 수치를 표시합니다. 수신이 멈추면 실제 상태와 다를 수 있습니다. 오류 신호나 연결 초기화 뒤에는 새 값을 기다립니다. 타이어 온도 30초, 제어 장치 작동·경고등 2초와 개별 실시간 측정 기준은 그대로입니다. **내 차**로 다시 켤 때 로딩에 멈추던 문제도 고쳤습니다.
+
+**800×480 Android 에뮬레이터**에서 v1.20.4의 25개 대표 화면을 다시 촬영했습니다. 가상 주행·음악·파형은 촬영용 예시이며 실제 차량과 글꼴이 다를 수 있습니다. 서킷은 GPS 대기 상태입니다. 내 차의 문·보닛·트렁크 예시는 모형 조작을 사용했습니다.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/01-overview.png" alt="전체 조망" width="100%"><br><b>1. 전체 조망</b> · 모든 값 한눈에</td><td width="50%" valign="top"><img src="docs/images/screens/ko/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · 페라리 배치 · 하단 로고를 눌러 핸들 선택</td></tr>
@@ -104,6 +106,8 @@ v1.20.3에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 열
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-7.png" alt="앰버 트리플" width="100%"><br><b>21. 레트로</b> · 앰버 트리플</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-8.png" alt="트윈 서클" width="100%"><br><b>21. 레트로</b> · 트윈 서클</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-9.png" alt="VFD" width="100%"><br><b>21. 레트로</b> · VFD (첫 화면에서 왼쪽 터치)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-corner.png" alt="N 에이펙스 · 코너" width="100%"><br><b>22. N 에이펙스</b> · 코너</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-engine.png" alt="N 에이펙스 · 엔진" width="100%"><br><b>22. N 에이펙스</b> · 엔진</td><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-tyres.png" alt="N 에이펙스 · 타이어" width="100%"><br><b>22. N 에이펙스</b> · 타이어</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/24-racer.png" alt="DF게이지" width="100%"><br><b>23. DF게이지</b> · 게이지 1~3개를 전체 화면에 배치</td><td width="50%" valign="top"><img src="docs/images/screens/ko/24-racer-editor.png" alt="DF게이지" width="100%"><br><b>23. DF게이지</b> · 스타일·조명·세레모니 설정</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/25-eco.png" alt="ECO" width="100%"><br><b>24. ECO</b> · 평균 대비 연비와 주행 연료비</td><td width="50%" valign="top"><img src="docs/images/screens/ko/26-namp.png" alt="N앰프" width="100%"><br><b>25. N앰프</b> · 음악 파형·스펙트럼, 재생 목록과 차량 수치</td></tr>
 </table>
 
 목록의 두 자리 번호는 화면 순서를 바꿔도 유지됩니다. **퍼포먼스**는 회전계와 속도계를 양옆에 표시합니다. **나이트**는 속도 둘레의 빛으로 회전수를 보여 줍니다. **레트로**는 1980년대 디지털 계기판 9종에 월넛과 황동, 스모크 글라스 등 스타일마다 다른 내장재를 조합했습니다. 본문 오른쪽을 누르면 다음 스타일로, 왼쪽을 누르면 이전 스타일로 바뀝니다.
