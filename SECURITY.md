@@ -63,7 +63,7 @@ N Dashboard (`com.veloster.dashboard`)
 | `ACCESS_FINE_LOCATION` | Regional taxi fares, circuit lap timer, day/night |
 | `SYSTEM_ALERT_WINDOW` | Floating window |
 | `RECEIVE_BOOT_COMPLETED` | Start N Drive and resume enabled PAN and floating window options |
-| `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` | Settings backup, records, fonts |
+| `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` | Settings backup, records, fonts and USB music title lookup in N-Amp |
 | `REBOOT` | Restart after a font change |
 
 My Apps (`com.veloster.carplayhub`)

@@ -1037,11 +1037,11 @@ public class EntryChecks {
   android.graphics.Bitmap background=(android.graphics.Bitmap)face.get(amp);
   check(background.getWidth()==800&&background.getHeight()==428&&
         background.getConfig()==android.graphics.Bitmap.Config.RGB_565,"16-bit N-Amp face below the header");
-  amp.spectrum=new AmpSpectrum(15);amp.next=new String[]{"Song"};amp.preview="Next";amp.rate=48000;
+  amp.spectrum=new AmpSpectrum(15);amp.queue=new AmpQueue(null,new String[]{"Song"},"Song");amp.preview="Next";amp.rate=48000;
   idle.trim(NAMP);
-  check(amp.spectrum!=null&&amp.next!=null&&!background.isRecycled(),"keep the active N-Amp session");
+  check(amp.spectrum!=null&&amp.queue!=null&&!background.isRecycled(),"keep the active N-Amp session");
   idle.setPage(OVERVIEW);idle.trim(OVERVIEW);
-  check(amp.spectrum==null&&amp.next==null&&amp.preview.isEmpty()&&amp.rate==0,"release inactive N-Amp data");
+  check(amp.spectrum==null&&amp.queue==null&&amp.preview.isEmpty()&&amp.rate==0,"release inactive N-Amp data");
   check(face.get(amp)==null&&background.isRecycled(),"recycle the inactive N-Amp face");
   idle.setPage(NAMP);
   idle.draw(new Canvas(800,480),800,480,false,new Telemetry(),1600);
@@ -2010,7 +2010,7 @@ public class LruCache<K,V> extends java.util.LinkedHashMap<K,V> {
         p.write_text(harness)
         sources.append(p)
         if harness is HARNESS: sources.append(ROOT / 'tests/AmpPreview.java')
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','DragBoard','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','NAmpCluster','AmpSpectrum','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','DriveRoad','DriveBoard','DriveData','LapBoard','LapLog','CourseRecorder','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','DragBoard','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','NAmpCluster','AmpQueue','AmpSpectrum','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','DriveRoad','DriveBoard','DriveData','LapBoard','LapLog','CourseRecorder','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

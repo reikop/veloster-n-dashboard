@@ -49,6 +49,8 @@ public final class MediaReceiver extends BroadcastReceiver {
             }
             if(sticky!=null&&!MODE_CHANGED.equals(sticky.getAction()))onReceive(context,sticky);
             if(cassette)requestTrack(true);
+            else if(state.selectedSource()>=0&&state.snapshot(SystemClock.elapsedRealtime()).title.isEmpty())
+                requestTrack(false);
         }catch(RuntimeException e){android.util.Log.e("VehicleDash","Media receiver unavailable",e);}
     }
     void cassetteVisible(boolean visible){
@@ -58,7 +60,7 @@ public final class MediaReceiver extends BroadcastReceiver {
         if(visible)requestTrack(true);
     }
     private void requestTrack(boolean allowRetry){
-        if(!cassette||registered==null)return;
+        if(registered==null)return;
         int source=state.selectedSource();
         if(source==MediaState.NO_MEDIA)return;
         Intent request=new Intent(REFRESH).addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY);
@@ -86,9 +88,9 @@ public final class MediaReceiver extends BroadcastReceiver {
             if(mode<0)return;
             state.mode(mode);
             if(before!=state.selectedSource())previewSource=-1;
-            if(cassette&&before!=state.selectedSource()){
+            if(before!=state.selectedSource()){
                 handler.removeCallbacks(retry);
-                requestTrack(true);
+                requestTrack(cassette);
             }
             return;
         }
@@ -100,8 +102,9 @@ public final class MediaReceiver extends BroadcastReceiver {
             String title=intent.getStringExtra("filename");
             boolean hidden=intent.getBooleanExtra("invisible",false);
             // While browsing with TUNE the OEM sends a temporary candidate on the track action.
-            if(amp&&(source==2||source==0)){
+            if(source==2||source==0){
                 if(!hidden&&intent.getBooleanExtra("color",false)&&title!=null){
+                    if(!amp)return; // Never add wheel candidates to the app-wide history.
                     preview=title.length()>256?title.substring(0,256):title;
                     previewUntil=SystemClock.elapsedRealtime()+5000;
                     previewSource=source;

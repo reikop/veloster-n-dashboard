@@ -184,7 +184,9 @@ Open **N-Amp** under Style in the screen list. Tap below the playback timer to s
 
 - The EQ panel shows RPM, speed, accelerator, brake pressure, boost, power, torque, oil, coolant and intake temperatures. Tap a gauge to see its name and unit. LIVE shows current readings, PEAK shows maxima observed in this panel and RESET clears them. Audio tone and volume stay unchanged.
 - Tap ESC, TCS, ABS, BRK or TPMS for read-only details. TPMS cycles through pressure, temperature and close. Temperature depends on the existing trial feature.
-- On iPod, the dashboard lists up to eight upcoming titles when it can verify the playback order and match a unique current title in a queue of up to 256 songs. Bluetooth and USB show recent tracks. iPod and USB wheel previews appear separately. Tap a row to scroll a long title. Shuffle and repeat are decorative.
+- iPod shows the playback order supplied by the stock iAP2 service. The current row is marked only when the dashboard can identify it. USB lists indexed music by title, independent of folder or shuffle settings. Bluetooth shows recent tracks received from the player.
+- Swipe the list or drag the scrollbar. Tap the track count to return to the current row. When a full list is available, tap **NAMP PLAYLIST** to switch between that list and recent tracks. Tap a row to scroll a long title. Shuffle and repeat are decorative.
+- From startup, the dashboard keeps the last 100 reported tracks per source in memory. Wheel previews are excluded. History survives page changes and clears on process exit. The waveform mode, EQ and PL layout, selected gauge, timer mode and bar settings persist across restarts.
 - N-Amp reads only the selected playback session while visible. Graphs stay blank without a signal. On Bluetooth, advancing track timestamps can restart the visualizer even when the reported playback state lags behind.
 
 ### Cassette and Taxi
