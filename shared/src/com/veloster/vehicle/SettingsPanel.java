@@ -16,8 +16,8 @@ import java.util.Locale;
  * (the navigation's system font: FontManager) and 정보 (version, credits and the USB debugging switch from My Apps). The features follow the i30 PD build's settings (sung9155/i30-pd-dashboard, MIT); the layout is this build's.
  */
 public final class SettingsPanel {
-    public static final int SCREENS=0,LANGUAGE=1,THEME=2,FLOAT=3,DRIVE=4,SOUND=5,RECORDS=6,BACKUP=7,FONT=8,NAVI=9,INFO=10,CATS=11;
-    public static final String[] CAT_NAMES={"화면","Language","테마","플로팅","주행 모드","사운드","기록","백업","글꼴","내비","정보"};
+    public static final int SCREENS=0,LANGUAGE=1,THEME=2,FLOAT=3,DRIVE=4,SOUND=5,RECORDS=6,BACKUP=7,FONT=8,NAVI=9,INFO=10,SPEED=11,CATS=12;
+    public static final String[] CAT_NAMES={"화면","Language","테마","플로팅","주행 모드","사운드","기록","백업","글꼴","내비","정보","차속"};
     public static final String[] LANGUAGE_CODES={"auto","ko","en"},LANGUAGE_NAMES={"System","한국어","English"};
     public static final String[] THEME_NAMES={"N","레드","와인","코퍼","앰버","샴페인","네이비","람보","그린","세이지","에메랄드","틸","아이스","그라파이트","BMW","나이트","퍼플","마젠타","로즈","모노"};
     public static final String[] PRESET_NAMES={"기본","가로형","소형","레이스","음악만"};
@@ -30,7 +30,7 @@ public final class SettingsPanel {
         S_ENGINE_ON=1100,S_ENGINE_OFF=1101,S_ENGINE=1102,S_VOL=1110,S_BEEP_ON=1120,S_BEEP_OFF=1121,S_BEEP_SOUND=1122,S_BEEP_VOL=1130,
         S_CHIME_KMH=1140,S_CHIME_SOUND=1141,S_FX_VOL=1150,S_FLOAT_ENGINE=1160,S_FLOAT_BEEP=1161,S_TEST_BEEP=1170,S_TEST_CHIME=1171,S_YIELD=1172,S_BOOST=1173,S_PACK=1174,
         U_ON=1200,U_OFF=1201,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310,
-        N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_MINI_ON=1404,N_MINI_OFF=1405,N_SAFE_ON=1430,N_SAFE_OFF=1431,N_NEON_ON=1432,N_NEON_OFF=1433,N_ALPHA=1410,N_PATCH_INSTALL=1420,N_PATCH_REMOVE=1421,LANGUAGE_PICK=1500;
+        N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_MINI_ON=1404,N_MINI_OFF=1405,N_SAFE_ON=1430,N_SAFE_OFF=1431,N_NEON_ON=1432,N_NEON_OFF=1433,N_ALPHA=1410,N_PATCH_INSTALL=1420,N_PATCH_REMOVE=1421,LANGUAGE_PICK=1500,SPEED_PICK=1600;
     /** 내비 → 내비 패치 states (NaviPatchStatus order): no navigation, not installed, installed, older patch (still
      *  working, update offered), another update, factory navigation changed (must patch again). */
     public static final String[] NAVI_PATCH_STATES={"순정 내비를 찾지 못했습니다","설치 안 됨","설치됨","패치됨 · 업데이트 필요","다른 업데이트가 설치되어 있습니다","순정 내비가 바뀌었습니다 · 다시 설치하세요"};
@@ -133,6 +133,10 @@ public final class SettingsPanel {
                 if((a=chips(x,y,1,2,D_SCREEN_ON))!=NONE)return a;
                 for(int k=0;k<DriveModes.NAMES.length;k++)if(in(x,y,F_CTRL_L,fRow(3+k),F_CTRL_R,fRow(3+k)+F_ROW_H))return D_TARGET+k;
                 return NONE;}
+            case SPEED:
+                for(int i=0;i<SpeedSource.NAMES.length;i++)
+                    if(in(x,y,PANE_L+4,110+i*62,PANE_R,162+i*62))return SPEED_PICK+i;
+                return NONE;
             case RECORDS:
                 if(in(x,y,PANE_L,402,PANE_L+290,446))return R_LIST;
                 if(in(x,y,PANE_R-290,402,PANE_R,446))return R_CLEAR;
@@ -210,6 +214,7 @@ public final class SettingsPanel {
         public float catScroll;
         public String backupPath="",backupTime="",version="",usbStatus="";
         public String language="auto";
+        public int speedSource;
         /** 주행 모드: accent follows the mode, the mode opens its screen, the screen per mode (-1 원래 화면), the mode now (-1 none). */
         public boolean modeColor,modeScreen,tyreTemperature;public String tyreStatus="";
         /** 사운드: switches, voices and volumes (percent). */
@@ -230,6 +235,7 @@ public final class SettingsPanel {
         p.setColor(LINE);c.drawRect(PANE_L-7,TOP,PANE_L-6,BOTTOM,p);
         switch(s.cat){
             case SCREENS:screens(c,s);break;
+            case SPEED:speed(c,s);break;
             case THEME:themes(c);break;
             case FLOAT:floating(c,now);break;
             case DRIVE:drive(c,s);break;
@@ -366,6 +372,22 @@ public final class SettingsPanel {
             Paint q=new Paint();q.setAlpha(NAVI_ALPHAS[Math.max(0,Math.min(NAVI_ALPHAS.length-1,s.naviAlpha))]);
             c.drawBitmap(sample,r-8-sample.getWidth(),b-8-sample.getHeight(),q);
         }
+    }
+    private void speed(Canvas c,State s){
+        text(c,UiText.t("차속 기준"),PANE_L+6,TOP+27,21,WHITE,true,Paint.Align.LEFT);
+        fitted(c,UiText.t("속도 표시·거리·연비·기록의 기준을 선택합니다"),PANE_L+6,TOP+50,14,PANE_R-PANE_L-12,MUTED);
+        String[] detail={UiText.t("기존 화면별 기준을 유지합니다"),UiText.t("차량이 제공하는 순정 차속을 사용합니다"),UiText.t("뒤 왼쪽·오른쪽 바퀴 속도의 평균을 사용합니다")};
+        for(int i=0;i<SpeedSource.NAMES.length;i++){
+            float y=110+i*62;boolean selected=s.speedSource==i;
+            panel(c,PANE_L+4,y,PANE_R-PANE_L-4,52,selected?DIM:OFFCELL,selected?BLUE:LINE);
+            text(c,UiText.t(SpeedSource.NAMES[i]),PANE_L+20,y+22,17,selected?BLUE:WHITE,true,Paint.Align.LEFT);
+            fitted(c,detail[i],PANE_L+20,y+42,13,PANE_R-PANE_L-60,MUTED);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(selected?BLUE:MUTED);
+            c.drawCircle(PANE_R-24,y+26,8,p);p.setStyle(Paint.Style.FILL);
+            if(selected)c.drawCircle(PANE_R-24,y+26,4,p);
+        }
+        fitted(c,UiText.t("뒷바퀴 신호가 없으면 순정 차속으로 전환합니다"),PANE_L+6,330,14,PANE_R-PANE_L-12,MUTED);
+        fitted(c,UiText.t("새로 집계하는 데이터에 적용됩니다"),PANE_L+6,362,13,PANE_R-PANE_L-12,MUTED);
     }
     private void drive(Canvas c,State s){
         label(c,0,UiText.t("모드 색"));chipRow(c,0,new String[]{UiText.t("켜기"),UiText.t("끄기")},s.modeColor?0:1);

@@ -86,6 +86,7 @@ final class DragCluster extends ClusterKit {
     private long speedAt;
     private float lastSpeed;
     private static final int FRESH=500;
+    private int speedSource=-1;
     private int rankTab=2;
     private int[] selectedRun;
     private int shiftPage;
@@ -101,6 +102,9 @@ final class DragCluster extends ClusterKit {
 
     @Override protected void draw(Canvas c){
         float v=v(7);long gap=lastAt==0?0:now-lastAt;lastAt=now;
+        int source=model==null?SpeedSource.EXISTING:model.speedSource();
+        if(speedSource!=source&&speedSource!=-1)gap=2001;
+        speedSource=source;
         if(gap>2000){launchAt=-1;treeAt=-1;stoppedAt=-1;armed=false;}   // a hidden tab is no run
         boolean speedFresh=!Float.isNaN(v)&&s[7].ageMs<=FRESH;
         boolean stopped=speedFresh&&v<0.5f;

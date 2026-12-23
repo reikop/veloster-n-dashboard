@@ -1,6 +1,6 @@
 package com.veloster.vehicle;
 
-/** Packet observations only. No CAN writes, preferences, simulation or Android dependency. */
+/** Read-only packet observations and the selected speed input. No CAN writes or Android dependency. */
 public final class Telemetry {
     public static final int STEERING=13,AMBIENT=14,POWER=15,TORQUE=16,BOOST=17;
     public static final int TPMS_FL=18,TPMS_FR=19,TPMS_RL=20,TPMS_RR=21;
@@ -152,12 +152,52 @@ public final class Telemetry {
     static Series plotBuffer(){return new Series(History.CAPACITY);}
     synchronized Series history(int signal,long now,long window,Series out){
         if(signal<0||signal>=LABELS.length||window<=0||window>HISTORY_MS)throw new IllegalArgumentException("history range");
-        if(history[signal]!=null)return history[signal].snapshot(now,window,out);
+        if(signal==7&&speedSource==SpeedSource.REAR){
+            if(selectedSpeedHistory!=null)return selectedSpeedHistory.snapshot(now,window,out);
+        }else if(history[signal]!=null)return history[signal].snapshot(now,window,out);
         if(out==null)return new Series(0);
         out.count=0;
         return out;
     }
     private int speedUnit=-1, rearView, rawSpeed;
+    private int speedSource;
+    private History selectedSpeedHistory;
+    private long selectedSpeedAt=-1,ecoSpeedAt=-1;
+    public synchronized int speedSource(){return speedSource;}
+    public synchronized boolean speedSource(int mode,long now){
+        mode=SpeedSource.normalize(mode);
+        if(speedSource==mode)return false;
+        speedSource=mode;selectedSpeedHistory=null;selectedSpeedAt=ecoSpeedAt=-1;
+        if(eco!=null){eco.selectedSpeed(mode!=SpeedSource.EXISTING);eco.restartSamples();}
+        observeSpeed(now);
+        return true;
+    }
+    public synchronized Sample stockSpeed(long now){return rawSampleLocked(7,now,false);}
+    public synchronized Sample rearSpeed(long now){
+        return SpeedSource.rear(rawSampleLocked(5,now,false),rawSampleLocked(6,now,false),false);
+    }
+    public synchronized Sample travelSpeed(long now){return speedSample(now,false,true);}
+    public synchronized int activeSpeedSource(long now){
+        if(speedSource==SpeedSource.REAR&&rearSpeed(now).valid)return SpeedSource.REAR;
+        return sampleLocked(7,now,false).valid?SpeedSource.STOCK:-1;
+    }
+    private Sample speedSample(long now,boolean display,boolean travel){
+        if(speedSource!=SpeedSource.REAR&&!(speedSource==SpeedSource.EXISTING&&travel))return rawSampleLocked(7,now,display);
+        return SpeedSource.select(speedSource,travel,rawSampleLocked(7,now,display),
+                rawSampleLocked(5,now,display),rawSampleLocked(6,now,display),display);
+    }
+    private void observeSpeed(long now){
+        if(speedSource==SpeedSource.EXISTING)return;
+        Sample s=speedSample(now,false,false);
+        long at=s.seen?now-s.ageMs:now;
+        if(speedSource==SpeedSource.REAR&&historySlots[7]!=0&&at>selectedSpeedAt){
+            if(selectedSpeedHistory==null)selectedSpeedHistory=new History(historySlots[7]);
+            selectedSpeedHistory.add(s.value,s.valid,at);selectedSpeedAt=at;
+        }
+        if(eco!=null&&speedSource!=SpeedSource.EXISTING&&(at>ecoSpeedAt||!s.valid)){
+            eco.speed(s.valid?s.value:Float.NaN,at);ecoSpeedAt=at;
+        }
+    }
     private final long[] counts=new long[LABELS.length];
     private final float[] values = new float[LABELS.length];
     private final long[] times = new long[LABELS.length];
@@ -189,6 +229,7 @@ public final class Telemetry {
             if(history[i]==null)history[i]=new History(capacity);
             history[i].add(v,ok,now);
         }
+        if(i==6||i==7)observeSpeed(now);
     }
     private final int[] historySlots=new int[LABELS.length];
     private EcoReadings eco;
@@ -203,11 +244,14 @@ public final class Telemetry {
             if(i==11||i==12)seconds=gCircle?4:apex?2:0;
             int slots=graphs?History.CAPACITY:seconds==0?0:seconds*1000/(int)HISTORY_STEP_MS+1;
             if(historySlots[i]==slots)continue;
+            if(i==7){selectedSpeedHistory=null;selectedSpeedAt=-1;}
             historySlots[i]=slots;
             if(history[i]!=null)history[i]=slots==0?null:history[i].resized(slots);
         }
         if(!economy)eco=null;
-        else if(eco==null)eco=new EcoReadings();
+        else if(eco==null){
+            eco=new EcoReadings();eco.selectedSpeed(speedSource!=SpeedSource.EXISTING);ecoSpeedAt=-1;
+        }
     }
     synchronized void beginEcoSession(){if(eco!=null)eco.clear();}
     synchronized void ecoFrame(EcoReadings.Frame frame,long now){if(eco!=null)eco.copy(frame,now);}
@@ -221,6 +265,7 @@ public final class Telemetry {
     }
     private void clearSignals(){
         speedUnit=-1; rearView=0; rawSpeed=0;
+        selectedSpeedHistory=null;selectedSpeedAt=ecoSpeedAt=-1;
         lamps=0;
         tyreGeneration++;
         epoch++;ptValid=false;gfValid=false;stdSeen=false;lastComputedPt=-1;lastComputedGf=-1;
@@ -236,7 +281,8 @@ public final class Telemetry {
         valuesOut[3]=carValue(STEERING,now,1000);
     }
     private float carValue(int id,long now,long lifetime){
-        return seen[id]&&valid[id]&&now-times[id]<lifetime?displayValue(id,values[id]):Float.NaN;
+        if(id==7){Sample s=sampleLocked(7,now,false);return s.valid&&s.ageMs<lifetime?s.value:Float.NaN;}
+       return seen[id]&&valid[id]&&now-times[id]<lifetime?displayValue(id,values[id]):Float.NaN;
     }
     /** Sent only when it changes (the N-mode service's notice): it holds until the next notice or a reset, not an age. */
     private static boolean onChange(int i){return i==DRIVE_MODE;}
@@ -250,6 +296,9 @@ public final class Telemetry {
         return sampleLocked(i,now,true);
     }
     private Sample sampleLocked(int i,long now,boolean display){
+        return i==7?speedSample(now,display,false):rawSampleLocked(i,now,display);
+    }
+    private Sample rawSampleLocked(int i,long now,boolean display){
         if(!seen[i])return NEVER;
         long age=Math.max(0,now-times[i]);
         boolean tyre=tyreTemperature(i),control=i>=TCS&&i<=ABS;
@@ -343,6 +392,7 @@ public final class Telemetry {
             values[7]=speedUnit==1?rawSpeed*1.609344f:rawSpeed;
             valid[7]=speedUnit>=0 && rawSpeed>=0 && rawSpeed<511;
             changed[7]=false;
+            observeSpeed(now);
         }
     }
     public synchronized String diagnostics(long now) {
@@ -398,7 +448,13 @@ public final class Telemetry {
     /** Only new IL frames from the JSN HSCAN bridge. No cached getter polling. */
     public synchronized void hscanJsn(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||(funcLow&0x80)!=0||b==null)return;
-        if(eco!=null)eco.accept(funcLow,b,now);
+        if(eco!=null){
+            eco.accept(funcLow,b,now);
+            if(speedSource!=SpeedSource.EXISTING&&funcLow==0x10&&b.length==4){
+                Sample speed=sampleLocked(7,now,false);
+                eco.speed(speed.valid?speed.value:Float.NaN,now);
+            }
+        }
         if(funcLow==0x5d&&b.length==4){ // TCS15: ABS_W_LAMP and TCS_OFF_LAMP. Never use TCS11 activity as a fault.
             lamps&=~(ABS_WARN|TCS_OFF);
             if((b[0]&255)!=255){

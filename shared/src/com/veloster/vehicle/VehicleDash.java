@@ -237,7 +237,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     private VehicleDash(Activity a) { super(a); activity=a; artwork=new ArtworkLoader(a,this);
         android.content.SharedPreferences prefs=ui();
-        loadTyreTemperature(prefs);
+        loadTyreTemperature(prefs);loadSpeedSource(prefs);
         try{android.content.SharedPreferences p=prefs;
             Theme.select(p.getString("theme","n"));
             {int[] o=DashboardPage.parse(p.getString("dashboard_order",null));int h=p.getInt("dashboard_hidden",0);
@@ -875,6 +875,7 @@ public final class VehicleDash extends View implements Runnable {
         if(intro<1)renderer.drawIntro(c,getWidth(),getHeight(),intro);
         if(settings){
             settingsState.page=page;if(settingsState.cat==SettingsPanel.DRIVE)syncModeState();
+            if(settingsState.cat==SettingsPanel.SPEED)syncSpeedState();
             if(settingsState.cat==SettingsPanel.LANGUAGE)settingsState.language=LanguageSettings.selection(activity);
             int saved=c.save();c.scale(getWidth()/800f,getHeight()/480f);
             // The overlay service is stopped while settings are visible. Preview the current
@@ -908,13 +909,11 @@ public final class VehicleDash extends View implements Runnable {
     }
     /**
      * Speed for the taxi meter, km/h: the mean of the two rear wheel speeds (WHL_SPD11, about every 40 ms and
-     * 0.03 km/h steps; the rear wheels are not driven, so they do not spin). The cluster speed only arrives
-     * on change and is invalid until the unit is known, so it is only the fallback; NaN pauses the meter.
+     * 0.03 km/h steps) in the existing mode. Explicit speed-source choices apply here too.
+     * Missing rear input falls back to the OEM speed. NaN pauses the meter.
      */
     private static float taxiSpeed(long now){
-        Telemetry.Sample rl=DATA.sample(5,now),rr=DATA.sample(6,now);
-        if(rl.valid&&rr.valid)return (rl.value+rr.value)/2f;
-        Telemetry.Sample s=DATA.sample(7,now);return s.valid?s.value:Float.NaN;
+        Telemetry.Sample s=DATA.travelSpeed(now);return s.valid?s.value:Float.NaN;
     }
     private void requestMedia(final int command){
         if(blocked||!mediaPending.compareAndSet(false,true))return;
@@ -1172,6 +1171,7 @@ public final class VehicleDash extends View implements Runnable {
             DATA.tyreStopped()?UiText.t("조회 중단 · 다시 켜면 재시도"):
             DATA.hasTyrePressure(now)?UiText.t("온도 응답 대기"):UiText.t("공기압 수신 대기");
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,now);settingsState.modeNow=m.valid?(int)m.value:-1;}
+    private void syncSpeedState(){settingsState.speedSource=DATA.speedSource();}
     private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;
         st.engine=soundEngine;st.enginePack=sound!=null&&sound.packAvailable();st.packState=com.veloster.dashboard.EnginePackService.state();st.packPercent=com.veloster.dashboard.EnginePackService.percent();st.packSize=com.veloster.dashboard.EnginePackService.SIZE;st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
     /** Only fetch state for the visible pane. In particular the navigation check can read the whole ODEX. */
@@ -1189,6 +1189,7 @@ public final class VehicleDash extends View implements Runnable {
                 break;
             case SettingsPanel.RECORDS: initRecords(activity);break;
             case SettingsPanel.DRIVE: syncModeState();break;
+            case SettingsPanel.SPEED: syncSpeedState();break;
             case SettingsPanel.SOUND: syncSoundState();break;
             case SettingsPanel.NAVI: syncNaviState();syncPatchState();break;
             case SettingsPanel.BACKUP:
@@ -1242,6 +1243,12 @@ public final class VehicleDash extends View implements Runnable {
         if(a>=SettingsPanel.CAT&&a<SettingsPanel.CAT+SettingsPanel.CATS){
             settingsState.cat=a-SettingsPanel.CAT;
             cellPicker.dismiss();prepareSettings();return;
+        }
+        if(a>=SettingsPanel.SPEED_PICK&&a<SettingsPanel.SPEED_PICK+SpeedSource.NAMES.length){
+            int mode=a-SettingsPanel.SPEED_PICK;
+            ui().edit().putInt(SpeedSource.PREF,mode).apply();
+            selectSpeedSource(mode);
+            syncSpeedState();return;
         }
         if(a>=SettingsPanel.LANGUAGE_PICK&&a<SettingsPanel.LANGUAGE_PICK+SettingsPanel.LANGUAGE_CODES.length){
             if(LanguageSettings.save(activity,SettingsPanel.LANGUAGE_CODES[a-SettingsPanel.LANGUAGE_PICK]))settingsState.language=LanguageSettings.selection(activity);
@@ -1529,18 +1536,16 @@ public final class VehicleDash extends View implements Runnable {
         }});
     }
 
-    // ---- 기록: this drive's runs and peaks, from the rear wheel speed (every ~40 ms; the cluster speed only comes on change) ----
+    // ---- 기록: runs and peaks use the selected speed; existing mode prefers rear wheel input. ----
     private static void feedStats(long now){
         if(stats==null)return;
         float boost=trackBoost?f(DATA.sample(Telemetry.BOOST,now)):Float.NaN;
         if(!learnGears&&!stats.needsAcceleration()){
             stats.peaks(now,Float.NaN,boost);return;
         }
-        Telemetry.Sample rl=DATA.sample(5,now),rr=DATA.sample(6,now),sp=DATA.sample(7,now);
-        float speed;long at;
-        if(rl.valid&&rr.valid&&rl.ageMs<=1000){speed=(rl.value+rr.value)/2f;at=now-Math.max(rl.ageMs,rr.ageMs);}
-        else if(sp.valid&&sp.ageMs<=1000){speed=sp.value;at=now-sp.ageMs;}
-        else{speed=Float.NaN;at=statsSpeedAt;}
+        Telemetry.Sample sp=DATA.travelSpeed(now);
+        float speed=sp.valid&&sp.ageMs<=1000?sp.value:Float.NaN;
+        long at=Float.isNaN(speed)?statsSpeedAt:now-sp.ageMs;
         if(!Float.isNaN(speed))statsSpeedAt=at;
         float rpm=learnGears||stats.needsRpm()?f(DATA.sample(0,now)):Float.NaN;
         if(stats.needsAcceleration()){
@@ -1598,6 +1603,18 @@ public final class VehicleDash extends View implements Runnable {
     public static void loadTyreTemperature(android.content.SharedPreferences prefs){
         try{DATA.enableTyreTemperature(prefs.getBoolean(TYRE_PREF,true));}
         catch(ClassCastException invalid){DATA.enableTyreTemperature(false);}
+    }
+    public static void loadSpeedSource(android.content.SharedPreferences prefs){
+        int mode;
+        try{mode=prefs.getInt(SpeedSource.PREF,SpeedSource.EXISTING);}
+        catch(ClassCastException invalid){mode=SpeedSource.EXISTING;}
+        selectSpeedSource(mode);
+    }
+    private static void selectSpeedSource(int mode){
+        if(DATA.speedSource(mode,SystemClock.elapsedRealtime())){
+            statsSpeedAt=0;
+            if(stats!=null)stats.speedSourceChanged();
+        }
     }
     public static Telemetry webTelemetry(){return DATA;}
     public static Activity webOwner(){

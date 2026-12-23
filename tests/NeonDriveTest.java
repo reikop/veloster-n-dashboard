@@ -145,6 +145,11 @@ public final class NeonDriveTest {
             state = m.update(live, now, 0.033f);
         }
         check(state.mode == DriveModel.LIVE && state.brake == 1f && state.speedKmh > 30f, "live braking at full brightness");
+        DriveModel sourceModel=new DriveModel();
+        DriveModel.State selectedSpeed=sourceModel.update(live,t+14*33,.033f,true,77);
+        check(near(selectedSpeed.shownSpeed,77),"selected speed overrides the raw CLU11 display");
+        selectedSpeed=sourceModel.update(live,t+14*33,.033f,true,Float.NaN);
+        check(Float.isNaN(selectedSpeed.shownSpeed),"missing selected speed stays unknown");
         // Switch pressed with tiny pressure still lights fully on the very first frame; released turns off.
         DriveModel lamps = new DriveModel();
         DriveSignals lampSig = new DriveSignals();

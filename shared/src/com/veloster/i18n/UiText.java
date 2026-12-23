@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1497);
+        static final Map<String,String> EN=new HashMap<String,String>(1511);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -240,9 +240,11 @@ public final class UiText {
             EN.put("기존 AP 설정과 Wi-Fi 상태를 읽어 원상복구를 확인했습니다.","Read back and verified the original AP settings and Wi-Fi state.");
             EN.put("기존 Wi-Fi 상태 복원 확인 실패. 백업 보존.","Could not verify restoration of the original Wi-Fi state. Backup retained.");
             EN.put("기존 무선 설정으로 복구","Restore wireless settings");
+            EN.put("기존 방식","Existing behavior");
             EN.put("기존 설정 복구","Restore original settings");
             EN.put("기존 핫스팟 설정을 읽지 못했습니다. 백업 불가로 변경하지 않았습니다.","Could not read the existing hotspot configuration. No backup or changes were made.");
             EN.put("기존 핫스팟이 이미 켜져 있습니다. 설정을 변경하지 않았습니다.","The existing hotspot is already on. No settings were changed.");
+            EN.put("기존 화면별 기준을 유지합니다","Keep the existing source for each screen");
             EN.put("긴 비프","Long beep");
             EN.put("길 안내 중 다음 회전과 남은 거리를 보여 줍니다","Shows the next turn and its distance during route guidance");
             EN.put("길게 누르면 내 앱","Hold for My Apps");
@@ -338,8 +340,11 @@ public final class UiText {
             EN.put("뒤 왼쪽 공기압","Rear-left pressure");
             EN.put("뒤 왼쪽 타이어 온도","Rear-left tyre temperature");
             EN.put("뒤 왼쪽 휠","Rear-left wheel");
+            EN.put("뒤 왼쪽·오른쪽 바퀴 속도의 평균을 사용합니다","Use the average speed of both rear wheels");
             EN.put("뒤로","Back");
             EN.put("뒷문","Rear door");
+            EN.put("뒷바퀴 신호가 없으면 순정 차속으로 전환합니다","Missing rear-wheel input falls back to OEM speed");
+            EN.put("뒷바퀴 평균","Rear-wheel average");
             EN.put("드래그","Drag");
             EN.put("드래그 출발 신호·0-100","Drag tree · 0-100");
             EN.put("디젤 DPF","Diesel DPF");
@@ -507,6 +512,7 @@ public final class UiText {
             EN.put("새 업데이트가 있는 USB 메모리가 없습니다.\nUSB 메모리 맨 위에 vn-update 폴더를 넣고 다시 꽂으세요.","No USB stick with a newer update.\nPut the vn-update folder at the top of a USB stick and plug it in again.");
             EN.put("새 업데이트가 있습니다","A new update is ready");
             EN.put("새로 시작","Start fresh");
+            EN.put("새로 집계하는 데이터에 적용됩니다","Applies to new measurements");
             EN.put("새로고침","Refresh");
             EN.put("새로고침을 누르면 글꼴을 찾습니다","Press Refresh to look for fonts");
             EN.put("색감","Look");
@@ -568,6 +574,7 @@ public final class UiText {
             EN.put("속도","Speed");
             EN.put("속도 km/h","Speed km/h");
             EN.put("속도 따라 키우기","Louder with speed");
+            EN.put("속도 표시·거리·연비·기록의 기준을 선택합니다","Choose the input for speed, distance, economy and records");
             EN.put("속도: 40~110 km/h에서 바람 소리만큼 키움","Speed: louder from 40 to 110 km/h, like wind noise");
             EN.put("속리산로","Songnisan-ro");
             EN.put("손글씨","handwriting");
@@ -594,6 +601,7 @@ public final class UiText {
             EN.put("순정 알림","Factory alerts");
             EN.put("순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음 · 네온 화면은 도로에 표시","Factory alerts: other navigation alerts · may repeat the factory camera alert · Neon Drive shows it on the road");
             EN.put("순정 알림: 카메라는 계기판이 다시 그림 · 그 밖의 알림은 순정 그림","Factory alerts: cameras redrawn by the dashboard · other alerts as the factory image");
+            EN.put("순정 차속","OEM speed");
             EN.put("숫자","Number");
             EN.put("숫자만","Number only");
             EN.put("스로틀","Throttle");
@@ -943,6 +951,9 @@ public final class UiText {
             EN.put("차량 정보를 함께 보려면 1칸 또는 2칸을 고르세요","Select 1 or 2 cells to add vehicle readings");
             EN.put("차량 표시 상태를 확인하지 못했습니다. N 계기판 버튼으로 다시 열어주세요.","Could not confirm vehicle display status. Try the N Dashboard button again.");
             EN.put("차량이 이미 받는 데이터를 읽기만 합니다. 차량에 아무것도 보내지 않습니다.","Only reads data the head unit already receives. Nothing is sent to the car.");
+            EN.put("차량이 제공하는 순정 차속을 사용합니다","Use the vehicle's OEM speed signal");
+            EN.put("차속","Speed");
+            EN.put("차속 기준","Speed source");
             EN.put("차의 알림 채널(앞 스피커)로 냅니다","On the car's alert channel (front)");
             EN.put("차임 미리 듣기","Test the chime");
             EN.put("차임 소리","Chime sound");

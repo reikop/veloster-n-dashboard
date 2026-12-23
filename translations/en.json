@@ -1120,5 +1120,16 @@
   "다시 연결 중": "Reconnecting",
   "블루투스 꺼짐": "Bluetooth off",
   "랩 타이머": "Lap timer",
-  "랩": "Lap"
+  "랩": "Lap",
+  "차속": "Speed",
+  "차속 기준": "Speed source",
+  "기존 방식": "Existing behavior",
+  "순정 차속": "OEM speed",
+  "뒷바퀴 평균": "Rear-wheel average",
+  "속도 표시·거리·연비·기록의 기준을 선택합니다": "Choose the input for speed, distance, economy and records",
+  "기존 화면별 기준을 유지합니다": "Keep the existing source for each screen",
+  "차량이 제공하는 순정 차속을 사용합니다": "Use the vehicle's OEM speed signal",
+  "뒤 왼쪽·오른쪽 바퀴 속도의 평균을 사용합니다": "Use the average speed of both rear wheels",
+  "뒷바퀴 신호가 없으면 순정 차속으로 전환합니다": "Missing rear-wheel input falls back to OEM speed",
+  "새로 집계하는 데이터에 적용됩니다": "Applies to new measurements"
 }

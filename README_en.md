@@ -201,6 +201,14 @@ The right side shows fuel used this session, the last two minutes, the share use
 
 Economy and engine values are estimates calculated from car signals. Keep ECO in your favourites to continue counting on other screens. Removing it from favourites or closing the app completely resets the totals.
 
+### Speed source
+
+Open **Settings → Speed** to select **Existing behavior** (the default), **OEM speed**, or **Rear-wheel average**. Existing behavior keeps each screen's previous source. Rear-wheel average uses both rear wheels and falls back to OEM speed when that input is unavailable.
+
+An explicit choice applies to dashboard, floating and Neon Drive speed displays, taxi distance, ECO and driving records. Existing totals remain intact and new measurements use the chosen source. Changing sources cancels acceleration measurements in progress. The factory instrument cluster is unaffected.
+
+![Speed source selection](docs/images/speed-source-en.png)
+
 ### Retro Audio
 
 Open **Retro Audio** under Style in the screen list. Tap **the player logo or title bar** to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. In Winamp, use the player title bar on the left. The choice persists across restarts. Music continues during skin changes.
