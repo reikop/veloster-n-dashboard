@@ -14,6 +14,10 @@ public final class AmpPreview {
         return c;
     }
     private static void check(boolean ok){if(!ok)throw new AssertionError("Retro Audio");}
+    private static void noVehicleGauges(Canvas c){
+        for(String name:new String[]{"RPM","km/h","PS","N·m","OIL","ECT","IAT","LIVE","PEAK","RESET","엔진 회전수","3580"})
+            check(!c.texts.contains(name));
+    }
     private static final class Sound implements AmpEq.Port {
         volatile int[] value=EqCurve.PRESETS[1];
         volatile boolean active=true;
@@ -196,7 +200,7 @@ public final class AmpPreview {
         held[Telemetry.TPMS_FR]=new Telemetry.Sample(36,true,false,true,false,5);
         check(FloatPanel.value(held,FloatPanel.QUAD_P)==35&&FloatPanel.value(held,FloatPanel.QUAD_P,true)==36);
         sample(0,3580);
-        check(live.texts.contains("3580")&&live.texts.contains("엔진 회전수"));
+        check(live.texts.contains("31")&&live.texts.contains("16K"));noVehicleGauges(live);
         live.write(folder+"/namp.png");
         UiText.configure("en","en");
         PitRenderer englishDeck=new PitRenderer();
@@ -230,12 +234,14 @@ public final class AmpPreview {
         int original=r.amp.layout();
         AmpEq tone=r.amp.tone=new AmpEq(new Sound());
         tone.show(true);try{awaitEq(tone);
-        check(r.amp.tap(401,165)&&r.amp.toneVisible());
+        check(r.amp.toneVisible());
         frame(r,state,480,1100).write(folder+"/winamp-eq.png");
         check(r.amp.beginAdjust(37,385));
         r.amp.adjust(40,365,true);
         awaitEq(tone);check(tone.state().curve[0]==5&&tone.state().curve[2]==2);
         check(r.amp.tap(401,165)&&!r.amp.toneVisible());
+        noVehicleGauges(frame(r,state,480,1100));
+        check(r.amp.tap(401,165)&&r.amp.toneVisible());
         java.lang.reflect.Field face=NAmpCluster.class.getDeclaredField("face");
         face.setAccessible(true);
         NAmpCluster invalid=new NAmpCluster();
@@ -265,7 +271,8 @@ public final class AmpPreview {
             check(r.amp.skin==choice&&r.amp.consume()==NAmpCluster.NONE);
             check(changed.texts.contains("네온시티 - Night Drive")&&r.amp.session()==15);
             check(changed.texts.contains("유리빛 도로")== (choice<=2));
-            check(changed.texts.contains("3580")== (choice<=1));
+            noVehicleGauges(changed);
+            if(choice==1)check(r.amp.toneVisible()&&changed.texts.contains("16K"));
             if(choice==0)break;
             if(choice==2){
                 check(changed.texts.contains("Fire"));
@@ -300,7 +307,8 @@ public final class AmpPreview {
             int keyY=choice==1?452:choice==2?426:r.amp.dockTop()+170;
             check(r.amp.tap(740,keyY)&&r.amp.tap(740,keyY));
             Canvas mixer=frame(r,state,425,1100);
-            check(mixer.texts.contains("°C")&&mixer.texts.contains(choice==1?"16K":"3580")&&r.amp.tap(740,keyY));
+            check(mixer.texts.contains("°C")&&mixer.texts.contains("16K")&&r.amp.tap(740,keyY));
+            noVehicleGauges(mixer);
             mixer.write(folder+"/mixer-"+choice+".png");
             if(choice==1){
                 check(r.amp.toneVisible()&&tone.state().curve[0]==5);
@@ -310,8 +318,12 @@ public final class AmpPreview {
                 check(r.amp.tap(77,161));awaitEq(tone);
                 check(tone.state().preset==1);
                 frame(r,state,480,1100).write(folder+"/jet-eq.png");
-                check(r.amp.tap(sx+30,sy)&&!r.amp.toneVisible());
-                tone.show(false);r.amp.tone=null;
+                check(r.amp.tap(sx+30,sy)&&r.amp.toneVisible());
+            }else{
+                int y=385+r.amp.mixerY();
+                check(r.amp.beginAdjust(98,y));
+                r.amp.adjust(98,y-8,true);awaitEq(tone);
+                check(tone.state().curve[1]==2);
             }
             check(r.amp.tap(sx+96,sy));
             Canvas list=frame(r,state,480,1100);
@@ -399,15 +411,24 @@ public final class AmpPreview {
         bars.write(folder+"/namp-bars.png");
         check(r.screenTap(DashboardPage.NAMP,78,154));
         check(frame(r,state,480,1111).pixel(40,165)==live.pixel(40,165));
-        check(r.screenTap(DashboardPage.NAMP,211,396));
         sample(Telemetry.BOOST,.23f);
-        Canvas boost=frame(r,state,480,1115);
-        check(boost.texts.contains("부스트")&&boost.texts.contains("bar")&&boost.texts.contains("0.23"));
-        check(r.amp.tap(108,310));
-        Canvas peak=frame(r,state,480,1120);
-        check(peak.texts.contains("0.86")&&!peak.texts.contains("0.23"));
-        peak.write(folder+"/namp-peak.png");
-        check(r.amp.tap(423,310)&&frame(r,state,480,1125).texts.contains("0.23"));
+        noVehicleGauges(frame(r,state,480,1115));
+        // Layouts saved before and during v1.20.8 must never restore a vehicle panel.
+        int legacy=(1<<4)|(7<<8)|(1<<24)|(1<<25);
+        for(int skin=0;skin<5;skin++)for(int flags:new int[]{0,legacy}){
+            PitRenderer upgraded=new PitRenderer();
+            upgraded.setPage(DashboardPage.NAMP);
+            upgraded.amp().restore((skin<<15)|flags,.25f,1.5f);
+            if(skin>=2)check(upgraded.amp().tap(upgraded.amp().switchesX()+30,upgraded.amp().switchesY()));
+            check(upgraded.amp().toneVisible());
+            Canvas eq=frame(upgraded,state,480,1120);
+            noVehicleGauges(eq);
+            check(eq.texts.contains("31")&&eq.texts.contains("16K"));
+            NAmpCluster reopened=new NAmpCluster();
+            reopened.restore(upgraded.amp().layout(),.25f,1.5f);
+            check(reopened.layout()==upgraded.amp().layout());
+            upgraded.trim(-1);
+        }
         check(r.screenTap(DashboardPage.NAMP,530,443)&&frame(r,state,480,1125).texts.contains("개입 없음"));
         sample(Telemetry.ESC,1);
         check(frame(r,state,480,1125).texts.contains("작동"));
