@@ -72,6 +72,8 @@ def main():
     stub_root = ROOT / "compile-stubs/src"
     stubs = sorted(stub_root.rglob("*.java") if args.app == "dashboard" else
                    (stub_root / "com/hkmc/setup").glob("VideoSetup*.java"))
+    if args.app == "hub":
+        stubs += sorted((stub_root / "com/hkmc/media").glob("*.java"))
     run("compile-abi", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
                         "-classpath", sdk, "-d", abi, *stubs])
     classpath = os.pathsep.join([str(sdk), str(abi)] + [str(l) for l in libs])
@@ -86,6 +88,7 @@ def main():
     else:
         sources.append(shared / "com/veloster/vehicle/UsbDebugControl.java")
         sources.append(shared / "com/veloster/vehicle/DayPhase.java")
+        sources += [shared / "com/veloster/vehicle" / name for name in ("VehicleEq.java", "MicomTone.java", "EqCurve.java")]
         sources += sorted((shared / "com/veloster/i18n").rglob("*.java"))
         sources += sorted((shared / "com/veloster/diagnostics").rglob("*.java"))
     tracked = list(sources) + stubs + libs + [app / 'AndroidManifest.xml', Path(__file__).resolve()]

@@ -41,13 +41,26 @@ final class DeckMotion {
 
     final Needle rms=new Needle(),peak=new Needle();
     private final MediaState.Playback playback=new MediaState.Playback();
-    static final float RED_FRACTION=5f/6;
-    static float level(float db){return Float.isNaN(db)?0:Math.max(0,Math.min(1,1+db/36));}
+    // Give the last 6 dB half the peak dial. The number, needle and lamp use the same scale.
+    enum Scale {
+        RMS(-36,-30,-24,-18,-12,-6,0),
+        PEAK(-36,-24,-12,-6,-3,-1,0);
+        final int[] marks;
+        Scale(int... marks){this.marks=marks;}
+        boolean hot(float db){return db>=marks[marks.length-2];}
+        float level(float db){
+            if(Float.isNaN(db)||db<=marks[0])return 0;
+            for(int i=1;i<marks.length;i++){
+                if(db<=marks[i])return (i-1+(db-marks[i-1])/(marks[i]-marks[i-1]))/(marks.length-1);
+            }
+            return 1;
+        }
+    }
     private float dt;
     private long last=-1;
     void levels(float rmsDb,float peakDb){
-        rms.follow(playing?level(rmsDb):0,dt);
-        peak.follow(playing?level(peakDb):0,dt);
+        rms.follow(playing?Scale.RMS.level(rmsDb):0,dt);
+        peak.follow(playing?Scale.PEAK.level(peakDb):0,dt);
     }
     private MediaState.Snapshot previous;
     float wound=.5f,leftAngle,rightAngle;

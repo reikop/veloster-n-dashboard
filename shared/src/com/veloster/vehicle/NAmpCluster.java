@@ -10,7 +10,9 @@ final class NAmpCluster extends RetroAudioFace {
     private static final String[] LABEL={"RPM","km/h","GAS","BRK","BST","PS","N·m","OIL","ECT","IAT"};
     private final float[] maxima=new float[SIGNAL.length];
     private int gauge;
-    private boolean peak;
+    private boolean peak,winTone,jetTone;
+    AmpEq tone;
+    boolean toneVisible(){return skin==WINAMP?winTone:skin==JET&&jetTone&&panel==CLOSED;}
     NAmpCluster(){resetPeaks();}
     private void resetPeaks(){java.util.Arrays.fill(maxima,Float.NaN);}
     private static final int[] PALETTE={0xff15e738,0xff43f038,0xff71fd24,0xffa2fe14,0xffcdf714,0xfff3ee09,
@@ -33,7 +35,7 @@ final class NAmpCluster extends RetroAudioFace {
     @Override boolean showsMusic(){return true;}
     @Override boolean ownsMediaToggle(){return true;}
     @Override void trim(){
-        super.trim();releaseFace();panel=CLOSED;spectrum=null;queue=null;preview="";playing=false;
+        super.trim();releaseFace();panel=CLOSED;winTone=false;spectrum=null;queue=null;preview="";playing=false;
         source=last=lastArtist=titleLine="";playback.reset();
         resetList();
         rate=rowCount=0;
@@ -93,7 +95,6 @@ final class NAmpCluster extends RetroAudioFace {
         window(c,2,54,486,265,"WINAMP",true);
         window(c,2,266,486,478,"WINAMP  EQUALIZER",false);
         window(c,487,54,798,478,"WINAMP  PLAYLIST",false);
-        skinButton(c,353,57,432,79);
         well(c,18,93,183,169);
         well(c,193,94,469,119);
         well(c,193,126,256,147);well(c,291,126,327,147);
@@ -170,7 +171,9 @@ final class NAmpCluster extends RetroAudioFace {
             return;
         }
         player(c);
-        if(eq)equalizer(c,false);else{well(c,15,294,473,467);analyzer(c,20,300,448,162);}
+        button(c,365,269,88,21,winTone||!eq?"GAUGES":"FFT",false);
+        if(winTone)tonePanel(c);
+        else if(eq)equalizer(c,false);else{well(c,15,294,473,467);analyzer(c,20,300,448,162);}
         if(playlist)list(c);else analyzer(c,508,105,262,status<0?296:268);
         statusKeys(c);
     }
@@ -284,22 +287,34 @@ final class NAmpCluster extends RetroAudioFace {
     private int panel;
     private void alternativePlayer(Canvas c){
         int y=adjustY();
-        int a=gainX()+Math.round(32*(1+sensitivity)),b=fallX()+Math.round((fall-.5f)*64/1.5f);
-        metal(c,a-6,y-9,a+6,y+9,false);metal(c,b-6,y-9,b+6,y+9,false);
-        if(now<lift&&pressed>=0)for(int i=0;i<5;i++){
-            if(transportAction(i)==pressed)alternateTransport(c,i,true);
+        if(skin==JET){
+            if(panel==CLOSED){
+                bevelJet(c,gainX(),y-Math.round(12*sensitivity));
+                bevelJet(c,fallX(),y+12-Math.round((fall-.5f)*16));
+                mono(c,duration,719,116,14,0xffdddddd,CENTER);
+                AmpEq.State state=tone==null?null:tone.state();
+                mono(c,state==null?"--":state.output(),719,155,13,0xffdddddd,CENTER);
+            }
+            for(int i=0;i<5;i++)alternateTransport(c,i,now<lift&&pressed==transportAction(i));
+        }else{
+            int a=gainX()+Math.round(32*(1+sensitivity)),b=fallX()+Math.round((fall-.5f)*64/1.5f);
+            metal(c,a-6,y-9,a+6,y+9,false);metal(c,b-6,y-9,b+6,y+9,false);
+            if(now<lift&&pressed>=0)for(int i=0;i<5;i++){
+                if(transportAction(i)==pressed)alternateTransport(c,i,true);
+            }
         }
         String title=titleLine.isEmpty()?t("재생 중인 곡 없음"):titleLine;
         String input=source.isEmpty()?"---":source;
         float progress=music==null?0:music.progress();
         if(skin==JET){
             if(panel==CLOSED){
-                analyzer(c,54,104,390,46);
-                equalizer(c,true);
+                analyzer(c,54,103,390,38);
+                jetPresets(c);
+                if(jetTone)tonePanel(c);else equalizer(c,true);
             }else analyzer(c,58,406,282,57);
             if(playing)triangle(c,59,334,1,PAPER);else fill(c,60,329,71,340,HI);
-            mono(c,clock,86,345,27,PAPER,LEFT);
-            mono(c,duration,215,345,17,WHITE,LEFT);
+            jetDigits(c,clock,91,321,clock.length()>6?16:22);
+            jetDigits(c,duration,211,329,14);
             bold(c,input,344,345,13,accent(),RIGHT);
             marquee(c,title,59,371,284,16,PAPER,Typeface.DEFAULT_BOLD,34);
             fill(c,57,375,343,378,0xff443913);fill(c,57,375,57+286*progress,378,accent());
@@ -338,10 +353,9 @@ final class NAmpCluster extends RetroAudioFace {
                 int top=dockTop();
                 well(c,498,top+12,767,top+85);
                 marquee(c,title,506,top+39,254,16,PAPER,Typeface.DEFAULT_BOLD,32);
-                if(skin==JET)analyzer(c,507,top+48,249,29);
-                else if(skin==REAL)visual(c,507,top+48,249,29,scope);
+                if(skin==REAL)visual(c,507,top+48,249,29,scope);
                 else mono(c,combinedTime,632,top+70,17,accent(),CENTER);
-                if(skin==REAL||skin==JET){
+                if(skin==REAL){
                     bold(c,input,633,top+123,18,INK,CENTER);
                     mono(c,combinedTime,633,top+155,18,INK,CENTER);
                 }
@@ -364,10 +378,11 @@ final class NAmpCluster extends RetroAudioFace {
     private int rows(){return panel==LIST?(dockEnd()-dockTop()-52)/ROW_HEIGHT:skin==WINAMP?11:skin==JET?2:6;}
     private int scrollRange(){return skin==WINAMP?280:rows()*ROW_HEIGHT-9;}
     private boolean playerTap(float x,float y){
-        if(y<88){setSkin((skin+1)%SKIN_COUNT);return true;}
         if(Math.abs(y-switchesY())<=18&&x>=switchesX()-4&&x<switchesX()+130){
             int next=x<switchesX()+63?MIXER:LIST;
-            panel=panel==next?CLOSED:next;
+            if(skin==JET&&next==MIXER){
+                jetTone=panel==LIST||!jetTone;panel=CLOSED;
+            }else panel=panel==next?CLOSED:next;
             if(!scrolled&&selected<0)first=-1;
             return true;
         }
@@ -393,8 +408,12 @@ final class NAmpCluster extends RetroAudioFace {
             else if(x<49&&y>=194&&y<=401)toggleHistory();
             else return false;
         }else if(skin==JET){
-            if(y>=178&&y<306){
-                if(x<507)gauge=(int)clamp((x-37)/47,0,9);
+            if(y>=147&&y<177&&x>=53&&x<443){
+                jetTone=true;
+                if(tone!=null&&tone.state()!=null)tone.preset(JET_PRESETS[(int)((x-53)/65)]);
+            }else if(y>=178&&y<306){
+                if(jetTone)toneTap(x,y);
+                else if(x<507)gauge=(int)clamp((x-37)/47,0,9);
                 else if(y>=233&&y<=275){if(x>=680){resetPeaks();peak=false;}else peak=x>=584;}
             }else if(x<505&&y>=306&&y<391)toggleTime();
             else return false;
@@ -440,12 +459,36 @@ final class NAmpCluster extends RetroAudioFace {
         int x=197+(int)(95*(sensitivity+1)*.5f);
         fill(c,196,162,x+5,166,0xffb64c3c);
         grip(c,x,155);grip(c,325+(int)((fall-.5f)*18),155);
-        indicator(c,391,163,eq);indicator(c,436,163,playlist);
+        indicator(c,391,163,winTone);indicator(c,436,163,playlist);
         int thumb=31+(int)(386*(music==null?0:music.progress()));
         metal(c,thumb,183,thumb+46,200,false);
         fill(c,thumb+3,185,thumb+43,198,0xffae9359);
         rim(c,thumb+5,187,thumb+41,196,0xfffff1b9,0xff6a5520);
         if(now<lift&&pressed>=0)transport(c,pressed,true);
+    }
+    private void jetDigits(Canvas c,String value,int x,int y,int height){
+        int h=height/2,w=h+1;
+        for(int j=0;j<value.length();j++){
+            char ch=value.charAt(j);
+            if(ch==':'){
+                fill(c,x+3,y+h/2,x+5,y+h/2+2,PAPER);
+                fill(c,x+1,y+h+h/2,x+3,y+h+h/2+2,PAPER);
+                x+=8;continue;
+            }
+            int mask=ch=='-'?64:digitMask[ch-'0'];
+            for(int k=0;k<7;k++){
+                int ink=(mask&(1<<k))==0?0xff151515:PAPER;
+                if(k==0||k==3||k==6){
+                    int row=k==0?0:k==3?2:1;
+                    fill(c,x+5-2*row,y+h*row,x+4+w-2*row,y+h*row+1,ink);
+                }else{
+                    boolean bottom=k==2||k==4;
+                    int l=x+(k==1||k==2?w:0)+(bottom?2:4),t=y+(bottom?h:0);
+                    line(c,l,t+1,l-2,t+h-1,height>15?2:1,ink);
+                }
+            }
+            x+=w+6;
+        }
     }
     private void digits(Canvas c,String text){
         float dx=Math.min(21,103f/(text.length()-.55f));
@@ -475,7 +518,8 @@ final class NAmpCluster extends RetroAudioFace {
     private void analyzer(Canvas c,int l,int t,int w,int h){
         if(h>60)fill(c,l,t,l+w,t+h,0xff020603);
         float step=w/32f;
-        int slot=h>60?12:10;
+        boolean jet=skin==JET&&t==103;
+        int slot=jet?13:h>60?12:10;
         float dy=h/(float)slot;
         float scale=1+.8f*sensitivity;
         for(int i=0;i<32;i++){
@@ -483,11 +527,11 @@ final class NAmpCluster extends RetroAudioFace {
             float x=l+(int)(i*step),right=l+(int)((i+1)*step)-1;
             for(int j=0;j<height;j++){
                 float y=t+h-j*dy;
-                fill(c,x,y-dy+1,right,y,PALETTE[j*12/slot]);
+                fill(c,x,y-dy+1,right,y,jet?(j>10?0xffb52b17:0xff9b9b9b+j*0x080808):PALETTE[j*12/slot]);
             }
             if(rate!=0&&caps[i]>0){
                 float y=t+h-Math.min(h,Math.max(2,caps[i]*h*scale));
-                fill(c,x,y,right,y+2,LIGHT);
+                fill(c,x,y,right,y+(jet?1:2),jet?0xffea6c4a:LIGHT);
             }
         }
     }
@@ -496,8 +540,77 @@ final class NAmpCluster extends RetroAudioFace {
         if(id==Telemetry.TORQUE)return value/500;
         return Tiles.fraction(id,value);
     }
+    private static final String[] FREQUENCY={"31","63","125","250","500","1K","2K","4K","8K","16K"};
+    private static final int[] JET_PRESETS={1,2,3,4,0,5};
+    private void jetPresets(Canvas c){
+        AmpEq.State s=toneVisible()&&tone!=null?tone.state():null;
+        for(int i=0;i<JET_PRESETS.length;i++){
+            int x=53+65*i,k=JET_PRESETS[i];
+            boolean lit=s!=null&&s.preset==k;
+            fill(c,x,155,x+63,168,lit?0xff83f342:0xff008000);
+            bold(c,k==5?"USER":EqCurve.NAMES[k],x+31,165,11,BLACK,CENTER);
+        }
+    }
+    private void tonePanel(Canvas c){
+        boolean jet=skin==JET;
+        AmpEq.State state=tone==null?null:tone.state();
+        boolean on=state!=null&&state.enabled();
+        String name=state==null?"MY APPS":state.name();
+        String output=state==null?"--":state.output();
+        if(jet){
+            jetKeys(c,"ON","FLAT","PRESET","10 BAND   /   GRAPHIC EQ");
+            indicator(c,518,252,on);
+            fill(c,523,376,573,379,0xff007808);
+            bold(c,name,523,217,16,PAPER,LEFT);
+            mono(c,output,764,217,16,on?GREEN:GOLD,RIGHT);
+        }else{
+            button(c,16,301,57,22,"ON",true);
+            button(c,77,301,60,22,"FLAT",true);
+            button(c,391,301,77,22,"PRESETS",false);
+            indicator(c,22,310,on);
+            indicator(c,83,310,state!=null&&state.preset==0);
+            bold(c,name,156,317,13,GOLD,LEFT);
+            mono(c,output,372,317,13,on?GREEN:WHITE,RIGHT);
+            for(int k=0;k<10;k++)fill(c,229+k*9,300,230+k*9,324,0xff343343);
+            fill(c,228,312,311,313,0xff727282);
+        }
+        int lastY=312;
+        for(int k=0;k<10;k++){
+            int x=jet?61+47*k:sliderX(k);
+            int db=state==null?0:state.curve[k];
+            String value=state==null?"--":db>0?"+"+db:Integer.toString(db);
+            if(jet){
+                bold(c,FREQUENCY[k],x,196,13,BLACK,CENTER);
+                bevelJet(c,x,238-Math.round(db*2.5f));
+                jetReadout(c,x,value);
+            }else{
+                int cy=312-db;
+                if(k>0)line(c,220+9*k,lastY,229+9*k,cy,2,0xfffce043);
+                lastY=cy;
+                int y=385-4*db;
+                metal(c,x-10,y-9,x+10,y+9,false);
+                fill(c,x-7,y-2,x+7,y+2,INK);
+                fill(c,x-7,y,x+7,y+1,WHITE);
+                mono(c,value,x,454,14,on?GREEN:STEEL,CENTER);
+                bold(c,FREQUENCY[k],x,472,12,WHITE,CENTER);
+            }
+        }
+    }
+    private void toneTap(float x,float y){
+        if(tone==null)return;
+        if(skin==JET){
+            if(y>=233&&y<=275&&x>=508)tone.button(x<584?0:x<680?1:2);
+        }else if(y>=294&&y<330){
+            if(x<144)tone.button(x<75?0:1);
+            else if(x>=381)tone.button(2);
+        }
+    }
+
     private void equalizer(Canvas c,boolean jet){
-        if(jet){indicator(c,518,252,!peak);indicator(c,592,252,peak);}
+        if(jet){
+            jetKeys(c,"LIVE","PEAK","RESET","10 CHANNEL   /   VEHICLE MIXER");
+            indicator(c,518,252,!peak);indicator(c,592,252,peak);
+        }
         else{indicator(c,22,310,!peak);indicator(c,83,310,peak);}
         for(int k=0;k<SIGNAL.length;k++){
             int id=SIGNAL[k],x=sliderX(k);
@@ -514,7 +627,7 @@ final class NAmpCluster extends RetroAudioFace {
                     int y=263-Math.round(clamp(fraction(id,value),0,1)*50);
                     bevelJet(c,x,y);
                 }
-                mono(c,number,x,294,number.length()>4?12:14,ink,CENTER);
+                jetReadout(c,x,number);
                 bold(c,LABEL[k],x,196,13,k==gauge?0xff00238b:BLACK,CENTER);
                 if(k==gauge){
                     bold(c,t(Telemetry.LABELS[id]),520,217,15,PAPER,LEFT);
@@ -543,9 +656,21 @@ final class NAmpCluster extends RetroAudioFace {
         }
     }
 
+    private static final int[] JET_GRIP={0x66,0xb2,0xff,0x5f,0x5f,0x5f,0x5f,0x77,0x77,0x86,0x96,
+            0x4d,0xb2,0x86,0x96,0x96,0xa0,0xa0,0xb2,0xb2,0x86,0x33,0x04};
     private void bevelJet(Canvas c,int x,int y){
-        metal(c,x-13,y-10,x+13,y+10,false);
-        fill(c,x-8,y-4,x+8,y+4,INK);fill(c,x-7,y,x+7,y+1,PAPER);
+        fill(c,x-10,y-10,x+11,y+12,0xff777777);
+        for(int j=0;j<JET_GRIP.length;j++){
+            int value=JET_GRIP[j];
+            fill(c,x-9,y-11+j,x+9,y-10+j,0xff000000|value*0x10101);
+        }
+        fill(c,x-8,y-8,x-6,y+10,0xffeeeeee);
+        fill(c,x+6,y-9,x+8,y+10,0xff5f5f5f);
+        fill(c,x+8,y-10,x+9,y+11,0xff040404);
+        fill(c,x,y-11,x+1,y+11,0xff1c1c1c);
+    }
+    private void jetReadout(Canvas c,int x,String value){
+        mono(c,value,x,294,value.length()>4?12:14,BLACK,CENTER);
     }
     private static final int LIST_TOP=118, ROW_HEIGHT=22;
     private int selected=-1,rowCount,nowRow,first=-1;
@@ -558,13 +683,14 @@ final class NAmpCluster extends RetroAudioFace {
     int layout(){
         return (scope?0:1)|(eq?0:2)|(playlist?0:4)|(remaining?8:0)|(peak?16:0)
                 |(temperatures?32:0)|(showHistory?64:0)|(gauge<<8)|((status+1)<<12)|(skin<<15)|(realMode<<18)
-                |(mediaFilm<<20)|(gomFilm<<22);
+                |(mediaFilm<<20)|(gomFilm<<22)|(winTone?1<<24:0)|(jetTone?1<<25:0);
     }
     float sensitivity(){return sensitivity;}
     float decay(){return fall;}
     void restore(int layout,float gain,float speed){
         setSkin((layout>>>15)&7);second=Long.MIN_VALUE;
         mediaFilm=(layout>>>20)&3;gomFilm=(layout>>>22)&3;
+        winTone=(layout&(1<<24))!=0;jetTone=(layout&(1<<25))!=0;
         realMode=(layout>>>18)&3;if(realMode>2)realMode=0;
         scope=(layout&1)==0;eq=(layout&2)==0;playlist=(layout&4)==0;
         remaining=(layout&8)!=0;peak=(layout&16)!=0;showHistory=(layout&64)!=0;
@@ -665,10 +791,15 @@ final class NAmpCluster extends RetroAudioFace {
                     warning|=psi<30;
                 }
             }
-            control(c,x,425,55,39,chosen);
+            if(skin!=JET)control(c,x,425,55,39,chosen);
             int ink=warning?0xffff6331:active?0xffffc01c:known?0xff174534:0xff414651;
-            fill(c,x+8,431,x+47,439,EDGE);
-            fill(c,x+10,433,x+45,437,ink);
+            if(skin==JET){
+                fill(c,x+22,432,x+33,439,BLACK);
+                fill(c,x+23,433,x+32,438,chosen?0xff00ff00:ink);
+            }else{
+                fill(c,x+8,431,x+47,439,EDGE);
+                fill(c,x+10,433,x+45,437,ink);
+            }
             bold(c,KEYS[i],x+27,456,13,keyInk(chosen),Paint.Align.CENTER);
             if(!chosen)continue;
             c.save();
@@ -699,7 +830,20 @@ final class NAmpCluster extends RetroAudioFace {
     private int drag=-1;
     boolean beginAdjust(float x,float y){
         drag=-1;
-        if(skin!=WINAMP&&(skin!=JET||panel==CLOSED)&&Math.abs(y-adjustY())<=17){
+        if(toneVisible()){
+            boolean jet=skin==JET;
+            int left=jet?38:14,width=jet?47:46;
+            if(x>=left&&x<left+width*10&&y>=(jet?200:333)&&y<(jet?276:438)){
+                if(tone!=null&&tone.state()!=null)drag=20+(int)((x-left)/width);
+                return drag>=20;
+            }
+        }
+        if(skin==JET&&panel==CLOSED&&y>=98&&y<156){
+            if(Math.abs(x-gainX())<=28)drag=0;
+            else if(Math.abs(x-fallX())<=28)drag=11;
+            return drag>=0;
+        }
+        if(skin!=WINAMP&&skin!=JET&&Math.abs(y-adjustY())<=17){
             if(x>=gainX()-10&&x<=gainX()+74)drag=0;
             else if(x>=fallX()-10&&x<=fallX()+74)drag=11;
             return drag>=0;
@@ -718,6 +862,14 @@ final class NAmpCluster extends RetroAudioFace {
     }
     boolean adjustingDisplay(){return drag==0||drag==11;}
     void adjust(float x,float y,boolean up){
+        if(drag>=20){
+            if(tone!=null&&toneVisible()){
+                float value=skin==JET?(238-y)/2.5f:(385-y)/4;
+                tone.level(drag-20,Math.round(clamp(value,-10,10)));
+            }
+            if(up)drag=-1;
+            return;
+        }
         if(drag==12){
             first=Math.round(maxFirst()*clamp((y-listY()-110)/scrollRange(),0,1));
             selected=-1;scrolled=true;
@@ -733,15 +885,22 @@ final class NAmpCluster extends RetroAudioFace {
             return;
         }
         if(drag<0)return;
-        if(skin!=WINAMP){
+        if(skin==JET){
+            if(drag==11)fall=clamp(.5f+(adjustY()+12-y)/16,.5f,2);
+            else sensitivity=clamp((adjustY()-y)/12,-1,1);
+        }else if(skin!=WINAMP){
             if(drag==11)fall=.5f+1.5f*clamp((x-fallX())/64,0,1);
             else sensitivity=clamp((x-gainX()-32)/32,-1,1);
         }else if(drag==11)fall=.5f+1.5f*clamp((x-333)/27,0,1);
         else sensitivity=clamp((x-252)/48,-1,1);
     }
     @Override boolean tap(float x,float y){
+        // Winamp's right-hand playlist title keeps its own history toggle.
+        if(y>=52&&y<(skin==JET?JET_HEADER_END:88)&&(skin!=WINAMP||x<487)){
+            setSkin((skin+1)%SKIN_COUNT);
+            return true;
+        }
         if(skin!=WINAMP)return playerTap(x,y);
-        if(x<487&&y>=52&&y<88){setSkin(JET);return true;}
         if(x>=487){
             if(y>=417)keyTap(Math.min(x,794),Math.max(y,425));
             else if(y>=381&&status>=0)status=-1;
@@ -752,7 +911,7 @@ final class NAmpCluster extends RetroAudioFace {
         if(x<8)return false;
         if(y>=88&&y<=176&&x<185){if(y<134)toggleTime();else scope=!scope;return true;}
         if(y>=148&&y<=178&&x>=379){
-            if(x<429)eq=!eq;else playlist=!playlist;
+            if(x<429)winTone=!winTone;else playlist=!playlist;
             return true;
         }
         if(y>=205&&y<253&&x>=22&&x<=283){
@@ -760,7 +919,9 @@ final class NAmpCluster extends RetroAudioFace {
             transportTap(k);
             return true;
         }
-        if(y<291)return false;
+        if(y>=266&&y<294&&x>=352){eq=winTone||!eq;winTone=false;return true;}
+        if(y<294)return false;
+        if(winTone){toneTap(x,y);return true;}
         if(!eq){eq=true;return true;}
         mixerTap(x,y);
         return y>=330||x<144||x>=381;

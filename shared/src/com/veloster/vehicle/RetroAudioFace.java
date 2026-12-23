@@ -66,40 +66,48 @@ abstract class RetroAudioFace extends ClusterKit {
         rim(c,x,y,r,b,down?BLACK:PAPER,down?PAPER:BLACK);
         rim(c,x+1,y+1,r-1,b-1,down?0xff747474:0xffe4e4e4,down?0xffdddddd:0xff717171);
     }
-    void skinButton(Canvas c,int x,int y,int r,int b){
-        if(skin==WINAMP)metal(c,x,y,r,b,false);
-        else if(skin==GOM)round(c,x,y,r,b,4,ORANGE);
-        else bevel(c,x,y,r,b,skin==JET?0xffffe29a:skin==MEDIA?CREAM:SILVER,false);
-        int mid=(y+b)/2;
-        bold(c,t("스킨"),(x+r)/2-7,mid+5,14,INK,CENTER);
-        triangleSmall(c,r-16,mid,INK);
-    }
+    static final int JET_HEADER_END=92;
     private void caption(Canvas c,int x,int r,String name){
         if(skin==JET){
             for(int k=0;k<8;k++){
-                int a=x+30+k*55;
-                dot(c,a,61,3,0xff00c02d);
+                int a=x+68+k*76;
+                dot(c,a,60,3,0xff00bc00);dot(c,a-1,59,1,0xff99ff99);
                 if(k==7){
                     c.save();c.rotate(-44,a+13,74);
-                    bevel(c,a-4,66,a+33,81,SILVER,false);
-                    for(int n=0;n<5;n++)fill(c,a+n*5,70,a+n*5+2,77,INK);
-                    c.restore();continue;
+                    bevel(c,a-5,66,a+31,81,SILVER,false);
+                    for(int n=0;n<5;n++)for(int j=0;j<3;j++)
+                        fill(c,a+n*5,69+j*3,a+n*5+2,71+j*3,j==0?BLACK:0xff606060);
+                    c.restore();
+                    continue;
                 }
-                bevel(c,a,65,a+32,82,SILVER,false);
-                fill(c,a+4,69,a+28,78,INK);
-                if(k%3==0){
-                    fill(c,a+5,70,a+27,72,PAPER);
-                    for(int j=0;j<5;j++)fill(c,a+5+4*j,74,a+7+4*j,77,k==0?PAPER:GREEN);
-                }else if(k%3==1){
-                    for(int j=0;j<5;j++)fill(c,a+5+4*j,71+(j+k)%4,a+7+4*j,77,k==1?0xfffcee4d:GREEN);
+                fill(c,a+2,65,a+34,84,BLACK);
+                bevel(c,a,66,a+33,83,SILVER,false);
+                if(k==0||k==6){
+                    fill(c,a+3,71,a+29,79,BLACK);
+                    for(int j=0;j<8;j++)fill(c,a+4+3*j,74,a+6+3*j,78,k==6?0xff3066ee:PAPER);
+                    fill(c,a+4,70,a+19,72,PAPER);
+                }else if(k==1){
+                    for(int j=0;j<4;j++)bevel(c,a+4+j*6,70,a+9+j*6,79,0xffaaaaaa,true);
+                    fill(c,a+3,73,a+30,74,PAPER);
+                }else if(k==2){
+                    for(int j=0;j<3;j++)fill(c,a+3,69+j*3,a+30,71+j*3,0xff444444);
+                    bevel(c,a+5,75,a+21,88,0xff161616,false);
+                    fill(c,a+8,78,a+18,85,0xff088484);
+                    fill(c,a+10,80,a+15,82,0xff26ee22);
+                }else if(k==3){
+                    fill(c,a+4,70,a+29,79,BLACK);
+                    for(int j=0;j<2;j++){dot(c,a+10+j*13,74,4,SILVER);dot(c,a+10+j*13,74,2,BLACK);}
                 }else{
-                    dot(c,a+10,73,4,STEEL);dot(c,a+22,73,4,STEEL);
-                    dot(c,a+10,73,2,INK);dot(c,a+22,73,2,INK);
+                    bevel(c,a+3,69,a+29,79,BLACK,true);
+                    for(int j=0;j<6;j++)fill(c,a+5+j*4,72,a+7+j*4,77,k==4?0xff999900:0xff3366dd);
+                    bevel(c,a+7,75,a+25,84,SILVER,false);
                 }
             }
-            int end=r-195;
-            bold(c,name,end+1,80,25,0xff875720,RIGHT);
-            bold(c,name,end,79,25,PAPER,RIGHT);
+            ring(c,34,65,3,1,BLACK);line(c,37,65,44,65,1,BLACK);
+            fill(c,41,65,43,68,BLACK);fill(c,32,77,40,79,BLACK);
+            int end=r-14;
+            text(c,name,end+1,80,24,0xff999966,RIGHT,Typeface.DEFAULT);
+            text(c,name,end,79,24,PAPER,RIGHT,Typeface.DEFAULT);
         }else{
             if(skin==GOM)gradient(c,x,55,r,87,0xff49494c,0xff18191b);
             else{
@@ -125,10 +133,15 @@ abstract class RetroAudioFace extends ClusterKit {
                 line(c,r-20,66,r-10,76,2,BLACK);line(c,r-10,66,r-20,76,2,BLACK);
             }
         }
-        skinButton(c,r-169,58,r-90,84);
     }
     private void triangleSmall(Canvas c,int x,int y,int ink){
-        for(int j=0;j<5;j++)fill(c,x-3+j*2,y-5+j,x-1+j*2,y+5-j,ink);
+        triangleSmall(c,x,y,ink,1);
+    }
+    private void triangleSmall(Canvas c,int x,int y,int ink,int dir){
+        for(int j=0;j<5;j++){
+            int left=x+dir*(2*j-4);
+            fill(c,left,y-5+j,left+2,y+5-j,ink);
+        }
     }
     private void realLogo(Canvas c){
         c.save();c.scale(1,.52f);
@@ -147,11 +160,11 @@ abstract class RetroAudioFace extends ClusterKit {
     int panelInk(){return skin==WINAMP||skin==GOM?WHITE:INK;}
     int accent(){return skin==JET?0xffffd369:skin==GOM?ORANGE:skin==MEDIA?0xff9bdaff:GREEN;}
     // Coordinates are shared by the touch router and the instrument artwork.
-    int adjustY(){return skin==JET?130:transportY();}
+    int adjustY(){return skin==JET?125:transportY();}
     int transportY(){return skin==REAL?134:skin==JET?331:skin==GOM?432:409;}
     int transportX(){return skin==JET?524:skin==GOM?292:26;}
-    int gainX(){return skin==JET?552:skin==GOM?562:320;}
-    int fallX(){return skin==JET?674:skin==GOM?692:474;}
+    int gainX(){return skin==JET?545:skin==GOM?562:320;}
+    int fallX(){return skin==JET?611:skin==GOM?692:474;}
     int switchesY(){return skin==JET?367:skin==GOM?432:transportY();}
     int switchesX(){return skin==JET?518:skin==GOM?40:631;}
     void control(Canvas c,int x,int y,int w,int h,boolean down){
@@ -161,7 +174,7 @@ abstract class RetroAudioFace extends ClusterKit {
             fill(c,x,y,x+w,y+h,down?ORANGE:0xff383a3d);
             rim(c,x,y,x+w,y+h,0xff646568,BLACK);
         }else if(skin==WINAMP)metal(c,x,y,x+w,y+h,down);
-        else bevel(c,x,y,x+w,y+h,down?0xffa0a0a0:skin==JET?0xffe6d7ae:CREAM,down);
+        else bevel(c,x,y,x+w,y+h,down?0xffa0a0a0:skin==JET?0xffcccc99:CREAM,down);
     }
     int keyInk(boolean down){return skin==REAL||skin==WINAMP&&down||skin==GOM&&!down?PAPER:INK;}
     private void keyLabel(Canvas c,int x,int w,String name){
@@ -183,9 +196,20 @@ abstract class RetroAudioFace extends ClusterKit {
                 dot(c,x,y,13,PAPER);p.setShader(null);
             }
             if(skin==REAL&&i==1)ink=0xff9bfd84;
-        }else if(down)bevel(c,x-18,y-15,x+18,y+15,CREAM,true);
+        }else if(down&&skin!=JET)bevel(c,x-18,y-15,x+18,y+15,CREAM,true);
         else if(skin==MEDIA&&i!=1)ink=0xff575759;
         if(down){x++;y++;}
+        if(skin==JET){
+            if(down)fill(c,x-5,y+9,x+5,y+11,0xffcc0000);
+            if(i==0||i==4){
+                int d=i==0?-1:1;
+                triangleSmall(c,x-d*3,y,BLACK,d);
+                fill(c,x+d*4,y-5,x+d*4+2,y+5,BLACK);
+            }else if(i==1)triangleSmall(c,x,y,BLACK);
+            else if(i==2){fill(c,x-4,y-5,x-1,y+5,BLACK);fill(c,x+1,y-5,x+4,y+5,BLACK);}
+            else fill(c,x-4,y-4,x+4,y+4,BLACK);
+            return;
+        }
         if(i==0||i==4){
             int dir=i==0?-1:1;
             triangle(c,x-dir*9,y,dir,ink);
@@ -198,17 +222,29 @@ abstract class RetroAudioFace extends ClusterKit {
         int y=adjustY();
         for(int i=0;i<2;i++){
             int x=i==0?gainX():fallX();
-            if(skin==JET||skin==GOM){
-                bold(c,i==0?"GAIN":"DECAY",x+32,y+26,12,panelInk(),CENTER);
-            }else bold(c,i==0?"Gain":"Decay",x-16,y+5,14,panelInk(),RIGHT);
-            fill(c,x-5,y-5,x+69,y+5,skin==REAL?0xff8580a2:INK);
-            rim(c,x-5,y-5,x+69,y+5,0xff555555,PAPER);
-            for(int j=0;j<9;j++)fill(c,x+8*j,y-1,x+8*j+1,y+2,WHITE);
+            if(skin==JET){
+                bevel(c,x-11,102,x+11,149,0xffeaeaea,true);
+                fill(c,x-2,103,x+2,148,BLACK);
+                for(int k=0;k<4;k++)fill(c,x-10,109+k*11,x+10,110+k*11,0xff4d4d4d);
+                fill(c,x-3,152,x+2,155,0xff993333);
+                text(c,i==0?"Gain":"Decay",x,170,13,BLACK,CENTER,Typeface.DEFAULT);
+            }else{
+                if(skin==GOM)bold(c,i==0?"GAIN":"DECAY",x+32,y+26,12,panelInk(),CENTER);
+                else bold(c,i==0?"Gain":"Decay",x-16,y+5,14,panelInk(),RIGHT);
+                fill(c,x-5,y-5,x+69,y+5,skin==REAL?0xff8580a2:INK);
+                rim(c,x-5,y-5,x+69,y+5,0xff555555,PAPER);
+                for(int j=0;j<9;j++)fill(c,x+8*j,y-1,x+8*j+1,y+2,WHITE);
+            }
             int a=switchesX()+i*66,b=switchesY();
-            control(c,a,b-14,60,29,false);
-            bold(c,i==0?"EQ":"PL",a+30,b+6,15,keyInk(false),CENTER);
+            if(skin==JET){
+                fill(c,a+3,b-2,a+10,b+3,0xff993300);
+                text(c,i==0?"EQ":"PL",a+31,b+5,15,BLACK,CENTER,Typeface.DEFAULT);
+            }else{
+                control(c,a,b-14,60,29,false);
+                bold(c,i==0?"EQ":"PL",a+30,b+6,15,keyInk(false),CENTER);
+            }
         }
-        for(int i=0;i<5;i++)alternateTransport(c,i,false);
+        if(skin!=JET)for(int i=0;i<5;i++)alternateTransport(c,i,false);
     }
     private void menuBar(Canvas c,int x,String[] words){
         for(String word:words){
@@ -217,54 +253,121 @@ abstract class RetroAudioFace extends ClusterKit {
             x+=Math.round(width(word,16,Typeface.DEFAULT))+27;
         }
     }
-    private void jetRack(Canvas c){
-        fill(c,0,52,800,480,0xffefc875);
-        for(int y=52;y<480;y+=2){
-            int a=(y*17+y*y)%53;
-            for(int x=-a;x<800;x+=53){
-                fill(c,x,y,x+20,y+1,0xfff7d584);
-                fill(c,x+20,y,x+32,y+1,0xffe9ba60);
-                fill(c,x+36,y,x+41,y+1,0xffffe9a3);
+    // The reference's twelve horizontal samples, ordered from dark to light.
+    // Each character indexes a colour. Repetitions preserve its share in that sample.
+    private static final int[] GOLD_INK={
+        0xffcccc99,0xffffcc99,0xffefd6c6,0xffccff99,0xffffff99,
+        0xffffffcc,0xffccffcc,0xffcccc66,0xffffcc66,0xffada990,
+        0xffcc9966,0xffcc9999,0xffccff66,0xff999966,0xff99cc66,
+        0xff999933,0xff99cc33,0xffcc9933,0xffcccc33};
+    private static final String[] GOLD_RAMP={
+        "0000000000011111111222222222222223333444444444444444444444445555",
+        "0000000000000000000011111111111111222222233364444444444444444455",
+        "7000000000000000000000000000111111111111111222333444444444444445",
+        "7777777000000000000000000000000000000081111111111111111233444444",
+        "9777777777777770000000000000000000000000000008811111111111111344",
+        "AAA999BB7777777777777777700000000000000000000000000811111111111C",
+        "AAAAAAAA99999BB7777777777777777777700000000000000000000008111111",
+        "DAAAAAAAAAAAAAA999999BBB7777777777777777777770000000000000000081",
+        "DDDAAAAAAAAAAAAAAAAAAA9999999999BBE77777777777777777777770000000",
+        "DDDDDDDDDDDAAAAAAAAAAAAAAAAAAAAA9999999999E777777777777777777700",
+        "FDDDDDDDDDDDDDDDDDDAAAAAAAAAAAAAAAAAAAAAAAA9999GEE77777777777777",
+        "FFFDDDDDDDDDDDDDDDDDDDDDDDDDDHHAAAAAAAAAAAAAAAAAAAAAAGI777777777"};
+
+    private void jetGold(Canvas c,int[] rails){
+        // Print at final pixel density. Resizing a dithered texture doubles some rows and drops others.
+        final int w=256;
+        int h=0;
+        for(int i=1;i<rails.length;i++)h=Math.max(h,rails[i]-rails[i-1]);
+        android.graphics.Bitmap tile=opaqueBitmap(w,h);
+        int[] row=new int[w],grain=new int[w+1];
+        int seed=829;
+        for(int i=1;i<rails.length;i++){
+            int height=rails[i]-rails[i-1];
+            for(int y=0;y<height;y++){
+                int band=256*GOLD_RAMP.length*y/height;
+                grain[w]=grain[0];
+                int left=grain[w-1];
+                for(int x=0;x<w;x++){
+                    seed=1664525*seed+1013904223;
+                    // The fine flecks run diagonally, with contrast between neighbouring rows.
+                    int n=(grain[x+1]*16+(seed>>24)*7)/32;
+                    int rank=32+n-(left+grain[x])/5;
+                    grain[x]=left=n;
+                    int k=(band+((seed>>>12)&255)-128)>>8;
+                    String ramp=GOLD_RAMP[Math.min(GOLD_RAMP.length-1,Math.max(0,k))];
+                    row[x]=GOLD_INK[Character.digit(ramp.charAt(Math.min(63,Math.max(0,rank))),20)];
+                }
+                tile.setPixels(row,0,w,0,y,w,1);
             }
+            for(int x=0;x<800;x+=w)blit(c,tile,0,0,w,height,x,rails[i-1],x+w,rails[i]);
         }
-        int[] rails={52,92,178,306,391,480};
+        recycle(tile);
+    }
+    private void jetRack(Canvas c){
+        int[] rails={52,JET_HEADER_END,178,306,391,480};
+        jetGold(c,rails);
         for(int i=1;i<rails.length;i++){
             int y=rails[i-1],b=rails[i];
-            rim(c,0,y,800,b,0xfffff4c6,BLACK);
-            rim(c,1,y+1,799,b-1,0xffffe398,0xff98631c);
-            fill(c,13,y+11,20,y+16,0xffa82d06);fill(c,14,y+11,19,y+14,0xffff4400);
+            rim(c,0,y,800,b,BLACK,BLACK);
+            rim(c,1,y+1,799,b-1,0xffc0c0c0,0xff404040);
+            fill(c,12,y+10,21,y+16,0xffa42b00);fill(c,13,y+11,20,y+15,0xffff3500);
             if(i>1){rim(c,12,y+25,21,y+32,BLACK,PAPER);fill(c,15,y+27,18,y+29,INK);}
         }
         caption(c,8,800,"Jet-Audio");
-        well(c,48,99,501,171);
-        for(int x=56;x<449;x+=5)for(int y=105;y<152;y+=5)fill(c,x,y,x+1,y+1,0xff2a3b2d);
-        mono(c,"60     125     250     500     1K     2K     4K     8K",251,166,11,0xff88e780,CENTER);
-        String[] modes={"BASS","3D","STEREO","USER"};
-        for(int i=0;i<4;i++){
-            int y=103+16*i;
-            round(c,452,y,496,y+14,4,0xffe7b957);bold(c,modes[i],474,y+11,10,BLACK,CENTER);
+        well(c,48,98,501,172);
+        for(int x=54;x<444;x+=4)for(int y=103;y<141;y+=3)fill(c,x,y,x+1,y+1,0xff3f3f3f);
+        String[] bands={"31","63","125","250","500","1K","2K","4K","8K","16K"};
+        for(int i=0;i<10;i++)mono(c,bands[i],73+39*i,152,10,0xffacacac,CENTER);
+        String[] modes={"ROOM","HALL","STAGE","STEREO","USER"};
+        for(int i=0;i<modes.length;i++){
+            int y=101+14*i;
+            round(c,452,y,496,y+12,4,0xffcccc66);
+            fill(c,456,y,491,y+1,0xffffff94);
+            bold(c,modes[i],474,y+10,9,BLACK,CENTER);
         }
-        bold(c,"DSP",24,166,15,BLACK,CENTER);
-        bold(c,"SOUND  CONTROL",647,111,13,INK,CENTER);
+        text(c,"software",24,151,9,BLACK,CENTER,Typeface.DEFAULT);
+        bold(c,"D S P",24,166,14,BLACK,CENTER);
+        well(c,665,102,774,121);
+        text(c,"Timer",719,137,12,BLACK,CENTER,Typeface.DEFAULT);
+        well(c,665,142,774,159);
+        text(c,"FX",719,173,12,BLACK,CENTER,Typeface.DEFAULT);
+        for(int i=0;i<2;i++){
+            int y=109+i*40;
+            for(int j=0;j<4;j++){
+                fill(c,782-j,y-5+j,783+j,y-4+j,BLACK);
+                fill(c,782-j,y+7-j,783+j,y+8-j,BLACK);
+            }
+        }
         for(int i=0;i<10;i++){
             int x=61+47*i;
-            bevel(c,x-12,201,x+12,275,0xffd9d6ce,true);
-            fill(c,x-2,203,x+2,272,BLACK);
-            well(c,x-21,278,x+21,299);
+            fill(c,x-13,201,x+14,275,0xffeaeaea);
+            rim(c,x-13,201,x+14,275,0xff4d4d4d,0xff4d4d4d);
+            fill(c,x-12,202,x-10,274,0xff969696);
+            fill(c,x-3,202,x+3,274,0xff1c1c1c);
+            for(int y=209;y<275;y+=12){
+                fill(c,x-10,y,x+13,y+1,0xff4d4d4d);
+                fill(c,x-10,y+1,x+13,y+2,PAPER);
+            }
+            bevel(c,x-21,278,x+21,299,0xffb2b2b2,true);
+            fill(c,x-18,280,x+18,282,PAPER);
+            fill(c,x-18,295,x+18,297,0xff8a8a8a);
+            fill(c,x-25,287,x-22,290,0xffdc1907);
         }
         well(c,512,195,779,228);
-        keyJet(c,513,240,67,"LIVE");keyJet(c,587,240,76,"PEAK");keyJet(c,688,240,89,"RESET");
-        bold(c,"10 CHANNEL   /   VEHICLE MIXER",646,292,14,BLACK,CENTER);
         well(c,48,314,501,382);well(c,48,399,501,472);
         for(int j=0;j<2;j++){
             int y=325+j*85;
-            dot(c,24,y+40,16,0xff4c515b);dot(c,24,y+40,14,0xffdddded);
-            for(int k=0;k<4;k++)line(c,24,y+40,px(24,13,k*90+35),py(y+40,13,k*90+35),3,0xff9299c0);
-            dot(c,24,y+40,4,INK);
+            dot(c,24,y+40,17,BLACK);dot(c,24,y+40,16,0xffc8c8c8);
+            for(int k=0;k<8;k++)line(c,24,365+85*j,px(24,14,k*45+15),py(365+85*j,14,k*45+15),3,
+                    k%3==0?0xff55b6cb:k%3==1?PAPER:0xffb486c7);
+            dot(c,24,y+40,5,0xff666666);dot(c,24,y+40,3,0xfff4ca64);
+            bold(c,j==0?"♫":"♪",17,y+33,17,BLACK,CENTER);
+            if(j!=0)continue;
             for(int k=0;k<15;k++){
                 int x=356+(k%5)*16,b=y+15*(k/5);
-                rim(c,x,b,x+15,b+14,RIM,0xff505050);
-                mono(c,String.valueOf(k+1),x+7,b+11,10,STEEL,CENTER);
+                rim(c,x,b,x+15,b+14,0xff939393,0xff393939);
+                mono(c,String.valueOf(k+1),x+7,b+11,10,0xff8a8a8a,CENTER);
             }
             for(int k=0;k<2;k++){
                 int b=y+k*23;
@@ -272,13 +375,22 @@ abstract class RetroAudioFace extends ClusterKit {
                 bold(c,k==0?"REPEAT":"NORMAL",467,b+14,10,STEEL,CENTER);
             }
         }
-        bold(c,"MP3",780,378,24,BLACK,RIGHT);
+        fill(c,305,318,344,330,0xff940500);bold(c,"EFFECT",324,328,9,PAPER,CENTER);
+        bold(c,"MP3",780,371,24,BLACK,RIGHT);
+        bold(c,"stereo",706,359,11,BLACK,CENTER);
+        bold(c,"audio",706,371,12,BLACK,CENTER);
+        fill(c,681,374,780,376,BLACK);
+        mono(c,"E N A B L E D",730,386,11,BLACK,CENTER);
         bold(c,"PLAY LIST",516,420,18,BLACK,LEFT);
         mono(c,"D I G I T A L",780,418,13,INK,RIGHT);
     }
+    void jetKeys(Canvas c,String first,String second,String third,String label){
+        keyJet(c,513,240,67,first);keyJet(c,587,240,76,second);keyJet(c,688,240,89,third);
+        bold(c,label,646,292,14,BLACK,CENTER);
+    }
     private void keyJet(Canvas c,int x,int y,int w,String label){
-        control(c,x,y,w,29,false);
-        bold(c,label,x+w/2,y+20,14,BLACK,CENTER);
+        fill(c,x+4,y+11,x+13,y+17,0xff993300);
+        text(c,label,x+w/2+6,y+19,14,BLACK,CENTER,Typeface.DEFAULT);
     }
     private void realWindow(Canvas c){
         bevel(c,0,52,800,480,SILVER,false);
@@ -342,7 +454,7 @@ abstract class RetroAudioFace extends ClusterKit {
     void drawPanel(Canvas c,boolean gauges){
         int l=skin==MEDIA?25:skin==REAL?10:5;
         int top=dockTop(),bottom=dockEnd();
-        int base=skin==GOM?COAL:skin==JET?0xffefc875:skin==MEDIA?CREAM:SILVER;
+        int base=skin==GOM?COAL:skin==MEDIA?CREAM:SILVER;
         fill(c,l,top,800-l,bottom,base);
         if(!gauges){
             bevel(c,l,top,800-l,bottom,skin==MEDIA?PAPER:BLACK,true);

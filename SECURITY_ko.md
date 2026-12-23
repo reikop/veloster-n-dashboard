@@ -73,10 +73,13 @@ N 계기판 (`com.veloster.dashboard`)
 | `INSTALL_PACKAGES` | [USB 업데이트](docs/USB_UPDATE.md): 서명과 해시가 맞을 때 [설치]를 누른 뒤 두 앱만 설치 |
 | `BLUETOOTH`, `BLUETOOTH_ADMIN` | 블루투스 페어링 |
 | `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE`, `ACCESS_NETWORK_STATE` | Android 도구의 Wi-Fi |
+| `MODIFY_AUDIO_SETTINGS` | 내 앱 → EQ에서 사용자가 적용한 10밴드 곡선을 안드로이드 출력에 반영 |
 | `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE` | 바로가기 버튼 |
 | `RECEIVE_BOOT_COMPLETED` | 켜 둔 경우 부팅 뒤 바로가기 복원 |
 | `WRITE_EXTERNAL_STORAGE` | USB 업데이트, 진단 파일 |
 | `REBOOT` | 재시작 |
+
+내 앱 EQ 제공자는 호출 UID가 설치된 계기판과 일치하는지, 서명이 같은지 확인합니다. 대역별 값과 저장한 프리셋, 적용 상태를 두 앱 사이에서만 공유합니다. 효과 서비스는 외부에 공개하지 않습니다.
 
 폰 설치 앱 (`com.veloster.installer`): `INTERNET`, `REQUEST_INSTALL_PACKAGES`(자기 업데이트).
 

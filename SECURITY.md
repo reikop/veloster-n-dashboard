@@ -73,10 +73,13 @@ My Apps (`com.veloster.carplayhub`)
 | `INSTALL_PACKAGES` | [USB update](docs/USB_UPDATE.md): installs only the two apps, after you tap Install, when signature and hashes match |
 | `BLUETOOTH`, `BLUETOOTH_ADMIN` | Bluetooth pairing |
 | `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE`, `ACCESS_NETWORK_STATE` | Wi-Fi in the Android utilities |
+| `MODIFY_AUDIO_SETTINGS` | Apply the optional ten-band curve to the Android output mix from My Apps → EQ |
 | `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE` | Shortcut button |
 | `RECEIVE_BOOT_COMPLETED` | Restoring the shortcut after boot, if switched on |
 | `WRITE_EXTERNAL_STORAGE` | USB update, diagnostic files |
 | `REBOOT` | Restart |
+
+The My Apps EQ provider checks the calling UID against the installed dashboard and checks the signing certificates. It shares the ten-band curve, saved preset and effect status locally. The effect service stays private.
 
 Phone installer (`com.veloster.installer`): `INTERNET`, `REQUEST_INSTALL_PACKAGES` (its own update).
 

@@ -14,6 +14,19 @@ public final class AmpPreview {
         return c;
     }
     private static void check(boolean ok){if(!ok)throw new AssertionError("Retro Audio");}
+    private static final class Sound implements AmpEq.Port {
+        volatile int[] value=EqCurve.PRESETS[1];
+        volatile boolean active=true;
+        public AmpEq.State exchange(int[] next,String output){
+            if(next!=null)value=next;
+            if(output!=null)active="on".equals(output);
+            return new AmpEq.State(value,null,active?EqCurve.ACTIVE:EqCurve.OFF,10,true);
+        }
+    }
+    private static void awaitEq(AmpEq tone)throws Exception{
+        for(int i=0;i<500&&(tone.state()==null||tone.state().code==EqCurve.APPLYING);i++)Thread.sleep(5);
+        check(tone.state()!=null&&tone.state().code==EqCurve.ACTIVE);
+    }
     private static void cassette(String folder,byte[] fft,byte[] wave)throws Exception{
         MediaState state=new MediaState();
         state.update(2,true,"Night Drive",true,"네온시티",true,93000,true,228000,false,1000);
@@ -39,14 +52,20 @@ public final class AmpPreview {
         transientWave[7]=(byte)244;
         input.accept(fft,transientWave,44100,1120);
         frame(deck,state,480,1120);
-        input.accept(fft,wave,44100,1270);
-        Canvas peak=frame(deck,state,480,1270);
+        input.accept(fft,wave,44100,1170);
+        Canvas peak=frame(deck,state,480,1170);
         check(peak.pixel(760,101)==0xffff4322&&peak.pixel(574,101)==running.pixel(574,101));
         peak.write(folder+"/cassette-peak.png");
-        input.accept(fft,wave,44100,1320);
-        check(frame(deck,state,480,1320).pixel(760,101)==running.pixel(760,101));
+        input.accept(fft,wave,44100,1220);
+        check(frame(deck,state,480,1220).pixel(760,101)==running.pixel(760,101));
+        // A sustained -2.5 dB signal lights RMS only, even with repeated captures.
         byte[] loud=new byte[1024];
         for(int i=0;i<loud.length;i++)loud[i]=(byte)((i&1)==0?32:224);
+        input.accept(fft,loud,44100,1250);
+        input.accept(fft,loud,44100,1300);
+        Canvas strong=frame(deck,state,480,1300);
+        check(strong.pixel(574,101)==0xffff4322&&strong.pixel(760,101)==running.pixel(760,101));
+        for(int i=0;i<loud.length;i++)loud[i]=(byte)((i&1)==0?8:248);
         input.accept(fft,loud,44100,1350);
         Canvas both=frame(deck,state,480,1350);
         check(both.pixel(574,101)==0xffff4322&&both.pixel(760,101)==0xffff4322);
@@ -104,6 +123,14 @@ public final class AmpPreview {
         check(deck.tapeNeedsFrame()&&lowering.texts.contains("Third")&&!lowering.texts.contains("Skip"));
         Canvas inserted=frame(deck,state,480,5760);
         check(!deck.tapeNeedsFrame()&&inserted.texts.contains("Third")&&inserted.pixel(54,129)!=first.pixel(54,129));
+        // The lamp, guides and head belong to the deck and stay lit behind the full-size tape.
+        check((empty.pixel(209,73)>>16&255)>220);
+        for(Canvas stage:new Canvas[]{first,same,rising,lowering,inserted}){
+            for(int[] box:new int[][]{{180,66,236,80},{15,110,30,260},{391,110,405,260},{187,300,232,315}})
+                for(int y=box[1];y<box[3];y++)for(int x=box[0];x<box[2];x++)
+                    check(stage.pixel(x,y)==empty.pixel(x,y));
+        }
+        inserted.write(folder+"/cassette-inserted.png");
         // Missing album tags and reused iPod image path. Match a fresh decode by its pixels.
         state.update(2,true,"Fourth",true,"Group",true,0,true,180000,false,5800);
         state.artwork(2,true,"image",null,false);
@@ -187,6 +214,7 @@ public final class AmpPreview {
         check(englishDeck.amp().tap(395,68));
         check(englishDeck.amp().skin==RetroAudioFace.JET);
         frame(englishDeck,en,425,1100).write(folder+"/retro-jet-en.png");
+        check(englishDeck.amp().tap(621,90)&&englishDeck.amp().skin==RetroAudioFace.REAL);
         englishDeck.trim(-1);
         UiText.configure("ko","ko");
         // A single short peak between the old 76 sampled points must be visible.
@@ -200,15 +228,38 @@ public final class AmpPreview {
         r.amp.spectrum.accept(fft,wave,44100,1050);
 
         int original=r.amp.layout();
+        AmpEq tone=r.amp.tone=new AmpEq(new Sound());
+        tone.show(true);try{awaitEq(tone);
+        check(r.amp.tap(401,165)&&r.amp.toneVisible());
+        frame(r,state,480,1100).write(folder+"/winamp-eq.png");
+        check(r.amp.beginAdjust(37,385));
+        r.amp.adjust(40,365,true);
+        awaitEq(tone);check(tone.state().curve[0]==5&&tone.state().curve[2]==2);
+        check(r.amp.tap(401,165)&&!r.amp.toneVisible());
         java.lang.reflect.Field face=NAmpCluster.class.getDeclaredField("face");
         face.setAccessible(true);
         NAmpCluster invalid=new NAmpCluster();
         invalid.restore(7<<15,0,1);
         check(invalid.layout()==0);
+        int[] logoX={18,728,22,39,21};
+        int[] titleX={244,741,86,158,93};
+        for(int i=0;i<logoX.length;i++){
+            NAmpCluster player=new NAmpCluster();
+            player.restore(i<<15,0,1);
+            check(player.tap(logoX[i],70)&&player.skin==(i+1)%logoX.length);
+            check(player.consume()==NAmpCluster.NONE);
+        }
+        Canvas titles=new Canvas(800,250);
+        titles.drawColor(0xff080f19);
         for(int skin=1;skin<=5;skin++){
             android.graphics.Bitmap old=(android.graphics.Bitmap)face.get(r.amp);
+            int titleTop=5+(skin-1)*50;
+            titles.save();
+            titles.clipRect(0,titleTop,800,titleTop+(r.amp.skin==RetroAudioFace.JET?40:36));
+            titles.drawBitmap(old,0,titleTop,new android.graphics.Paint());
+            titles.restore();
             int choice=skin%5;
-            check(r.screenTap(DashboardPage.NAMP,skin==1?395:659,68));
+            check(r.screenTap(DashboardPage.NAMP,titleX[skin-1],68));
             check(old.isRecycled());
             Canvas changed=frame(r,state,480,1100);
             check(r.amp.skin==choice&&r.amp.consume()==NAmpCluster.NONE);
@@ -249,8 +300,19 @@ public final class AmpPreview {
             int keyY=choice==1?452:choice==2?426:r.amp.dockTop()+170;
             check(r.amp.tap(740,keyY)&&r.amp.tap(740,keyY));
             Canvas mixer=frame(r,state,425,1100);
-            check(mixer.texts.contains("°C")&&mixer.texts.contains("3580")&&r.amp.tap(740,keyY));
+            check(mixer.texts.contains("°C")&&mixer.texts.contains(choice==1?"16K":"3580")&&r.amp.tap(740,keyY));
             mixer.write(folder+"/mixer-"+choice+".png");
+            if(choice==1){
+                check(r.amp.toneVisible()&&tone.state().curve[0]==5);
+                check(r.amp.beginAdjust(108,238));
+                r.amp.adjust(108,243,true);awaitEq(tone);
+                check(tone.state().curve[1]==-2);
+                check(r.amp.tap(77,161));awaitEq(tone);
+                check(tone.state().preset==1);
+                frame(r,state,480,1100).write(folder+"/jet-eq.png");
+                check(r.amp.tap(sx+30,sy)&&!r.amp.toneVisible());
+                tone.show(false);r.amp.tone=null;
+            }
             check(r.amp.tap(sx+96,sy));
             Canvas list=frame(r,state,480,1100);
             check(list.texts.contains("유리빛 도로"));
@@ -297,6 +359,8 @@ public final class AmpPreview {
             frame(r,state,425,1100).write(folder+"/retro-bars-"+choice+".png");
             check(r.amp.tap(x,y)&&r.amp.layout()==before);
         }
+        titles.write(folder+"/retro-titles.png");
+        }finally{tone.show(false);}
         check(r.amp.layout()==original);
         check(r.amp.skin==RetroAudioFace.WINAMP);
         RetroScenes tour=new RetroScenes();
@@ -360,16 +424,16 @@ public final class AmpPreview {
         check(r.amp.tap(41,221)&&r.amp.consume()==-1);
         check(r.amp.tap(214,221)&&r.amp.consume()==1);
         check(r.amp.tap(135,221)&&r.amp.consume()==0);
-        check(r.amp.tap(401,165));
+        check(r.amp.tap(400,279));
         frame(r,state,425,1130).write(folder+"/namp-big.png");
-        check(r.amp.tap(401,165));
+        check(r.amp.tap(400,279));
         state.playback(2,0);
         frame(r,state,480,1150);
         check(r.amp.session()==0&&r.amp.rate==0);
         state.mode(0x36);state.update(1,true,"첫 번째 곡",true,"밴드",true,41000,true,160000,false,1200);
         state.playback(1,1);frame(r,state,425,1200);
         r.amp.tap(78,154);
-        r.amp.tap(401,165);
+        r.amp.tap(400,279);
         r.amp.tap(449,165);
         int layout=r.amp.layout();
         r.setPage(DashboardPage.OVERVIEW);r.trim(DashboardPage.OVERVIEW);
@@ -379,7 +443,7 @@ public final class AmpPreview {
         check(restored.layout()==layout&&restored.sensitivity()==.25f&&restored.decay()==1.5f);
         state.update(1,true,"다른 화면에서 들은 곡",true,"다른 밴드",true,0,true,160000,false,1250);
         r.setPage(DashboardPage.NAMP);
-        r.amp.tap(78,154);r.amp.tap(401,165);r.amp.tap(449,165);
+        r.amp.tap(78,154);r.amp.tap(400,279);r.amp.tap(449,165);
         state.update(1,true,"새 트랙",true,"두 번째 밴드",true,0,true,200000,false,1300);
         Canvas bt=frame(r,state,425,1300);
         check(bt.texts.contains("다음 곡 정보 없음")&&!bt.texts.contains("유리빛 도로")&&bt.texts.contains("밴드 - 첫 번째 곡")&&r.amp.session()==13);

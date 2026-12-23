@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import java.io.IOException;
@@ -34,7 +35,10 @@ final class CassetteCluster extends ClusterKit {
     // Source artwork is shared by the two meters and all five keys.
     void load(Context context){
         if(shell==null)shell=read(context,"tape");
-        if(pocket==null)pocket=read(context,"well");
+        if(pocket==null){
+            pocket=read(context,"well");
+            if(pocket!=null)panel=recycle(panel);
+        }
         if(key==null)key=read(context,"key");
         if(display==null)display=read(context,"display");
         if(meter==null)meter=read(context,"vu");
@@ -88,22 +92,11 @@ final class CassetteCluster extends ClusterKit {
         boolean playing=motion.playing;
         if(panel==null)panel=faceplate();
         blit(c,panel,0,0,800,428,0,52,800,480);
-        // Keep the tape, its insertion travel and both reels in the shell's native coordinates.
-        c.save();
-        c.translate(5,31);
-        c.scale(.75f,.75f);
-        float drop=-298*Math.max(entryLift,lift);
-        c.clipRect(24,61,520,356);
-        if(drop<0)well(c,349+drop);
-        if(drop>-292){
-            c.translate(0,drop);
-            drawTape(c);
-        }
-        c.restore();
+        cartridge(c,Math.max(entryLift,lift));
         int pressed=playing?1:has&&music.playState==0&&(!known||music.progress()<1)?4:-1;
         for(int i=0;i<5;i++)key(c,i,i==pressed||i==tapKey&&now<tapUntil);
-        vu(c,416,motion.rms.value(),db[0],"VU","RMS");
-        vu(c,602,motion.peak.value(),db[1],"PEAK","HOLD");
+        vu(c,416,motion.rms.value(),db[0],DeckMotion.Scale.RMS);
+        vu(c,602,motion.peak.value(),db[1],DeckMotion.Scale.PEAK);
         analyzer(c,scale);
         counter(c,has,known);
     }
@@ -134,15 +127,13 @@ final class CassetteCluster extends ClusterKit {
         for(int y=54;y<477;y+=2)fill(c,0,y,800,y+1,y%6==0?0x07ffffff:0x10000000);
         line(c,0,53,800,53,2,0xff888b8b);
         line(c,0,477,800,477,2,0xff101112);
-        line(c,406,65,406,465,1,0xff131517);
-        line(c,407,65,407,465,1,0xff555759);
-        round(c,17,70,401,308,7,0xff676969);
-        round(c,17,69,401,306,7,0xff111214);
-        outline(c,22,74,396,300,5,2,0xff020303);
-        round(c,23,75,395,299,5,0xff090807);
-        line(c,34,302,384,302,1,0xff373837);
+        line(c,406,325,406,465,1,0xff131517);
+        line(c,407,325,407,465,1,0xff555759);
+        round(c,8,55,411,324,6,0xff676969);
+        round(c,8,55,411,322,6,0xff111214);
+        well(c);
         for(int i=0;i<5;i++)
-            bold(c,KEYS[i],KEY_X+KEY_STEP*i+KEY_WIDTH/2,334,13,SILVER,Paint.Align.CENTER);
+            bold(c,KEYS[i],KEY_X+KEY_STEP*i+KEY_WIDTH/2,339,13,SILVER,Paint.Align.CENTER);
         round(c,18,345,401,459,6,0xff646465);
         round(c,18,344,401,457,6,0xff101113);
         round(c,21,347,398,454,5,0xff050506);
@@ -156,15 +147,45 @@ final class CassetteCluster extends ClusterKit {
         return plate;
     }
 
-    /** The pocket is fixed. The spindles travel with the cassette. */
-    private void well(Canvas c,float edge){
-        if(pocket!=null)blit(c,pocket,0,0,480,282,27,61,520,356);
-        else round(c,27,61,520,356,8,0xff151516);
-        // Darken the pocket under the translucent shell before switching to the seated face.
-        if(edge>325)fill(c,27,61,520,356,(Math.round((edge-325)*255/24)<<24)|0x090807);
-        // Narrow contact shadow follows the leading edge down the slot.
-        fill(c,40,edge,508,Math.min(350,edge+12),0x44000000);
-        fill(c,40,edge,508,Math.min(350,edge+5),0x66000000);
+    // Fit the fixed guides around the original 360 x 211.5 cassette. The lamp
+    // and transport stay clear of its edges. This is only painted into the cached panel.
+    private void well(Canvas c){
+        if(pocket==null){round(c,12,59,407,320,5,0xff151516);return;}
+        int[] sx={0,52,120,360,428,480},dx={12,36,116,305,383,407};
+        int[] sy={0,28,89,166,218},dy={59,81,149,209,267};
+        for(int y=0;y<sy.length-1;y++)for(int x=0;x<sx.length-1;x++)
+            blit(c,pocket,sx[x],sy[y],sx[x+1]-sx[x],sy[y+1]-sy[y],
+                    dx[x],dy[y],dx[x+1],dy[y+1]);
+        // The two pinch rollers share a single centre strip to keep their shape.
+        blit(c,pocket,0,218,52,64,12,267,36,320);
+        blit(c,pocket,52,218,376,64,36,267,383,320);
+        blit(c,pocket,428,218,52,64,383,267,407,320);
+    }
+
+    private final Shader lamp=new RadialGradient(209,78,80,
+            new int[]{0xaaffdc89,0x42ffad35,0x00ffad30},new float[]{0,.35f,1},Shader.TileMode.CLAMP);
+    private void cartridge(Canvas c,float raised){
+        float drop=-298*raised;
+        float edge=31+.75f*(349+drop);
+        if(edge<=81)return;
+        c.save();
+        c.clipRect(23,81,395,301);
+        c.save();
+        // Keep the shell, print, label and moving reels in their original coordinates.
+        c.translate(5,31);
+        c.scale(.75f,.75f);
+        c.translate(0,drop);
+        fill(c,42,346,506,356,0x44000000);
+        fill(c,42,346,506,352,0x66000000);
+        drawTape(c);
+        c.restore();
+        if(pocket!=null){
+            // The fixed light falls on the plastic as it passes below the lamp.
+            p.setShader(lamp);
+            fill(c,129,81,289,Math.min(158,edge),0xffffffff);
+            p.setShader(null);
+        }
+        c.restore();
     }
 
     private void counter(Canvas c,boolean has,boolean known){
@@ -441,33 +462,38 @@ final class CassetteCluster extends ClusterKit {
         }
     }
     private Bitmap dial(){
-        Bitmap face=opaqueBitmap(180,127);
+        Bitmap face=opaqueBitmap(360,127);
         Canvas c=new Canvas(face);
-        blit(c,meter,0,0,244,118,0,0,180,127);
-        scaleMarks(c);
+        for(DeckMotion.Scale scale:DeckMotion.Scale.values()){
+            blit(c,meter,0,0,244,118,0,0,180,127);
+            scaleMarks(c,scale);
+            c.translate(180,0);
+        }
         return face;
     }
-    private void scaleMarks(Canvas c){
+    private void scaleMarks(Canvas c,DeckMotion.Scale scale){
         r.set(CX-RAD,CY-RAD,CX+RAD,CY+RAD);
         p.setStyle(Paint.Style.STROKE);
-        float red=DeckMotion.RED_FRACTION;
+        float red=scale.level(scale.marks[scale.marks.length-2]);
         p.setStrokeWidth(1.5f);p.setColor(BLACK);c.drawArc(r,-90+angle(0),SWEEP*red,false,p);
         p.setStrokeWidth(4);p.setColor(RED);c.drawArc(r,-90+angle(red),SWEEP*(1-red),false,p);
         for(int i=0;i<=36;i++){
             float d=angle(i/36f);
-            int color=i>=30?RED:BLACK;
+            int color=i/36f>=red?RED:BLACK;
             boolean numbered=i%6==0;
             float end=RAD+(numbered?8:i%3==0?5:3);
             line(c,px(CX,RAD,d),py(CY,RAD,d),px(CX,end,d),py(CY,end,d),numbered?1.7f:1,color);
-            if(numbered)bold(c,String.valueOf(i-36),px(CX,78,d)+(i==0?5:i<12?-4:i<18?-2:0),py(CY,78,d)+(i==0?0:4),11,color,Paint.Align.CENTER);
+            if(numbered)bold(c,String.valueOf(scale.marks[i/6]),px(CX,78,d)+(i==0?5:i<12?-4:i<18?-2:0),py(CY,78,d)+(i==0?0:4),11,color,Paint.Align.CENTER);
         }
     }
-    private void vu(Canvas c,float x,float n,float reading,String label,String mode){
+    private void vu(Canvas c,float x,float n,float reading,DeckMotion.Scale scale){
         c.save();c.translate(x,71);
-        if(meterFace!=null)blit(c,meterFace,0,0,180,127,0,0,180,127);
-        else{round(c,6,8,174,118,5,FACE);scaleMarks(c);}
-        bold(c,label,CX,82,17,BLACK,Paint.Align.CENTER);
-        bold(c,mode,13,104,12,BLACK,Paint.Align.LEFT);
+        boolean peak=scale==DeckMotion.Scale.PEAK;
+        int left=peak?180:0;
+        if(meterFace!=null)blit(c,meterFace,left,0,180,127,0,0,180,127);
+        else{round(c,6,8,174,118,5,FACE);scaleMarks(c,scale);}
+        bold(c,peak?"PEAK":"VU",CX,82,17,BLACK,Paint.Align.CENTER);
+        bold(c,peak?"HOLD":"RMS",13,104,12,BLACK,Paint.Align.LEFT);
         String sub=Float.isNaN(reading)?"— dB":Float.isInfinite(reading)?"−∞ dB":Fmt.f("%.1f dB",reading);
         bold(c,sub,167,104,12,BLACK,Paint.Align.RIGHT);
         c.clipRect(10,14,170,111);
@@ -477,7 +503,7 @@ final class CassetteCluster extends ClusterKit {
         line(c,px(CX,RAD-11,d),py(CY,RAD-11,d),tx,ty,1.8f,0xffd9381d);
         dot(c,CX,CY,10,BLACK);
         ring(c,CX,CY,8,1,0xffb69166);
-        boolean hot=reading>=-6;
+        boolean hot=scale.hot(reading);
         if(hot)dot(c,158,30,10,0x4aff3c09);
         dot(c,158,30,5,BLACK);
         dot(c,158,30,3.8f,hot?0xffff4322:0xff762917);

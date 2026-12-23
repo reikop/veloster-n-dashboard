@@ -12,11 +12,11 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.7 · System brightness and a music-driven cassette deck
+## v1.20.8 · Retro Audio 10-band EQ and cassette peak meter
 
-[First install · v1.20.5](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [Car update · v1.20.7](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.7) · [v1.20.7 notes (Korean)](docs/releases/v1.20.7.md) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[First install · v1.20.5](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [Car update · v1.20.8](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.8) · [v1.20.8 notes (Korean)](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
-**My Apps → Brightness** sets separate levels for daylight, daytime with the lights on and night across the head unit. **Cassette** adds a 32-band spectrum, RMS and peak meters, and a tape change when you switch albums.
+**My Apps → EQ** offers factory AV bass, mid and treble controls and a separate 10-band curve shared with Winamp and jetAudio. Android output is off by default. **Cassette** keeps the deck lights visible with a tape inserted. The peak lamp now lights at −1 dB.
 
 **For a first installation, install both apps with the [v1.20.5 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5).** Then connect phone tethering and choose **phone icon → 앱 업데이트 → 지금 설치**. Existing v1.19.3 or later installations can upgrade directly. Starting with v1.20.0 the dashboard downloads changed parts first, with a full download if reconstruction fails. Mobile charges may apply.
 
@@ -88,7 +88,7 @@ On supported vehicles, the dashboard requests tyre temperatures by default from 
 
 ## Screens
 
-Version 1.20.7 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+Version 1.20.8 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
 Only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.
 
@@ -96,7 +96,7 @@ Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](
 
 The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
 
-The 25 views show the current interface using the **800×480 Android emulator** and the app’s host renderer. Cassette and My Apps were captured again for v1.20.7. Driving, music and standings use sample data. Fonts may differ in the car.
+The 25 views show the current interface using the **800×480 Android emulator** and the app’s host renderer. Cassette, all five Retro Audio skins and My Apps were captured again for v1.20.8. Driving, music and standings use sample data. Fonts may differ in the car.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -203,7 +203,7 @@ Economy and engine values are estimates calculated from car signals. Keep ECO in
 
 ### Retro Audio
 
-Open **Retro Audio** under Style in the screen list. Tap **Skin** on the player title bar to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. The choice persists across restarts. Music continues during skin changes.
+Open **Retro Audio** under Style in the screen list. Tap **the player logo or title bar** to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. In Winamp, use the player title bar on the left. The choice persists across restarts. Music continues during skin changes.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-1.png" alt="COWON Jet-Audio" width="100%"><br><b>COWON Jet-Audio</b></td><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-2.png" alt="RealPlayer 8" width="100%"><br><b>RealPlayer 8</b></td></tr>
@@ -216,20 +216,25 @@ Tap the **video area** to advance to the next animation. Each player remembers i
 - Windows Media Player cycles through a first-person brick maze, plasma, 3D pipes and a neon tunnel.
 - GOM Player cycles through a midnight highway, a city-pop coastal drive, a winding mountain road and a DVD VIDEO logo that changes colour at each bounce.
 
-Jet-Audio always shows a 32-band spectrum. Tap the Winamp waveform to switch between a white oscilloscope and the spectrum. Windows Media Player and GOM Player fill the entire playback area with animation. In RealPlayer 8, tap the panel to the right of the logo to cycle through audio-reactive Fire, waveform and spectrum. In Winamp, EQ and PL expand the spectrum into the corresponding panel. In the other skins, EQ shows vehicle gauges and PL shows the playlist inside the deck. Tap the same button again to return. The horizontal sliders control sensitivity and decay, including the bass response of the animations.
+Jet-Audio always shows a 32-band spectrum. Tap the Winamp waveform to switch between a white oscilloscope and the spectrum. Windows Media Player and GOM Player fill the entire playback area with animation. In RealPlayer 8, tap the panel to the right of the logo to cycle through audio-reactive Fire, waveform and spectrum. In Winamp, FFT and PL expand the spectrum into the corresponding panel. PL expands the Jet-Audio playlist. In the other three skins, EQ shows vehicle gauges and PL shows the playlist inside the deck. Tap the same button again to return. The visualizer sliders control sensitivity and decay, including the bass response of the animations.
 
-- The EQ panel shows RPM, speed, accelerator, brake pressure, boost, power, torque, oil, coolant and intake temperatures. Tap a gauge to see its name and unit. LIVE shows current readings, PEAK shows maxima observed in this panel and RESET clears them. Audio tone and volume stay unchanged.
+![My Apps with the ROCK preset selected and output off](docs/images/my-apps-eq-en.png)
+
+- Tap **EQ in Winamp or Jet-Audio** to change the ten vertical gauges into 31 Hz–16 kHz faders. Tap again to return to the vehicle gauges. Update both apps so the skins and My Apps can share one curve. Tap **ON** to enable or disable output. While enabled, moving a fader or switching presets applies the new curve immediately. FLAT sets every band to 0 dB. PRESETS cycles through built-in presets and your saved curve. In Jet-Audio you can also use the green buttons below the spectrum. NO FX means the effect is unavailable. BUSY indicates another controller.
+- **My Apps → EQ → Vehicle AV** separately adjusts factory bass, mid and treble (−10 to +10). Changes take effect immediately. Restore initial returns to the values read when the panel opened. AUX and unreadable AV settings are left alone.
+- **My Apps → EQ → Android mix** offers ten bands from 31 Hz to 16 kHz (±10 dB). Start with FLAT, ROCK, POP, JAZZ or BASS, or save and load a custom preset. Editing leaves playback unchanged. **Apply to mix** maps the curve to the available centre frequencies and displays the verified band count. **Turn off** removes the effect. The service can keep it active across screens until stopped, without automatic activation on boot. Editing and saving still work when output control is unavailable. Android EQ can combine with the factory tone settings. Coverage of radio and other sources needs in-car testing.
+- The vehicle gauge panel shows RPM, speed, accelerator, brake pressure, boost, power, torque, oil, coolant and intake temperatures. Tap a gauge to see its name and unit. LIVE shows current readings, PEAK shows maxima observed in this panel and RESET clears them. Audio tone and volume stay unchanged.
 - Tap ESC, TCS, ABS, BRK or TPMS for read-only details. TPMS cycles through pressure, temperature and close. Temperatures appear when valid readings arrive.
 - iPod shows the playback order supplied by the stock iAP2 service. The current row is marked only when the dashboard can identify it. USB lists indexed music by title, independent of folder or shuffle settings. Bluetooth shows recent tracks received from the player.
 - Swipe the list or drag the scrollbar. Tap the track count to return to the current row. When a full list is available, tap the Winamp playlist title or the source label above the list in other skins to switch between that list and recent tracks. Tap a row to scroll a long title. The classic window decorations, file and radio menus, shuffle and repeat indicators are decorative.
-- Retro Audio keeps the last 100 reported tracks per source in memory. Wheel previews are excluded. Pin Retro Audio to keep the history across screen changes. Removing it from favourites or closing the app completely clears the history. The waveform mode, Winamp EQ and PL layout, selected gauge, timer mode and bar settings persist across restarts.
+- Retro Audio keeps the last 100 reported tracks per source in memory. Wheel previews are excluded. Pin Retro Audio to keep the history across screen changes. Removing it from favourites or closing the app completely clears the history. The waveform mode, Winamp gauge, expanded spectrum and PL layout, selected gauge, timer mode and bar settings persist across restarts.
 - Cassette and Retro Audio share one capture path, active only while either view is visible. Graphs stay blank without a signal. On Bluetooth, advancing track timestamps can restart the visualizer even when the reported playback state lags behind.
 
 ### Cassette and Taxi
 
 **Cassette** requests the current track when you open or return to the deck. It picks one of 14 colour families when the source supplies cover art. As the song advances, tape moves from the left reel to the right. The cassette stays in place for tracks on the same album. When the album changes, the tape lifts out and the new one slides in once its cover is ready. If an album name is missing, the deck compares the cover images. It uses a plain cassette when the head unit reports no cover or the image cannot be decoded.
 
-The right panel shows a 32-band spectrum and two meters. When USB, Bluetooth or iPod playback data is available, the left needle shows RMS level and the right holds peaks for 0.2 seconds. Both use dB relative to the capture range of the single waveform supplied by the head unit. The meters show `— dB` when that waveform is unavailable.
+The right panel shows a 32-band spectrum and two meters. When USB, Bluetooth or iPod playback data is available, the left needle shows RMS level and the right holds peaks for 0.1 seconds. The upper half of the peak dial spans −6 to 0 dB. The red lamps light at −6 dB for RMS and −1 dB for peaks. Both use dB relative to the capture range of the single waveform supplied by the head unit. The meters show `— dB` when that waveform is unavailable.
 
 **Taxi** starts a ride at launch when pinned. To turn off automatic rides, move Taxi below the favourites line or hide it in **Settings → Screens**. This stops the meter and fare region lookups. The app also stops listening for GPS fixes when neither Circuit nor its live phone view needs them. Below the line, Taxi starts a new ride each time you open it. It runs two estimates together using the Korean region at departure and the Tokyo tariff. Switch between KR and JP without losing the distance, time or fares. Payment finalises both amounts. Vacant or Cancel clears both.
 

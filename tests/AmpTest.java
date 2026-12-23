@@ -73,8 +73,10 @@ public final class AmpTest {
         s.accept(fft,pcm,44100,750);
         assert s.copyDeck(levels,caps,meters,750)!=null&&Math.abs(meters[0]+6.02)<.01&&meters[0]==meters[1];
         Arrays.fill(pcm,(byte)128);
-        s.accept(fft,pcm,44100,900);
-        assert s.copyDeck(levels,caps,meters,900)!=null&&meters[0]==Float.NEGATIVE_INFINITY&&meters[1]>-7;
+        s.accept(fft,pcm,44100,800);
+        assert s.copyDeck(levels,caps,meters,849)!=null&&meters[0]==Float.NEGATIVE_INFINITY&&meters[1]>-7;
+        // Expire even if the next capture is late.
+        assert s.copyDeck(levels,caps,meters,850)!=null&&meters[1]==Float.NEGATIVE_INFINITY;
         s.accept(fft,pcm,44100,950);
         assert s.copyDeck(levels,caps,meters,950)!=null&&meters[1]==Float.NEGATIVE_INFINITY;
         assert s.copyDeck(levels,caps,meters,1251)==null;
