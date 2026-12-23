@@ -23,6 +23,7 @@ public final class VehicleDash extends View implements Runnable {
     private final PitRenderer renderer=new PitRenderer();
     private AmpCapture ampCapture;
     private AmpLibrary ampQueue;
+    private AmpEq ampEq;
     private boolean adjustingAmp,ampActive;
     private void restoreAmp(){
         NAmpCluster amp=renderer.amp();
@@ -39,6 +40,7 @@ public final class VehicleDash extends View implements Runnable {
     private void stopAmp(){
         if(!ampActive)return;
         ampActive=adjustingAmp=false;
+        if(ampEq!=null)ampEq.show(false);
         mediaReceiver.ampVisible(false);
         ampCapture.select(0);
         if(renderer.amp!=null){
@@ -838,14 +840,19 @@ public final class VehicleDash extends View implements Runnable {
             ampActive=true;
             if(page==DashboardPage.NAMP){
                 if(ampQueue==null){ampQueue=new AmpLibrary();restoreAmp();}
+                NAmpCluster amp=renderer.amp();
+                boolean editing=amp.toneVisible()||amp.skin==RetroAudioFace.JET;
+                if(editing&&ampEq==null)ampEq=new AmpEq(new HubEqPort(activity));
+                if(ampEq!=null)ampEq.show(editing);
+                amp.tone=ampEq;
                 mediaReceiver.ampVisible(true);
                 renderer.amp().preview=mediaReceiver.preview(track.source,now);
                 renderer.amp().setQueue(ampQueue.update(activity.getApplicationContext(),track,now));
-            }
+            }else if(ampEq!=null)ampEq.show(false);
         }else stopAmp();
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
         if(ampActive){
-            if(page==DashboardPage.CASSETTE)renderer.deck().spectrum=ampCapture.select(renderer.deck().session());
+            if(page==DashboardPage.CASSETTE)renderer.deck().spectrum=ampCapture.select(renderer.deck().session(),true);
             else renderer.amp().spectrum=ampCapture.select(renderer.amp().session());
         }
         if(page==DashboardPage.DRAG){

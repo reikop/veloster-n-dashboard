@@ -1008,7 +1008,7 @@ ENTRY_CHECKS = '''package com.veloster.vehicle;
 import static com.veloster.vehicle.DashboardPage.*;
 import android.graphics.Canvas;
 public class EntryChecks {
- public static void checkLayer(PitRenderer renderer,String page,String layer,android.graphics.Bitmap.Config expected)throws Exception{
+ public static android.graphics.Bitmap checkLayer(PitRenderer renderer,String page,String layer,android.graphics.Bitmap.Config expected)throws Exception{
   java.lang.reflect.Field rendererField=PitRenderer.class.getDeclaredField(page);
   rendererField.setAccessible(true);
   Object owner=rendererField.get(renderer);
@@ -1016,6 +1016,7 @@ public class EntryChecks {
   bitmapField.setAccessible(true);
   android.graphics.Bitmap bitmap=(android.graphics.Bitmap)bitmapField.get(owner);
   check(bitmap!=null&&!bitmap.isRecycled()&&bitmap.getConfig()==expected,page+"."+layer+" must use "+expected);
+  return bitmap;
  }
  public static void lazyOverview()throws Exception{
   // The overview, an entry animation, an empty tap and cleanup must not initialize another tab.
@@ -1880,7 +1881,7 @@ public class EntryChecks {
    check(e.goal()==limit,"clamp goal");
   }
  }
- public static void run(Telemetry data){
+ public static void run(Telemetry data)throws Exception{
   ecoGoals();
   taxiPower(data);
   instrumentEditor(data);
@@ -1917,10 +1918,19 @@ public class EntryChecks {
   r.draw(partial,800,480,false,data,3110);
   r.draw(insert,800,480,false,data,3330);
   r.draw(seated,800,480,false,data,4090);
+  // Compare both sockets to the illuminated pocket itself. Its metal rim can be
+  // as bright as a tooth, so a brightness threshold cannot identify a stray reel.
+  android.graphics.Bitmap panel=checkLayer(r,"cassette","panel",android.graphics.Bitmap.Config.RGB_565);
+  for(Canvas first:new Canvas[]{empty,partial}){
+   float phase=first==empty?0:110f/DashMotion.ENTRY_MS;
+   Canvas fixed=new Canvas(800,480);
+   fixed.drawBitmap(panel,0,52,null);
+   entry.begin(fixed,CASSETTE,phase);
+   entry.finish(fixed,CASSETTE,phase,false,null,0,0,null,1);
+   for(int x:new int[]{130,290})for(int i=x-17;i<=x+17;i++)for(int j=163;j<=197;j++)
+    check(first.pixel(i,j)==fixed.pixel(i,j),"reel visible in the empty pocket at "+x);
+  }
   for(int x:new int[]{130,290}){
-   // The ambient entry fade changes brightness, but no pale hub teeth may appear in the empty sockets.
-   for(Canvas first:new Canvas[]{empty,partial})for(int i=x-17;i<=x+17;i++)for(int j=163;j<=197;j++)
-    check((first.pixel(i,j)&255)<115,"reel visible in the empty pocket at "+x);
    int hub=seated.pixel(x,180);
    boolean moving=false;
    for(int y=99;y<154;y++)if(insert.pixel(x,y)==hub) moving=true;
@@ -2021,7 +2031,7 @@ public class LruCache<K,V> extends java.util.LinkedHashMap<K,V> {
         p.write_text(harness)
         sources.append(p)
         if harness is HARNESS: sources.append(ROOT / 'tests/AmpPreview.java')
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','DragBoard','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','NAmpCluster','RetroAudioFace','RetroScenes','AmpQueue','AmpSpectrum','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','DriveRoad','DriveBoard','RankingRefresh','DriveData','LapBoard','LapLog','CourseRecorder','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','DragBoard','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','NAmpCluster','AmpEq','EqCurve','RetroAudioFace','RetroScenes','AmpQueue','AmpSpectrum','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','DriveRoad','DriveBoard','RankingRefresh','DriveData','LapBoard','LapLog','CourseRecorder','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

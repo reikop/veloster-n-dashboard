@@ -11,7 +11,8 @@ VEHICLE = Path(__file__).resolve().parents[1] / 'shared/src/com/veloster/vehicle
 EFFECT = """package android.media.audiofx;
 import java.util.concurrent.CountDownLatch;
 public class Visualizer {
-    public static final int SUCCESS=0;
+    public static final int SUCCESS=0,SCALING_MODE_AS_PLAYED=1;
+    public static volatile int scalingCalls;
     public static final CountDownLatch opened=new CountDownLatch(1),closed=new CountDownLatch(1);
     public static volatile int attempts,releaseCount,disableCount;
     public static volatile boolean loseSession;
@@ -26,6 +27,11 @@ public class Visualizer {
     public int getCaptureSize(){return 512;}
     public static int[] getCaptureSizeRange(){return new int[]{128,1024};}
     public int setCaptureSize(int size){assert !shared&&size==1024;return SUCCESS;}
+    public int setScalingMode(int mode){
+        assert !shared&&mode==SCALING_MODE_AS_PLAYED;
+        if(++scalingCalls==2)throw new IllegalStateException("unsupported");
+        return SUCCESS;
+    }
     public int setEnabled(boolean on){
         assert !shared;
         if(!on)disableCount++;
@@ -40,7 +46,7 @@ public class Visualizer {
         return SUCCESS;
     }
     public int getWaveForm(byte[] data){data[0]=(byte)255;return SUCCESS;}
-    public void release(){releaseCount++;if(!shared)closed.countDown();}
+    public void release(){releaseCount++;if(releaseCount==4)closed.countDown();}
 }
 """
 
@@ -60,16 +66,23 @@ public class AmpCaptureHarness {
     public static void main(String[] args)throws Exception{
         AmpCapture worker=new AmpCapture();
         try{
-            AmpSpectrum s=worker.select(AmpSpectrum.BLUETOOTH);
+            AmpSpectrum s=worker.select(AmpSpectrum.BLUETOOTH,true);
             assert Visualizer.opened.await(2,TimeUnit.SECONDS);
             awaitRate(s,44100);
-            assert Visualizer.attempts==2&&worker.select(13)==s;
+            assert Visualizer.attempts==2&&worker.select(13,true)==s&&Visualizer.scalingCalls==0;
             Visualizer.loseSession=true;
             awaitRate(s,48000);
             assert Visualizer.attempts==3&&Visualizer.releaseCount==1&&Visualizer.disableCount==0;
+            assert Visualizer.scalingCalls==1;
+            AmpSpectrum retro=worker.select(13);
+            assert retro!=s;
+            awaitRate(retro,48000);
+            assert Visualizer.scalingCalls==1;
+            awaitRate(worker.select(13,true),48000);
+            assert Visualizer.scalingCalls==2;
         }finally{worker.select(0);}
         assert Visualizer.closed.await(2,TimeUnit.SECONDS);
-        assert Visualizer.releaseCount==2&&Visualizer.disableCount==1;
+        assert Visualizer.releaseCount==4&&Visualizer.disableCount==3;
     }
 }
 """

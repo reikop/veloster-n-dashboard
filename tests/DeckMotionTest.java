@@ -39,12 +39,21 @@ public final class DeckMotionTest {
             assert n.value()>=0&&n.value()<=1;
         }
         DeckMotion m=new DeckMotion();
-        close(DeckMotion.level(-36),0);
-        close(DeckMotion.level(-18),.5f);
-        close(DeckMotion.level(-6),DeckMotion.RED_FRACTION);
-        close(DeckMotion.level(Float.NaN),0);
-        close(DeckMotion.level(Float.NEGATIVE_INFINITY),0);
-        close(DeckMotion.level(0),1);
+        close(DeckMotion.Scale.RMS.level(-36),0);
+        close(DeckMotion.Scale.RMS.level(-18),.5f);
+        close(DeckMotion.Scale.RMS.level(-6),5f/6);
+        close(DeckMotion.Scale.RMS.level(Float.NaN),0);
+        close(DeckMotion.Scale.RMS.level(Float.NEGATIVE_INFINITY),0);
+        close(DeckMotion.Scale.RMS.level(0),1);
+        DeckMotion.Scale peak=DeckMotion.Scale.PEAK;
+        close(peak.level(-36),0);
+        close(peak.level(-6),.5f);
+        close(peak.level(-2),.75f);
+        close(peak.level(-1),5f/6);
+        close(peak.level(0),1);
+        close(peak.level(Float.NaN),0);
+        assert !peak.hot(-1.01f)&&peak.hot(-1)&&!peak.hot(Float.NaN);
+        assert DeckMotion.Scale.RMS.hot(-6)&&!DeckMotion.Scale.RMS.hot(-6.01f);
         MediaState audio=new MediaState();
         audio.update(1,true,"First",false,null,true,0,true,100000,false,1000);
         audio.playback(1,1);
@@ -52,7 +61,7 @@ public final class DeckMotionTest {
         m.update(1050,audio.snapshot(1050),false);
         assert m.playing&&m.leftAngle==0&&m.rightAngle==0;
         m.update(1100,audio.snapshot(1100),true);
-        m.levels(-18,-6);
+        m.levels(-18,-3);
         assert m.playing&&m.rms.value()>0&&m.peak.value()>m.rms.value();
         assert m.leftRadius()>m.rightRadius()&&Math.abs(m.leftAngle)<Math.abs(m.rightAngle);
         float full=m.leftRadius(),empty=m.rightRadius();

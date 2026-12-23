@@ -13,9 +13,10 @@ final class AmpCapture implements Runnable {
         return target.session==AmpSpectrum.BLUETOOTH?250:4000;
     }
 
-    synchronized AmpSpectrum select(int session){
-        if((current==null?0:current.session)!=session){
-            current=session==0?null:new AmpSpectrum(session);
+    AmpSpectrum select(int session){return select(session,false);}
+    synchronized AmpSpectrum select(int session,boolean cassette){
+        if(current==null?session!=0:current.session!=session||current.cassette!=cassette){
+            current=session==0?null:new AmpSpectrum(session,cassette);
             notifyAll();
             if(worker==null&&current!=null){
                 worker=new Thread(this,"Retro Audio FFT");
@@ -60,6 +61,13 @@ final class AmpCapture implements Runnable {
             byte[] fft=new byte[n],wave=new byte[n];
             if(current!=target)return;
             if(!running){
+                // Normalization can lift quiet passages into the peak meter's red zone.
+                // Leave running effects alone. Unsupported scaling keeps the default capture.
+                if(target.cassette){
+                    try{effect.setScalingMode(Visualizer.SCALING_MODE_AS_PLAYED);}
+                    catch(RuntimeException unsupported){}
+                    catch(LinkageError unsupported){}
+                }
                 if(effect.setEnabled(true)!=Visualizer.SUCCESS)throw new IllegalStateException();
                 enabled=true;
             }

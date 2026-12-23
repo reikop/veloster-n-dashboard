@@ -7,6 +7,7 @@ final class AmpSpectrum {
         return "USB".equals(source)?11:"Bluetooth".equals(source)?BLUETOOTH:"iPod".equals(source)?15:0;
     }
     final int session;
+    final boolean cassette;
     volatile float fall=1;
     private final float[] bars=new float[BANDS],peaks=new float[BANDS];
     private final long[] hold=new long[BANDS];
@@ -28,7 +29,7 @@ final class AmpSpectrum {
     private boolean hasWave;
     // The Visualizer waveform is a single unsigned 8-bit signal. Levels are relative to
     // its capture range, not calibrated SPL or separate left and right channel samples.
-    private float rmsDb,peakDb;
+    private float rmsDb,peakDb,instantDb;
     private long peakUntil;
     private static float db(double amplitude){
         return amplitude>0?(float)(20*Math.log10(amplitude)):Float.NEGATIVE_INFINITY;
@@ -38,11 +39,12 @@ final class AmpSpectrum {
         System.arraycopy(bars,0,levels,0,BANDS);
         System.arraycopy(peaks,0,caps,0,BANDS);
         db[0]=hasWave?rmsDb:Float.NaN;
-        db[1]=hasWave?peakDb:Float.NaN;
+        db[1]=hasWave?(now<peakUntil?peakDb:instantDb):Float.NaN;
         return labels;
     }
     private long stamp=-1;
-    AmpSpectrum(int id){session=id;}
+    AmpSpectrum(int id){this(id,false);}
+    AmpSpectrum(int id,boolean cassette){session=id;this.cassette=cassette;}
 
     // Visualizer stores DC and Nyquist in bytes 0 and 1, then signed real/imaginary pairs.
     synchronized void accept(byte[] fft,byte[] wave,int hz,long now){
@@ -72,9 +74,9 @@ final class AmpSpectrum {
                 sum+=sample*sample;
             }
             rmsDb=db(Math.sqrt(sum/(double)SAMPLES)/128);
-            float instant=db(peak/128f);
-            if(reset||now>=peakUntil||instant>=peakDb){
-                peakDb=instant;peakUntil=now+200;
+            instantDb=db(peak/128f);
+            if(reset||now>=peakUntil||instantDb>=peakDb){
+                peakDb=instantDb;peakUntil=now+100;
             }
         }else peakUntil=0;
         for(int i=0;i<BANDS;i++){

@@ -10,7 +10,7 @@ import android.graphics.drawable.Drawable;
 
 /** Line icons for the head unit. Draw at the requested size without bitmap scaling. */
 final class HubIcon extends Drawable {
-    enum Kind { BRAND, SUN, BACK, NEXT, CLOSE, HELP, WORLD, EDIT, APPS, EDGE, STAR, RADIO, BT,
+    enum Kind { BRAND, EQ, SUN, BACK, NEXT, CLOSE, HELP, WORLD, EDIT, APPS, EDGE, STAR, RADIO, BT,
         UPDATE, USB, ENGINEER, POWER, SETTINGS, STORAGE, CODE, ADD, CHECK }
 
     private final Kind kind;
@@ -51,6 +51,9 @@ final class HubIcon extends Drawable {
         c.scale(getBounds().width()/32f, getBounds().height()/32f);
         path.rewind();
         switch (kind) {
+            case EQ:
+                for(int i=0;i<3;i++){int x=6+i*10;line(c,x,5,x,27);dot(c,x,i==1?11:20,3);}
+                break;
             case SUN:
                 c.drawCircle(16,16,6,paint);
                 for(int i=0;i<8;i++){

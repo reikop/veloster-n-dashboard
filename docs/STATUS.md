@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-23**. Both car apps use **1.20.7**. The first-install packages remain at **1.20.5**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-23**. Both car apps use **1.20.8**. The first-install packages remain at **1.20.5**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -18,6 +18,8 @@ Reviewed **2026-12-23**. Both car apps use **1.20.7**. The first-install package
 The installer checks the live product, SDK and incremental build. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.20.8 (61) and My Apps 1.20.8 (47)](releases/v1.20.8.md) share a 10-band editor. Factory AV tone controls are separate. The cassette deck keeps its lighting and uses a revised peak scale. Playback paths and tone changes in the car still need verification.
 
 [N Dashboard 1.20.7 (60) and My Apps 1.20.7 (46)](releases/v1.20.7.md) add cassette meters, album changes and optional system brightness profiles. Host tests used synthetic playback, a simulated display service and an 800×480 emulator. Actual source availability, illumination polarity, panel brightness and startup still need in-car checks.
 
@@ -80,6 +82,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-23 · [1.20.8 변경 내역](releases/v1.20.8.md)**
+
+N 계기판 1.20.8(61)과 내 앱 1.20.8(47)이 10밴드 설정을 공유합니다. 순정 AV 3밴드는 별도로 조절합니다. 카세트 데크 조명과 피크 눈금을 개선했습니다. 음원별 실제 효과는 실차 확인 전입니다.
 
 **2026-12-23 · [1.20.7 변경 내역](releases/v1.20.7.md)**
 

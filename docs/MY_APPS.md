@@ -16,11 +16,19 @@ Installation hashes and reopening from the factory home screen were checked with
 
 ![My Apps home with shortcuts](images/my-apps-en.png)
 
-The 1.20.7 layout was captured in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. Earlier releases may have a different layout.
+The 1.20.8 layout was captured in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. Earlier releases may have a different layout.
 
 - Tap **N Dashboard** on the left to launch it. The animated needle is decorative.
 - The right side shows up to four apps per page. Change pages with the arrows. Use **Edit app list** to choose apps or **Add your favorite apps** if the list is empty.
 - Open **Help** for shortcut recovery instructions. Use the upper left arrow to return from **System** or a tool.
+
+## Equalizer
+
+Open **EQ** at the top of My Apps. Android mix starts off. Edit or save the 10-band curve, then choose **Apply to mix**. Check how many bands the device reports. Use **Turn off** to stop. The effect stays off after reboot. Winamp and jetAudio share the curve.
+
+**Vehicle AV** changes factory bass, mid and treble immediately. **Restore initial** restores the values read when opening the panel. The controls are unavailable on AUX or when the values cannot be verified.
+
+![My Apps with the ROCK preset selected and output off](images/my-apps-eq-en.png)
 
 ## Brightness
 
