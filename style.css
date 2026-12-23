@@ -2412,7 +2412,7 @@ dialog::backdrop {
 .brightness-guide figure {
   margin: 0;
 }
-.brightness-guide .brightness-preview {
+.brightness-guide img {
   display: block;
   width: 100%;
   height: auto;

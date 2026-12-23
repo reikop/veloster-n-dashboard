@@ -55,7 +55,7 @@
     ],
     ['df', '오프닝과 엔딩을 눌러 바늘의 움직임과 조명이 켜지는 순서를 비교해 보세요.'],
     ['eco', '원형 게이지의 12시 방향이 평균입니다. 왼쪽은 연료 절약, 오른쪽은 소비 증가를 뜻합니다. 오른쪽 위에서 예상 연료비를 확인하세요.'],
-    ['namp', 'Winamp, 제트오디오, RealPlayer 8, Windows Media Player, 곰플레이어 순서입니다. 11초부터 미로와 고속도로 등 영상 8종이 이어집니다. 실제 앱에서는 스킨과 영상 부분을 눌러 바꿉니다.'],
+    ['namp', 'Winamp, 제트오디오, RealPlayer 8, Windows Media Player, 곰플레이어 순서입니다. 11초부터 미로와 고속도로 등 영상 8종이 이어집니다. 로고나 제목줄을 누르면 스킨이 바뀌고 영상 부분을 누르면 다음 장면이 나옵니다.'],
   ];
   // RacerGauges.Tracks. Each ending finishes 0.5 seconds before the loop restarts.
   const track = byId('track');
@@ -195,7 +195,7 @@
     scenes.hidden = mode !== 11;
     apex.hidden = mode !== 22;
     note.textContent = normalNote;
-    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' ? '?v=1.20.7' : '');
+    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'namp' ? '?v=1.20.8' : '');
     if (video.getAttribute('src') !== source) {
       cancelAnimationFrame(frame);
       pending = t;
