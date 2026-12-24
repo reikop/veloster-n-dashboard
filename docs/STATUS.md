@@ -19,7 +19,7 @@ The installer checks the live product, SDK and incremental build. A generic firm
 
 ## Current release
 
-[N Dashboard 1.20.10 (62) and My Apps 1.20.10 (48)](releases/v1.20.10.md) include the setup guide, speed source selection, Retro Audio swipes and a shared EQ, cassette auto-reverse, navigation keyboard settings and corrected brightness levels. Host and emulator checks do not establish in-car operation.
+[N Dashboard 1.20.10 (62) and My Apps 1.20.10 (48)](releases/v1.20.10.md) include the setup guide, speed source selection, Retro Audio swipes and a shared EQ, cassette auto-reverse and corrected brightness levels. Host and emulator checks do not establish in-car operation.
 
 [N Dashboard 1.20.8 (61) and My Apps 1.20.8 (47)](releases/v1.20.8.md) share a 10-band editor. Factory AV tone controls are separate. The cassette deck keeps its lighting and uses a revised peak scale. Playback paths and tone changes in the car still need verification.
 
@@ -87,7 +87,7 @@ The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module,
 
 **2026-12-24 · [1.20.10 변경 내역](releases/v1.20.10.md)**
 
-N 계기판 1.20.10(62)과 내 앱 1.20.10(48)의 전체 설치판입니다. 첫 설치 안내, 차속 선택, 레트로오디오 스와이프·EQ, 카세트 오토리버스, 내비 키보드와 밝기 보정을 반영했습니다. 호스트와 에뮬레이터에서 확인했으며 실차 확인 전입니다.
+N 계기판 1.20.10(62)과 내 앱 1.20.10(48)의 전체 설치판입니다. 첫 설치 안내, 차속 선택, 레트로오디오 스와이프·EQ, 카세트 오토리버스와 밝기 보정을 반영했습니다. 호스트와 에뮬레이터에서 확인했으며 실차 확인 전입니다.
 
 **2026-12-23 · [1.20.8 변경 내역](releases/v1.20.8.md)**
 

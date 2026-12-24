@@ -47,10 +47,6 @@ The Korean taxi meter has a revised face, controls and a vacant, reserved and of
 | ![N Carbon and the team wheel picker](docs/images/f1-wheels-en.png) | ![Dashboard shortcut and favourite apps](docs/images/my-apps-en.png) |
 | Tap the logo to choose a wheel. Hold a small instrument to change its reading. | Open the dashboard on the left. Pick an app or a tool on the right. [Edit app list](docs/images/my-apps-editor-en.png) |
 
-In **My Apps**, select **Navigation keyboard** next to Tools, choose both layouts and tap **Apply to navigation**. If the service is unavailable, the button is disabled. Changes on a real head unit and after a restart are unverified.
-
-![Navigation keyboard settings in the emulator](docs/images/my-apps-keyboard-en.png)
-
 ### System display brightness
 
 ![Factory settings and three brightness levels in My Apps](docs/images/my-apps-brightness-en.png)
@@ -100,7 +96,7 @@ Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](
 
 The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
 
-The 25 views show the current interface using the **800×480 Android emulator** and the app’s host renderer. Cassette, all five Retro Audio skins and My Apps were captured again for v1.20.10. Driving, music and standings use sample data. Fonts may differ in the car.
+The 25 views show the current interface using the **800×480 Android emulator** and the app’s host renderer. The Cassette and five Retro Audio screenshots show v1.20.10. The My Apps home screen shows the next OTA build. Driving, music and standings use sample data. Fonts may differ in the car.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
