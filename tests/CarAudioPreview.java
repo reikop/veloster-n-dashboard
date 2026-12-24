@@ -1,0 +1,163 @@
+package com.veloster.vehicle;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import com.veloster.i18n.UiText;
+
+/** Host-only synthetic Visualizer captures. No audio files or device services. */
+public final class CarAudioPreview {
+    private static final int PAGE=DashboardPage.CAR_AUDIO, SKINS=6;
+    private static final Telemetry DATA=new Telemetry();
+
+    private static void check(boolean ok,String message){
+        if(!ok)throw new AssertionError("Car Audio: "+message);
+    }
+
+    private static Canvas frame(PitRenderer r,MediaState media,long now,int height){
+        Canvas c=new Canvas(800,height);
+        r.draw(c,800,height,false,DATA,now,6500,false,media.snapshot(now));
+        return c;
+    }
+
+    // Sparse real/imaginary bins of a 1024-point FFT plus signed excursions about 128.
+    // Two samples put some peak markers slightly above the falling columns.
+    private static AmpSpectrum capture(int session,long now){
+        int[] bins={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,18,21,28,32,40,47,57,68,82,101,123,151,178,217,265,310,395};
+        int[] gains={3,8,18,34,47,31,12,16,21,14,28,22,29,16,12,8,12,7,6,12,19,37,22,14,6,2,4,9,12,6,3,1};
+        byte[] fft=new byte[1024],wave=new byte[1024];
+        java.util.Random noise=new java.util.Random(730);
+        for(int i=0;i<wave.length;i++)wave[i]=(byte)(128+noise.nextInt(111)-55+noise.nextInt(71)-35);
+        AmpSpectrum input=new AmpSpectrum(session,true);
+        for(int pass=0;pass<2;pass++){
+            for(int i=0;i<bins.length;i++){
+                int value=pass==0&&i%3!=1?gains[i]*2:gains[i];
+                fft[bins[i]*2]=(byte)value;
+                fft[bins[i]*2+1]=(byte)(-value/3);
+            }
+            input.accept(fft,wave,44100,now-100+100*pass);
+        }
+        return input;
+    }
+
+    private static MediaState track(int source,boolean english){
+        MediaState media=new MediaState();
+        media.update(source,true,english?"Midnight City":"사건의 지평선",true,english?"M83":"윤하",
+                true,83000,true,english?243000:300000,false,1000);
+        media.playback(source,1);
+        return media;
+    }
+
+    private static int differences(Canvas a,Canvas b){
+        int count=0;
+        for(int y=65;y<411;y+=4)for(int x=16;x<784;x+=4)if(a.pixel(x,y)!=b.pixel(x,y))count++;
+        return count;
+    }
+
+    private static void displays(PitRenderer r,MediaState media,int skin,long now,String folder)throws Exception{
+        CarAudioCluster deck=r.carAudio();
+        int original=deck.layout(),mode=deck.mode;
+        Bitmap panel=deck.panel;
+        check(panel!=null&&panel.getConfig()==Bitmap.Config.RGB_565,"cached receiver face");
+        for(int i=1;i<=3;i++){
+            check(r.screenTap(PAGE,430,160)&&deck.mode==(mode+i)%3,"cycle display on skin "+skin);
+            check(panel.isRecycled(),"release previous display");
+            Canvas next=frame(r,media,now,480);
+            if(i!=3)next.write(folder+"/car-audio-"+skin+"-mode-"+i+".png");
+            panel=deck.panel;
+        }
+        check(deck.layout()==original,"display round trip");
+        check(r.screenTap(PAGE,deck.deck.lightX,deck.deck.lightY)&&deck.light==1,"illumination "+skin);
+        check(r.screenTap(PAGE,deck.deck.dispX,deck.deck.dispY)&&deck.mode!=mode,"physical display control "+skin);
+        int saved=deck.layout();
+        check(deck.swipe(-140,0)&&deck.light==0,"other presets keep their colours");
+        check(deck.swipe(140,0)&&deck.layout()==saved&&deck.light==1,"return to customised skin");
+        deck.restore(original);
+        deck.restore(saved);
+        check(deck.layout()==saved&&deck.mode!=mode&&deck.light==1,"restore display and illumination");
+        deck.restore(original);
+    }
+
+    private static void controls(PitRenderer r,int skin){
+        CarAudioCluster deck=r.carAudio();
+        for(int i=0;i<3;i++){
+            check(r.screenTap(PAGE,514+93*i,448),"transport "+i+" on skin "+skin);
+            check(deck.consume()==i-1&&deck.consume()==NAmpCluster.NONE,"consume transport once");
+        }
+        int original=deck.layout();
+        deck.restore((skin+1)%SKINS);
+        check(r.screenTap(PAGE,36+68*skin,448)&&deck.layout()==original,"preset "+skin);
+        check(!deck.swipe(15,0)&&!deck.swipe(30,160)&&deck.layout()==original,"ignore short and vertical gestures");
+        check(deck.swipe(-140,0)&&deck.layout()%8==(skin+1)%SKINS,"swipe forward "+skin);
+        check(deck.swipe(140,0)&&deck.layout()==original,"swipe back "+skin);
+        check(deck.consume()==NAmpCluster.NONE,"display controls do not send transport");
+    }
+
+    public static void render(String folder)throws Exception{
+        UiText.configure("ko","ko");
+        DashboardPage.setCurrent(PAGE);
+        PitRenderer r=new PitRenderer();
+        r.setPage(PAGE);
+        r.setTabScroll(DashboardPage.reveal(PAGE,0));
+        CarAudioCluster deck=r.carAudio();
+        deck.restore(-1);
+        check(deck.layout()==0,"invalid preference falls back to default");
+        check(r.screenTap(PAGE,749,167)&&!deck.hold,"peak hold off");
+        check(r.screenTap(PAGE,240,448)&&!deck.hold,"peak hold is shared");
+        check(r.screenTap(PAGE,749,181)&&deck.hold,"peak hold on");
+        deck.restore(0);
+        Canvas idle=frame(r,new MediaState(),900,480);
+        check(deck.session()==0&&r.amp==null,"no capture or Retro Audio for an idle receiver");
+        idle.write(folder+"/car-audio-idle.png");
+        MediaState media=track(1,false);
+        for(int skin=0;skin<SKINS;skin++){
+            check(deck.layout()%8==skin,"current skin "+skin);
+            UiText.configure("ko","ko");
+            long now=1100+skin*500;
+            deck.spectrum=capture(13,now);
+            Canvas live=frame(r,media,now,480);
+            check(deck.session()==13&&live.texts.contains("사건의 지평선")&&live.texts.contains("윤하"),
+                    "Bluetooth session and metadata "+skin);
+            check(deck.showsMusic()&&deck.ownsMediaToggle(),"no extra media button or track popup");
+            live.write(folder+"/car-audio-"+skin+".png");
+            UiText.configure("en","en");
+            frame(r,track(1,true),now,480).write(folder+"/car-audio-"+skin+"-en.png");
+            UiText.configure("ko","ko");
+            frame(r,media,now,425).write(folder+"/car-audio-"+skin+"-short.png");
+            displays(r,media,skin,now,folder);
+            Canvas stale=frame(r,media,now+350,480);
+            if(skin==0)stale.write(folder+"/car-audio-stale.png");
+            check(differences(live,stale)>100,"expired capture must clear the analyser "+skin);
+            deck.spectrum=capture(11,now+350);
+            Canvas foreign=frame(r,media,now+350,480);
+            check(differences(stale,foreign)==0,"reject another source's capture "+skin);
+            controls(r,skin);
+            deck.swipe(-140,0);
+        }
+        deck.spectrum=capture(13,4200);
+        media.playback(1,0);
+        frame(r,media,4200,480).write(folder+"/car-audio-paused.png");
+        check(deck.session()==0,"release capture on pause");
+        int[] sessions={11,13,15,0,0}; // USB, Bluetooth, iPod, CarPlay, Android Auto
+        for(int i=0;i<sessions.length;i++){
+            frame(r,track(i,true),4300+i*10,480);
+            check(deck.session()==sessions[i],"playback source "+i);
+        }
+        r.setListOpen(true);
+        for(String lang:new String[]{"ko","en"}){
+            UiText.configure(lang,lang);
+            Canvas menu=frame(r,media,4500,480);
+            menu.write(folder+"/car-audio-menu-"+lang+".png");
+            String name=lang.equals("ko")?"카오디오":"Car Audio";
+            check(java.util.Collections.frequency(menu.texts,name)>=2,"tab and picker label "+name);
+        }
+        r.trim(-1);
+        check(deck.spectrum==null&&deck.panel==null&&deck.column==null,"release capture and graphics on trim");
+        DashboardPage.setCurrent(DashboardPage.OVERVIEW);
+        UiText.configure("en","en");
+    }
+
+    public static void main(String[] args)throws Exception{
+        render(args[0]);
+        System.out.println("PASS: Car Audio skins, controls, playback sessions and signal loss");
+    }
+}

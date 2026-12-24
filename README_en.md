@@ -209,9 +209,17 @@ An explicit choice applies to dashboard, floating and Neon Drive speed displays,
 
 ![Speed source selection](docs/images/speed-source-en.png)
 
+### Car Audio · next OTA preview
+
+The development build adds **Car Audio** as screen 26. Open the [Audio group](docs/CAR_AUDIO.md#english) in the screen list for Cassette, Retro Audio and Car Audio. The published v1.20.10 release still has 25 screens.
+
+![Default receiver and 32-band display](docs/images/car-audio/night-en.png)
+
+Tap **1–6** or swipe horizontally to switch between [six receivers](docs/CAR_AUDIO.md#english). Tap the analyzer to cycle through bars, mirrored bars and twin meters. **ILLUM** changes the lighting. Each receiver remembers its display and color.
+
 ### Retro Audio
 
-Open **Retro Audio** under Style in the screen list. Swipe left for the next skin or right for the previous one. Start away from buttons and sliders. In the playlist, swipe horizontally to change skins or vertically to scroll. Tap **the player logo or title bar** to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. In Winamp, use the player title bar on the left. The choice persists across restarts. Music continues during skin changes.
+Open **Retro Audio** under Audio in the screen list. In v1.20.10, look under Style. Swipe left for the next skin or right for the previous one. Start away from buttons and sliders. In the playlist, swipe horizontally to change skins or vertically to scroll. Tap **the player logo or title bar** to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. In Winamp, use the player title bar on the left. The choice persists across restarts. Music continues during skin changes.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-1.png" alt="COWON Jet-Audio" width="100%"><br><b>COWON Jet-Audio</b></td><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-2.png" alt="RealPlayer 8" width="100%"><br><b>RealPlayer 8</b></td></tr>
@@ -235,7 +243,7 @@ Jet-Audio always shows a 32-band spectrum. Tap the Winamp waveform to switch bet
 - iPod shows the playback order supplied by the stock iAP2 service. The current row is marked only when the dashboard can identify it. USB lists indexed music by title, independent of folder or shuffle settings. Bluetooth shows recent tracks received from the player.
 - Swipe the list or drag the scrollbar. Tap the track count to return to the current row. When a full list is available, tap the Winamp playlist title or the source label above the list in other skins to switch between that list and recent tracks. Tap a row to scroll a long title. The classic window decorations, file and radio menus, shuffle and repeat indicators are decorative.
 - Retro Audio keeps the last 100 reported tracks per source in memory. Wheel previews are excluded. Pin Retro Audio to keep the history across screen changes. Removing it from favourites or closing the app completely clears the history. The waveform mode, Winamp EQ, expanded spectrum and PL layout, timer mode and bar settings persist across restarts.
-- Cassette and Retro Audio share one capture path, active only while either view is visible. Graphs stay blank without a signal. On Bluetooth, advancing track timestamps can restart the visualizer even when the reported playback state lags behind.
+- Cassette, Retro Audio and Car Audio share one capture path, active only while one of these screens is visible. Graphs stay blank without a signal. On Bluetooth, advancing track timestamps can restart the visualizer even when the reported playback state lags behind.
 
 ### Cassette and Taxi
 

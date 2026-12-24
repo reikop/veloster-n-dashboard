@@ -12,7 +12,13 @@ GRAPHICS = {
  public static Bitmap createScaledBitmap(Bitmap b,int w,int h,boolean filter){Bitmap x=new Bitmap(w,h);java.awt.Graphics2D g=x.image.createGraphics();g.setComposite(java.awt.AlphaComposite.Src);if(filter)g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);g.drawImage(b.image,0,0,w,h,null);g.dispose();return x;}public void recycle(){recycled=true;}public boolean isRecycled(){return recycled;}public void eraseColor(int c){for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++)image.setRGB(x,y,c);}java.awt.image.BufferedImage image;public Bitmap(int w,int h){this(w,h,Config.ARGB_8888);java.awt.Graphics2D g=image.createGraphics();g.setPaint(new java.awt.GradientPaint(0,0,new java.awt.Color(0x285c74),w,h,new java.awt.Color(0xc86757)));g.fillRect(0,0,w,h);g.setColor(java.awt.Color.WHITE);g.setFont(new java.awt.Font("Dialog",1,18));g.drawString("ARTWORK PREVIEW",16,h/2);g.dispose();}public int getWidth(){return image.getWidth();}public int getHeight(){return image.getHeight();}public void getPixels(int[] px,int off,int stride,int x,int y,int w,int h){image.getRGB(x,y,w,h,px,off,stride);}}''',
 'Rect': '''public class Rect{public int left,top,right,bottom;public Rect(){}public Rect(int a,int b,int c,int d){set(a,b,c,d);}public void set(int a,int b,int c,int d){left=a;top=b;right=c;bottom=d;}}''',
 'RectF': '''public class RectF {float l,t,r,b;public float left,top,right,bottom;public RectF(){}public RectF(float a,float y,float c,float d){set(a,y,c,d);}public void set(float a,float y,float c,float d){l=left=a;t=top=y;r=right=c;b=bottom=d;}public boolean contains(float x,float y){return x>=l&&x<r&&y>=t&&y<b;}public float centerX(){return (l+r)/2;}public float centerY(){return (t+b)/2;}public float width(){return r-l;}public float height(){return b-t;}}''',
-'Typeface': '''public class Typeface {public boolean bold;private Typeface(boolean b){bold=b;}public static final int NORMAL=0,BOLD=1;public static Typeface DEFAULT=new Typeface(false),DEFAULT_BOLD=new Typeface(true),MONOSPACE=new Typeface(false);public static Typeface create(Typeface f,int style){return style==BOLD?DEFAULT_BOLD:DEFAULT;}}''',
+'Typeface': '''public class Typeface {
+ public static final int NORMAL=0,BOLD=1,ITALIC=2,BOLD_ITALIC=3;
+ final int style;
+ private Typeface(int style){this.style=style;}
+ public static final Typeface DEFAULT=new Typeface(NORMAL),DEFAULT_BOLD=new Typeface(BOLD),MONOSPACE=new Typeface(NORMAL);
+ public static Typeface create(Typeface f,int style){return style==BOLD?DEFAULT_BOLD:style==NORMAL?DEFAULT:new Typeface(style);}
+}''',
 'Matrix': '''public class Matrix {
  float x,y;
  public void setTranslate(float a,float b){x=a;y=b;}
@@ -20,6 +26,13 @@ GRAPHICS = {
 'Shader': '''public class Shader {
  public enum TileMode {CLAMP}
  java.awt.Paint paint;
+ // Android spaces the colours evenly when the positions array is omitted.
+ static float[] positions(int count,float[] at){
+  if(at!=null)return at;
+  float[] result=new float[count];
+  for(int i=0;i<count;i++)result[i]=(float)i/(count-1);
+  return result;
+ }
  static java.awt.Color[] colors(int[] argb){
   java.awt.Color[] result=new java.awt.Color[argb.length];
   for(int i=0;i<argb.length;i++)result[i]=new java.awt.Color(argb[i],true);
@@ -56,7 +69,7 @@ GRAPHICS = {
   this(a,b,c,d,new int[]{x,y},new float[]{0,1},t);
  }
  public LinearGradient(float a,float b,float c,float d,int[] argb,float[] at,TileMode t){
-  x0=a;y0=b;x1=c;y1=d;stops=at;shades=colors(argb);setLocalMatrix(new Matrix());
+  x0=a;y0=b;x1=c;y1=d;stops=positions(argb.length,at);shades=colors(argb);setLocalMatrix(new Matrix());
  }
  public void setLocalMatrix(Matrix m){
   paint=new java.awt.LinearGradientPaint(x0+m.x,y0+m.y,x1+m.x,y1+m.y,stops,shades);
@@ -64,7 +77,7 @@ GRAPHICS = {
 }''',
 'RadialGradient': '''public class RadialGradient extends Shader {
  public RadialGradient(float a,float b,float r,int[] argb,float[] at,TileMode t){
-  paint=new java.awt.RadialGradientPaint(a,b,r,at,colors(argb));
+  paint=new java.awt.RadialGradientPaint(a,b,r,positions(argb.length,at),colors(argb));
  }
 }''',
 'Paint': '''public class Paint {
@@ -72,7 +85,7 @@ GRAPHICS = {
  public enum Style{FILL,STROKE}public enum Cap{BUTT,ROUND,SQUARE}public enum Join{MITER,ROUND,BEVEL}Cap cap=Cap.BUTT;public void setStrokeCap(Cap c){cap=c;}public void setStrokeJoin(Join j){}public void setAntiAlias(boolean b){}public void setFilterBitmap(boolean b){}public void setAlpha(int a){color=(color&0xffffff)|(a<<24);}public int getColor(){return color;}public Paint(){}public Paint(int f){} public void setColor(int c){color=c;}public void setTextSize(float s){size=s;}public void setTypeface(Typeface t){type=t;}
  public ColorMatrixColorFilter filter;public void setColorFilter(ColorMatrixColorFilter f){filter=f;}
  public void setShader(Shader s){shader=s;}public void setStyle(Style s){style=s;}public void setStrokeWidth(float w){width=w;}
- java.awt.Font font(){return new java.awt.Font("Dialog",type.bold?java.awt.Font.BOLD:java.awt.Font.PLAIN,12).deriveFont(size);}
+ java.awt.Font font(){return new java.awt.Font("Dialog",type.style,12).deriveFont(size);}
  public float ascent(){return -.8f*size;}public float descent(){return .2f*size;}
  public float measureText(String s){return (float)font().getStringBounds(s,new java.awt.font.FontRenderContext(null,true,true)).getWidth();}
  void apply(java.awt.Graphics2D g){g.setPaint(filter!=null&&shader instanceof BitmapShader?filter.apply((java.awt.TexturePaint)shader.paint):shader!=null?shader.paint:new java.awt.Color(color,true));g.setFont(font());g.setStroke(new java.awt.BasicStroke(width,cap==Cap.ROUND?1:cap==Cap.SQUARE?2:0,0));}

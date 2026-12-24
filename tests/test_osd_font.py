@@ -23,7 +23,7 @@ EXTRAS = {
  public static Typeface createFromAsset(android.content.res.AssetManager a,String name){
   assert a!=null && "pixel/Galmuri11-Bold.ttf".equals(name);
   loads++;if(Boolean.getBoolean("missing"))throw new RuntimeException();
-  return new Typeface(true);
+  return new Typeface(BOLD);
  }''',
     'Bitmap': '''public Bitmap extractAlpha(Paint p,int[] off){return this;}
  public static Bitmap createBitmap(int[] px,int w,int h,Config c){return new Bitmap(w,h);}''',

@@ -118,6 +118,10 @@ final class PageCeremony {
                 rail(c,286,782,193,delay(t,.12f),ICE);
                 rail(c,286,782,343,delay(t,.23f),accent);
                 break;
+            case CAR_AUDIO:
+                rail(c,20,780,58,t,WHITE);
+                rail(c,20,780,474,delay(t,.14f),WHITE);
+                break;
             case NAMP:
                 rail(c,30,440,69,t,GOLD);
                 rail(c,512,746,69,delay(t,.11f),GOLD);

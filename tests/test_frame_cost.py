@@ -131,7 +131,7 @@ public final class FrameCost {
  }
  public static void main(String[] args)throws Exception{
   com.veloster.i18n.UiText.configure("ko","ko");boolean why=args.length>1;
-  String[] names={"overview","f1","gauges","graphs","performance","taxi","records","race","lambda","tacho","neon","night","","hud","gcircle","warp","drag","cassette","show","circuit","car3d","retro","apex","racer","eco","namp"};
+  String[] names={"overview","f1","gauges","graphs","performance","taxi","records","race","lambda","tacho","neon","night","","hud","gcircle","warp","drag","cassette","show","circuit","car3d","retro","apex","racer","eco","namp","car_audio"};
   java.util.List<String> runs=new java.util.ArrayList<String>();
   for(int i=0;i<names.length;i++)if(i!=DashboardPage.NEON&&i!=DashboardPage.CAR3D&&names[i].length()>0)runs.add(names[i]);
   for(int i=2;i<=9;i++)runs.add("retro-"+i);
@@ -210,7 +210,7 @@ class FrameCostTests(unittest.TestCase):
     def test_screens_reuse_their_shapes(self):
         """A full 800 x 480 screen is 384 kpx. Before this check three screens redrew 1,000 to 2,900 kpx every frame."""
         rows = [line.split() for line in measure().splitlines()]
-        self.assertEqual(36, len(rows))
+        self.assertEqual(37, len(rows))
         for row in rows:
             name, steady, entry = row[0], float(row[4]), float(row[7])
             self.assertLess(steady, 10, name + ': new shapes every frame')

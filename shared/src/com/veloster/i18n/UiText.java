@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1538);
+        static final Map<String,String> EN=new HashMap<String,String>(1542);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -730,6 +730,8 @@ public final class UiText {
             EN.put("영업용","Commercial");
             EN.put("옆","Side");
             EN.put("예상","PREDICTED");
+            EN.put("오디오","Audio");
+            EN.put("오디오 데크 6종","6 deck styles");
             EN.put("오류가 나면 앱 내부 진단 기록에 남습니다 (차량 값·음원 정보 제외).","Errors go to the app's private diagnostic record (no vehicle values or track info).");
             EN.put("오른쪽","Right");
             EN.put("오른쪽 ","Right ");
@@ -1019,6 +1021,7 @@ public final class UiText {
             EN.put("카드를 끌어 위치 변경","Drag the card to move it");
             EN.put("카세트","Cassette");
             EN.put("카세트 덱·VU 미터","Cassette deck · VU meters");
+            EN.put("카오디오","Car Audio");
             EN.put("칸"," cells");
             EN.put("칸 내용","Cell readings");
             EN.put("칸 막대","Segments");
