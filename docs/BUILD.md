@@ -86,5 +86,7 @@ The AVRCP Cover Art and SystemUI experiment sources, and the wireless CarPlay, U
 
 - **CI (`.github/workflows/ci.yml`)**: main에 올리거나 PR을 열 때마다 버전 일치(`scripts/check_versions.py`), 번역, 호스트 시험, 두 앱 빌드(서명 전)를 돌립니다.
 - **릴리스**는 Ubuntu에서 두 앱을 빌드하고 `USB_UPDATE_KEY`로 OTA 묶음과 차량용 안내를 서명합니다. `scripts/build_release.sh`에서 차량의 검증 코드로 확인하고, 버전 태그를 올렸을 때만 세 파일을 게시합니다. 수동 실행은 시험용 Actions 산출물을 만듭니다.
+- **다음 전체 설치판 v1.20.10**은 예외로 macOS에서 위 빌드에 더해 Windows·macOS·Linux·Android 설치기, Windows·macOS USB 도구, 웹 미리보기와 독립 영수증 인식기를 모두 만듭니다. `scripts/build_full_install.sh`는 OTA와 같은 서명 APK 두 개를 설치기에 넣고, `scripts/release_assets.py`는 파일 10개와 체크섬이 모두 준비됐는지 확인합니다. 최초 설치부터 블루투스·OTA 안내를 포함합니다.
+- **수동 전체 시험 빌드**는 Release의 `full_install`을 켭니다. 소스가 1.20.10일 때만 실행하며 Actions 산출물만 저장합니다. 수동 실행은 태그·GitHub Release·N Drive 웹을 게시하지 않습니다. 이 설정 준비 자체도 릴리스 실행을 뜻하지 않습니다.
 - **검증**은 별도 Linux 실행기에서 태그의 APK를 다시 빌드해 공개 ZIP의 두 APK와 비교합니다. N Drive 웹은 별도 작업으로 배포합니다.
-- **버전**은 차량 앱 매니페스트 두 곳의 versionName과 versionCode를 올립니다. 휴대폰 설치기의 `Flow.VERSION`과 PC 설치기 버전은 마지막 전체 설치판 1.20.5로 유지합니다.
+- **버전**은 차량 앱 매니페스트 두 곳의 versionName과 versionCode를 올립니다. 1.20.10을 준비할 때 휴대폰 설치기의 `Flow.VERSION`과 PC 설치기 버전도 1.20.10으로 함께 올립니다. 이후 OTA에서는 설치기 버전을 1.20.10으로 유지합니다. 현재 소스 버전과 공개 다운로드는 아직 1.20.8 / 최초 설치판 1.20.5입니다. 다운로드 링크는 v1.20.10을 실제 게시할 때 변경합니다.

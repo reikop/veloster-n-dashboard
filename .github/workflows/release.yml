@@ -1,23 +1,51 @@
-# Version tags publish the signed car update and its checksums. Manual runs build a test update.
-# v1.20.5 is the last first-install download. N Drive deploys separately.
+# Version tags publish the signed car update; v1.20.10 also refreshes all first-install packages and USB tools.
+# Manual runs only upload test artifacts, including when full_install is selected. N Drive deploys separately.
 name: Release
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
+    inputs:
+      full_install:
+        description: 'Build all v1.20.10 installers and USB tools as test artifacts'
+        type: boolean
+        default: false
 permissions:
   contents: write
   id-token: write       # artifact attestations (Sigstore), SECURITY.md section 1
   attestations: write
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.ref_name == 'v1.20.10' || inputs.full_install == true) && 'macos-latest' || 'ubuntu-latest' }}
+    env:
+      FULL_INSTALL: ${{ github.ref_name == 'v1.20.10' || inputs.full_install == true }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: android-actions/setup-android@v3
         with: { packages: 'build-tools;34.0.0' }
+      - name: Check the complete installer version
+        if: env.FULL_INSTALL == 'true'
+        run: test "$(python3 scripts/check_versions.py)" = 1.20.10
+      - name: Phone installer SDK
+        if: env.FULL_INSTALL == 'true'
+        run: sdkmanager 'platforms;android-34'
+      - uses: actions/setup-go@v5
+        if: env.FULL_INSTALL == 'true'
+        with: { go-version-file: installer/usb-tool/go.mod, cache: false }
+      - uses: actions/setup-node@v4
+        if: env.FULL_INSTALL == 'true'
+        with: { node-version: '24' }
+      - name: Complete installer dependencies and tests
+        if: env.FULL_INSTALL == 'true'
+        run: |
+          npm ci --prefix webapp/ocr --ignore-scripts --no-audit --no-fund
+          python3 webapp/ocr/package_reader.py --download
+          python3 -m unittest discover -s tests -p test_n_web_deploy.py
+          bash installer/test/run.sh mac
+          bash installer/android/test/test.sh
+          (cd installer/usb-tool && go test ./...)
       - name: Test the car update
         run: |
           python3 scripts/check_versions.py ${{ github.ref_type == 'tag' && format('--tag {0}', github.ref_name) || '' }}
@@ -39,6 +67,24 @@ jobs:
           (umask 077; printf '%s' "$USB_KEY" > "$UPDATE_KEY")
           unset USB_KEY
           bash scripts/build_release.sh
+      - name: Build all first-install packages and USB tools
+        if: env.FULL_INSTALL == 'true'
+        env:
+          KS_B64: ${{ secrets.INSTALLER_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.INSTALLER_KEYSTORE_PASS }}
+        run: |
+          : "${KS_B64:?INSTALLER_KEYSTORE_B64 is required}"
+          : "${KS_PASS:?INSTALLER_KEYSTORE_PASS is required}"
+          export KS="$RUNNER_TEMP/installer.p12"
+          trap 'rm -f "$KS"' EXIT
+          (umask 077; printf '%s' "$KS_B64" | base64 -d > "$KS")
+          unset KS_B64
+          bash scripts/build_full_install.sh
+      - name: Verify release file set and checksums
+        run: |
+          KIND=()
+          if [ "$FULL_INSTALL" = true ]; then KIND=(--full-install); fi
+          python3 scripts/release_assets.py --dir build/release/assets "${KIND[@]}"
       - name: Attest build provenance
         # gh attestation verify <file> -R reikop/veloster-n-dashboard: which commit and workflow built each file
         uses: actions/attest-build-provenance@v2
@@ -46,11 +92,11 @@ jobs:
           subject-path: |
             build/release/assets/*
             build/release/apks/*.apk
-      - name: Downloadable OTA test build
+      - name: Downloadable test build (no release publishing)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: ota-test
+          name: release-test
           path: build/release/assets/
           if-no-files-found: error
       - name: Publish
@@ -59,7 +105,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="$(python3 scripts/check_versions.py)"; A=build/release/assets
-          FILES=("$A/vn-usb-update.zip" "$A/vn-release-notes.bin" "$A/SHA256SUMS.txt")
+          FILES=("$A"/*)
           NOTES="docs/releases/v$V.md"
           gh release create "$GITHUB_REF_NAME" --verify-tag "${FILES[@]}" --title "v$V" --notes-file "$NOTES" --latest
   deploy-n-web:
