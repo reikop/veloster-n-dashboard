@@ -20,7 +20,7 @@ public final class BrightnessProfilesTest {
             if(acceptDim)dim=n;
         }
         public void setLevel(int n){
-            assert dim==MANUAL&&saves==1&&n>=MIN&&n>=min&&n<=MAX;
+            assert dim==MANUAL&&saves==1&&n>=min&&n<=MAX;
             levelWrites++;
             if(acceptLevel)manual=n;
         }
@@ -48,6 +48,10 @@ public final class BrightnessProfilesTest {
         assert nextChange(at(12,23,7,35))==580*60000L;
         assert nextChange(at(12,23,17,15))==(1440-580)*60000L;
         assert clamp(-1)==MIN&&clamp(500)==MAX;
+        // Stock Settings: slider 100 -> service 1000, service 500 -> slider 50.
+        assert toOem(MAX)==1000&&toOem(DEFAULTS[DAY])==800&&fromOem(500)==50&&fromOem(-1)==-1;
+        assert minimumFromOem(0)==0&&minimumFromOem(10)==1&&minimumFromOem(15)==2&&minimumFromOem(-1)==-1;
+        assert stock(5,0)&&stock(50,0)&&!stock(5,10)&&!stock(500,0)&&!stock(-1,0);
 
         Screen s=new Screen();
         BrightnessProfiles b=new BrightnessProfiles();
@@ -99,6 +103,11 @@ public final class BrightnessProfilesTest {
         s.dim=MANUAL;s.manual=45;
         assert b.apply(s,null,night,DEFAULTS)==OVERRIDDEN;
         assert b.restore(s,s.original,s.old)&&s.manual==45&&s.dim==MANUAL;
+        // A stock manual level below the slider minimum is backed up and restored as is.
+        s=new Screen();s.dim=MANUAL;s.manual=5;s.min=1;
+        b=new BrightnessProfiles();
+        assert b.apply(s,s,day,DEFAULTS)==APPLIED&&s.old==5&&s.manual==80;
+        assert b.restore(s,s.original,s.old)&&s.dim==MANUAL&&s.manual==5;
         System.out.println("PASS: display profiles, bounds, event deduplication, restart, restore and OEM override");
     }
 }

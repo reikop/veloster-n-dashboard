@@ -1,11 +1,14 @@
 """Check the update-only release against the same filenames the installed clients use."""
 import io
+import hashlib
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
 
 from scripts import reproduce
+from scripts import release_assets
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -49,15 +52,43 @@ class OtaReleaseTest(unittest.TestCase):
                                            "SHA256SUMS.txt": (reproduce.sha256(data) + "  vn-installer-linux.zip\n").encode()}),
                          hashes)
 
-    def test_only_linux_runners_and_ota_assets(self):
+    def test_only_full_refresh_uses_mac_and_manual_runs_never_publish(self):
         workflows = ROOT / ".github/workflows"
         for path in workflows.glob("*.yml"):
             for line in path.read_text().splitlines():
                 if line.strip().startswith("runs-on:"):
-                    self.assertEqual(line.strip(), "runs-on: ubuntu-latest", path)
+                    if path.name == "release.yml" and "macos-latest" in line:
+                        self.assertIn("github.ref_name == 'v1.20.10' || inputs.full_install == true", line)
+                        self.assertIn("|| 'ubuntu-latest'", line)
+                    else:
+                        self.assertEqual(line.strip(), "runs-on: ubuntu-latest", path)
         release = (workflows / "release.yml").read_text()
         build = (ROOT / "scripts/build_release.sh").read_text()
-        for forbidden in ["INSTALLER_KEYSTORE", "build_usb_tool.sh", "package_installer.py", "installer/android/build.sh"]:
-            self.assertNotIn(forbidden, release + build)
-        self.assertIn('FILES=("$A/vn-usb-update.zip" "$A/vn-release-notes.bin" "$A/SHA256SUMS.txt")', release)
+        self.assertIn('if: github.event_name == \'push\' && github.ref_type == \'tag\'', release)
+        self.assertIn('test "$(python3 scripts/check_versions.py)" = 1.20.10', release)
+        self.assertIn('python3 scripts/release_assets.py --dir build/release/assets', release)
         self.assertIn("com.veloster.dashboard.BundleCheck", build)
+
+    def test_full_release_cannot_silently_publish_ota_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in release_assets.OTA:
+                (root/name).write_bytes(name.encode())
+            release_assets.checksums(root)
+            self.assertEqual(len((root/'SHA256SUMS.txt').read_text().splitlines()), 2)
+            with self.assertRaisesRegex(ValueError, 'missing='):
+                release_assets.checksums(root, full=True)
+            for name in release_assets.INSTALL:
+                (root/name).write_bytes(name.encode())
+            release_assets.checksums(root, full=True)
+            listed = (root/'SHA256SUMS.txt').read_text().splitlines()
+            self.assertEqual(len(listed), 10)
+            for line in listed:
+                digest, name = line.split('  ')
+                self.assertEqual(digest, hashlib.sha256((root/name).read_bytes()).hexdigest())
+            (root/release_assets.INSTALL[0]).write_bytes(b'')
+            with self.assertRaisesRegex(ValueError, 'Empty'):
+                release_assets.checksums(root, full=True)
+            (root/'unexpected.txt').write_bytes(b'extra')
+            with self.assertRaisesRegex(ValueError, 'unexpected='):
+                release_assets.checksums(root, full=True)

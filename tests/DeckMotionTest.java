@@ -4,7 +4,59 @@ public final class DeckMotionTest {
     private static void close(float a,float b){
         assert Math.abs(a-b)<.0001f:a+" != "+b;
     }
+    private static void autoReverse(){
+        DeckMotion m=new DeckMotion();
+        MediaState tracks=new MediaState();
+        tracks.update(2,true,"One",false,null,true,99999,true,100000,false,1000);
+        tracks.playback(2,1);
+        m.update(1000,tracks.snapshot(1000),true);
+        m.update(1050,tracks.snapshot(1050),true);
+        assert m.leftAngle<0&&m.rightAngle<0&&m.rightPack>.99f;
+        tracks.update(2,true,"Two",false,null,true,0,true,100000,false,1100);
+        float first=m.rightPack;
+        assert !m.selectTrack(1100,true,first);
+        m.update(1100,tracks.snapshot(1100),true);
+        float l=m.leftAngle,r=m.rightAngle;
+        m.update(1170,tracks.snapshot(1170),true);
+        assert m.leftAngle<l&&m.rightAngle<r;
+        l=m.leftAngle;r=m.rightAngle;
+        for(int time:new int[]{1240,1300,1330,1400,1420}){
+            assert m.selectTrack(time,!m.sideB,first)==(time>=1330);
+            m.update(time,tracks.snapshot(time),true);
+            assert m.sideB==(time>=1330)&&m.reversing();
+            assert m.playing&&m.wound==0&&m.rightPack>.99f;
+            close(m.leftAngle,l);close(m.rightAngle,r);
+        }
+        m.update(1500,tracks.snapshot(1500),true);
+        assert m.leftAngle>l&&m.rightAngle>r;
+        assert m.selectTrack(1620,false,first)&&!m.reversing();
+        tracks.update(2,false,null,false,null,true,20000,false,0,false,1620);
+        m.update(1620,tracks.snapshot(1620),true);
+        close(m.wound,.2f);close(m.rightPack,.8f);
+        assert m.leftRadius()<m.rightRadius();
+        // Missing every intermediate frame must not lose or duplicate the change.
+        float second=m.rightPack;
+        m.update(1700,null,false); // A brief gap between phone broadcasts.
+        tracks.update(2,true,"Three",false,null,true,0,true,100000,false,1800);
+        assert !m.selectTrack(1800,true,second);
+        m.update(1800,tracks.snapshot(1800),true);
+        close(m.rightPack,second);
+        assert m.selectTrack(2450,true,second)&&!m.sideB&&!m.reversing();
+        m.update(2450,tracks.snapshot(2450),true);
+        close(m.rightPack,second);
+        assert m.selectTrack(2500,false,second)&&!m.sideB;
+        tracks.update(2,false,null,false,null,true,50000,false,0,false,2500);
+        m.update(2500,tracks.snapshot(2500),true);
+        close(m.wound,.5f);close(m.rightPack,.9f);
+        assert !m.selectTrack(2600,true,m.rightPack);
+        m.newTape();
+        assert !m.sideB&&!m.reversing();
+        m.update(2650,tracks.snapshot(2650),true);
+        close(m.rightPack,.5f);
+    }
+
     public static void main(String[] args){
+        autoReverse();
         close(DeckMotion.insertionLift(0),1);
         close(DeckMotion.insertionLift(280),.25f);
         close(DeckMotion.insertionLift(560),0);

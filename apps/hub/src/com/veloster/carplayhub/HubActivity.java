@@ -135,6 +135,7 @@ public final class HubActivity extends Activity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         if(!home)control(bar,Kind.BACK,"",UiText.t("내 앱"),new Runnable(){public void run(){go("apps");}});
         String name=home?UiText.t("내 앱"):"radio".equals(page)?UiText.t("연결 점검"):
+            "navi".equals(page)?UiText.t("내비 키보드"):
             "eq".equals(page)?word("음장 설정","Equalizer"):
             "brightness".equals(page)?word("화면 밝기","Brightness"):
             "android".equals(page)?UiText.t("기본앱"):UiText.t("블루투스");
@@ -161,6 +162,7 @@ public final class HubActivity extends Activity {
         if(home)appsPage(entering);
         else if("eq".equals(page))equalizerPanel=new EqualizerPanel(this,content);
         else if("brightness".equals(page))brightnessPanel=new BrightnessPanel(this,content);
+        else if("navi".equals(page))naviPage();
         else if("radio".equals(page))radioPage();
         else if("android".equals(page))androidAppsPage();
         else if("bluetooth".equals(page))bluetoothPanel.show(content);
@@ -301,7 +303,10 @@ public final class HubActivity extends Activity {
         right.addView(header,new LinearLayout.LayoutParams(-1,48));
         right.addView(apps,new LinearLayout.LayoutParams(-1,0,1.08f));
         appList(header,apps,all,visible);
-        right.addView(heading(this,UiText.t("도구")),new LinearLayout.LayoutParams(-1,44));
+        LinearLayout tools=new LinearLayout(this);
+        tools.addView(heading(this,UiText.t("도구")),cell(44,0,0));
+        control(tools,Kind.EDIT,UiText.t("내비 키보드"),null,new Runnable(){public void run(){go("navi");}});
+        right.addView(tools,new LinearLayout.LayoutParams(-1,48));
         LinearLayout first=new LinearLayout(this),second=new LinearLayout(this);
         right.addView(first,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout.LayoutParams lower=new LinearLayout.LayoutParams(-1,0,1);
@@ -537,11 +542,80 @@ public final class HubActivity extends Activity {
         v.setGravity(Gravity.CENTER_VERTICAL);v.setPadding(18,0,8,0);icon(v,kind,ICE,27);
         row.addView(v,cell(62,row.getChildCount()==0?0:10,0));
         if(request==null){
-            v.setText(title+UiText.t(" · 이 기기에서 실행할 수 없음"));
+            v.setText(title+word(" · 미지원"," · unavailable"));
             v.setTextColor(MUT);v.setEnabled(false);
         }else tap(v,new Runnable(){public void run(){open(request,label);}});
     }
     private Intent settingsScreen(String cls){return new Intent(Intent.ACTION_MAIN).setClassName("com.android.settings",cls);}
+    private int naviValue(String key){
+        try{
+            Context navi=createPackageContext(NaviKeyboard.NAVI,0);
+            // world-readable on the navi side; MULTI_PROCESS so a change made after the first read is seen
+            SharedPreferences p=navi.getSharedPreferences(NaviKeyboard.NAVI_PREFS,Context.MODE_MULTI_PROCESS);
+            return NaviKeyboard.parse(p.getString(key,null));
+        }catch(Exception e){return NaviKeyboard.UNKNOWN;}
+    }
+    private void naviPage(){
+        final TextView apply=Look.button(this,word("내비에 적용","Apply to navigation"));
+        final int[] selected={naviValue(NaviKeyboard.KOREAN),naviValue(NaviKeyboard.ENGLISH)};
+        boolean read=NaviKeyboard.ready(selected[0],selected[1]);
+        selected[0]=NaviKeyboard.current(selected[0],prefs.getInt("navi_"+NaviKeyboard.KOREAN,-1));
+        selected[1]=NaviKeyboard.current(selected[1],prefs.getInt("navi_"+NaviKeyboard.ENGLISH,-1));
+        final Intent request=new Intent(NaviKeyboard.ACTION).setPackage(NaviKeyboard.NAVI);
+        final boolean found=!getPackageManager().queryBroadcastReceivers(request,0).isEmpty();
+        content.addView(note(this,!found?word("순정 내비의 키보드 설정 기능을 찾을 수 없습니다.","The navigation keypad service is unavailable."):
+            read?word("내비 검색에 사용할 두 자판을 선택하세요.","Choose both keyboard layouts for navigation searches."):
+            word("내비에서 읽지 못한 값은 마지막으로 보낸 설정을 표시합니다. 두 자판을 선택하세요.",
+                 "When settings are unavailable, the last choices sent are shown. Choose both layouts.")));
+        keypadChoices(selected,0,NaviKeyboard.KOREAN_NAMES,found,apply);
+        keypadChoices(selected,1,NaviKeyboard.ENGLISH_NAMES,found,apply);
+        LinearLayout row=new LinearLayout(this);
+        content.addView(row,new LinearLayout.LayoutParams(-1,72));
+        row.addView(apply,cell(62,0,0));
+        androidShortcut(row,Kind.SETTINGS,UiText.t("순정 키보드 설정 열기"),settingsScreen("com.android.settings.KeyboardActivity"));
+        tap(apply,new Runnable(){public void run(){
+            if(!found||!NaviKeyboard.ready(selected[0],selected[1]))return;
+            request.putExtra(NaviKeyboard.KOREAN,selected[0]).putExtra(NaviKeyboard.ENGLISH,selected[1]);
+            try{sendBroadcast(request);}catch(RuntimeException e){
+                fail(word("내비에 설정을 보내지 못했습니다.","Could not send keyboard settings."));return;
+            }
+            prefs.edit().putInt("navi_"+NaviKeyboard.KOREAN,selected[0]).putInt("navi_"+NaviKeyboard.ENGLISH,selected[1]).apply();
+            android.widget.Toast.makeText(HubActivity.this,word("설정을 보냈습니다. 내비 검색 화면을 다시 여세요.",
+                "Settings sent. Reopen navigation search."),android.widget.Toast.LENGTH_LONG).show();
+        }});
+        updateApply(apply,found,selected);
+    }
+    private static void updateApply(TextView apply,boolean found,int[] selected){
+        boolean enabled=found&&NaviKeyboard.ready(selected[0],selected[1]);
+        apply.setEnabled(enabled);
+        apply.setTextColor(enabled?ON:MUT);
+    }
+    private void keypadChoices(final int[] selected,final int lang,String[] names,final boolean found,final TextView apply){
+        content.addView(heading(this,UiText.t(lang==0?"한글 자판":"영문 자판")));
+        final LinearLayout row=new LinearLayout(this);
+        content.addView(row);
+        for(int i=0;i<names.length;i++){
+            final int value=i;
+            TextView button=Look.button(this,UiText.t(names[i]));
+            row.addView(button,cell(56,i==0?0:8,0));
+            tap(button,new Runnable(){public void run(){
+                selected[lang]=value;
+                markKeyboard(row,value);
+                updateApply(apply,found,selected);
+            }});
+            button.setEnabled(found);
+            if(!found)button.setTextColor(MUT);
+        }
+        markKeyboard(row,selected[lang]);
+    }
+    private static void markKeyboard(LinearLayout row,int selected){
+        for(int i=0;i<row.getChildCount();i++){
+            View item=row.getChildAt(i);
+            item.setSelected(i==selected);
+            item.setBackgroundDrawable(i==selected?look(ACC,ICE,11):look(CARD,LINE,11));
+        }
+    }
+
     private void androidAppsPage(){
         LinearLayout upper=new LinearLayout(this),lower=new LinearLayout(this);
         content.addView(upper);

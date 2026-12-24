@@ -14,6 +14,10 @@ public final class AmpPreview {
         return c;
     }
     private static void check(boolean ok){if(!ok)throw new AssertionError("Retro Audio");}
+    private static void noVehicleGauges(Canvas c){
+        for(String name:new String[]{"RPM","km/h","PS","N·m","OIL","ECT","IAT","LIVE","PEAK","RESET","엔진 회전수","3580"})
+            check(!c.texts.contains(name));
+    }
     private static final class Sound implements AmpEq.Port {
         volatile int[] value=EqCurve.PRESETS[1];
         volatile boolean active=true;
@@ -84,6 +88,11 @@ public final class AmpPreview {
         exchange(folder);
         DashboardPage.setCurrent(DashboardPage.NAMP);
     }
+    private static void fixedShell(Canvas before,Canvas during){
+        // Four corner screws and the lower guide stay put while the label and reels change.
+        for(int x:new int[]{42,210,378})for(int y:new int[]{93,281})
+            for(int i=x-4;i<=x+4;i++)check(before.pixel(i,y)==during.pixel(i,y));
+    }
     private static void exchange(String folder)throws Exception{
         PitRenderer deck=new PitRenderer();
         deck.setPage(DashboardPage.CASSETTE);
@@ -99,30 +108,44 @@ public final class AmpPreview {
         state.update(2,true,"Second",true,"Band",true,0,true,180000,false,1100);
         state.album(2,"a");deck.setArtwork(null,true);
         Canvas same=frame(deck,state,480,1100);
-        check(same.texts.contains("Second")&&same.pixel(54,129)==first.pixel(54,129)&&!deck.tapeNeedsFrame());
+        // Auto-reverse changes sides while the reels are stopped. No lift or squeeze.
+        check(same.texts.contains("First")&&same.texts.contains("A")&&deck.tapeNeedsFrame());
         deck.setArtwork(red);
-        frame(deck,state,480,1150);
-        state.update(2,true,"Skip",true,"Group",true,0,true,180000,false,1200);
+        Canvas hold=frame(deck,state,480,1300);
+        check(hold.texts.contains("First")&&hold.texts.contains("A"));
+        Canvas switched=frame(deck,state,480,1330);
+        check(switched.texts.contains("Second")&&switched.texts.contains("B")&&deck.tapeNeedsFrame());
+        for(Canvas stage:new Canvas[]{same,hold,switched,frame(deck,state,480,1400)})fixedShell(first,stage);
+        Canvas second=frame(deck,state,480,1620);
+        check(second.texts.contains("Second")&&second.texts.contains("B")&&!second.texts.contains("A")
+            &&second.pixel(54,129)==first.pixel(54,129)&&!deck.tapeNeedsFrame());
+        // A different album preempts a pending reversal and ejects the original B side.
+        state.update(2,true,"Interlude",true,"Band",true,0,true,180000,false,1640);
+        state.album(2,"A");
+        check(frame(deck,state,480,1640).texts.contains("B")&&deck.tapeNeedsFrame());
+        state.update(2,true,"Skip",true,"Group",true,0,true,180000,false,1800);
         state.album(2,"B");deck.setArtwork(null,true);
-        frame(deck,state,480,1200);
-        Canvas rising=frame(deck,state,480,1340);
-        check(deck.tapeNeedsFrame()&&rising.texts.contains("Second")&&!rising.texts.contains("Skip"));
-        Canvas empty=frame(deck,state,480,1520);
+        frame(deck,state,480,1800);
+        Canvas rising=frame(deck,state,480,1940);
+        check(deck.tapeNeedsFrame()&&rising.texts.contains("B")&&rising.texts.contains("Second")
+            &&!rising.texts.contains("Interlude")&&!rising.texts.contains("Skip"));
+        Canvas empty=frame(deck,state,480,2120);
         check(!empty.texts.contains("Second")&&!empty.texts.contains("Skip"));
         empty.write(folder+"/cassette-empty.png");
-        state.update(2,true,"Third",true,"Group",true,0,true,180000,false,1600);
+        state.update(2,true,"Third",true,"Group",true,0,true,180000,false,2200);
         state.album(2,"C");
         state.artwork(2,true,"image",null,false);
-        frame(deck,state,480,1600);
+        frame(deck,state,480,2200);
         // A stale bitmap retained by the decoder must not be used, even after a long wait.
         deck.setArtwork(red,true);
-        check(!frame(deck,state,480,5100).texts.contains("Third"));
+        check(!frame(deck,state,480,5700).texts.contains("Third"));
         deck.setArtwork(blue);
-        frame(deck,state,480,5200);
-        Canvas lowering=frame(deck,state,480,5480);
+        frame(deck,state,480,5800);
+        Canvas lowering=frame(deck,state,480,6080);
         check(deck.tapeNeedsFrame()&&lowering.texts.contains("Third")&&!lowering.texts.contains("Skip"));
-        Canvas inserted=frame(deck,state,480,5760);
-        check(!deck.tapeNeedsFrame()&&inserted.texts.contains("Third")&&inserted.pixel(54,129)!=first.pixel(54,129));
+        Canvas inserted=frame(deck,state,480,6360);
+        check(!deck.tapeNeedsFrame()&&inserted.texts.contains("Third")&&inserted.texts.contains("A")
+            &&inserted.pixel(54,129)!=first.pixel(54,129));
         // The lamp, guides and head belong to the deck and stay lit behind the full-size tape.
         check((empty.pixel(209,73)>>16&255)>220);
         for(Canvas stage:new Canvas[]{first,same,rising,lowering,inserted}){
@@ -132,32 +155,95 @@ public final class AmpPreview {
         }
         inserted.write(folder+"/cassette-inserted.png");
         // Missing album tags and reused iPod image path. Match a fresh decode by its pixels.
-        state.update(2,true,"Fourth",true,"Group",true,0,true,180000,false,5800);
+        state.update(2,true,"Fourth",true,"Group",true,0,true,180000,false,6400);
         state.artwork(2,true,"image",null,false);
-        deck.setArtwork(null,true);frame(deck,state,480,5800);
+        deck.setArtwork(null,true);frame(deck,state,480,6400);
         android.graphics.Bitmap copy=new android.graphics.Bitmap(64,64);
         copy.eraseColor(0xff1554de);deck.setArtwork(copy);
-        check(frame(deck,state,480,5900).texts.contains("Fourth")&&!deck.tapeNeedsFrame());
-        state.update(2,true,"Fifth",true,"Group",true,0,true,180000,false,6000);
+        check(frame(deck,state,480,6500).texts.contains("Third")&&deck.tapeNeedsFrame());
+        frame(deck,state,480,6800);
+        Canvas fourth=frame(deck,state,480,7100);
+        check(fourth.texts.contains("Fourth")&&fourth.texts.contains("B")&&!deck.tapeNeedsFrame()
+            &&fourth.pixel(54,129)==inserted.pixel(54,129));
+        // Two skips before the switch settle on the latest title, with just one B -> A change.
+        state.update(2,true,"Skipped",true,"Group",true,0,true,180000,false,7120);
+        state.artwork(2,true,"image",null,false);
+        check(frame(deck,state,480,7120).texts.contains("B")&&deck.tapeNeedsFrame());
+        state.update(2,true,"Replay",true,"Group",true,0,true,180000,false,7290);
+        state.artwork(2,true,"image",null,false);
+        check(frame(deck,state,480,7290).texts.contains("Fourth"));
+        Canvas reversed=frame(deck,state,480,7550);
+        check(reversed.texts.contains("Replay")&&reversed.texts.contains("A")&&!reversed.texts.contains("Skipped"));
+        fixedShell(fourth,reversed);
+        Canvas replay=frame(deck,state,480,7850);
+        fixedShell(fourth,replay);
+        check(replay.texts.contains("Replay")&&replay.texts.contains("A")&&!deck.tapeNeedsFrame());
+        state.update(2,true,"Fifth",true,"Group",true,0,true,180000,false,7900);
         state.artwork(2,true,"image",null,false);
         deck.setArtwork(red);
-        check(frame(deck,state,480,6000).texts.contains("Fourth")&&deck.tapeNeedsFrame());
-        check(!frame(deck,state,480,6320).texts.contains("Fifth"));
-        frame(deck,state,480,6600);
-        check(frame(deck,state,480,7160).texts.contains("Fifth")&&!deck.tapeNeedsFrame());
+        check(frame(deck,state,480,7900).texts.contains("Replay")&&deck.tapeNeedsFrame());
+        check(!frame(deck,state,480,8220).texts.contains("Fifth"));
+        frame(deck,state,480,8500);
+        check(frame(deck,state,480,9060).texts.contains("Fifth")&&!deck.tapeNeedsFrame());
         // A different album with the same title still has to eject. A missing broadcast
         // is not the same as a confirmed no-cover response.
-        state.album(2,"First Album");frame(deck,state,480,7200);
+        state.album(2,"First Album");frame(deck,state,480,9100);
         state.album(2,"Another Album");deck.setArtwork(null);
-        frame(deck,state,480,7300);
-        frame(deck,state,480,7640);
-        check(!frame(deck,state,480,12000).texts.contains("Fifth"));
+        frame(deck,state,480,9200);
+        frame(deck,state,480,9540);
+        check(!frame(deck,state,480,13200).texts.contains("Fifth"));
         state.artwork(2,false,null,null,true);
-        frame(deck,state,480,12100);
-        check(frame(deck,state,480,12660).texts.contains("Fifth"));
+        frame(deck,state,480,13300);
+        check(frame(deck,state,480,13860).texts.contains("Fifth"));
         deck.setArtwork(null);deck.trim(-1);
     }
+    private static void noSwipe(NAmpCluster amp,float x,float y){
+        int before=amp.layout();
+        amp.beginGesture(x,y);
+        check(!amp.swipe(-160,3,true)&&amp.layout()==before&&amp.consume()==NAmpCluster.NONE);
+    }
+    private static void skinGestures(){
+        NAmpCluster amp=new NAmpCluster();
+        for(int i=0;i<RetroAudioFace.SKIN_COUNT;i++){
+            check(amp.skin==i);
+            noSwipe(amp,305,28);
+            noSwipe(amp,i==0?40:amp.transportX()+20,i==0?222:amp.transportY());
+            noSwipe(amp,i==0?401:amp.switchesX()+30,i==0?165:amp.switchesY());
+            noSwipe(amp,i==0?238:amp.gainX(),i==0?164:amp.adjustY());
+            if(i==0)noSwipe(amp,526,450);
+            if(i==1){noSwipe(amp,90,160);noSwipe(amp,540,250);}
+            // Start on the display, including the Fire and movie areas, and cross other controls.
+            check(!amp.beginGesture(392,197));
+            check(amp.swipe(-80,5,false)&&amp.swipe(-143,12,false)&&amp.skin==i);
+            check(amp.swipe(-330,20,true)&&amp.skin==(i+1)%RetroAudioFace.SKIN_COUNT);
+            check(!amp.swipe(-330,20,true)&&amp.consume()==NAmpCluster.NONE);
+            NAmpCluster saved=new NAmpCluster();
+            saved.restore(amp.layout(),amp.sensitivity(),amp.decay());
+            check(saved.skin==amp.skin);
+        }
+        for(int i=4;i>=0;i--){
+            amp.beginGesture(230,106);
+            check(amp.swipe(90,2,true)&&amp.skin==i&&amp.consume()==NAmpCluster.NONE);
+        }
+        amp.beginGesture(325,108);
+        check(amp.swipe(40,0,true)&&amp.skin==0);
+        amp.beginGesture(325,108);
+        check(!amp.swipe(80,75,true)&&amp.skin==0);
+        amp.beginGesture(325,108);
+        check(amp.swipe(-90,2,false));
+        amp.cancelSwipe();
+        check(!amp.swipe(-140,3,true)&&amp.skin==0);
+        check(amp.toneVisible()&&amp.tap(401,165)&&!amp.toneVisible());
+        check(amp.tap(401,165)&&amp.toneVisible());
+        noSwipe(amp,40,365);
+        amp.beginGesture(300,108);
+        check(amp.swipe(-100,0,true)&&amp.skin==RetroAudioFace.JET&&amp.toneVisible());
+        noSwipe(amp,100,240);
+        amp.beginGesture(251,111);
+        check(amp.swipe(100,0,true)&&amp.skin==0&&amp.toneVisible());
+    }
     public static void render(String folder)throws Exception{
+        skinGestures();
         UiText.configure("ko","ko");
         PitRenderer r=new PitRenderer();
         r.setPage(DashboardPage.NAMP);DashboardPage.setCurrent(DashboardPage.NAMP);
@@ -196,7 +282,7 @@ public final class AmpPreview {
         held[Telemetry.TPMS_FR]=new Telemetry.Sample(36,true,false,true,false,5);
         check(FloatPanel.value(held,FloatPanel.QUAD_P)==35&&FloatPanel.value(held,FloatPanel.QUAD_P,true)==36);
         sample(0,3580);
-        check(live.texts.contains("3580")&&live.texts.contains("엔진 회전수"));
+        check(live.texts.contains("31")&&live.texts.contains("16K"));noVehicleGauges(live);
         live.write(folder+"/namp.png");
         UiText.configure("en","en");
         PitRenderer englishDeck=new PitRenderer();
@@ -230,12 +316,14 @@ public final class AmpPreview {
         int original=r.amp.layout();
         AmpEq tone=r.amp.tone=new AmpEq(new Sound());
         tone.show(true);try{awaitEq(tone);
-        check(r.amp.tap(401,165)&&r.amp.toneVisible());
+        check(r.amp.toneVisible());
         frame(r,state,480,1100).write(folder+"/winamp-eq.png");
-        check(r.amp.beginAdjust(37,385));
+        check(r.amp.beginGesture(37,385));
         r.amp.adjust(40,365,true);
         awaitEq(tone);check(tone.state().curve[0]==5&&tone.state().curve[2]==2);
         check(r.amp.tap(401,165)&&!r.amp.toneVisible());
+        noVehicleGauges(frame(r,state,480,1100));
+        check(r.amp.tap(401,165)&&r.amp.toneVisible());
         java.lang.reflect.Field face=NAmpCluster.class.getDeclaredField("face");
         face.setAccessible(true);
         NAmpCluster invalid=new NAmpCluster();
@@ -265,7 +353,8 @@ public final class AmpPreview {
             check(r.amp.skin==choice&&r.amp.consume()==NAmpCluster.NONE);
             check(changed.texts.contains("네온시티 - Night Drive")&&r.amp.session()==15);
             check(changed.texts.contains("유리빛 도로")== (choice<=2));
-            check(changed.texts.contains("3580")== (choice<=1));
+            noVehicleGauges(changed);
+            if(choice==1)check(r.amp.toneVisible()&&changed.texts.contains("16K"));
             if(choice==0)break;
             if(choice==2){
                 check(changed.texts.contains("Fire"));
@@ -278,7 +367,7 @@ public final class AmpPreview {
             }
             changed.write(folder+"/retro-audio-"+choice+".png");
             if(choice<=2){
-                check(r.amp.beginAdjust(154,choice==1?453:314));
+                check(r.amp.beginGesture(154,choice==1?453:314));
                 r.amp.adjust(154,choice==1?411:272,true);
                 check(frame(r,state,480,1100).texts.contains("새벽 두 시"));
                 check(r.amp.tap(298,choice==1?412:215));
@@ -292,7 +381,7 @@ public final class AmpPreview {
             check(r.amp.tap(tx+(desktop?140:20),ty)&&r.amp.consume()==-1);
             check(r.amp.tap(tx+180,ty)&&r.amp.consume()==1);
             check(r.amp.tap(tx+(desktop?60:100),ty)&&r.amp.consume()==0);
-            check(r.amp.beginAdjust(r.amp.gainX(),r.amp.adjustY())&&r.amp.adjustingDisplay());
+            check(r.amp.beginGesture(r.amp.gainX(),r.amp.adjustY())&&r.amp.adjustingDisplay());
             r.amp.adjust(r.amp.gainX()+32,r.amp.adjustY(),true);
             check(r.amp.sensitivity()==0);
             int sx=r.amp.switchesX(),sy=r.amp.switchesY();
@@ -300,18 +389,23 @@ public final class AmpPreview {
             int keyY=choice==1?452:choice==2?426:r.amp.dockTop()+170;
             check(r.amp.tap(740,keyY)&&r.amp.tap(740,keyY));
             Canvas mixer=frame(r,state,425,1100);
-            check(mixer.texts.contains("°C")&&mixer.texts.contains(choice==1?"16K":"3580")&&r.amp.tap(740,keyY));
+            check(mixer.texts.contains("°C")&&mixer.texts.contains("16K")&&r.amp.tap(740,keyY));
+            noVehicleGauges(mixer);
             mixer.write(folder+"/mixer-"+choice+".png");
             if(choice==1){
                 check(r.amp.toneVisible()&&tone.state().curve[0]==5);
-                check(r.amp.beginAdjust(108,238));
+                check(r.amp.beginGesture(108,238));
                 r.amp.adjust(108,243,true);awaitEq(tone);
                 check(tone.state().curve[1]==-2);
                 check(r.amp.tap(77,161));awaitEq(tone);
                 check(tone.state().preset==1);
                 frame(r,state,480,1100).write(folder+"/jet-eq.png");
-                check(r.amp.tap(sx+30,sy)&&!r.amp.toneVisible());
-                tone.show(false);r.amp.tone=null;
+                check(r.amp.tap(sx+30,sy)&&r.amp.toneVisible());
+            }else{
+                int y=385+r.amp.mixerY();
+                check(r.amp.beginGesture(98,y));
+                r.amp.adjust(98,y-8,true);awaitEq(tone);
+                check(tone.state().curve[1]==2);
             }
             check(r.amp.tap(sx+96,sy));
             Canvas list=frame(r,state,480,1100);
@@ -399,15 +493,24 @@ public final class AmpPreview {
         bars.write(folder+"/namp-bars.png");
         check(r.screenTap(DashboardPage.NAMP,78,154));
         check(frame(r,state,480,1111).pixel(40,165)==live.pixel(40,165));
-        check(r.screenTap(DashboardPage.NAMP,211,396));
         sample(Telemetry.BOOST,.23f);
-        Canvas boost=frame(r,state,480,1115);
-        check(boost.texts.contains("부스트")&&boost.texts.contains("bar")&&boost.texts.contains("0.23"));
-        check(r.amp.tap(108,310));
-        Canvas peak=frame(r,state,480,1120);
-        check(peak.texts.contains("0.86")&&!peak.texts.contains("0.23"));
-        peak.write(folder+"/namp-peak.png");
-        check(r.amp.tap(423,310)&&frame(r,state,480,1125).texts.contains("0.23"));
+        noVehicleGauges(frame(r,state,480,1115));
+        // Layouts saved before and during v1.20.8 must never restore a vehicle panel.
+        int legacy=(1<<4)|(7<<8)|(1<<24)|(1<<25);
+        for(int skin=0;skin<5;skin++)for(int flags:new int[]{0,legacy}){
+            PitRenderer upgraded=new PitRenderer();
+            upgraded.setPage(DashboardPage.NAMP);
+            upgraded.amp().restore((skin<<15)|flags,.25f,1.5f);
+            if(skin>=2)check(upgraded.amp().tap(upgraded.amp().switchesX()+30,upgraded.amp().switchesY()));
+            check(upgraded.amp().toneVisible());
+            Canvas eq=frame(upgraded,state,480,1120);
+            noVehicleGauges(eq);
+            check(eq.texts.contains("31")&&eq.texts.contains("16K"));
+            NAmpCluster reopened=new NAmpCluster();
+            reopened.restore(upgraded.amp().layout(),.25f,1.5f);
+            check(reopened.layout()==upgraded.amp().layout());
+            upgraded.trim(-1);
+        }
         check(r.screenTap(DashboardPage.NAMP,530,443)&&frame(r,state,480,1125).texts.contains("개입 없음"));
         sample(Telemetry.ESC,1);
         check(frame(r,state,480,1125).texts.contains("작동"));
@@ -500,10 +603,18 @@ public final class AmpPreview {
         full.write(folder+"/namp-queue.png");
         check(r.amp.tap(561,68)&&frame(r,state,480,16110).texts.contains("최근 재생"));
         check(r.amp.tap(561,68)&&frame(r,state,480,16120).texts.contains("Track 313"));
-        check(r.amp.beginAdjust(603,260));
-        r.amp.adjust(604,172,true);
+        check(r.amp.beginGesture(603,260));
+        check(r.amp.swipe(-30,4,false)&&r.amp.swipe(-125,22,true)&&r.amp.skin==RetroAudioFace.JET);
+        check(r.amp.beginGesture(165,434)&&r.amp.swipe(125,2,true)&&r.amp.skin==RetroAudioFace.WINAMP);
+        frame(r,state,480,16130);
+        check(r.amp.beginGesture(603,260));
+        check(!r.amp.swipe(2,-35,false));
+        r.amp.adjust(605,225,false);
+        check(!r.amp.swipe(-170,-88,true));
+        r.amp.adjust(433,172,true);
         check(frame(r,state,480,16200).texts.contains("Track 317"));
-        check(r.amp.beginAdjust(787,393));
+        check(r.amp.beginGesture(787,393));
+        check(!r.amp.swipe(-90,0,true));
         r.amp.adjust(787,393,true);
         r.amp.preview="휠 후보";
         Canvas bottom=frame(r,state,480,16300);

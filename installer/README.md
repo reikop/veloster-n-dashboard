@@ -6,7 +6,7 @@
 
 ## 받기
 
-[v1.20.5 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5)에서 내 기기에 맞는 것 **하나만** 받습니다. v1.20.5가 마지막 전체 설치판입니다.
+[v1.20.10 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10)에서 내 기기에 맞는 것 **하나만** 받습니다. v1.20.10가 마지막 전체 설치판입니다.
 
 | 파일 | 기기 | 여는 것 |
 | --- | --- | --- |
@@ -45,7 +45,7 @@
 - [삭제]는 두 앱만 지웁니다. 진단 기록은 `vn_진단기록_<시각>.txt`로 같은 항목을 가린 뒤 공유 화면을 띄웁니다.
 ## 업데이트
 
-v1.20.6부터 차량의 **휴대폰 아이콘 → 앱 업데이트 → 지금 설치** 또는 [USB 업데이트](../docs/USB_UPDATE.md)를 사용하세요. 최신 릴리스에는 차량용 묶음과 서명된 안내, 체크섬만 있습니다. 기존 설치기는 최신 릴리스 번호를 보고 자체 업데이트를 제안할 수 있습니다. 새 설치기 파일은 없으므로 건너뛰세요.
+처음 설치하면 계기판에 블루투스 패치, 휴대폰 연결과 OTA 안내가 표시됩니다. 이후에는 차량의 **휴대폰 아이콘 → 앱 업데이트** 또는 [USB 업데이트](../docs/USB_UPDATE.md)를 사용하세요.
 
 ## 동작
 
@@ -71,7 +71,7 @@ v1.20.6부터 차량의 **휴대폰 아이콘 → 앱 업데이트 → 지금 �
 
 `-Gui`에서도 제품·API 또는 동봉 APK가 일치하지 않으면 설치를 멈춥니다. 펌웨어 빌드 번호가 다르면 경고 후 계속합니다.
 
-## 설치기 수동 패키징 (v1.20.5까지)
+## 설치기 수동 패키징 (v1.20.10)
 
 ```sh
 python3 scripts/package_installer.py --apks DIR --out DIR/assets [--android-apk build/vn-installer-android.apk]
@@ -79,7 +79,7 @@ python3 scripts/package_installer.py --apks DIR --out DIR/assets [--android-apk 
 
 - `--apks`(필수): `N-Dashboard-API17.apk` · `My-Apps-API17.apk`가 있는 폴더. 없거나 패키지가 다르면 아무것도 만들지 않습니다. 세 ZIP에 두 APK와 `bundle.txt`가 들어가고, 맥 ZIP에는 `N 계기판 설치.app`(맥에서만 만들 수 있음: `osacompile`, `codesign -s -`)이 들어갑니다.
 - 휴대폰 설치 앱은 먼저 따로 빌드합니다: `ANDROID_HOME`(build-tools 34.0.0 · platforms android-34), `JAVA_HOME`(JDK 17), `APKS`(위 폴더), `KS`(저장소 밖 릴리스 키, PKCS12)와 `KS_PASS` 또는 `KS_PASS_FILE`을 주고 `bash installer/android/build.sh` → `build/vn-installer-android.apk`. 모든 버전을 같은 키로 서명해야 폰이 업데이트를 받습니다.
-- 결과: `vn-installer-windows.zip`, `vn-installer-mac.zip`, `vn-installer-linux.zip`, (`vn-installer-android.apk`), `SHA256SUMS.txt`. v1.20.6부터 자동 배포 대상에서 제외했습니다.
+- 결과: `vn-installer-windows.zip`, `vn-installer-mac.zip`, `vn-installer-linux.zip`, (`vn-installer-android.apk`), `SHA256SUMS.txt`. 전체 설치판에 포함되며 일반 OTA에서는 새로 빌드하지 않습니다.
 - `install.ps1`·`gui.ps1`은 UTF-8 BOM + CRLF로 유지합니다(Windows PowerShell 5.1).
 
 ## 시험 (차 없이)

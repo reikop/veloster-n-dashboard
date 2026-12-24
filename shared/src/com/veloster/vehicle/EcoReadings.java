@@ -80,6 +80,15 @@ final class EcoReadings {
         litres=km=0;
         restartSamples();
     }
+    private boolean selectedSpeed;
+    void selectedSpeed(boolean on){
+        if(selectedSpeed==on)return;
+        selectedSpeed=on;restartSamples();
+    }
+    void speed(float kmh,long now){
+        if(!selectedSpeed)return;
+        set(SPEED,now,kmh);trip(now);
+    }
     // Drop live data and the last integration endpoint on reconnect. Never integrate a gap.
     void restartSamples(){
         Arrays.fill(values,Float.NaN);
@@ -184,6 +193,7 @@ final class EcoReadings {
     void accept(int fn,byte[] b,long now){
         if(fn==0x76 && b.length==6){fuel(le(b,0),now);return;}
         if(fn==0x10 && b.length==4){
+            if(selectedSpeed)return;
             int speed=(b[1]&255)|((b[2]&1)<<8);
             set(SPEED,now,speed==511 ? Float.NaN : speed*.5f*((b[2]&2)==0?1f:1.609344f));
             trip(now);

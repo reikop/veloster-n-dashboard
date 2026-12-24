@@ -44,6 +44,7 @@ public final class VehicleDash extends View implements Runnable {
         mediaReceiver.ampVisible(false);
         ampCapture.select(0);
         if(renderer.amp!=null){
+            renderer.amp.cancelSwipe();
             renderer.amp.spectrum=null;
             renderer.amp.setQueue(null);
             renderer.amp.preview="";
@@ -237,7 +238,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     private VehicleDash(Activity a) { super(a); activity=a; artwork=new ArtworkLoader(a,this);
         android.content.SharedPreferences prefs=ui();
-        loadTyreTemperature(prefs);
+        loadTyreTemperature(prefs);loadSpeedSource(prefs);
         try{android.content.SharedPreferences p=prefs;
             Theme.select(p.getString("theme","n"));
             {int[] o=DashboardPage.parse(p.getString("dashboard_order",null));int h=p.getInt("dashboard_hidden",0);
@@ -556,7 +557,10 @@ public final class VehicleDash extends View implements Runnable {
         parent.addView(dash,new FrameLayout.LayoutParams(-1,-1));dash.setVisibility(VISIBLE);
         dash.phone=new PhoneLink(a,dash);dash.renderer.phone=dash.phone;
         dash.introStart=dash.page==DashboardPage.RACER?0:SystemClock.elapsedRealtime();   // the welcome sweep on each start of the dashboard
-        dash.backupOffer();
+    }
+    /** After the activity is ready, finish the backup question before offering the phone/OTA guide. */
+    public static void offerStartup(Activity a){
+        VehicleDash d=current.get();if(d!=null&&d.activity==a)d.backupOffer();
     }
     /** An explicit tap on a floating shortcut returns directly to the live page, including after Activity recreation. */
     public static void returnFromShortcut(Activity a){
@@ -875,6 +879,7 @@ public final class VehicleDash extends View implements Runnable {
         if(intro<1)renderer.drawIntro(c,getWidth(),getHeight(),intro);
         if(settings){
             settingsState.page=page;if(settingsState.cat==SettingsPanel.DRIVE)syncModeState();
+            if(settingsState.cat==SettingsPanel.SPEED)syncSpeedState();
             if(settingsState.cat==SettingsPanel.LANGUAGE)settingsState.language=LanguageSettings.selection(activity);
             int saved=c.save();c.scale(getWidth()/800f,getHeight()/480f);
             // The overlay service is stopped while settings are visible. Preview the current
@@ -908,13 +913,11 @@ public final class VehicleDash extends View implements Runnable {
     }
     /**
      * Speed for the taxi meter, km/h: the mean of the two rear wheel speeds (WHL_SPD11, about every 40 ms and
-     * 0.03 km/h steps; the rear wheels are not driven, so they do not spin). The cluster speed only arrives
-     * on change and is invalid until the unit is known, so it is only the fallback; NaN pauses the meter.
+     * 0.03 km/h steps) in the existing mode. Explicit speed-source choices apply here too.
+     * Missing rear input falls back to the OEM speed. NaN pauses the meter.
      */
     private static float taxiSpeed(long now){
-        Telemetry.Sample rl=DATA.sample(5,now),rr=DATA.sample(6,now);
-        if(rl.valid&&rr.valid)return (rl.value+rr.value)/2f;
-        Telemetry.Sample s=DATA.sample(7,now);return s.valid?s.value:Float.NaN;
+        Telemetry.Sample s=DATA.travelSpeed(now);return s.valid?s.value:Float.NaN;
     }
     private void requestMedia(final int command){
         if(blocked||!mediaPending.compareAndSet(false,true))return;
@@ -935,14 +938,28 @@ public final class VehicleDash extends View implements Runnable {
     public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
         if(ampActive&&page==DashboardPage.NAMP&&!settings&&!listOpen&&!blocked){
-            if(event.getAction()==MotionEvent.ACTION_DOWN){
-                adjustingAmp=renderer.amp().beginAdjust(x,y);
+            NAmpCluster amp=renderer.amp();
+            int action=event.getActionMasked();
+            boolean up=action==MotionEvent.ACTION_UP;
+            if(action==MotionEvent.ACTION_DOWN){
+                adjustingAmp=amp.beginGesture(x,y);
                 if(adjustingAmp){downX=x;downY=y;touching=false;}
+            }else if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_POINTER_DOWN){
+                amp.cancelSwipe();
+                if(action==MotionEvent.ACTION_POINTER_DOWN)touching=false;
+            }else if(up||action==MotionEvent.ACTION_MOVE){
+                int oldSkin=amp.skin;
+                if(amp.swipe(x-downX,y-downY,up)){
+                    touching=false;
+                    if(up)adjustingAmp=false;
+                    if(oldSkin!=amp.skin){saveAmp();invalidate();}
+                    return true;
+                }
             }
             if(adjustingAmp){
-                if(event.getAction()!=MotionEvent.ACTION_CANCEL)renderer.amp().adjust(x,y,event.getAction()==MotionEvent.ACTION_UP);
-                if(event.getAction()==MotionEvent.ACTION_UP&&renderer.amp().adjustingDisplay())saveAmp();
-                if(event.getAction()==MotionEvent.ACTION_UP||event.getAction()==MotionEvent.ACTION_CANCEL)adjustingAmp=false;
+                if(action!=MotionEvent.ACTION_CANCEL)amp.adjust(x,y,up);
+                if(up&&amp.adjustingDisplay())saveAmp();
+                if(up||action==MotionEvent.ACTION_CANCEL)adjustingAmp=false;
                 invalidate();return true;
             }
         }
@@ -1172,6 +1189,7 @@ public final class VehicleDash extends View implements Runnable {
             DATA.tyreStopped()?UiText.t("조회 중단 · 다시 켜면 재시도"):
             DATA.hasTyrePressure(now)?UiText.t("온도 응답 대기"):UiText.t("공기압 수신 대기");
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,now);settingsState.modeNow=m.valid?(int)m.value:-1;}
+    private void syncSpeedState(){settingsState.speedSource=DATA.speedSource();}
     private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;
         st.engine=soundEngine;st.enginePack=sound!=null&&sound.packAvailable();st.packState=com.veloster.dashboard.EnginePackService.state();st.packPercent=com.veloster.dashboard.EnginePackService.percent();st.packSize=com.veloster.dashboard.EnginePackService.SIZE;st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
     /** Only fetch state for the visible pane. In particular the navigation check can read the whole ODEX. */
@@ -1189,6 +1207,7 @@ public final class VehicleDash extends View implements Runnable {
                 break;
             case SettingsPanel.RECORDS: initRecords(activity);break;
             case SettingsPanel.DRIVE: syncModeState();break;
+            case SettingsPanel.SPEED: syncSpeedState();break;
             case SettingsPanel.SOUND: syncSoundState();break;
             case SettingsPanel.NAVI: syncNaviState();syncPatchState();break;
             case SettingsPanel.BACKUP:
@@ -1242,6 +1261,12 @@ public final class VehicleDash extends View implements Runnable {
         if(a>=SettingsPanel.CAT&&a<SettingsPanel.CAT+SettingsPanel.CATS){
             settingsState.cat=a-SettingsPanel.CAT;
             cellPicker.dismiss();prepareSettings();return;
+        }
+        if(a>=SettingsPanel.SPEED_PICK&&a<SettingsPanel.SPEED_PICK+SpeedSource.NAMES.length){
+            int mode=a-SettingsPanel.SPEED_PICK;
+            ui().edit().putInt(SpeedSource.PREF,mode).apply();
+            selectSpeedSource(mode);
+            syncSpeedState();return;
         }
         if(a>=SettingsPanel.LANGUAGE_PICK&&a<SettingsPanel.LANGUAGE_PICK+SettingsPanel.LANGUAGE_CODES.length){
             if(LanguageSettings.save(activity,SettingsPanel.LANGUAGE_CODES[a-SettingsPanel.LANGUAGE_PICK]))settingsState.language=LanguageSettings.selection(activity);
@@ -1302,6 +1327,7 @@ public final class VehicleDash extends View implements Runnable {
             backupSave(activity,new Runnable(){public void run(){activity.runOnUiThread(new Runnable(){public void run(){refreshBackupTime();invalidate();
                 Toast.makeText(activity,UiText.t(backupFile().isFile()?"설정을 저장했습니다":"설정을 저장하지 못했습니다"),Toast.LENGTH_SHORT).show();}});}});return;}
         if(a==SettingsPanel.U_ON||a==SettingsPanel.U_OFF){usbRequest(a==SettingsPanel.U_ON);return;}
+        if(a==SettingsPanel.SETUP_GUIDE){com.veloster.dashboard.SetupGuide.open(activity);return;}
         if(a>=SettingsPanel.FONT_UP&&a<SettingsPanel.FONT_PICK+SettingsPanel.FONT_ROWS){fontAction(a);return;}
         if(a==SettingsPanel.B_RESTORE){
             if(!backupFile().isFile()){Toast.makeText(activity,UiText.t("저장해 둔 설정이 없습니다"),Toast.LENGTH_SHORT).show();return;}
@@ -1529,18 +1555,16 @@ public final class VehicleDash extends View implements Runnable {
         }});
     }
 
-    // ---- 기록: this drive's runs and peaks, from the rear wheel speed (every ~40 ms; the cluster speed only comes on change) ----
+    // ---- 기록: runs and peaks use the selected speed; existing mode prefers rear wheel input. ----
     private static void feedStats(long now){
         if(stats==null)return;
         float boost=trackBoost?f(DATA.sample(Telemetry.BOOST,now)):Float.NaN;
         if(!learnGears&&!stats.needsAcceleration()){
             stats.peaks(now,Float.NaN,boost);return;
         }
-        Telemetry.Sample rl=DATA.sample(5,now),rr=DATA.sample(6,now),sp=DATA.sample(7,now);
-        float speed;long at;
-        if(rl.valid&&rr.valid&&rl.ageMs<=1000){speed=(rl.value+rr.value)/2f;at=now-Math.max(rl.ageMs,rr.ageMs);}
-        else if(sp.valid&&sp.ageMs<=1000){speed=sp.value;at=now-sp.ageMs;}
-        else{speed=Float.NaN;at=statsSpeedAt;}
+        Telemetry.Sample sp=DATA.travelSpeed(now);
+        float speed=sp.valid&&sp.ageMs<=1000?sp.value:Float.NaN;
+        long at=Float.isNaN(speed)?statsSpeedAt:now-sp.ageMs;
         if(!Float.isNaN(speed))statsSpeedAt=at;
         float rpm=learnGears||stats.needsRpm()?f(DATA.sample(0,now)):Float.NaN;
         if(stats.needsAcceleration()){
@@ -1599,6 +1623,18 @@ public final class VehicleDash extends View implements Runnable {
         try{DATA.enableTyreTemperature(prefs.getBoolean(TYRE_PREF,true));}
         catch(ClassCastException invalid){DATA.enableTyreTemperature(false);}
     }
+    public static void loadSpeedSource(android.content.SharedPreferences prefs){
+        int mode;
+        try{mode=prefs.getInt(SpeedSource.PREF,SpeedSource.EXISTING);}
+        catch(ClassCastException invalid){mode=SpeedSource.EXISTING;}
+        selectSpeedSource(mode);
+    }
+    private static void selectSpeedSource(int mode){
+        if(DATA.speedSource(mode,SystemClock.elapsedRealtime())){
+            statsSpeedAt=0;
+            if(stats!=null)stats.speedSourceChanged();
+        }
+    }
     public static Telemetry webTelemetry(){return DATA;}
     public static Activity webOwner(){
         VehicleDash dash=current.get();
@@ -1617,14 +1653,16 @@ public final class VehicleDash extends View implements Runnable {
     /** A fresh install (ASKED not set) that finds a backup asks once whether to put it back; with none there is nothing to ask. */
     private void backupOffer(){
         final android.content.SharedPreferences p=activity.getSharedPreferences(SettingsBackup.PREFS,0);
-        if(p.getBoolean(SettingsBackup.ASKED,false))return;
+        if(p.getBoolean(SettingsBackup.ASKED,false)){com.veloster.dashboard.SetupGuide.offer(activity);return;}
         long at=0;try{java.io.File f=backupFile();if(f.isFile()&&f.length()>0)at=f.lastModified();}catch(RuntimeException e){/* no storage */}
-        if(at==0){p.edit().putBoolean(SettingsBackup.ASKED,true).apply();return;}
+        if(at==0){p.edit().putBoolean(SettingsBackup.ASKED,true).apply();com.veloster.dashboard.SetupGuide.offer(activity);return;}
         String when=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.US).format(new java.util.Date(at));
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("저장해 둔 설정이 있습니다"))
+        android.app.AlertDialog offer=new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("저장해 둔 설정이 있습니다"))
             .setMessage(String.format(UiText.t("전에 쓰던 화면 배치 · 테마 · 플로팅 창 설정입니다. %s 저장"),when))
             .setPositiveButton(UiText.t("설정 되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){restoreAndRestart();}})
-            .setNegativeButton(UiText.t("새로 시작"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){p.edit().putBoolean(SettingsBackup.ASKED,true).apply();}}).show();
+            .setNegativeButton(UiText.t("새로 시작"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){p.edit().putBoolean(SettingsBackup.ASKED,true).apply();}}).create();
+        offer.setOnDismissListener(new android.content.DialogInterface.OnDismissListener(){public void onDismiss(android.content.DialogInterface d){com.veloster.dashboard.SetupGuide.offer(activity);}});
+        offer.show();
     }
 
     // ---- 플로팅 창 (FloatPanel, from the i30 PD build): choices kept in pit_vehicle_ui, read by FloatService too ----------

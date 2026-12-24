@@ -8,7 +8,7 @@ See [Language settings](LANGUAGES.md) for Korean/English selection. Button label
 
 **My Apps (내 앱)** is a separate companion app for opening N Dashboard, other installed apps, and selected head-unit settings. It is not required for telemetry decoding, and it does not replace the factory home screen. The package is `com.veloster.carplayhub`. The historical package name does not mean that wireless CarPlay is implemented.
 
-[Download the installer for both apps](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [Installation guide](INSTALL_EN.md) · [Quick-entry setup](QUICK_ENTRY.md) · [Reopening after reboot](INSTALL_EN.md#after-reboot)
+[Download the installer for both apps](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [Installation guide](INSTALL_EN.md) · [Quick-entry setup](QUICK_ENTRY.md) · [Reopening after reboot](INSTALL_EN.md#after-reboot)
 
 Installation hashes and reopening from the factory home screen were checked with v10. Shortcut recovery after a full power cycle still needs an in-car check for 1.18.1. [Verification by version](STATUS.md)
 
@@ -16,11 +16,17 @@ Installation hashes and reopening from the factory home screen were checked with
 
 ![My Apps home with shortcuts](images/my-apps-en.png)
 
-The 1.20.8 layout was captured in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. Earlier releases may have a different layout.
+The 1.20.10 layout was captured in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. Earlier releases may have a different layout.
 
 - Tap **N Dashboard** on the left to launch it. The animated needle is decorative.
 - The right side shows up to four apps per page. Change pages with the arrows. Use **Edit app list** to choose apps or **Add your favorite apps** if the list is empty.
 - Open **Help** for shortcut recovery instructions. Use the upper left arrow to return from **System** or a tool.
+
+## Navigation keyboard
+
+Select **Navigation keyboard** beside **Tools**. Choose both layouts, then tap **Apply to navigation** and reopen navigation search. If the factory settings cannot be read, the last choices sent by My Apps appear. If the service is missing, the controls are disabled. The emulator used a test receiver. The in-car layouts and persistence after a restart are unverified.
+
+![Navigation keyboard in the emulator](images/my-apps-keyboard-en.png)
 
 ## Equalizer
 
@@ -31,6 +37,8 @@ Open **EQ** at the top of My Apps. Android mix starts off. Edit or save the 10-b
 ![My Apps with the ROCK preset selected and output off](images/my-apps-eq-en.png)
 
 ## Brightness
+
+From v1.20.10 profiles use the factory 0–100 scale. Review your settings if the screen appears brighter after the update.
 
 ![My Apps factory settings and three brightness levels](images/my-apps-brightness-en.png)
 

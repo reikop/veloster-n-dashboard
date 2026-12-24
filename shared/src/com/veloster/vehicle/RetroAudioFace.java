@@ -451,17 +451,17 @@ abstract class RetroAudioFace extends ClusterKit {
     int dockTop(){return skin==JET?94:skin==REAL?194:skin==MEDIA?114:88;}
     int dockEnd(){return skin==JET?304:skin==REAL?401:skin==MEDIA?365:352;}
     int mixerY(){return (dockTop()+dockEnd())/2-385;}
-    void drawPanel(Canvas c,boolean gauges){
+    void drawPanel(Canvas c,boolean equalizer){
         int l=skin==MEDIA?25:skin==REAL?10:5;
         int top=dockTop(),bottom=dockEnd();
         int base=skin==GOM?COAL:skin==MEDIA?CREAM:SILVER;
         fill(c,l,top,800-l,bottom,base);
-        if(!gauges){
+        if(!equalizer){
             bevel(c,l,top,800-l,bottom,skin==MEDIA?PAPER:BLACK,true);
             return;
         }
         c.save();c.translate(15,mixerY());
-        keyLabel(c,14,59,"LIVE");keyLabel(c,77,62,"PEAK");keyLabel(c,390,78,"RESET");
+        keyLabel(c,14,59,"ON");keyLabel(c,77,62,"FLAT");keyLabel(c,390,78,"PRESETS");
         well(c,149,297,379,327);
         for(int k=0;k<10;k++){
             int x=sliderX(k);

@@ -222,7 +222,10 @@ final class NeonView extends View implements Runnable {
         dctAuto();
         float dt = lastFrame < 0 ? 0f : (now - lastFrame) / 1000f;
         lastFrame = now;
-        DriveModel.State s = model.update(signals, now, dt);
+        com.veloster.vehicle.Telemetry input=com.veloster.vehicle.VehicleDash.webTelemetry();
+        boolean selected=input.speedSource()!=com.veloster.vehicle.SpeedSource.EXISTING;
+        com.veloster.vehicle.Telemetry.Sample speed=selected?input.sample(7,now):null;
+        DriveModel.State s = model.update(signals,now,dt,selected,speed!=null&&speed.valid?speed.value:Float.NaN);
         float gear = gearUntil == Long.MIN_VALUE || now >= gearUntil ? 0f : Math.min(1f, (gearUntil - now) / (float) GEAR_FADE_MS);
         renderer.setUi(gear, panelOpen, paint, model.demoForced(), themeMode);
         com.veloster.vehicle.MediaState.Snapshot track = media.snapshot(now);
