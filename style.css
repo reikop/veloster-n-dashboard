@@ -1370,10 +1370,10 @@ article h3 {
 }
 .hub-preview span {
   position: absolute;
-  left: 7.6%;
-  top: 58.3%;
+  left: 3.125%;
+  top: 57.5%;
   width: 37.5%;
-  height: 16%;
+  height: 15.42%;
   border: 2px solid #a4d5ff;
   border-radius: 7px;
   box-shadow:
@@ -1383,10 +1383,16 @@ article h3 {
   pointer-events: none;
 }
 .show-usb span {
-  left: 46.8%;
-  top: 74%;
-  width: 16.5%;
-  height: 18%;
+  left: 42.375%;
+  top: 73.75%;
+  width: 17.5%;
+  height: 16.67%;
+}
+.show-keyboard span {
+  left: 81%;
+  top: 45.83%;
+  width: 16%;
+  height: 9.8%;
 }
 .entry-demo figcaption {
   margin-top: 10px;
@@ -1395,7 +1401,8 @@ article h3 {
   margin: 8px 0 0;
   display: flex;
 }
-#hub-focus button {
+#hub-focus button,
+#setup-stages button {
   font-size: 14px;
   padding: 6px 12px;
 }
@@ -1499,7 +1506,8 @@ article h3 {
   .install-help dl > div {
     grid-template-columns: 1fr;
   }
-  #hub-focus button {
+  #hub-focus button,
+  #setup-stages button {
     font-size: 13px;
     flex: 1 0 auto;
     padding: 8px;

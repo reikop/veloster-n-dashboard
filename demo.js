@@ -41,7 +41,7 @@
     ],
     ['warp', '우주선 조종석을 닮은 계기판에서 속도가 오를 때의 효과를 확인하세요.'],
     ['drag', '드래그 측정 화면입니다. 가속 기록과 변속 그래프는 조작법 보기에서 확인하세요.'],
-    ['cassette', '32밴드 스펙트럼과 평균·피크 미터가 음악에 반응합니다. 8초에 같은 앨범에서 곡을 넘기고, 16초 무렵 새 앨범으로 교체합니다.'],
+    ['cassette', '32밴드 스펙트럼과 평균·피크 미터가 음악에 반응합니다. 8초에는 A면에서 B면으로 바뀌며 릴이 반대로 돌고, 16초 무렵에는 새 앨범의 테이프로 교체합니다.'],
     ['show', '출력 곡선과 부스트, G 원의 움직임을 함께 보세요. 출력과 부스트는 계산한 값입니다.'],
     ['circuit', '인제 스피디움 코스를 따라 가상 GPS 위치가 움직입니다. 실제 GPS 랩 계측은 실차 검증 전입니다.'],
     ['car', '앱의 자동 카메라가 앞바퀴, 운전석, 후면 등 여섯 시점을 따라 움직입니다.'],
@@ -55,7 +55,7 @@
     ],
     ['df', '오프닝과 엔딩을 눌러 바늘의 움직임과 조명이 켜지는 순서를 비교해 보세요.'],
     ['eco', '원형 게이지의 12시 방향이 평균입니다. 왼쪽은 연료 절약, 오른쪽은 소비 증가를 뜻합니다. 오른쪽 위에서 예상 연료비를 확인하세요.'],
-    ['namp', '2초에는 Winamp, 6초에는 제트오디오의 EQ가 열립니다. 10밴드 출력은 모의 예시입니다. RealPlayer 8에 이어 11초부터 미디어 플레이어와 곰플레이어의 영상 8종이 나옵니다.'],
+    ['namp', 'Winamp와 5초부터 나오는 제트오디오에서 10밴드 EQ를 확인하세요. 설정값과 출력 상태는 예시입니다. RealPlayer 8에 이어 11초부터 미디어 플레이어와 곰플레이어의 영상 8종이 나옵니다.'],
   ];
   // RacerGauges.Tracks. Each ending finishes 0.5 seconds before the loop restarts.
   const track = byId('track');
@@ -195,7 +195,7 @@
     scenes.hidden = mode !== 11;
     apex.hidden = mode !== 22;
     note.textContent = normalNote;
-    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'namp' ? '?v=1.20.8' : '');
+    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'namp' ? '?v=1.20.10' : '');
     if (video.getAttribute('src') !== source) {
       cancelAnimationFrame(frame);
       pending = t;
