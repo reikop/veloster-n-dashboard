@@ -63,10 +63,58 @@ final class DeckMotion {
         peak.follow(playing?Scale.PEAK.level(peakDb):0,dt);
     }
     private MediaState.Snapshot previous;
-    float wound=.5f,leftAngle,rightAngle;
+    // The counter always advances. The reel window shows the physical amount on
+    // the right spindle, which decreases as side B plays.
+    float wound=.5f,rightPack=.5f,leftAngle,rightAngle;
+    private static final int BRAKE=140,SWITCH=230,RESTART=320,FULL_SPEED=520;
+    private long reverseAt=-1;
+    private float heldPack,startPack;
+    private boolean switching;
+    boolean sideB;
+
+    boolean reversing(){return reverseAt>=0;}
+
+    void cancelReverse(){
+        reverseAt=-1;
+        switching=false;
+    }
+    void newTape(){
+        cancelReverse();
+        sideB=false;
+        startPack=0;
+    }
+
+    // Only confirmed tracks on the mounted cassette reach this point. Multiple
+    // skips before the motor restarts select the latest title in a single stop.
+    boolean selectTrack(long now,boolean changed,float mountedPack){
+        if(reversing()&&!switching&&now-reverseAt>=FULL_SPEED)cancelReverse();
+        if(changed&&!reversing()){
+            reverseAt=now;
+            heldPack=mountedPack;
+            switching=true;
+        }
+        if(switching){
+            if(!changed){cancelReverse();return true;}
+            if(now-reverseAt<SWITCH)return false;
+            // A manual skip can reverse a partially wound cassette. The new
+            // track uses the tape left in that direction, even after a metadata gap.
+            sideB=!sideB;
+            startPack=heldPack;
+            switching=false;
+            if(now-reverseAt>=FULL_SPEED)cancelReverse();
+        }
+        return true;
+    }
+
+    private static float smooth(float t){
+        t=Math.max(0,Math.min(1,t));
+        return t*t*(3-2*t);
+    }
+
     boolean playing;
 
     void reset(){
+        newTape();
         previous=null;
         playing=false;
         last=-1;
@@ -77,8 +125,8 @@ final class DeckMotion {
     static float radius(float fraction){
         return (float)Math.sqrt(36*36+(104*104-36*36)*fraction);
     }
-    float leftRadius(){return radius(1-wound);}
-    float rightRadius(){return radius(wound);}
+    float leftRadius(){return radius(1-rightPack);}
+    float rightRadius(){return radius(rightPack);}
 
     void update(long now,MediaState.Snapshot track,boolean seated){
         dt=last<0?-1:(now-last)/1000f;
@@ -93,11 +141,19 @@ final class DeckMotion {
         if(playing&&known&&same&&previous.hasProgress()&&dt>=0&&progress>wound&&progress-wound<.025f)
             wound+=(progress-wound)*Math.min(1,dt*8);
         else wound=progress;
-        // Insertion gates only the visible hubs. The VU needles and track position still follow their sources.
+        float target=known?startPack+((sideB?0:1)-startPack)*wound:.5f;
+        float speed=1;
+        if(reversing()){
+            long elapsed=now-reverseAt;
+            float ramp=switching?0:smooth((elapsed-RESTART)/(float)(FULL_SPEED-RESTART));
+            rightPack=heldPack+(target-heldPack)*ramp;
+            speed=switching?1-smooth(elapsed/(float)BRAKE):ramp;
+        }else rightPack=target;
+        // Only the transport pauses. The VU needles, audio session and clock stay live.
         if(seated&&playing&&same&&dt>0&&dt<=.5f){
-            // Same tape speed on both sides, slower rotation on the larger pack.
-            leftAngle=(leftAngle-dt*6500/leftRadius())%360;
-            rightAngle=(rightAngle-dt*6500/rightRadius())%360;
+            float travel=(sideB?1:-1)*dt*6500*speed;
+            leftAngle=(leftAngle+travel/leftRadius())%360;
+            rightAngle=(rightAngle+travel/rightRadius())%360;
         }
         previous=track;
     }

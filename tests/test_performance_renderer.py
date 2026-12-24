@@ -51,7 +51,9 @@ public class PerformancePreview {
   return true;
  }
  static boolean sameReel(Canvas a,Canvas b,int x){
-  for(int i=x-15;i<=x+15;i++)for(int y=165;y<=195;y++)if(a.pixel(i,y)!=b.pixel(i,y))return false;
+  // The square corners lie on the shell, which is reprinted when artwork arrives.
+  for(int i=x-15;i<=x+15;i++)for(int y=165;y<=195;y++)
+   if((i-x)*(i-x)+(y-180)*(y-180)<=225&&a.pixel(i,y)!=b.pixel(i,y))return false;
   return true;
  }
  static void cassette(String folder)throws Exception{
@@ -90,14 +92,26 @@ public class PerformancePreview {
   deck.draw(shortScreen,800,425,false,fixture(),1800,6500,false,audio.snapshot(1800));
   check(shortScreen.texts.contains("--:--")&&!shortScreen.texts.contains("-0:00"),"no borrowed timing");
   shortScreen.write(folder+"/tape-cover.png");
-  Canvas cover=tapeFrame(deck,audio,1820);
+  // Both ends of the shell and the hubs must remain mounted throughout auto-reverse.
+  for(int delay:new int[]{0,100,200,230,300,440,520}){
+   Canvas frame=tapeFrame(deck,audio,1800+delay);
+   check(frame.texts.contains(delay<230?"A":"B")&&frame.texts.contains(delay<230?"SIDE A":"SIDE B"),"side indication "+delay);
+   for(int x:new int[]{42,378})for(int y:new int[]{93,281})
+    check(sameMaterial(frame.pixel(x,y),end.pixel(x,y)),"screw moved at "+delay);
+   check(sameReel(frame,end,130)&&sameReel(frame,end,290),"paused spindle moved at "+delay);
+   if(delay==200)frame.write(folder+"/tape-braked.png");
+  }
+  Canvas turned=tapeFrame(deck,audio,2400);
+  turned.write(folder+"/tape-side-b.png");
+  check(turned.texts.contains("B")&&!turned.texts.contains("A")&&turned.pixel(185,168)!=end.pixel(185,168),"side B with unknown progress");
+  Canvas cover=tapeFrame(deck,audio,2420);
   for(String layer:new String[]{"pocket","panel","meterFace","tapeWindow"})
    EntryChecks.checkLayer(deck,"cassette",layer,android.graphics.Bitmap.Config.RGB_565);
   for(String layer:new String[]{"shell","printed"})
    EntryChecks.checkLayer(deck,"cassette",layer,android.graphics.Bitmap.Config.ARGB_8888);
   deck.setArtwork(null);
   audio.artwork(1,false,null,null,true);
-  Canvas noCover=tapeFrame(deck,audio,1820);
+  Canvas noCover=tapeFrame(deck,audio,2420);
   check(cover.pixel(719,400)!=noCover.pixel(719,400),"cover on the lower right");
   check(tapePaper(cover)!=tapePaper(noCover),"the paper changes with the cover");
   check(cover.pixel(201,270)!=noCover.pixel(201,270),"the plastic shell takes the same dye");
@@ -106,30 +120,30 @@ public class PerformancePreview {
   android.graphics.Bitmap red=new android.graphics.Bitmap(32,32);
   red.eraseColor(0xffdf2332);
   deck.setArtwork(red);
-  Canvas crimson=tapeFrame(deck,audio,1820);
+  Canvas crimson=tapeFrame(deck,audio,2420);
   check(!red.isRecycled(),"do not recycle a borrowed 32-pixel cover");
   android.graphics.Bitmap blue=new android.graphics.Bitmap(210,130);
   blue.eraseColor(0xff1554de);
   deck.setArtwork(blue);
-  Canvas cobalt=tapeFrame(deck,audio,1820);
+  Canvas cobalt=tapeFrame(deck,audio,2420);
   int redPaper=tapePaper(crimson),bluePaper=tapePaper(cobalt);
   check((redPaper>>16&255)>(redPaper&255)+80&&(bluePaper&255)>(bluePaper>>16&255)+80,"red to blue cover change");
   check(crimson.pixel(75,171)!=cobalt.pixel(75,171),"the wing print follows the dye");
   check(crimson.pixel(290,180)==cobalt.pixel(290,180),"reel spindle is not recoloured");
-  check(tapePaper(tapeFrame(deck,audio,1870))==bluePaper,"steady stock on the next frame");
+  check(tapePaper(tapeFrame(deck,audio,2470))==bluePaper,"steady stock on the next frame");
   deck.setArtwork(null);
   audio.artwork(1,true,"file:///next-cover",null,false);
   deck.setArtwork(null,true);
-  Canvas decoding=tapeFrame(deck,audio,1880);
+  Canvas decoding=tapeFrame(deck,audio,2480);
   check(tapePaper(decoding)==bluePaper,"no flash of cream stock during asynchronous decode");
   check(decoding.pixel(719,400)!=cobalt.pixel(719,400),"do not show an old cover while waiting");
   deck.setArtwork(null,false);
-  check(tapePaper(tapeFrame(deck,audio,2150))==tapePaper(noCover),"failed decode resets to cream");
+  check(tapePaper(tapeFrame(deck,audio,2750))==tapePaper(noCover),"failed decode resets to cream");
   deck.setArtwork(blue);
-  check(tapePaper(tapeFrame(deck,audio,2210))==bluePaper,"late artwork still wins");
+  check(tapePaper(tapeFrame(deck,audio,2810))==bluePaper,"late artwork still wins");
   deck.setArtwork(null);
   audio.artwork(1,false,null,null,true);
-  check(tapePaper(tapeFrame(deck,audio,2220))==tapePaper(noCover),"explicit clear resets immediately");
+  check(tapePaper(tapeFrame(deck,audio,2820))==tapePaper(noCover),"explicit clear resets immediately");
   check(noCover.texts.contains("PAUSE")&&noCover.texts.contains("--:--"),"counter survives loss of cover");
   for(int i=0;i<5;i++)check(deck.screenTap(DashboardPage.CASSETTE,60+i*75,408),"transport key");
   check(!deck.screenTap(DashboardPage.CASSETTE,97,408)&&!deck.screenTap(DashboardPage.CASSETTE,60,355),"key gaps");

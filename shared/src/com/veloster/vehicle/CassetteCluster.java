@@ -18,7 +18,7 @@ final class CassetteCluster extends ClusterKit {
     private static final int VF=0xff5effc0,VF_OFF=0xff0b2a20,INK=0xff1f3a8a,FACE=0xffefe3c2;
     private static final float LEFT=166,RIGHT=380,AXIS=199;
     private final DeckMotion motion=new DeckMotion();
-    boolean needsFrame(){return motion.playing||stage==UP||stage==DOWN;}
+    boolean needsFrame(){return motion.playing||stage==UP||stage==DOWN||motion.reversing();}
     AmpSpectrum spectrum;
     private final float[] bars=new float[AmpSpectrum.BANDS],caps=new float[AmpSpectrum.BANDS],db=new float[2];
     int session(){return motion.playing&&music!=null?AmpSpectrum.session(music.source):0;}
@@ -73,7 +73,7 @@ final class CassetteCluster extends ClusterKit {
     private static final long RAISE_MS=320,EMPTY_MS=240;
     private int stage;
     private long stageAt,trackAt;
-    private float lift,liftFrom,oldWound;
+    private float lift,liftFrom,mountedPack;
     boolean coverLoading;
     private MediaState.Snapshot mounted,target;
     private Bitmap sampled;
@@ -84,7 +84,7 @@ final class CassetteCluster extends ClusterKit {
         boolean has=music!=null&&(!music.title.isEmpty()||music.positionMs>=0||music.playState==1);
         updateTape(has?music:null);
         float entryLift=DeckMotion.insertionLift(entryPhase*DashMotion.ENTRY_MS);
-        motion.update(now,has?music:null,entryLift==0&&stage==SEATED_TAPE&&mounted==music);
+        motion.update(now,has?music:null,entryLift==0&&stage==SEATED_TAPE&&(mounted==music||motion.reversing()));
         String[] scale=spectrum!=null&&session()==spectrum.session?spectrum.copyDeck(bars,caps,db,now):null;
         if(scale==null)db[0]=db[1]=Float.NaN;
         motion.levels(db[0],db[1]);
@@ -110,7 +110,7 @@ final class CassetteCluster extends ClusterKit {
             round(c,126,162,421,236,36,0xff221d1a);
         }
         label(c,mounted);
-        reels(c,mounted!=null&&mounted.hasProgress(),mounted==music?motion.wound:oldWound);
+        reels(c,mounted!=null&&mounted.hasProgress(),mounted==music||motion.reversing()?motion.rightPack:mountedPack);
     }
 
     private static final int KEY_X=26,KEY_STEP=75,KEY_WIDTH=68;
@@ -194,17 +194,24 @@ final class CassetteCluster extends ClusterKit {
         int light=motion.playing?VF:AMBER;
         String status=motion.playing?"PLAY":end?"END":paused?"PAUSE":has?"READY":"STOP";
         if(motion.playing){
-            path.reset();path.moveTo(441,361);path.lineTo(452,368);path.lineTo(441,375);path.close();poly(c,VF);
+            float tail=motion.sideB?452:441,tip=motion.sideB?441:452;
+            path.reset();path.moveTo(tail,361);path.lineTo(tip,368);path.lineTo(tail,375);path.close();poly(c,VF);
         }else if(paused){
             fill(c,441,362,445,374,light);fill(c,448,362,452,374,light);
         }else fill(c,441,363,452,374,light);
         bold(c,status,459,374,15,light,Paint.Align.LEFT);
         String source=music==null||music.source.isEmpty()?"TAPE":music.source;
         // The outgoing shell keeps its print. Its artwork must not appear on the new counter.
-        Bitmap currentArt=mounted==music&&!coverLoading?tapeArt:null;
+        Bitmap currentArt=coverLoading?null:mounted==music?tapeArt:motion.reversing()?artwork:null;
         boolean cover=currentArt!=null;
         float right=cover?666:758;
-        bold(c,source,right,374,15,0xffa0dace,Paint.Align.RIGHT);
+        float sourceSize=15;
+        if(has&&stage==SEATED_TAPE){
+            bold(c,motion.sideB?"SIDE B":"SIDE A",544,374,13,AMBER,Paint.Align.CENTER);
+            // Leave room for the side indicator even with Android Auto and a cover.
+            sourceSize=Math.min(15,15*(right-573)/Math.max(1,width(source,15,Typeface.DEFAULT_BOLD)));
+        }
+        bold(c,source,right,374,sourceSize,0xffa0dace,Paint.Align.RIGHT);
         if(currentArt!=null){
             float scale=78f/Math.max(currentArt.getWidth(),currentArt.getHeight());
             float hw=currentArt.getWidth()*scale/2,hh=currentArt.getHeight()*scale/2;
@@ -234,7 +241,7 @@ final class CassetteCluster extends ClusterKit {
     private void label(Canvas c,MediaState.Snapshot track){
         boolean has=track!=null;
         int ink=palette==null?INK:palette.ink;
-        bold(c,"A",74,105,16,0xffffffff,Paint.Align.LEFT);
+        bold(c,motion.sideB?"B":"A",74,105,16,0xffffffff,Paint.Align.LEFT);
         bold(c,"C-60  ·  TYPE II",474,104,12,0xffffffff,Paint.Align.RIGHT);
         float tx=73;
         String title=has?(track.title.isEmpty()?track.source:track.title):t("재생 중인 곡 없음");
@@ -277,14 +284,14 @@ final class CassetteCluster extends ClusterKit {
     private void updateTape(MediaState.Snapshot track){
         if(!sameTrack(target,track)){
             trackAt=now;
-            if(mounted==target)oldWound=motion.wound;
+            if(mounted==target)mountedPack=motion.rightPack;
         }
         target=track;
         Bitmap art=track==null||coverLoading?null:artwork;
         if(track==null||track.title.isEmpty()){
             // Some phones briefly clear the widget between tracks.
             if(mounted!=null&&now-trackAt<800)return;
-            stage=SEATED_TAPE;lift=0;mounted=track;selectTape(null);
+            stage=SEATED_TAPE;lift=0;motion.newTape();mounted=track;selectTape(null);
             return;
         }
         boolean named=mounted!=null&&!mounted.album.isEmpty()&&!track.album.isEmpty();
@@ -298,15 +305,20 @@ final class CassetteCluster extends ClusterKit {
             lift=DeckMotion.insertionLift(now-stageAt);
             if(lift==0)stage=SEATED_TAPE;
         }
-        if(stage!=UP&&stage!=EMPTY&&changed&&mounted!=null&&!mounted.title.isEmpty()){
+        if(stage!=UP&&stage!=EMPTY&&mounted!=null&&!mounted.title.isEmpty()){
             boolean different=named&&!mounted.album.equalsIgnoreCase(track.album);
-            if(!named&&tapeArt!=null){
-                if(!ready&&!untagged)return; // No album tag. Compare the decoded covers, never their reused URIs.
+            if(changed&&!named&&tapeArt!=null){
+                if(!ready&&!untagged)return; // Compare decoded covers, never their reused URIs.
                 different=art!=null&&!sameCover(art);
             }
             if(different){
+                motion.cancelReverse();
                 stage=UP;
                 liftFrom=lift;stageAt=now;
+            }else if(stage==SEATED_TAPE){
+                // An album tag arriving late for the same title is not a new side.
+                boolean newSong=!mounted.source.equals(track.source)||!mounted.title.equals(track.title);
+                if(!motion.selectTrack(now,newSong,mountedPack))return;
             }
         }
         if(stage==UP){
@@ -317,7 +329,7 @@ final class CassetteCluster extends ClusterKit {
         }
         if(stage==EMPTY){
             if(!ready||now-stageAt<EMPTY_MS||now-trackAt<180)return;
-            stage=DOWN;stageAt=now;
+            stage=DOWN;stageAt=now;motion.newTape();
         }
         mounted=track;
         if(ready||untagged)selectTape(art);
