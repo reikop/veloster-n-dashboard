@@ -34,7 +34,7 @@ N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한�
 | --- | --- | --- |
 | ![전방 코스](docs/images/nweb-approach.png) | ![코너별 횡G 비교](docs/images/nweb-corner.png) | ![웹 계기판](docs/images/nweb-gauges.png) |
 
-[N CUSTOM 화면](docs/images/nweb-custom.png)에서 사양별 9개 항목을 확인하고 조합을 한 화면에서 편집하고 N Drive에서 차에 적용할 수 있습니다. [웹앱 사용법](webapp/README.md) · [브라우저 미리보기 다운로드](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.19.6/vn-web-preview.html)
+[N CUSTOM 화면](docs/images/nweb-custom.png)에서 사양별 9개 항목을 확인하고 조합을 한 화면에서 편집하고 N Drive에서 차에 적용할 수 있습니다. [웹앱 사용법](webapp/README.md) · [브라우저 미리보기 다운로드](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.10/vn-web-preview.html) · [영수증 인식기 다운로드](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.10/vn-receipt-ko.html)
 
 한국형 택시 미터의 외관과 조작부를 다듬고 빈차·예약·휴무 표시등을 넣었습니다. 레트로 VFD의 기어 표시도 고쳤습니다.
 
