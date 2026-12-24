@@ -217,6 +217,8 @@ The development build adds **Car Audio** as screen 26. Open the [Audio group](do
 
 Swipe horizontally or tap **1–6** to try [six designs](docs/CAR_AUDIO.md#english), starting with **NIGHTWAVE 990**. The analyzer responds to live audio from USB, Bluetooth or iPod when the vehicle provides a signal. Tap it to cycle through 32-band bars, mirrored bars and twin meters. The dashboard remembers your last deck and each deck’s display mode and lighting color.
 
+Turn the left knob or use the left up/down keys on Kenwood to adjust the factory media volume. Hold the analyzer for at least 0.6 seconds and release to change the illumination. Volume control is pending in-car testing.
+
 ### Retro Audio
 
 Open **Retro Audio** under Audio in the screen list. In v1.20.10, look under Style. Swipe left for the next skin or right for the previous one. Start away from buttons and sliders. In the playlist, swipe horizontally to change skins or vertically to scroll. Tap **the player logo or title bar** to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. In Winamp, use the player title bar on the left. The choice persists across restarts. Music continues during skin changes.

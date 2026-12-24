@@ -12,14 +12,22 @@ final class CarAudioCluster extends CarAudioFace {
     private final MediaState.Playback playback=new MediaState.Playback();
     private final DeckMotion.Needle rms=new DeckMotion.Needle(),peak=new DeckMotion.Needle();
     AmpSpectrum spectrum;
-    private boolean playing;
+    private boolean playing,muted;
+    private int volume=-1;
+    private String volumeLabel="VOL --";
+    void volume(int level,boolean mute){
+        if(level<0||level>VehicleVolume.MAX){level=-1;mute=false;}
+        if(level==volume&&mute==muted)return;
+        volume=level;muted=mute;
+        volumeLabel=muted?"MUTE":level<0?"VOL --":"VOL "+(level<10?"0":"")+level;
+    }
     private String input="",title="",artist="",elapsed="--:--",length="--:--";
     private long second=Long.MIN_VALUE,duration=Long.MIN_VALUE,previousFrame=-1;
     private int command=NAmpCluster.NONE,settings;
     private long pressedUntil;
     private Key pressed;
     private static final Key PEAK_KEY=new Key(764,60,32,17),LEVEL_KEY=new Key(764,95,32,17),
-            EQ_KEY=new Key(270,345,37,21),NIGHT_KNOB=new Key(94,283,54,54),
+            EQ_KEY=new Key(270,345,37,21),BREMEN_MENU=new Key(472,385,25,23),
             KEN_DISP=new Key(49,323,25,24);
     private static final String[] SHORT={"USB","BT","iPod","AUTO","CARPLAY"};
     private static final String[] LEGEND={"0","3","6","12","18","24","30","36"};
@@ -57,12 +65,18 @@ final class CarAudioCluster extends CarAudioFace {
         restore((settings&~(15<<shift()))|(v<<shift()));
     }
     @Override void trim(){
-        super.trim();clearFace();spectrum=null;previousFrame=-1;
+        super.trim();clearFace();knob.reset();volume(-1,false);spectrum=null;previousFrame=-1;
         playing=false;input=title=artist="";playback.reset();command=NAmpCluster.NONE;
     }
     boolean swipe(float dx,float dy){
         if(Math.abs(dx)<64||Math.abs(dx)<1.6f*Math.abs(dy))return false;
         restore((settings&~7)|((skin+(dx<0?1:COUNT-1))%COUNT));
+        return true;
+    }
+    boolean illuminationHold(float x,float y){
+        y-=52;
+        if(!deck.analyzer(x,y)&&!(skin==PIONEER&&deck.transport[1].hit(x,y)))return false;
+        customise(mode,(light+1)%COLORS.length);
         return true;
     }
     @Override boolean tap(float x,float y){
@@ -83,7 +97,7 @@ final class CarAudioCluster extends CarAudioFace {
         if(skin==SILVER&&x>=38&&x<104&&y>=47&&y<117){
             customise(mode,(int)(y-47)/14);return true;
         }
-        if(deck.illum.hit(x,y)||skin==SILVER&&NIGHT_KNOB.hit(x,y)){
+        if(deck.illum!=null&&deck.illum.hit(x,y)||skin==BREMEN&&BREMEN_MENU.hit(x,y)){
             customise(mode,(light+1)%COLORS.length);return true;
         }
         if(deck.display.hit(x,y)||deck.analyzer(x,y)||skin==KENWOOD&&KEN_DISP.hit(x,y)){
@@ -137,6 +151,7 @@ final class CarAudioCluster extends CarAudioFace {
             case MCINTOSH:mcintosh(c);break;
             case BREMEN:bremen(c);break;
         }
+        knob.draw(c,skin,volume,now);
         if(pressed!=null&&now<pressedUntil){
             Key k=pressed;
             round(c,k.x-k.w+1,k.y-k.h+4,k.x+k.w-1,k.y+k.h-4,6,alpha(lamp,85));
@@ -222,6 +237,7 @@ final class CarAudioCluster extends CarAudioFace {
                 290,9,0xffacbcce,C);
     }
     private void night(Canvas c){
+        text(c,volumeLabel,96,352,13,0xfff4dfbf,C,LED);
         ledScale(c,0);ledScale(c,1);
         bold(c,"RMS",170,278,10,WHITE,L);bold(c,"PEAK",620,278,10,WHITE,R);
         mono(c,"dB",395,278,12,WHITE,C);
@@ -250,6 +266,7 @@ final class CarAudioCluster extends CarAudioFace {
         }
     }
     private void pioneer(Canvas c){
+        text(c,volumeLabel,195,326,15,ink,C,LED);
         int x=245;
         fill(c,x,284,x+76,301,ink);
         text(c,source(),x+38,297,14,BLACK,C,LED);
@@ -273,6 +290,7 @@ final class CarAudioCluster extends CarAudioFace {
     private void alpine(Canvas c){
         fill(c,373,260,689,277,ink);
         text(c,source(),379,273,14,BLACK,L,LED);state(c,457,268,BLACK);
+        text(c,volumeLabel,533,273,14,BLACK,C,LED);
         mono(c,elapsed,681,273,15,BLACK,R);
         text(c,"♪",389,300,21,ink,C,Typeface.DEFAULT);
         marquee(c,track(),406,300,274,21,ink,LED,36);
@@ -285,7 +303,8 @@ final class CarAudioCluster extends CarAudioFace {
         int y=mode==DIAL?116:119;
         state(c,138,y-7,LCD);
         marquee(c,track(),154,y,226,21,LCD,LED,35);
-        marquee(c,artist,391,y,138,17,LCD,LED,28);
+        marquee(c,artist,389,y,104,17,LCD,LED,28);
+        text(c,volumeLabel,540,y,16,LCD,C,LED);
         mono(c,elapsed,661,y,21,LCD,R);
         progress(c,140,y+4,520,LCD);
         pixels(c,135,98,532,27);
@@ -302,14 +321,16 @@ final class CarAudioCluster extends CarAudioFace {
         marquee(c,track(),235,303,239,20,color,LED,32);
         time(c,560,290,20,color);
         mono(c,source(),236,322,13,lamp,L);
-        marquee(c,artist,308,322,165,15,color,Typeface.DEFAULT,27);
+        marquee(c,artist,308,322,103,15,color,Typeface.DEFAULT,27);
+        text(c,volumeLabel,459,322,14,lamp,C,LED);
         mono(c,length,561,323,13,lamp,R);
         progress(c,235,326,327,color);
         pixels(c,233,285,334,44);
     }
     private void bremen(Canvas c){
         // Narrow amber LCD, with a second bank of smaller annunciators.
-        marquee(c,track(),64,244,204,24,ink,LED,35);
+        marquee(c,track(),64,244,143,22,ink,LED,35);
+        text(c,volumeLabel,267,241,14,ink,R,LED);
         marquee(c,artist,64,265,79,15,ink,Typeface.DEFAULT,28);
         state(c,148,259,ink);
         mono(c,source(),164,265,12,ink,L);

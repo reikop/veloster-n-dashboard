@@ -6,6 +6,9 @@ public class StreamTypeParameter {
     public int getType(){return -1;}
     public int getTypeGroup(){return -1;}
     public int getVolumeGroup(){return -1;}
+    public boolean isHasNoVolume(){return true;}
+    public boolean isNotAdjustVolumeByKnob(){return true;}
+    public boolean isNotShowVolume(){return true;}
     public int getSoundPriority(){return -1;}
     public boolean isMuteMain(){return false;}
     public void setSoundPriority(int priority){}

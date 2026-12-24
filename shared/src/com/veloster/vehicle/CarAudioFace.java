@@ -45,6 +45,8 @@ abstract class CarAudioFace extends ClusterKit {
         int left(int i){return x+step*i+(i>=16?gap:0);}
         int center(int k){return left(16*k)+8*step;}
         boolean analyzer(float tx,float ty){
+            // The DPX shares one LCD between the title and analyzer.
+            if(this==DECKS[KENWOOD])return tx>=120&&tx<680&&ty>=92&&ty<200;
             return ty>=y-10&&ty<y+h+20&&(Math.abs(tx-center(0))<=8*step||Math.abs(tx-center(1))<=8*step);
         }
     }
@@ -54,11 +56,11 @@ abstract class CarAudioFace extends ClusterKit {
             new Key(467,389,31,22),new Key(531,389,31,22),new Key(594,389,31,22),
             389,25,83,134,185,236,286,337),
         new Deck("pioneer",64,64,21,4,16,0,0xffe5f6ff,0xffffac42,
-            new Key(771,363,26,23),new Key(100,322,63,64),
+            new Key(771,363,26,23),null,
             new Key(654,322,22,37),new Key(699,322,22,37),new Key(744,322,22,37),
             184,44,146,251,352,452,553,653),
         new Deck("alpine",80,56,20,5,14,0,0xffd6f4ff,0xff4387ff,
-            new Key(746,304,37,21),new Key(156,306,60,61),
+            new Key(746,304,37,21),new Key(348,385,26,19),
             new Key(254,348,22,21),new Key(65,265,32,21),new Key(303,348,22,21),
             385,27,403,457,516,573,628,685),
         new Deck("kenwood",144,130,16,4,14,0,LCD,0xff71f7ff,
@@ -66,7 +68,7 @@ abstract class CarAudioFace extends ClusterKit {
             new Key(537,346,41,20),new Key(727,399,36,21),new Key(635,346,41,20),
             394,38,195,275,355,445,526,605),
         new Deck("mcintosh",100,41,16,4,17,88,LCD,0xff62ffae,
-            new Key(169,384,29,29),new Key(81,368,51,50),
+            new Key(169,384,29,29),null,
             new Key(682,368,18,34),new Key(719,368,18,34),new Key(756,368,18,34),
             380,30,248,309,370,431,492,552),
         new Deck("bremen",112,36,18,5,14,0,0xffffb048,0xffff9225,
@@ -77,6 +79,7 @@ abstract class CarAudioFace extends ClusterKit {
     int skin,mode,light,ink,lamp,gain;
     boolean hold=true;
     Deck deck=DECKS[0];
+    final ReceiverKnob knob=new ReceiverKnob();
     Bitmap panel,column;
     private Bitmap matrix;
     private AssetManager assets;
@@ -85,7 +88,7 @@ abstract class CarAudioFace extends ClusterKit {
         if(assets!=next){assets=next;clearFace();}
     }
     void clearFace(){
-        panel=recycle(panel);column=recycle(column);matrix=recycle(matrix);
+        knob.clear();panel=recycle(panel);column=recycle(column);matrix=recycle(matrix);
     }
     static int alpha(int color,int a){return (color&0xffffff)|(a<<24);}
     boolean backlit(){return skin==KENWOOD||skin==MCINTOSH;}
@@ -138,7 +141,7 @@ abstract class CarAudioFace extends ClusterKit {
         if(backlit())fill(c,90,32,710,200,0xff57cdff);
         for(int i=0;i<6;i++)fallbackKey(c,deck.presets[i],NUMBERS[i]);
         for(int i=0;i<3;i++)fallbackKey(c,deck.transport[i],TRANSPORT[i]);
-        fallbackKey(c,deck.display,"DISP");fallbackKey(c,deck.illum,"ILL");
+        fallbackKey(c,deck.display,"DISP");if(deck.illum!=null)fallbackKey(c,deck.illum,"ILL");
     }
     void buildPanel(){
         panel=readPanel();
@@ -146,7 +149,6 @@ abstract class CarAudioFace extends ClusterKit {
         Canvas c=new Canvas(panel);
         if(skin==SILVER){
             fill(c,69,338,123,355,BLACK);
-            mono(c,"ILLUM",96,351,11,0xffe7d6b1,C);
             if(!hold)round(c,739,50,788,71,3,0xb0000000);
             for(int i=0;i<PALETTES.length;i++){
                 int y=58+i*14;
@@ -171,6 +173,7 @@ abstract class CarAudioFace extends ClusterKit {
         }else if(skin==KENWOOD){
             ring(c,752,324,11,1.5f,lamp);
         }
+        knob.build(panel,skin,lamp);
         if(mode==DIAL){scale(c,0);scale(c,1);}
         else grid(c);
         // A transparent pixel mask makes the metadata look like a dot-matrix display.
