@@ -79,7 +79,7 @@ python3 scripts/package_installer.py --apks DIR --out DIR/assets [--android-apk 
 
 - `--apks`(필수): `N-Dashboard-API17.apk` · `My-Apps-API17.apk`가 있는 폴더. 없거나 패키지가 다르면 아무것도 만들지 않습니다. 세 ZIP에 두 APK와 `bundle.txt`가 들어가고, 맥 ZIP에는 `N 계기판 설치.app`(맥에서만 만들 수 있음: `osacompile`, `codesign -s -`)이 들어갑니다.
 - 휴대폰 설치 앱은 먼저 따로 빌드합니다: `ANDROID_HOME`(build-tools 34.0.0 · platforms android-34), `JAVA_HOME`(JDK 17), `APKS`(위 폴더), `KS`(저장소 밖 릴리스 키, PKCS12)와 `KS_PASS` 또는 `KS_PASS_FILE`을 주고 `bash installer/android/build.sh` → `build/vn-installer-android.apk`. 모든 버전을 같은 키로 서명해야 폰이 업데이트를 받습니다.
-- 결과: `vn-installer-windows.zip`, `vn-installer-mac.zip`, `vn-installer-linux.zip`, (`vn-installer-android.apk`), `SHA256SUMS.txt`. v1.20.6부터 자동 배포 대상에서 제외했습니다.
+- 결과: `vn-installer-windows.zip`, `vn-installer-mac.zip`, `vn-installer-linux.zip`, (`vn-installer-android.apk`), `SHA256SUMS.txt`. v1.20.6부터 자동 배포 대상에서 제외했습니다. 단, 설치된 휴대폰 앱이 최신 릴리스에서 업데이트를 받으므로, 릴리스 작업이 마지막 휴대폰 설치 앱(`Flow.VERSION`)의 APK를 해시 확인 후 매 릴리스에 함께 올립니다.
 - `install.ps1`·`gui.ps1`은 UTF-8 BOM + CRLF로 유지합니다(Windows PowerShell 5.1).
 
 ## 시험 (차 없이)

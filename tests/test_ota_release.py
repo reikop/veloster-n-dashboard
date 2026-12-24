@@ -61,3 +61,6 @@ class OtaReleaseTest(unittest.TestCase):
             self.assertNotIn(forbidden, release + build)
         self.assertIn('FILES=("$A/vn-usb-update.zip" "$A/vn-release-notes.bin" "$A/SHA256SUMS.txt")', release)
         self.assertIn("com.veloster.dashboard.BundleCheck", build)
+        # Every installed phone installer updates from the latest release, so each release carries the APK.
+        self.assertIn('gh release download "v$IV" -p vn-installer-android.apk -p SHA256SUMS.txt', release)
+        self.assertIn('FILES+=("$P/vn-installer-android.apk")', release)
