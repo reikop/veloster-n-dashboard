@@ -61,6 +61,14 @@ jobs:
           V="$(python3 scripts/check_versions.py)"; A=build/release/assets
           FILES=("$A/vn-usb-update.zip" "$A/vn-release-notes.bin" "$A/SHA256SUMS.txt")
           NOTES="docs/releases/v$V.md"
+          # Installed phone installers update from releases/latest/download/vn-installer-android.apk.
+          # Carry the last published one (Flow.VERSION) into this release, checked against its own sums.
+          IV="$(sed -n 's/.*VERSION = "\([0-9.]*\)".*/\1/p' installer/android/src/com/veloster/installer/Flow.java | head -1)"
+          : "${IV:?phone installer VERSION not found}"
+          P="$RUNNER_TEMP/phone"; mkdir -p "$P"
+          gh release download "v$IV" -p vn-installer-android.apk -p SHA256SUMS.txt -D "$P"
+          (cd "$P" && grep '  vn-installer-android.apk$' SHA256SUMS.txt | sha256sum -c -)
+          FILES+=("$P/vn-installer-android.apk")
           gh release create "$GITHUB_REF_NAME" --verify-tag "${FILES[@]}" --title "v$V" --notes-file "$NOTES" --latest
   deploy-n-web:
     needs: release
