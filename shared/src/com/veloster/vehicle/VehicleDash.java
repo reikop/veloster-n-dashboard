@@ -24,7 +24,9 @@ public final class VehicleDash extends View implements Runnable {
     private AmpCapture ampCapture;
     private AmpLibrary ampQueue;
     private AmpEq ampEq;
-    private boolean adjustingAmp,ampActive,carAudioGesture;
+    private boolean adjustingAmp,ampActive,carAudioGesture,volumeGesture;
+    private VehicleVolume avVolume;
+    private VehicleVolume.Reading volumeRoute;
     private void restoreAmp(){
         NAmpCluster amp=renderer.amp();
         try{
@@ -39,7 +41,9 @@ public final class VehicleDash extends View implements Runnable {
     }
     private void stopAmp(){
         if(!ampActive)return;
-        ampActive=adjustingAmp=carAudioGesture=false;
+        ampActive=adjustingAmp=carAudioGesture=volumeGesture=false;
+        volumeRoute=null;
+        if(avVolume!=null)avVolume.show(false);
         if(ampEq!=null)ampEq.show(false);
         mediaReceiver.ampVisible(false);
         ampCapture.select(0);
@@ -861,6 +865,12 @@ public final class VehicleDash extends View implements Runnable {
                 renderer.amp().preview=mediaReceiver.preview(track.source,now);
                 renderer.amp().setQueue(ampQueue.update(activity.getApplicationContext(),track,now));
             }else if(ampEq!=null)ampEq.show(false);
+            if(page==DashboardPage.CAR_AUDIO){
+                if(avVolume==null)avVolume=new VehicleVolume(new MicomVolume());
+                avVolume.show(true);
+                VehicleVolume.Reading level=avVolume.reading();
+                renderer.carAudio().volume(level==null?-1:level.value,level!=null&&level.muted);
+            }
         }else stopAmp();
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
         if(ampActive){
@@ -945,11 +955,11 @@ public final class VehicleDash extends View implements Runnable {
             }});
         }},"NMode-track-control").start();
     }
-    private void carAudioRelease(float x,float y,boolean tap){
+    private void carAudioRelease(float x,float y,boolean tap,boolean held){
         CarAudioCluster audio=renderer.carAudio();
         int previous=audio.layout();
         if(tap){
-            if(!renderer.screenTap(page,x,y,downX,downY))return;
+            if(!(held&&audio.illuminationHold(downX,downY))&&!renderer.screenTap(page,x,y,downX,downY))return;
             int command=audio.consume();
             if(command!=NAmpCluster.NONE)requestMedia(command);
         }else if(!audio.swipe(x-downX,y-downY))return;
@@ -1003,6 +1013,12 @@ public final class VehicleDash extends View implements Runnable {
         if(event.getAction()==MotionEvent.ACTION_DOWN) {
             removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);touching=true;downX=x;downY=y;
             carAudioGesture=page==DashboardPage.CAR_AUDIO&&ampActive&&!settings&&!listOpen&&!blocked&&y>=52;
+            volumeGesture=carAudioGesture&&renderer.carAudio().knob.begin(renderer.carAudio().skin,x,y);
+            if(volumeGesture){
+                volumeRoute=avVolume.reading();
+                carAudioGesture=touching=tabDrag=catDrag=false;
+                return true;
+            }
             if(full){tabDrag=catDrag=false;return true;}
             if(!blocked&&HeaderClock.hit(x,y))postDelayed(clockHold,600);
             tabDrag=DashboardPage.inStrip(x,y)&&DashboardPage.maxScroll()>0;tabDownScroll=tabScroll;
@@ -1013,6 +1029,22 @@ public final class VehicleDash extends View implements Runnable {
             overviewDown=page==DashboardPage.OVERVIEW&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
             if(!blocked&&((gauges&&gaugeEditor.hit(x,y)>=0)||(graphs&&graphLayout.hit(x,y)>=0)))postDelayed(editHold,600);
             if(!blocked&&!settings&&tileAt(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
+            return true;
+        }
+        // A turn owns the complete touch sequence. It cannot change decks or send a track key.
+        if(volumeGesture){
+            int action=event.getActionMasked();
+            if(action==MotionEvent.ACTION_POINTER_DOWN||action==MotionEvent.ACTION_CANCEL
+                    ||!ampActive||page!=DashboardPage.CAR_AUDIO||settings||listOpen||blocked){
+                renderer.carAudio().knob.cancel();
+                volumeGesture=false;
+                volumeRoute=null;
+            }else if(action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_UP){
+                boolean up=action==MotionEvent.ACTION_UP;
+                int step=renderer.carAudio().knob.drag(x,y,up);
+                if(step!=0)avVolume.step(volumeRoute,step);
+                if(up){volumeGesture=false;volumeRoute=null;}
+            }
             return true;
         }
         // A cancelled, vertical or multi-finger gesture must never become a skin change or a media key.
@@ -1035,7 +1067,7 @@ public final class VehicleDash extends View implements Runnable {
         boolean tap=touching && Math.abs(x-downX)<16 && Math.abs(y-downY)<16;
         touching=false;
         if(page==DashboardPage.CAR_AUDIO&&!settings&&!listOpen&&y>=52){
-            if(carAudioGesture&&ampActive&&!blocked)carAudioRelease(x,y,tap);
+            if(carAudioGesture&&ampActive&&!blocked)carAudioRelease(x,y,tap,event.getEventTime()-event.getDownTime()>=600);
             carAudioGesture=false;
             return true;
         }

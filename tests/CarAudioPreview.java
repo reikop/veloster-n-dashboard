@@ -20,7 +20,8 @@ public final class CarAudioPreview {
         {160,254,313,372,430,489,548}
     };
     private static final int[][] DISPLAY={{655,389},{769,361},{755,305},{159,345},{168,382},{527,381}};
-    private static final int[][] ILLUM={{764,131},{99,323},{153,302},{752,323},{80,366},{649,159}};
+    private static final int[][] ILLUM={{764,131},{699,322},{348,385},{752,323},{300,120},{649,159}};
+    private static final int[][] VOLUME={{94,282},{100,322},{156,306},{35,192},{78,369},{83,363}};
     private static final int[][][] TRANSPORT={
         {{467,389},{530,389},{595,389}},
         {{653,322},{699,322},{745,322}},
@@ -93,7 +94,11 @@ public final class CarAudioPreview {
             panel=deck.panel;
         }
         check(deck.layout()==original,"display round trip");
-        check(tap(r,ILLUM[skin])&&deck.light==1,"illumination "+skin);
+        check(deck.illuminationHold(300,skin==3?155:172)&&deck.light==1,"analyzer hold "+skin);
+        deck.restore(original);
+        boolean hold=skin==1||skin==4;
+        boolean changed=hold?deck.illuminationHold(ILLUM[skin][0],ILLUM[skin][1]+52):tap(r,ILLUM[skin]);
+        check(changed&&deck.light==1&&deck.consume()==NAmpCluster.NONE,"illumination "+skin);
         frame(r,media,now,480).write(folder+"/car-audio-"+skin+"-illum.png");
         check(tap(r,DISPLAY[skin])&&deck.mode!=mode,"physical display control "+skin);
         int saved=deck.layout();
@@ -103,6 +108,41 @@ public final class CarAudioPreview {
         deck.restore(saved);
         check(deck.layout()==saved&&deck.mode!=mode&&deck.light==1,"restore display and illumination");
         deck.restore(original);
+    }
+
+    private static void volume(PitRenderer r,MediaState media,int skin,long now)throws Exception{
+        CarAudioCluster deck=r.carAudio();
+        ReceiverKnob knob=deck.knob;
+        int original=deck.layout(),x=VOLUME[skin][0],y=VOLUME[skin][1]+52;
+        check(!knob.begin(skin,400,180),"analyzer remains independent");
+        if(skin==3){
+            check(knob.begin(skin,x,y-24)&&knob.drag(x,y-24,true)==1,"volume rocker up");
+            check(knob.begin(skin,x,y+24)&&knob.drag(x,y+24,true)==-1,"volume rocker down");
+        }else{
+            check(!tap(r,VOLUME[skin]),"no illumination from a volume knob");
+            check(knob.begin(skin,x-25,y)&&knob.drag(x-25,y,true)==-1,"left detent");
+            check(knob.begin(skin,x+25,y)&&knob.drag(x+25,y,true)==1,"right detent");
+            check(knob.begin(skin,x,y)&&knob.drag(x,y-18,false)==1&&knob.drag(x,y-18,true)==0,"shaft drag");
+            check(knob.begin(skin,x,y-32)&&knob.drag(x+14,y-30,false)==1,"clockwise");
+            check(knob.drag(x,y-32,true)==-1,"anticlockwise");
+            check(knob.begin(skin,x-31,y+5)&&knob.drag(x-31,y-6,false)==1,"clockwise across angle boundary");
+            check(knob.begin(skin,x-31,y-6)&&knob.drag(x-31,y+5,false)==-1,"anticlockwise across angle boundary");
+            knob.cancel();
+            check(knob.drag(x-31,y+12,true)==0,"cancel knob");
+        }
+        deck.volume(0,false);
+        Canvas low=frame(r,media,now,480);
+        deck.volume(45,false);
+        Canvas high=frame(r,media,now+400,480);
+        check(low.texts.contains("VOL 00")&&high.texts.contains("VOL 45"),"factory range");
+        int changed=0;
+        for(int a=x-22;a<=x+22;a++)for(int b=y-31;b<=y+31;b++)if(low.pixel(a,b)!=high.pixel(a,b))changed++;
+        check(changed>20,"knob or rocker moves "+skin);
+        deck.volume(20,true);
+        check(frame(r,media,now+410,480).texts.contains("MUTE"),"mute");
+        deck.volume(-1,false);
+        check(frame(r,media,now+430,480).texts.contains("VOL --"),"unavailable");
+        check(deck.layout()==original&&deck.consume()==NAmpCluster.NONE,"no media key or preset from volume");
     }
 
     private static void controls(PitRenderer r,int skin){
@@ -153,6 +193,8 @@ public final class CarAudioPreview {
             check(deck.layout()%8==skin,"current skin "+skin);
             UiText.configure("ko","ko");
             long now=1100+skin*500;
+            volume(r,media,skin,now-450);
+            deck.volume(24,false);
             deck.spectrum=capture(13,now);
             Canvas live=frame(r,media,now,480);
             check(deck.session()==13&&live.texts.contains("사건의 지평선")&&live.texts.contains("윤하"),
