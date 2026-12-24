@@ -694,7 +694,7 @@ public class PerformancePreview {
   check(cir.screenTap(DashboardPage.CIRCUIT,638,80),"winding ranking opens");
   Canvas roads=new Canvas(800,480);cir.draw(roads,800,480,false,fixture(),1000);roads.write(args[0]+"/winding-rank.png");
   check(roads.texts.contains(UiText.t("완주"))&&roads.texts.contains(UiText.t("코스")),"winding ranking panel");
-  cassette(args[0]);AmpPreview.render(args[0]);
+  cassette(args[0]);AmpPreview.render(args[0]);CarAudioPreview.render(args[0]);
   PitRenderer race=new PitRenderer();race.setRecords(new DriveStats());
   race.setPage(DashboardPage.RACE);
   check(race.screenTap(DashboardPage.RACE,740,142),"speed cell opens music");
@@ -1042,7 +1042,7 @@ public class EntryChecks {
   check(!idle.racerPicking()&&!idle.dismissDragNotice()&&!idle.dismissFormula(),"unused page controls");
   String[] fields={"eco","graphRenderer","gaugeRenderer","drag","racer","formula",
       "lambda","tacho","hud","gcircle","night","circuit","retro","warp","apex","showRenderer",
-      "raceRenderer","recordsRenderer","cassette","amp","taxiRenderer","performanceRenderer"};
+      "raceRenderer","recordsRenderer","cassette","amp","carAudio","taxiRenderer","performanceRenderer"};
   for(int phase=0;phase<2;phase++){
    if(phase==1)idle.trim(-1);
    for(String field:fields){
@@ -2002,7 +2002,7 @@ public class BitmapFactory {
   if(in instanceof android.content.res.AssetManager.Asset){
    String path=((android.content.res.AssetManager.Asset)in).path;
    boolean wheel=path.startsWith("formula/")&&path.endsWith(".jpg")&&!path.startsWith("formula/thumb/");
-   boolean writable=wheel||path.startsWith("retro/");
+   boolean writable=wheel||path.startsWith("retro/")||path.startsWith("car-audio/");
    boolean opaque=writable||path.startsWith("formula/thumb/")||path.startsWith("taxi/")||
       path.startsWith("drag/")||path.startsWith("racer/")||path.startsWith("deck/")&&!path.equals("deck/tape.png");
    if(opaque!=compact)throw new AssertionError("Unexpected background format for "+path);
@@ -2044,8 +2044,8 @@ public class LruCache<K,V> extends java.util.LinkedHashMap<K,V> {
         p = root / (main.split('.')[-1] + '.java')
         p.write_text(harness)
         sources.append(p)
-        if harness is HARNESS: sources.append(ROOT / 'tests/AmpPreview.java')
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','SpeedSource','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','DragBoard','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','NAmpCluster','AmpEq','EqCurve','RetroAudioFace','RetroScenes','AmpQueue','AmpSpectrum','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','DriveRoad','DriveBoard','RankingRefresh','DriveData','LapBoard','LapLog','CourseRecorder','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
+        if harness is HARNESS: sources += [ROOT / 'tests/AmpPreview.java', ROOT / 'tests/CarAudioPreview.java']
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','SpeedSource','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','DragBoard','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','CassetteCluster','NAmpCluster','CarAudioCluster','CarAudioFace','AmpEq','EqCurve','RetroAudioFace','RetroScenes','AmpQueue','AmpSpectrum','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','DriveRoad','DriveBoard','RankingRefresh','DriveData','LapBoard','LapLog','CourseRecorder','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

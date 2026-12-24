@@ -3,7 +3,7 @@ public class DashboardPageTest {
  static void check(boolean v,String message){if(!v)throw new AssertionError(message);}
  public static void main(String[] args){
   DashboardPage.configure(null,0,DashboardPage.COUNT);   // every screen a favourite: every one has a tab
-  check(DashboardPage.COUNT==25&&DashboardPage.tabs().length==25,"25 active screens");
+  check(DashboardPage.COUNT==26&&DashboardPage.tabs().length==26,"26 active screens");
   int number=0;
   for(int i:DashboardPage.naturalOrder()){
    check(i!=12&&DashboardPage.number(i)==++number,"stable IDs and consecutive display numbers");
@@ -37,7 +37,7 @@ public class DashboardPageTest {
   check(DashboardPage.move(DashboardPage.naturalOrder(),0,-1)[0]==DashboardPage.OVERVIEW,"move at the end does nothing");
   int[] previous=new int[22];for(int i=0;i<22;i++)previous[i]=i;
   int[] upgraded=DashboardPage.validOrder(previous);
-  check(upgraded.length==25&&upgraded[24]==DashboardPage.NAMP&&upgraded[12]==13&&upgraded[20]==21&&upgraded[21]==22&&upgraded[22]==23&&upgraded[23]==DashboardPage.ECO,"skip old VFD and append Apex, Racer and ECO");
+  check(upgraded.length==26&&upgraded[25]==DashboardPage.CAR_AUDIO&&upgraded[24]==DashboardPage.NAMP&&upgraded[12]==13&&upgraded[20]==21&&upgraded[21]==22&&upgraded[22]==23&&upgraded[23]==DashboardPage.ECO,"skip old VFD and append newer pages without shifting existing IDs");
   check(DashboardPage.normalize(12)==DashboardPage.RETRO&&DashboardPage.resolve(12)==DashboardPage.RETRO,"restore standalone VFD as Retro");
   int retro=DashboardPage.RETRO;
   DashboardPage.configureSaved(previous,0,13);
@@ -92,20 +92,44 @@ public class DashboardPageTest {
    check(DashboardPage.tileAt(lay.left[i]+5,lay.top[i]+5)==lay.page[i],"tile hit: "+lay.page[i]);
    for(int j=0;j<i;j++)check(lay.left[i]!=lay.left[j]||lay.top[i]!=lay.top[j],"no two tiles in one place");}
   check(DashboardPage.tileAt(5,5)==-1,"the header is no tile");
+  int[] audio=DashboardPage.groupPages(DashboardPage.G_AUDIO),race=DashboardPage.groupPages(DashboardPage.G_RACE);
+  check(java.util.Arrays.equals(audio,new int[]{DashboardPage.CASSETTE,DashboardPage.NAMP,DashboardPage.CAR_AUDIO}),"the three audio screens share a group");
+  // Race and Audio may share the same row or occupy separate rows when screens are hidden.
+  for(int r=0;r<=race.length;r++)for(int a=0;a<=audio.length;a++){
+   int hidden=0;
+   for(int i=0;i<r;i++)hidden|=1<<race[i];
+   for(int i=0;i<a;i++)hidden|=1<<audio[i];
+   DashboardPage.configure(null,hidden,7);
+   DashboardPage.Layout grid=DashboardPage.layout();
+   check(grid.page.length==DashboardPage.COUNT-r-a,"picker omits hidden pages");
+   for(int i=0;i<grid.page.length;i++){
+    check(grid.top[i]+DashboardPage.TILE_H<=452&&grid.left[i]+grid.width(i)<=800,"picker stays within bounds");
+    check(DashboardPage.tileAt(grid.left[i]+grid.width(i)-1,grid.top[i]+DashboardPage.TILE_H-1)==grid.page[i],"last pixel hits the expected tile");
+   }
+   for(int i=0;i<grid.label.length;i++)
+    check(DashboardPage.tileAt(grid.labelX[i],grid.labelY[i])==-1,"group headings have their own space");
+  }
   DashboardPage.configure(null,DashboardPage.toggle(DashboardPage.toggle(0,DashboardPage.TAXI),DashboardPage.RECORDS),7);
   check(DashboardPage.layout().label.length==DashboardPage.GROUPS-1&&DashboardPage.layout().page.length==DashboardPage.COUNT-2,"a group with none shown is left out");
   check(DashboardPage.COUNT+1<=27,"설정 → 화면 fits every screen and the line in three columns of nine (SettingsPanel.ROWS)");
   // A screen added by an update joins the end of the favourites once.
   check(DashboardPage.configureSaved(null,0,-1,DashboardPage.KNOWN_BEFORE_ECO),"ECO is new to a default setup");
-  check(DashboardPage.fav()==9&&DashboardPage.order()[8]==DashboardPage.NAMP&&DashboardPage.order()[7]==DashboardPage.ECO&&DashboardPage.starred(DashboardPage.ECO),"ECO follows the seven default favourites");
+  check(DashboardPage.fav()==10&&DashboardPage.order()[9]==DashboardPage.CAR_AUDIO&&DashboardPage.order()[8]==DashboardPage.NAMP&&DashboardPage.order()[7]==DashboardPage.ECO&&DashboardPage.starred(DashboardPage.ECO),"ECO follows the seven default favourites");
   check(DashboardPage.tabs()[7]==DashboardPage.ECO,"ECO has a tab");
   int[] mine={3,0,2,1,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23};
   check(DashboardPage.configureSaved(mine,1<<DashboardPage.TAXI,3,DashboardPage.KNOWN_BEFORE_ECO),"ECO is new to a saved order");
   int[] got=DashboardPage.order();
-  check(DashboardPage.fav()==5&&got[0]==3&&got[1]==0&&got[2]==2&&got[3]==DashboardPage.ECO&&got[4]==DashboardPage.NAMP&&got[5]==1&&DashboardPage.hidden()==1<<DashboardPage.TAXI,"the saved order and line stay, ECO joins after them");
+  check(DashboardPage.fav()==6&&got[0]==3&&got[1]==0&&got[2]==2&&got[3]==DashboardPage.ECO&&got[4]==DashboardPage.NAMP&&got[5]==DashboardPage.CAR_AUDIO&&got[6]==1&&DashboardPage.hidden()==1<<DashboardPage.TAXI,"new pages join the end of the saved favourites in order");
   check(!DashboardPage.configureSaved(DashboardPage.order(),0,1,DashboardPage.KNOWN)&&!DashboardPage.starred(DashboardPage.ECO),"once known, a screen moved under the line stays there");
   check(!DashboardPage.configureSaved(null,1<<DashboardPage.ECO,-1,DashboardPage.KNOWN&~(1<<DashboardPage.ECO))&&!DashboardPage.starred(DashboardPage.ECO),"a hidden new screen is not added");
-  check(DashboardPage.configureSaved(null,0,7,(1<<DashboardPage.NAMP)-1)&&DashboardPage.tabs()[7]==DashboardPage.NAMP,"N-Amp joins an existing setup");
+  check(DashboardPage.configureSaved(null,0,7,(1<<DashboardPage.NAMP)-1)&&DashboardPage.tabs()[7]==DashboardPage.NAMP,"Retro Audio joins an existing setup");
+  int car=DashboardPage.CAR_AUDIO,previousMask=(1<<car)-1;
+  int[] saved=java.util.Arrays.copyOf(DashboardPage.move(DashboardPage.naturalOrder(),0,1),25);
+  check(DashboardPage.configureSaved(saved,hidTaxi,4,previousMask),"Car Audio is new to a 25-screen installation");
+  check(DashboardPage.fav()==5&&DashboardPage.order()[4]==car&&DashboardPage.tabs()[4]==car&&DashboardPage.hidden()==hidTaxi,"Car Audio joins the existing favourites once");
+  check(!DashboardPage.configureSaved(saved,hidTaxi,4,DashboardPage.KNOWN)&&!DashboardPage.starred(car),"respect moving Car Audio below the line");
+  check(DashboardPage.rows()[26]==car,"the final settings cell is available for Car Audio");
+  check(!DashboardPage.configureSaved(saved,1<<car,4,previousMask)&&!DashboardPage.isShown(car),"respect hidden Car Audio");
   DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);DashboardPage.setCurrent(DashboardPage.OVERVIEW);
   System.out.println("PASS: header tabs (favourites + the screen on show), header buttons, screen list order/hide/favourites line, list grid, reveal, clamp and drag rejection");
  }

@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1550);
+        static final Map<String,String> EN=new HashMap<String,String>(1542);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -45,7 +45,6 @@ public final class UiText {
             EN.put("80년대","80s");
             EN.put("80년대 디지털 계기판","80s digital dash");
             EN.put("8비트","8-bit");
-            EN.put("ABC 순서","ABC order");
             EN.put("AE86 킨콘","AE86 ding-dong");
             EN.put("AMG 스피드웨이","AMG Speedway");
             EN.put("AP 상태 13 확인. IP 주소와 iPhone의 SSID 검색을 다음으로 확인하세요.","AP state 13 confirmed. Next check the IP address and whether the iPhone sees the SSID.");
@@ -133,7 +132,6 @@ public final class UiText {
             EN.put("☆ 버튼: ","☆ button: ");
             EN.put("☆ 버튼을 원래 기능으로 되돌렸습니다.","☆ restored to its previous function.");
             EN.put("☆를 길게 눌러 순정 설정을 열어서 풀렸습니다. 눌러서 다시 켜세요.","Unlinked by opening the stock settings with a long press of ☆. Tap to turn it on again.");
-            EN.put("ㄱㄴㄷ 순서","ㄱㄴㄷ order");
             EN.put("가로 띠","Bar");
             EN.put("가로 막대","Row bars");
             EN.put("가로형","Wide");
@@ -290,7 +288,6 @@ public final class UiText {
             EN.put("내비 시스템 공간이 부족합니다","Not enough system space on the head unit");
             EN.put("내비 알림","Navigation alerts");
             EN.put("내비 알림과 회전 안내에 함께 적용됩니다","Applies to the navigation alerts and the turn guidance");
-            EN.put("내비 키보드","Navigation keyboard");
             EN.put("내비 패치","Navigation patch");
             EN.put("내비 패치 설치","Install navigation patch");
             EN.put("내비 패치 작업이 진행 중입니다","The navigation patch is in progress");
@@ -615,7 +612,6 @@ public final class UiText {
             EN.put("순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음 · 네온 화면은 도로에 표시","Factory alerts: other navigation alerts · may repeat the factory camera alert · Neon Drive shows it on the road");
             EN.put("순정 알림: 카메라는 계기판이 다시 그림 · 그 밖의 알림은 순정 그림","Factory alerts: cameras redrawn by the dashboard · other alerts as the factory image");
             EN.put("순정 차속","OEM speed");
-            EN.put("순정 키보드 설정 열기","Stock keyboard");
             EN.put("숫자","Number");
             EN.put("숫자만","Number only");
             EN.put("스로틀","Throttle");
@@ -730,11 +726,12 @@ public final class UiText {
             EN.put("연타 · 5번","Rapid · 5 taps");
             EN.put("연하게","Light");
             EN.put("열림","Open");
-            EN.put("영문 자판","English keypad");
             EN.put("영수증","RECEIPT");
             EN.put("영업용","Commercial");
             EN.put("옆","Side");
             EN.put("예상","PREDICTED");
+            EN.put("오디오","Audio");
+            EN.put("오디오 데크 6종","6 deck styles");
             EN.put("오류가 나면 앱 내부 진단 기록에 남습니다 (차량 값·음원 정보 제외).","Errors go to the app's private diagnostic record (no vehicle values or track info).");
             EN.put("오른쪽","Right");
             EN.put("오른쪽 ","Right ");
@@ -984,7 +981,6 @@ public final class UiText {
             EN.put("처리 실패: ","Operation failed: ");
             EN.put("처리 중입니다. 완료될 때까지 기다려 주세요.","Working. Please wait until this finishes.");
             EN.put("처음 설치했다면 실행 바로가기를 설정하세요. 순정 홈에는 앱이 자동으로 추가되지 않습니다.","After first installation, set up Quick entry. The factory home screen does not add this app automatically.");
-            EN.put("천지인","Cheonjiin");
             EN.put("첫 설치 후 안내","After installation");
             EN.put("초기화","Reset");
             EN.put("촉매 온도","Catalyst temp");
@@ -1025,6 +1021,7 @@ public final class UiText {
             EN.put("카드를 끌어 위치 변경","Drag the card to move it");
             EN.put("카세트","Cassette");
             EN.put("카세트 덱·VU 미터","Cassette deck · VU meters");
+            EN.put("카오디오","Car Audio");
             EN.put("칸"," cells");
             EN.put("칸 내용","Cell readings");
             EN.put("칸 막대","Segments");
@@ -1041,8 +1038,6 @@ public final class UiText {
             EN.put("코스","Roads");
             EN.put("코스 끝까지","Route left");
             EN.put("코퍼","Copper");
-            EN.put("쿼티","QWERTY");
-            EN.put("쿼티 (2벌식)","QWERTY (2-set)");
             EN.put("크게","Large");
             EN.put("크기","Size");
             EN.put("크기 줄이기","Shrink");
@@ -1121,7 +1116,6 @@ public final class UiText {
             EN.put("한계령휴게소","Hangyeryeong Rest Area");
             EN.put("한글 없음","no Korean");
             EN.put("한글 일부","some Korean");
-            EN.put("한글 자판","Korean keypad");
             EN.put("한글 전체","full Korean");
             EN.put("할증","Surcharge");
             EN.put("합계","Total");

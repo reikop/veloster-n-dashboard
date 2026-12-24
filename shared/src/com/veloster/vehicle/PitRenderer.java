@@ -95,6 +95,7 @@ public final class PitRenderer {
         if(!active(DashboardPage.RACER))racer=null;
         if(!active(DashboardPage.ECO))eco=null;
         if(!active(DashboardPage.NAMP))amp=null;
+        if(!active(DashboardPage.CAR_AUDIO))carAudio=null;
     }
     /** Screens from the i30 PD build (sung9155/i30-pd-dashboard, MIT): 레이스, 람다 (Λ), 타코. */
     private RaceRenderer raceRenderer;
@@ -117,8 +118,13 @@ public final class PitRenderer {
     public void loadDrag(android.content.Context context){drag().load(context);}
     NAmpCluster amp;
     NAmpCluster amp(){if(amp==null)amp=new NAmpCluster();return amp;}
+    private CarAudioCluster carAudio;
+    CarAudioCluster carAudio(){if(carAudio==null)carAudio=new CarAudioCluster();return carAudio;}
     private CassetteCluster cassette;
-    void clearDeckSpectrum(){if(cassette!=null)cassette.spectrum=null;}
+    void clearDeckSpectrum(){
+        if(cassette!=null)cassette.spectrum=null;
+        if(carAudio!=null)carAudio.spectrum=null;
+    }
     CassetteCluster deck(){if(cassette==null)cassette=new CassetteCluster();return cassette;}
     public void loadDeck(android.content.Context context){deck().load(context);}
     boolean tapeNeedsFrame(){return page==DashboardPage.CASSETTE&&cassette!=null&&cassette.needsFrame();}
@@ -143,6 +149,7 @@ public final class PitRenderer {
             case DashboardPage.WARP:if(warp==null)warp=new WarpCluster();return warp;
             case DashboardPage.DRAG:return drag();
             case DashboardPage.NAMP:return amp();
+            case DashboardPage.CAR_AUDIO:return carAudio();
             case DashboardPage.CASSETTE:return deck();
             case DashboardPage.CIRCUIT:if(circuit==null)circuit=new CircuitCluster();return circuit;
             case DashboardPage.RETRO:if(retro==null)retro=new RetroCluster();return retro;
@@ -159,6 +166,7 @@ public final class PitRenderer {
         if(keep!=DashboardPage.WARP&&warp!=null)warp.trim();
         if(keep!=DashboardPage.DRAG&&drag!=null)drag.trim();
         if(keep!=DashboardPage.NAMP&&amp!=null)amp.trim();
+        if(keep!=DashboardPage.CAR_AUDIO&&carAudio!=null)carAudio.trim();
         if(keep!=DashboardPage.CASSETTE&&cassette!=null)cassette.trim();
         if(keep!=DashboardPage.CIRCUIT&&circuit!=null)circuit.trim();
         if(keep!=DashboardPage.RETRO&&retro!=null)retro.trim();
@@ -192,7 +200,7 @@ public final class PitRenderer {
         return true;
     }
     /** Ported screens that animate (needles, stars, the G tail): redraw about 20 times a second. */
-    public static boolean animated(int p){return p==DashboardPage.F1||p==DashboardPage.APEX||p==DashboardPage.HUD||p==DashboardPage.GCIRCLE||p==DashboardPage.WARP||p==DashboardPage.DRAG||p==DashboardPage.NAMP||p==DashboardPage.CASSETTE||p==DashboardPage.SHOW||p==DashboardPage.CIRCUIT||p==DashboardPage.RETRO;}
+    public static boolean animated(int p){return p==DashboardPage.F1||p==DashboardPage.APEX||p==DashboardPage.HUD||p==DashboardPage.GCIRCLE||p==DashboardPage.WARP||p==DashboardPage.DRAG||p==DashboardPage.NAMP||p==DashboardPage.CAR_AUDIO||p==DashboardPage.CASSETTE||p==DashboardPage.SHOW||p==DashboardPage.CIRCUIT||p==DashboardPage.RETRO;}
     private RecordsRenderer recordsRenderer;
     public void setRecords(DriveStats value){stats=value;}
     /** Settings open: the gear button is lit. */
@@ -423,7 +431,7 @@ public final class PitRenderer {
                 retro.vfd.tripKm=vfdKm;
             }
             if(page==DashboardPage.CASSETTE)cassette.entryPhase=entering?motion.phase():1;
-            active.frame(c,samples,model,stats,model.profile(),now,(page==DashboardPage.CASSETTE||page==DashboardPage.NAMP)?music:null);
+            active.frame(c,samples,model,stats,model.profile(),now,active.showsMusic()?music:null);
         }
         else if(taxiPage)taxiRenderer.draw(c,taxi,taxiSpeed,taxiHour,now,taxiReceipt,entering?motion.phase():1);
         else if(performancePage){
@@ -460,7 +468,7 @@ public final class PitRenderer {
     private static final int STAR=0xffffc83d,OWN_TILE=0xff17141f;   // a favourite's star; the tiles that are not dashboards
     /** Tiles over a dimmed body, grouped under their names (DashboardPage.layout): the current one outlined, a star on
      *  the favourites, 내 차·네온 tinted. A tap elsewhere closes it. */
-    private static final int[] GROUP_COLORS={0xff91deff,0xffff8573,0xff79e5c5,0xffffc456,0xffc1abff};
+    private static final int[] GROUP_COLORS={0xff91deff,0xffff8573,0xff79e5c5,0xffffc456,0xffc1abff,0xff70e1ff};
     private void drawList(Canvas c){
         box(c,0,52,800,480,0xff060c13);
         DashboardPage.Layout o=DashboardPage.layout();
@@ -530,7 +538,7 @@ public final class PitRenderer {
             case DashboardPage.TACHO:return UiText.t("타코");
             case DashboardPage.NEON:return UiText.t("네온 드라이브");
             case DashboardPage.NIGHT:case DashboardPage.HUD:case DashboardPage.GCIRCLE:case DashboardPage.WARP:
-            case DashboardPage.DRAG:case DashboardPage.CASSETTE:case DashboardPage.NAMP:case DashboardPage.SHOW:case DashboardPage.CIRCUIT:case DashboardPage.CAR3D:case DashboardPage.RETRO:case DashboardPage.APEX:case DashboardPage.ECO:case DashboardPage.RACER:return UiText.t(DashboardPage.NAMES[page]);
+            case DashboardPage.DRAG:case DashboardPage.CASSETTE:case DashboardPage.NAMP:case DashboardPage.CAR_AUDIO:case DashboardPage.SHOW:case DashboardPage.CIRCUIT:case DashboardPage.CAR3D:case DashboardPage.RETRO:case DashboardPage.APEX:case DashboardPage.ECO:case DashboardPage.RACER:return UiText.t(DashboardPage.NAMES[page]);
             default:return UiText.t("전체 조망");
         }
     }

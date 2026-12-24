@@ -16,17 +16,11 @@ Installation hashes and reopening from the factory home screen were checked with
 
 ![My Apps home with shortcuts](images/my-apps-en.png)
 
-The 1.20.10 layout was captured in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. Earlier releases may have a different layout.
+The screenshot shows the next OTA build in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. Earlier releases may have a different layout.
 
 - Tap **N Dashboard** on the left to launch it. The animated needle is decorative.
 - The right side shows up to four apps per page. Change pages with the arrows. Use **Edit app list** to choose apps or **Add your favorite apps** if the list is empty.
 - Open **Help** for shortcut recovery instructions. Use the upper left arrow to return from **System** or a tool.
-
-## Navigation keyboard
-
-Select **Navigation keyboard** beside **Tools**. Choose both layouts, then tap **Apply to navigation** and reopen navigation search. If the factory settings cannot be read, the last choices sent by My Apps appear. If the service is missing, the controls are disabled. The emulator used a test receiver. The in-car layouts and persistence after a restart are unverified.
-
-![Navigation keyboard in the emulator](images/my-apps-keyboard-en.png)
 
 ## Equalizer
 

@@ -47,10 +47,6 @@ The Korean taxi meter has a revised face, controls and a vacant, reserved and of
 | ![N Carbon and the team wheel picker](docs/images/f1-wheels-en.png) | ![Dashboard shortcut and favourite apps](docs/images/my-apps-en.png) |
 | Tap the logo to choose a wheel. Hold a small instrument to change its reading. | Open the dashboard on the left. Pick an app or a tool on the right. [Edit app list](docs/images/my-apps-editor-en.png) |
 
-In **My Apps**, select **Navigation keyboard** next to Tools, choose both layouts and tap **Apply to navigation**. If the service is unavailable, the button is disabled. Changes on a real head unit and after a restart are unverified.
-
-![Navigation keyboard settings in the emulator](docs/images/my-apps-keyboard-en.png)
-
 ### System display brightness
 
 ![Factory settings and three brightness levels in My Apps](docs/images/my-apps-brightness-en.png)
@@ -100,7 +96,7 @@ Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](
 
 The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
 
-The 25 views show the current interface using the **800×480 Android emulator** and the app’s host renderer. Cassette, all five Retro Audio skins and My Apps were captured again for v1.20.10. Driving, music and standings use sample data. Fonts may differ in the car.
+The 25 views show the current interface using the **800×480 Android emulator** and the app’s host renderer. The Cassette and five Retro Audio screenshots show v1.20.10. The My Apps home screen shows the next OTA build. Driving, music and standings use sample data. Fonts may differ in the car.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -213,9 +209,17 @@ An explicit choice applies to dashboard, floating and Neon Drive speed displays,
 
 ![Speed source selection](docs/images/speed-source-en.png)
 
+### Car Audio · next OTA preview
+
+The development build adds **Car Audio** as screen 26. Open the [Audio group](docs/CAR_AUDIO.md#english) in the screen list for Cassette, Retro Audio and Car Audio. The published v1.20.10 release still has 25 screens.
+
+![NIGHTWAVE 990 with a silver two-piece faceplate and spectrum analyzer](docs/images/car-audio/night-en.png)
+
+Swipe horizontally or tap **1–6** to try [six designs](docs/CAR_AUDIO.md#english), starting with **NIGHTWAVE 990**. The analyzer responds to live audio from USB, Bluetooth or iPod when the vehicle provides a signal. Tap it to cycle through 32-band bars, mirrored bars and twin meters. The dashboard remembers your last deck and each deck’s display mode and lighting color.
+
 ### Retro Audio
 
-Open **Retro Audio** under Style in the screen list. Swipe left for the next skin or right for the previous one. Start away from buttons and sliders. In the playlist, swipe horizontally to change skins or vertically to scroll. Tap **the player logo or title bar** to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. In Winamp, use the player title bar on the left. The choice persists across restarts. Music continues during skin changes.
+Open **Retro Audio** under Audio in the screen list. In v1.20.10, look under Style. Swipe left for the next skin or right for the previous one. Start away from buttons and sliders. In the playlist, swipe horizontally to change skins or vertically to scroll. Tap **the player logo or title bar** to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. In Winamp, use the player title bar on the left. The choice persists across restarts. Music continues during skin changes.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-1.png" alt="COWON Jet-Audio" width="100%"><br><b>COWON Jet-Audio</b></td><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-2.png" alt="RealPlayer 8" width="100%"><br><b>RealPlayer 8</b></td></tr>
@@ -239,7 +243,7 @@ Jet-Audio always shows a 32-band spectrum. Tap the Winamp waveform to switch bet
 - iPod shows the playback order supplied by the stock iAP2 service. The current row is marked only when the dashboard can identify it. USB lists indexed music by title, independent of folder or shuffle settings. Bluetooth shows recent tracks received from the player.
 - Swipe the list or drag the scrollbar. Tap the track count to return to the current row. When a full list is available, tap the Winamp playlist title or the source label above the list in other skins to switch between that list and recent tracks. Tap a row to scroll a long title. The classic window decorations, file and radio menus, shuffle and repeat indicators are decorative.
 - Retro Audio keeps the last 100 reported tracks per source in memory. Wheel previews are excluded. Pin Retro Audio to keep the history across screen changes. Removing it from favourites or closing the app completely clears the history. The waveform mode, Winamp EQ, expanded spectrum and PL layout, timer mode and bar settings persist across restarts.
-- Cassette and Retro Audio share one capture path, active only while either view is visible. Graphs stay blank without a signal. On Bluetooth, advancing track timestamps can restart the visualizer even when the reported playback state lags behind.
+- Cassette, Retro Audio and Car Audio share one capture path, active only while one of these screens is visible. Graphs stay blank without a signal. On Bluetooth, advancing track timestamps can restart the visualizer even when the reported playback state lags behind.
 
 ### Cassette and Taxi
 

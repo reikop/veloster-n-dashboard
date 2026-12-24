@@ -498,6 +498,9 @@
   "거원 제트오디오": "COWON Jet-Audio",
   "곰플레이어": "GOM Player",
   "레트로오디오": "Retro Audio",
+  "오디오": "Audio",
+  "카오디오": "Car Audio",
+  "오디오 데크 6종": "6 deck styles",
   "개입 없음": "No intervention",
   "스펙트럼·재생 목록": "Spectrum and playlist",
   "다음 곡 정보 없음": "Queue unavailable",
@@ -1151,14 +1154,5 @@
   "차량이 제공하는 순정 차속을 사용합니다": "Use the vehicle's OEM speed signal",
   "뒤 왼쪽·오른쪽 바퀴 속도의 평균을 사용합니다": "Use the average speed of both rear wheels",
   "뒷바퀴 신호가 없으면 순정 차속으로 전환합니다": "Missing rear-wheel input falls back to OEM speed",
-  "새로 집계하는 데이터에 적용됩니다": "Applies to new measurements",
-  "내비 키보드": "Navigation keyboard",
-  "한글 자판": "Korean keypad",
-  "영문 자판": "English keypad",
-  "쿼티 (2벌식)": "QWERTY (2-set)",
-  "ㄱㄴㄷ 순서": "ㄱㄴㄷ order",
-  "천지인": "Cheonjiin",
-  "쿼티": "QWERTY",
-  "ABC 순서": "ABC order",
-  "순정 키보드 설정 열기": "Stock keyboard"
+  "새로 집계하는 데이터에 적용됩니다": "Applies to new measurements"
 }

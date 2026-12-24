@@ -10,10 +10,10 @@ package com.veloster.vehicle;
  */
 public final class DashboardPage {
     public static final int OVERVIEW=0,F1=1,GAUGES=2,GRAPHS=3,PERFORMANCE=4,TAXI=5,RECORDS=6,RACE=7,LAMBDA=8,TACHO=9,NEON=10,
-        NIGHT=11,LEGACY_VFD=12,HUD=13,GCIRCLE=14,WARP=15,DRAG=16,CASSETTE=17,SHOW=18,CIRCUIT=19,CAR3D=20,RETRO=21,APEX=22,RACER=23,ECO=24,NAMP=25;
+        NIGHT=11,LEGACY_VFD=12,HUD=13,GCIRCLE=14,WARP=15,DRAG=16,CASSETTE=17,SHOW=18,CIRCUIT=19,CAR3D=20,RETRO=21,APEX=22,RACER=23,ECO=24,NAMP=25,CAR_AUDIO=26;
     // Screen IDs are persisted in preferences, drive-mode targets and bit masks.
     // Keep 12 reserved so an update never shifts HUD through Apex onto another page.
-    public static final int ID_LIMIT=NAMP+1,COUNT=ID_LIMIT-1,RETRO_VFD=8;
+    public static final int ID_LIMIT=CAR_AUDIO+1,COUNT=ID_LIMIT-1,RETRO_VFD=8;
     /** Strip bounds and tab spacing. The strip's left edge is where the clock's cell ends: wider on the 12-hour clock
      *  (clockCell), so it is not a constant. */
     public static float STRIP_LEFT=92;
@@ -30,11 +30,11 @@ public final class DashboardPage {
     /** No visible favourites. Show the picker without opening any dashboard underneath. */
     static final int PICKER=-1;
     /** Each page's tab width, by page id. */
-    private static final int[] WIDTH={100,72,84,110,120,84,72,84,84,72,120,84,0,72,72,72,84,84,60,72,72,84,114,124,76,124};
+    private static final int[] WIDTH={100,72,84,110,120,84,72,84,84,72,120,84,0,72,72,72,84,84,60,72,72,84,114,124,76,124,112};
     /** Korean names (UiText at the call) and the settings list's second line. */
-    public static final String[] NAMES={"전체 조망","F1","게이지","그래프","퍼포먼스","택시","기록","레이스","람다","타코","네온 드라이브","나이트","","HUD","G 원","워프","드래그","카세트","쇼","서킷","내 차","레트로","N 에이펙스","DF게이지","ECO","레트로오디오"};
+    public static final String[] NAMES={"전체 조망","F1","게이지","그래프","퍼포먼스","택시","기록","레이스","람다","타코","네온 드라이브","나이트","","HUD","G 원","워프","드래그","카세트","쇼","서킷","내 차","레트로","N 에이펙스","DF게이지","ECO","레트로오디오","카오디오"};
     public static final String[] DESC={"모든 값 한눈에","F1 스타일 계기판","고른 값 게이지","시간 그래프","N 퍼포먼스 화면","택시 미터기","가속 측정·최고값","변속 표시·공기압·G볼","Λ RPM·속도계","원형 RPM·다운시프트","도트 드라이브 화면",
-        "밤용 최소 화면","","전투기 HUD","마찰원·G 꼬리","우주선 워프","드래그 출발 신호·0-100","카세트 덱·VU 미터","출력 곡선·부스트·G 원","서킷 지도·랩 타임","3D 모델·램프·핸들 연동","VFD 등 9종 · 좌우 터치","코너·엔진·타이어","원형 계기 · 주야간 조명","연비·엔진 데이터 (추정)","스펙트럼·재생 목록"};
+        "밤용 최소 화면","","전투기 HUD","마찰원·G 꼬리","우주선 워프","드래그 출발 신호·0-100","카세트 덱·VU 미터","출력 곡선·부스트·G 원","서킷 지도·랩 타임","3D 모델·램프·핸들 연동","VFD 등 9종 · 좌우 터치","코너·엔진·타이어","원형 계기 · 주야간 조명","연비·엔진 데이터 (추정)","스펙트럼·재생 목록","오디오 데크 6종"};
     private static final int ALL=((1<<ID_LIMIT)-1)&~(1<<LEGACY_VFD);
     /** Display order and hidden mask in use (VehicleDash sets them from preferences). */
     private static int[] order=naturalOrder();
@@ -174,46 +174,48 @@ public final class DashboardPage {
     /** Related screens are grouped in the list (from the grouped-tabs draft, 2026-11-28): each group under its name, in
      *  the 설정 → 화면 order; hidden screens leave their group and a group with none shown is left out. 기록·택시 and
      *  내 차·네온 share a line. */
-    public static final int G_DRIVE=0,G_RACE=1,G_STYLE=2,G_LOG=3,G_CAR=4,GROUPS=5;
-    public static final String[] GROUP_NAMES={"주행 데이터","레이스","스타일","기록·택시","내 차·네온"};
+    public static final int G_DRIVE=0,G_RACE=1,G_STYLE=2,G_LOG=3,G_CAR=4,G_AUDIO=5,GROUPS=6;
+    public static final String[] GROUP_NAMES={"주행 데이터","레이스","스타일","기록·택시","내 차·네온","오디오"};
     private static final int[] GROUP_OF=new int[ID_LIMIT];
     static{
         member(G_DRIVE,OVERVIEW,GAUGES,GRAPHS,PERFORMANCE,APEX,ECO);
         member(G_RACE,F1,RACE,LAMBDA,TACHO,DRAG,GCIRCLE,SHOW,CIRCUIT);
-        member(G_STYLE,RETRO,NIGHT,HUD,WARP,CASSETTE,RACER,NAMP);
+        member(G_STYLE,RETRO,NIGHT,HUD,WARP,RACER);
+        member(G_AUDIO,CASSETTE,NAMP,CAR_AUDIO);
         member(G_LOG,RECORDS,TAXI);
         member(G_CAR,CAR3D,NEON);
     }
     private static void member(int g,int... pages){for(int p:pages)GROUP_OF[p]=g;}
     public static int group(int page){return GROUP_OF[normalize(page)];}
-    private static final int[][] LINES={{G_DRIVE},{G_RACE},{G_STYLE},{G_LOG,G_CAR}};
+    private static final int[][] LINES={{G_DRIVE},{G_RACE,G_AUDIO},{G_STYLE},{G_LOG,G_CAR}};
     public static final int COLS=6;
-    public static final float GRID_L=17,GRID_T=56,TILE_W=121,TILE_H=58,TILE_GAP=8,LABEL_H=17;
+    public static final float GRID_L=17,GRID_T=56,TILE_W=121,TILE_H=55,TILE_GAP=8,LABEL_H=17;
     /** The screens you go into rather than dashboards (tinted in the list). */
     public static boolean own(int page){return GROUP_OF[normalize(page)]==G_CAR;}
     /** The shown screens of a group, in display order. */
     public static int[] groupPages(int g){int n=0;for(int p:shown)if(GROUP_OF[p]==g)n++;int[] r=new int[n];n=0;for(int p:shown)if(GROUP_OF[p]==g)r[n++]=p;return r;}
     /** The list laid out: one tile per shown screen (page, left, top) and one name per shown group (group, left, top =
      *  its text baseline). */
-    public static final class Layout{public float width(int i){return group(page[i])==G_STYLE&&compact?102:TILE_W;} private boolean compact;public int[] page,label;public float[] left,top,labelX,labelY;}
+    public static final class Layout{public float width(int i){return TILE_W;}public int[] page,label;public float[] left,top,labelX,labelY;}
     public static Layout layout(){
         Layout o=new Layout();o.page=new int[COUNT];o.left=new float[COUNT];o.top=new float[COUNT];
         o.label=new int[GROUPS];o.labelX=new float[GROUPS];o.labelY=new float[GROUPS];
-        int n=0,k=0;float y=GRID_T;
+        int n=0,k=0;float y=GRID_T+LABEL_H;
+        final float step=TILE_H+TILE_GAP+LABEL_H;
         for(int[] line:LINES){
-            int col=0;boolean any=false;
+            int col=0;
             for(int g:line){
                 int[] in=groupPages(g);if(in.length==0)continue;
-                if(col>0)col++;   // a free column between two groups on one line
-                if(col+Math.min(in.length,COLS)>COLS){col=0;y+=TILE_H+TILE_GAP+LABEL_H;}
-                if(!any){y+=LABEL_H;any=true;}
+                // The three audio tiles fit after the second race row, separated by one empty cell.
+                if(col>0){
+                    if(col+1+in.length<=COLS)col++;
+                    else{col=0;y+=step;}
+                }
                 o.label[k]=g;o.labelX[k]=GRID_L+col*(TILE_W+TILE_GAP)+2;o.labelY[k]=y-5;k++;
-                int columns=g==G_STYLE?7:COLS;
-                if(g==G_STYLE)o.compact=in.length>COLS;
-                for(int p:in){if(col==columns){col=0;y+=TILE_H+TILE_GAP;}
+                for(int p:in){if(col==COLS){col=0;y+=step;}
                     o.page[n]=p;o.left[n]=GRID_L+col*(o.width(n)+TILE_GAP);o.top[n]=y;n++;col++;}
             }
-            if(any)y+=TILE_H+TILE_GAP;
+            if(col>0)y+=step;
         }
         o.page=java.util.Arrays.copyOf(o.page,n);o.left=java.util.Arrays.copyOf(o.left,n);o.top=java.util.Arrays.copyOf(o.top,n);
         o.label=java.util.Arrays.copyOf(o.label,k);o.labelX=java.util.Arrays.copyOf(o.labelX,k);o.labelY=java.util.Arrays.copyOf(o.labelY,k);

@@ -24,7 +24,7 @@ public final class VehicleDash extends View implements Runnable {
     private AmpCapture ampCapture;
     private AmpLibrary ampQueue;
     private AmpEq ampEq;
-    private boolean adjustingAmp,ampActive;
+    private boolean adjustingAmp,ampActive,carAudioGesture;
     private void restoreAmp(){
         NAmpCluster amp=renderer.amp();
         try{
@@ -39,7 +39,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     private void stopAmp(){
         if(!ampActive)return;
-        ampActive=adjustingAmp=false;
+        ampActive=adjustingAmp=carAudioGesture=false;
         if(ampEq!=null)ampEq.show(false);
         mediaReceiver.ampVisible(false);
         ampCapture.select(0);
@@ -348,8 +348,10 @@ public final class VehicleDash extends View implements Runnable {
     private boolean uses(int id){return (activePages&(1<<id))!=0;}
     private static final int BOOST_PAGES=(1<<DashboardPage.RECORDS)|(1<<DashboardPage.RACE)|(1<<DashboardPage.F1)
             |(1<<DashboardPage.RETRO)|(1<<DashboardPage.WARP);
+    private static final int SPECTRUM_PAGES=(1<<DashboardPage.CASSETTE)|(1<<DashboardPage.NAMP)|(1<<DashboardPage.CAR_AUDIO);
+    private static boolean spectrumPage(int p){return p>=0&&(SPECTRUM_PAGES&(1<<p))!=0;}
     private static final int MEDIA_PAGES=(1<<DashboardPage.OVERVIEW)|(1<<DashboardPage.GAUGES)|(1<<DashboardPage.F1)
-            |(1<<DashboardPage.RACE)|(1<<DashboardPage.CASSETTE)|(1<<DashboardPage.NAMP)|(1<<DashboardPage.NEON);
+            |(1<<DashboardPage.RACE)|(1<<DashboardPage.NEON)|SPECTRUM_PAGES;
 
     /** Run on page and settings changes only. A one-off visit from the list lasts until exit. */
     private void syncPages(boolean showing){
@@ -362,7 +364,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!uses(DashboardPage.GAUGES)){gaugeLayout=null;gaugeEditor=null;}
             if(!uses(DashboardPage.GRAPHS)){graphLayout=null;graphEditor=null;}
             if(!uses(DashboardPage.NAMP))ampQueue=null;
-            if(!uses(DashboardPage.NAMP)&&!uses(DashboardPage.CASSETTE)){stopAmp();ampCapture=null;}
+            if((next&SPECTRUM_PAGES)==0){stopAmp();ampCapture=null;}
         }
         renderer.activePages(next);
         DATA.recording(uses(DashboardPage.GRAPHS),uses(DashboardPage.APEX),uses(DashboardPage.GCIRCLE),uses(DashboardPage.ECO));
@@ -393,7 +395,7 @@ public final class VehicleDash extends View implements Runnable {
     private void syncMedia(){
         if((activePages&MEDIA_PAGES)!=0||settings&&settingsState.cat==SettingsPanel.FLOAT){
             mediaReceiver.start(activity.getApplicationContext());
-            mediaReceiver.cassetteVisible(page==DashboardPage.CASSETTE||page==DashboardPage.NAMP);
+            mediaReceiver.cassetteVisible(spectrumPage(page));
         }else if(floatArt==null)stopMedia();
     }
     private void startTaxi(){
@@ -444,6 +446,10 @@ public final class VehicleDash extends View implements Runnable {
                 catch(ClassCastException ignored){renderer.formula().restore("wheel");}
                 loadFormulaFields();
                 break;
+            case DashboardPage.CAR_AUDIO:
+                try{renderer.carAudio().restore(prefs.getInt("car_audio_layout",0));}
+                catch(ClassCastException ignored){renderer.carAudio().restore(0);}
+                break;
             case DashboardPage.RACER:
                 renderer.racer().bind(activity.getAssets(),prefs);
                 break;
@@ -474,6 +480,7 @@ public final class VehicleDash extends View implements Runnable {
         if(page==DashboardPage.F1)renderer.formula().load(activity);
         if(page==DashboardPage.DRAG)renderer.loadDrag(activity);
         if(page==DashboardPage.CASSETTE)renderer.loadDeck(activity);
+        if(page==DashboardPage.CAR_AUDIO)renderer.carAudio().load(activity.getAssets());
         if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,taxi.region());
     }
     private void setPage(int value,boolean save){
@@ -484,7 +491,7 @@ public final class VehicleDash extends View implements Runnable {
         FloatPanel.screen=page;
         if(page==before&&page==DashboardPage.RACER&&save&&!settings&&!renderer.racer().full())renderer.racer().enter();
         if(page!=before){
-            if(before==DashboardPage.NAMP||before==DashboardPage.CASSETTE)stopAmp();
+            if(spectrumPage(before))stopAmp();
             if(before==DashboardPage.RETRO)stopRetroFeed();
             cancelTapeFrame();
             if(page==DashboardPage.NEON||page==DashboardPage.CAR3D){
@@ -818,8 +825,9 @@ public final class VehicleDash extends View implements Runnable {
         boolean previewMusic=settings&&settingsState.cat==SettingsPanel.FLOAT;
         boolean announcement=(page==DashboardPage.OVERVIEW||gauges)&&mediaState.notice(now);
         boolean needsCover=cluster||page==DashboardPage.CASSETTE||renderer.raceMusicShown()||previewMusic||announcement;
-        // Retro Audio uses track metadata and the spectrum, but never displays the cover.
-        MediaState.Snapshot track=needsCover||page==DashboardPage.NAMP?mediaState.snapshot(now):null;
+        // Retro Audio and Car Audio use track metadata and the spectrum without loading cover art.
+        boolean spectrum=spectrumPage(page);
+        MediaState.Snapshot track=needsCover||spectrum?mediaState.snapshot(now):null;
         if(!standalone||resumed)artwork.request(needsCover?track:null);
         renderer.setRecords(stats);renderer.setSettingsOpen(settings);
         renderer.setPerformancePage(performance);
@@ -838,7 +846,7 @@ public final class VehicleDash extends View implements Runnable {
             renderer.drawIntro(c,getWidth(),getHeight(),intro);
             return;
         }
-        if((page==DashboardPage.NAMP||page==DashboardPage.CASSETTE)&&resumed&&isShown()
+        if(spectrum&&resumed&&isShown()
                 &&getWindowVisibility()==VISIBLE&&!settings&&!listOpen&&!blocked){
             if(ampCapture==null)ampCapture=new AmpCapture();
             ampActive=true;
@@ -857,7 +865,10 @@ public final class VehicleDash extends View implements Runnable {
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
         if(ampActive){
             if(page==DashboardPage.CASSETTE)renderer.deck().spectrum=ampCapture.select(renderer.deck().session(),true);
-            else renderer.amp().spectrum=ampCapture.select(renderer.amp().session());
+            else if(page==DashboardPage.CAR_AUDIO){
+                CarAudioCluster audio=renderer.carAudio();
+                audio.spectrum=ampCapture.select(audio.session(),true);
+            }else renderer.amp().spectrum=ampCapture.select(renderer.amp().session());
         }
         if(page==DashboardPage.DRAG){
             int cue=renderer.dragCue(now);
@@ -934,6 +945,17 @@ public final class VehicleDash extends View implements Runnable {
             }});
         }},"NMode-track-control").start();
     }
+    private void carAudioRelease(float x,float y,boolean tap){
+        CarAudioCluster audio=renderer.carAudio();
+        int previous=audio.layout();
+        if(tap){
+            if(!renderer.screenTap(page,x,y,downX,downY))return;
+            int command=audio.consume();
+            if(command!=NAmpCluster.NONE)requestMedia(command);
+        }else if(!audio.swipe(x-downX,y-downY))return;
+        if(previous!=audio.layout())ui().edit().putInt("car_audio_layout",audio.layout()).apply();
+        invalidate();
+    }
     private boolean overviewCovered(float y){return y>=347&&mediaState.snapshot(SystemClock.elapsedRealtime()).notice;}
     public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
@@ -980,6 +1002,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(event.getAction()==MotionEvent.ACTION_DOWN) {
             removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);touching=true;downX=x;downY=y;
+            carAudioGesture=page==DashboardPage.CAR_AUDIO&&ampActive&&!settings&&!listOpen&&!blocked&&y>=52;
             if(full){tabDrag=catDrag=false;return true;}
             if(!blocked&&HeaderClock.hit(x,y))postDelayed(clockHold,600);
             tabDrag=DashboardPage.inStrip(x,y)&&DashboardPage.maxScroll()>0;tabDownScroll=tabScroll;
@@ -992,6 +1015,11 @@ public final class VehicleDash extends View implements Runnable {
             if(!blocked&&!settings&&tileAt(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
             return true;
         }
+        // A cancelled, vertical or multi-finger gesture must never become a skin change or a media key.
+        if(carAudioGesture&&(event.getActionMasked()==MotionEvent.ACTION_POINTER_DOWN||
+                event.getAction()==MotionEvent.ACTION_MOVE&&Math.abs(y-downY)>=16&&Math.abs(y-downY)>Math.abs(x-downX))){
+            carAudioGesture=touching=false;
+        }
         if(event.getAction()==MotionEvent.ACTION_MOVE&&catDrag){   // 설정: the category column, once it no longer fits
             float next=SettingsPanel.clampCatScroll(catDownScroll-(y-downY));
             if(next!=settingsState.catScroll){settingsState.catScroll=next;invalidate();}
@@ -1001,11 +1029,16 @@ public final class VehicleDash extends View implements Runnable {
             if(next!=tabScroll){tabScroll=next;invalidate();}
         }
         if(event.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16){touching=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}}return true;}
-        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=false;tabDrag=false;catDrag=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}return true; }
+        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=carAudioGesture=false;tabDrag=false;catDrag=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}return true; }
         if(event.getAction()!=MotionEvent.ACTION_UP)return true;
         removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);tabDrag=false;catDrag=false;
         boolean tap=touching && Math.abs(x-downX)<16 && Math.abs(y-downY)<16;
         touching=false;
+        if(page==DashboardPage.CAR_AUDIO&&!settings&&!listOpen&&y>=52){
+            if(carAudioGesture&&ampActive&&!blocked)carAudioRelease(x,y,tap);
+            carAudioGesture=false;
+            return true;
+        }
         if(racer&&(full||y>=52)){
             if(tap&&!blocked&&(full||downY>=52)&&renderer.racer().tap(x,y,downX,downY)){
                 playSoundEffect(android.view.SoundEffectConstants.CLICK);invalidate();
