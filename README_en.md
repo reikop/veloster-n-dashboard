@@ -284,6 +284,12 @@ You need the car parked with the engine running, and one of: a Windows or macOS 
 4. **Connect** the car's USB port to the computer (a data cable, not a charge-only one) and start the install. The installer checks it is a `jsn_kr` head unit on API 17 (another build number only shows a warning), installs both apps and opens My Apps on the car screen.
 5. **USB debugging turns off** by itself when you restart the engine.
 
+After installation, open **My Apps → N Dashboard** and set up phone internet and OTA in this order:
+
+1. **Phone icon → Settings → Bluetooth patch → Start installation**. Turn on the head unit's Bluetooth first. Allow about 2–3 minutes; calls and music pause briefly. Keep the engine running until it finishes. Skip this step if the patch is already installed.
+2. Pair your phone in the factory Bluetooth settings. On iPhone, enable **Settings → Personal Hotspot → Allow Others to Join**; on Android, enable **Bluetooth tethering**. Select the phone in the dashboard's **connection settings** and check that the internet is connected. The selected phone connects at ignition; automatic connection can be turned off there. Mobile data charges may apply.
+3. Open **connection settings → App update**, read the release notes and choose **Download**. Once downloaded, park with the engine running and tap **Install now**. Automatic download still requires you to choose installation. Without internet, use **My Apps → USB update**.
+
 **Updates** are delivered on the head unit. From v1.20.6 onward, the release contains the signed update archive, the signed release notes and checksums. Skip any self-update offer in the existing desktop installer. The [USB update](docs/USB_UPDATE.md) also works from v1.15.0 onward.
 
 Removing, diagnostics files and troubleshooting: [owner install guide (Korean)](INSTALL.md) · [ADB connection](docs/ADB_EN.md) · [installer details](installer/README.md)

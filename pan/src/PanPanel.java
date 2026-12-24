@@ -12,6 +12,7 @@ import android.widget.*;
 import java.util.*;
 import com.veloster.navipatch.BluetoothPatchService;
 import com.veloster.navipatch.BluetoothPatchStatus;
+import com.veloster.i18n.UiText;
 
 /** Local opt-in only. Neither a broadcast nor a web request can nominate a phone. */
 public final class PanPanel extends Activity implements Runnable {
@@ -48,9 +49,10 @@ public final class PanPanel extends Activity implements Runnable {
         face.tap=new PhoneFace.Tap(){public void row(int i){if(taps[i]!=null)taps[i].run();}};
         root.addView(face,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout top=new LinearLayout(this);
-        FrameLayout.LayoutParams at=new FrameLayout.LayoutParams(320,46,Gravity.TOP|Gravity.RIGHT);
+        FrameLayout.LayoutParams at=new FrameLayout.LayoutParams(430,46,Gravity.TOP|Gravity.RIGHT);
         at.setMargins(0,13,24,0);root.addView(top,at);
         small(top,"앱 업데이트",1.4f,new Runnable(){public void run(){handoff=true;startActivity(new Intent(PanPanel.this,OtaScreen.class));}});
+        small(top,UiText.t("사용 안내"),1.2f,new Runnable(){public void run(){handoff=true;SetupGuide.open(PanPanel.this);}});
         small(top,"닫기",1,new Runnable(){public void run(){finish();}});
         actions=new LinearLayout(this);
         FrameLayout.LayoutParams bar=new FrameLayout.LayoutParams(-1,70,Gravity.BOTTOM);

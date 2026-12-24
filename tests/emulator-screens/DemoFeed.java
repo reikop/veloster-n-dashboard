@@ -31,6 +31,8 @@ final class DemoFeed {
     static byte[] be16(byte[] b,int at,int v){b[at]=(byte)(v>>8);b[at+1]=(byte)v;return b;}
 
     static synchronized void start(final Activity a){
+        // Gallery captures show the gauges; first-install help is exercised separately.
+        a.getSharedPreferences("setup_guide",0).edit().putBoolean("seen",true).apply();
         a.getApplicationContext().registerReceiver(new BroadcastReceiver(){public void onReceive(Context c,Intent i){
             if(i.hasExtra("lang")){LanguageSettings.save(a,i.getStringExtra("lang"));LanguageSettings.init(a);}
             if(i.hasExtra("page"))VehicleDash.demoPage(i.getIntExtra("page",0));

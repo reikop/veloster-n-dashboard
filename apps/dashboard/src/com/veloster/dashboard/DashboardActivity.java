@@ -17,6 +17,7 @@ public final class DashboardActivity extends Activity {
     /** The navigation's next turn in the corner while route guidance runs. */
     private NaviTurnCard naviTurn;
     private LogCleanup logs;
+    private boolean startupOffered;
     /** On screen: the floating window (FloatService) stays down while true. */
     static volatile boolean resumed;
     protected void onCreate(Bundle saved){
@@ -51,6 +52,10 @@ public final class DashboardActivity extends Activity {
         catch(RuntimeException ignored){/* the shortcut is optional */}
     }
     protected void onResume(){super.onResume();resumed=true;dashboardVisible(true);FloatService.stop(this);LanguageSettings.init(this);VehicleDash.resumeStandalone(this);client.start();naviOsd.start();naviTurn.start();logs.resume();}
+    @Override protected void onPostResume(){
+        super.onPostResume();
+        if(!startupOffered){startupOffered=true;VehicleDash.offerStartup(this);}
+    }
     protected void onPause(){resumed=false;dashboardVisible(false);logs.pause();naviOsd.stop();naviTurn.stop();VehicleDash.pauseStandalone(this);FloatService.startIfOn(this);if(!FloatService.wanted)client.stop();super.onPause();}
     @Override protected void onStop(){VehicleDash.stopStandalone(this);super.onStop();}
     /** The back key closes the settings first; otherwise the activity goes back as before. */

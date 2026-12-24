@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1497);
+        static final Map<String,String> EN=new HashMap<String,String>(1523);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -29,9 +29,12 @@ public final class UiText {
             EN.put("'내 앱' → 강제 재시작으로 재부팅하세요.","Reboot with My Apps → Restart head unit.");
             EN.put("+ 내 코스 만들기 · 지금 위치가 출발선","+ New course · start line here");
             EN.put(". 백업이 남아 있으면 원상복구하세요.",". Restore the original settings if a backup remains.");
+            EN.put("1 · 블루투스 패치","1 · Bluetooth patch");
             EN.put("1분","1 min");
+            EN.put("2 · 휴대폰 연결","2 · Phone connection");
             EN.put("201 m (1/8마일)","201 m (1/8 mile)");
             EN.put("2초 궤적","2 s trail");
+            EN.put("3 · OTA 업데이트","3 · OTA updates");
             EN.put("3 × 2 보기","3 x 2 grid");
             EN.put("3D 모델·램프·핸들 연동","3D model with live lamps and steering");
             EN.put("3D 모델을 불러오지 못했습니다","Could not load the 3D model");
@@ -91,6 +94,7 @@ public final class UiText {
             EN.put("NEMESIS 녹음 음원 6종","Six NEMESIS recording profiles");
             EN.put("OFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.","OFF: returns to normal USB mode and can drop the PC connection.");
             EN.put("OFF는 PC 연결을 끊을 수 있습니다 · 시동을 껐다 켜면 저절로 꺼집니다","OFF can drop the PC connection · it switches off by itself when the engine restarts");
+            EN.put("OTA는 휴대폰 인터넷으로 받는 앱 업데이트입니다","OTA updates the apps over your phone's internet");
             EN.put("R · 부스트","R · boost");
             EN.put("RED ALERT · 급제동","RED ALERT · hard braking");
             EN.put("RPM 막대","RPM bar");
@@ -175,6 +179,7 @@ public final class UiText {
             EN.put("계기 묶음","Dials");
             EN.put("계기판","Dashboard");
             EN.put("계기판 따라","Follow the screen");
+            EN.put("계기판 상단 휴대폰 아이콘 → 연결 설정 → 블루투스 패치 → 설치 시작.\n내비의 블루투스를 먼저 켜세요. 이미 패치를 사용 중이면 다음 단계로 넘어가세요.","Phone icon at the top of the dashboard → Settings → Bluetooth patch → Start installation.\nTurn on the head unit's Bluetooth first. If the patch is already active, continue to the next step.");
             EN.put("계기판 열기","Open the dashboard");
             EN.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","Open the dashboard; hold for My Apps; drag to move");
             EN.put("계기판에 표시","On the dashboard");
@@ -304,6 +309,7 @@ public final class UiText {
             EN.put("눌러서 계기판과 앱 목록 열기","Tap to open the dashboard and your app list");
             EN.put("다른 업데이트가 설치되어 있습니다","Another update is installed");
             EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
+            EN.put("다시 보기: 설정 → 정보 → 첫 설치 후 안내 · 휴대폰 연결 화면 → 사용 안내","Reopen: Settings → About → After installation, or Phone connection → Help");
             EN.put("다시 설치","Install again");
             EN.put("다시 연결 중","Reconnecting");
             EN.put("다시 확인","Check again");
@@ -493,6 +499,7 @@ public final class UiText {
             EN.put("사용 불가","unusable");
             EN.put("사용 안 함","Off");
             EN.put("사용 안 함 / Off","Off");
+            EN.put("사용 안내","Help");
             EN.put("사용 연료","Fuel used");
             EN.put("사운드","Sound");
             EN.put("사이드","Side tracking");
@@ -526,6 +533,7 @@ public final class UiText {
             EN.put("선 그래프","Line");
             EN.put("선택","Select");
             EN.put("선택한 글꼴 적용","Apply selected font");
+            EN.put("선택한 휴대폰은 시동 때 자동 연결합니다. 연결 설정에서 자동 연결을 끌 수 있으며, 휴대폰 데이터 요금이 발생할 수 있습니다.","The selected phone connects automatically at ignition. You can turn this off in connection settings. Mobile data charges may apply.");
             EN.put("설명 / Help","Help");
             EN.put("설악로","Seorak-ro");
             EN.put("설정","Settings");
@@ -547,6 +555,7 @@ public final class UiText {
             EN.put("설치 화면에서 [설치]를 누르세요.","Tap Install on the installer screen.");
             EN.put("설치: 위 단추를 누르면 차 안에서 순정 내비를 고쳐 설치합니다 (PC 불필요, 1~2분)","To install: the button above patches the factory navigation on the car itself (no PC, 1–2 min)");
             EN.put("설치가 끝나지 않았습니다. 다시 확인을 눌러 보세요.","The install did not finish. Tap Check again.");
+            EN.put("설치는 정차하고 시동을 켠 상태에서 끝까지 기다리세요. 인터넷 연결이 어려우면 내 앱 → USB 업데이트를 이용할 수 있습니다.","Install while parked with the engine running and wait until it finishes. If internet is unavailable, use My Apps → USB update.");
             EN.put("설치된 기본 앱 중 외부 실행이 허용된 앱만 표시합니다.","Only installed system apps that allow external launch are shown.");
             EN.put("설치된 앱과 서명이 다릅니다. 설치기로 다시 설치하세요.","The installed app is signed differently. Reinstall it with the installer.");
             EN.put("설치됨","Installed");
@@ -591,6 +600,7 @@ public final class UiText {
             EN.put("순정 내비가 업데이트되어 패치가 맞지 않습니다 · 다시 설치하면 새 순정 내비로 패치합니다","The stock navigation was updated and the patch no longer matches · install again to patch the new one");
             EN.put("순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다.","Go back to the factory navigation? Only the patch is removed; the navigation's data stays.");
             EN.put("순정 내비를 찾지 못했습니다","Factory navigation not found");
+            EN.put("순정 블루투스 설정에서 휴대폰을 먼저 페어링하세요.\niPhone: 설정 → 개인용 핫스팟 → 다른 사람의 연결 허용.\nAndroid: 설정 → 핫스팟 및 테더링 → 블루투스 테더링. 메뉴 이름은 기기마다 다를 수 있습니다.\n계기판의 연결 설정에서 페어링된 휴대폰을 선택하고 인터넷 연결됨을 확인하세요.","Pair your phone in the factory Bluetooth settings first.\niPhone: Settings → Personal Hotspot → Allow Others to Join.\nAndroid: Settings → Hotspot & tethering → Bluetooth tethering. Menu names vary by device.\nSelect the paired phone in the dashboard's connection settings and check that it says the internet is connected.");
             EN.put("순정 알림","Factory alerts");
             EN.put("순정 알림: 그 밖의 내비 알림 · 순정 카메라 알림과 겹칠 수 있음 · 네온 화면은 도로에 표시","Factory alerts: other navigation alerts · may repeat the factory camera alert · Neon Drive shows it on the road");
             EN.put("순정 알림: 카메라는 계기판이 다시 그림 · 그 밖의 알림은 순정 그림","Factory alerts: cameras redrawn by the dashboard · other alerts as the factory image");
@@ -628,6 +638,7 @@ public final class UiText {
             EN.put("아직 등록된 기록이 없습니다","No results yet");
             EN.put("안내 때 멈추기","Stop for prompts");
             EN.put("안내 때 줄이기","Lower for prompts");
+            EN.put("안내 마치기","Finish guide");
             EN.put("안내 카드","Guidance card");
             EN.put("안내 카드: 다음 회전·차선 · 앞길 지도: 카드 왼쪽의 앞쪽 길 모양(패치 v2) · 제한속도·카메라: 표지·거리·커브·합류","Guidance card: next turn and lanes · Road map: the road ahead on the card's left (patch v2) · Limits & cameras: sign, distance, curves, merges");
             EN.put("안내·통화 양보","Give way to prompts and calls");
@@ -656,6 +667,7 @@ public final class UiText {
             EN.put("앰버 트리플","Amber triple");
             EN.put("앱","Apps");
             EN.put("앱 관리","Manage apps");
+            EN.put("앱 업데이트 열기","Open app update");
             EN.put("앱 화면을 열지 못했습니다. 알림에서 다시 시도하세요.","Could not open My Apps. Try the notification.");
             EN.put("앱에 든 글꼴 파일이 손상됐습니다: ","A font file inside the app is damaged: ");
             EN.put("앱에 포함","In the app");
@@ -663,6 +675,7 @@ public final class UiText {
             EN.put("야간","Night");
             EN.put("야간 도로","Night road");
             EN.put("약 (+3 dB)","Low (+3 dB)");
+            EN.put("약 2~3분 걸리며 통화와 음악이 잠시 끊깁니다. 설치가 끝날 때까지 시동을 켜 두세요.","Allow about 2–3 minutes. Calls and music pause briefly. Keep the engine running until installation finishes.");
             EN.put("얇은 띠","Thin strip");
             EN.put("양보","Prompts");
             EN.put("양보: 내비 안내 때 줄이거나 멈춤, 통화 때 멈춤","Prompts: lower or stop for guidance, stop for calls");
@@ -691,6 +704,7 @@ public final class UiText {
             EN.put("엔진 회전수","Engine speed");
             EN.put("여기서 끝 · 구간 코스로 저장 (%d m)","End here · save as point-to-point (%d m)");
             EN.put("역대","All-time");
+            EN.put("연결 설정 → 앱 업데이트에서 새 버전과 업데이트 내용을 확인하세요.\n다운로드 또는 이어받기로 파일을 받은 뒤 지금 설치를 직접 누르세요. 자동 받기와 설치는 별개이며 자동으로 설치하지 않습니다.","Open connection settings → App update to see the new version and release notes.\nChoose Download or Resume, then tap Install now yourself. Automatic download does not install updates automatically.");
             EN.put("연결 점검","Connections");
             EN.put("연결 중","Connecting");
             EN.put("연결됨","Connected");
@@ -871,6 +885,7 @@ public final class UiText {
             EN.put("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다.","Check while parked. Opening this screen alone does not change wireless settings.");
             EN.put("정차 중","Stopped");
             EN.put("정차 후 출발하면 측정","starts when you pull away from a stop");
+            EN.put("정차하고 시동을 켠 상태에서 순서대로 진행하세요.","Follow these steps while parked with the engine running.");
             EN.put("정차하면 트리가 켜집니다","Stop to light the tree");
             EN.put("제동","Braking");
             EN.put("제주","Jeju");
@@ -953,6 +968,7 @@ public final class UiText {
             EN.put("처리 실패: ","Operation failed: ");
             EN.put("처리 중입니다. 완료될 때까지 기다려 주세요.","Working. Please wait until this finishes.");
             EN.put("처음 설치했다면 실행 바로가기를 설정하세요. 순정 홈에는 앱이 자동으로 추가되지 않습니다.","After first installation, set up Quick entry. The factory home screen does not add this app automatically.");
+            EN.put("첫 설치 후 안내","After installation");
             EN.put("초기화","Reset");
             EN.put("촉매 온도","Catalyst temp");
             EN.put("최고","Best");
@@ -1047,6 +1063,7 @@ public final class UiText {
             EN.put("틸","Teal");
             EN.put("파일","File");
             EN.put("패치 업데이트","Update patch");
+            EN.put("패치 화면 열기","Open patch screen");
             EN.put("패치됨 · 업데이트 필요","Patched · update available");
             EN.put("퍼포먼스","Performance");
             EN.put("퍼플","Purple");
@@ -1127,8 +1144,11 @@ public final class UiText {
             EN.put("후진 중이거나 RPM이 없으면 조용합니다","Silent in reverse or without rpm");
             EN.put("휠 미리보기","Wheel preview");
             EN.put("휠 속도","Wheel speed");
+            EN.put("휴대폰 선택 열기","Select a phone");
             EN.put("휴대폰 인터넷 연결 후 다시 받기","Connect phone internet, then retry");
             EN.put("휴대폰 인터넷으로 음원팩(AGPL-3.0)을 받습니다","Downloads the recording pack (AGPL-3.0) over the phone link");
+            EN.put("휴대폰 인터넷을 쓰려면 블루투스 패치가 필요합니다","Enable phone internet with the Bluetooth patch");
+            EN.put("휴대폰의 인터넷 공유를 켜고 연결할 기기를 선택하세요","Turn on internet sharing and select your phone");
             EN.put("흡기","Intake");
             EN.put("흡기 온도","Intake temperature");
             EN.put("흡기 절대압","Manifold pressure");

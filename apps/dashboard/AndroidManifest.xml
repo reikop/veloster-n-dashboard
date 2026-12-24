@@ -25,6 +25,7 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
         <activity android:name="com.veloster.dashboard.PanPanel" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" />
+        <activity android:name="com.veloster.dashboard.SetupGuide" android:exported="false" android:screenOrientation="landscape" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" />
         <activity android:name="com.veloster.dashboard.OtaScreen" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" />
         <service android:name="com.veloster.dashboard.EnginePackService" android:exported="false" />
         <activity android:name="com.veloster.dashboard.BtPatchScreen" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" />

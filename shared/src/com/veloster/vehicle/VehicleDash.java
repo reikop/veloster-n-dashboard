@@ -556,7 +556,10 @@ public final class VehicleDash extends View implements Runnable {
         parent.addView(dash,new FrameLayout.LayoutParams(-1,-1));dash.setVisibility(VISIBLE);
         dash.phone=new PhoneLink(a,dash);dash.renderer.phone=dash.phone;
         dash.introStart=dash.page==DashboardPage.RACER?0:SystemClock.elapsedRealtime();   // the welcome sweep on each start of the dashboard
-        dash.backupOffer();
+    }
+    /** After the activity is ready, finish the backup question before offering the phone/OTA guide. */
+    public static void offerStartup(Activity a){
+        VehicleDash d=current.get();if(d!=null&&d.activity==a)d.backupOffer();
     }
     /** An explicit tap on a floating shortcut returns directly to the live page, including after Activity recreation. */
     public static void returnFromShortcut(Activity a){
@@ -1302,6 +1305,7 @@ public final class VehicleDash extends View implements Runnable {
             backupSave(activity,new Runnable(){public void run(){activity.runOnUiThread(new Runnable(){public void run(){refreshBackupTime();invalidate();
                 Toast.makeText(activity,UiText.t(backupFile().isFile()?"설정을 저장했습니다":"설정을 저장하지 못했습니다"),Toast.LENGTH_SHORT).show();}});}});return;}
         if(a==SettingsPanel.U_ON||a==SettingsPanel.U_OFF){usbRequest(a==SettingsPanel.U_ON);return;}
+        if(a==SettingsPanel.SETUP_GUIDE){com.veloster.dashboard.SetupGuide.open(activity);return;}
         if(a>=SettingsPanel.FONT_UP&&a<SettingsPanel.FONT_PICK+SettingsPanel.FONT_ROWS){fontAction(a);return;}
         if(a==SettingsPanel.B_RESTORE){
             if(!backupFile().isFile()){Toast.makeText(activity,UiText.t("저장해 둔 설정이 없습니다"),Toast.LENGTH_SHORT).show();return;}
@@ -1617,14 +1621,16 @@ public final class VehicleDash extends View implements Runnable {
     /** A fresh install (ASKED not set) that finds a backup asks once whether to put it back; with none there is nothing to ask. */
     private void backupOffer(){
         final android.content.SharedPreferences p=activity.getSharedPreferences(SettingsBackup.PREFS,0);
-        if(p.getBoolean(SettingsBackup.ASKED,false))return;
+        if(p.getBoolean(SettingsBackup.ASKED,false)){com.veloster.dashboard.SetupGuide.offer(activity);return;}
         long at=0;try{java.io.File f=backupFile();if(f.isFile()&&f.length()>0)at=f.lastModified();}catch(RuntimeException e){/* no storage */}
-        if(at==0){p.edit().putBoolean(SettingsBackup.ASKED,true).apply();return;}
+        if(at==0){p.edit().putBoolean(SettingsBackup.ASKED,true).apply();com.veloster.dashboard.SetupGuide.offer(activity);return;}
         String when=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.US).format(new java.util.Date(at));
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("저장해 둔 설정이 있습니다"))
+        android.app.AlertDialog offer=new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("저장해 둔 설정이 있습니다"))
             .setMessage(String.format(UiText.t("전에 쓰던 화면 배치 · 테마 · 플로팅 창 설정입니다. %s 저장"),when))
             .setPositiveButton(UiText.t("설정 되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){restoreAndRestart();}})
-            .setNegativeButton(UiText.t("새로 시작"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){p.edit().putBoolean(SettingsBackup.ASKED,true).apply();}}).show();
+            .setNegativeButton(UiText.t("새로 시작"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){p.edit().putBoolean(SettingsBackup.ASKED,true).apply();}}).create();
+        offer.setOnDismissListener(new android.content.DialogInterface.OnDismissListener(){public void onDismiss(android.content.DialogInterface d){com.veloster.dashboard.SetupGuide.offer(activity);}});
+        offer.show();
     }
 
     // ---- 플로팅 창 (FloatPanel, from the i30 PD build): choices kept in pit_vehicle_ui, read by FloatService too ----------

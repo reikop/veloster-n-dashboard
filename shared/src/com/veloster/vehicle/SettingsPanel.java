@@ -29,7 +29,7 @@ public final class SettingsPanel {
         D_COLOR_ON=1000,D_COLOR_OFF=1001,D_SCREEN_ON=1002,D_SCREEN_OFF=1003,D_TYRE_ON=1004,D_TYRE_OFF=1005,D_TARGET=1010,
         S_ENGINE_ON=1100,S_ENGINE_OFF=1101,S_ENGINE=1102,S_VOL=1110,S_BEEP_ON=1120,S_BEEP_OFF=1121,S_BEEP_SOUND=1122,S_BEEP_VOL=1130,
         S_CHIME_KMH=1140,S_CHIME_SOUND=1141,S_FX_VOL=1150,S_FLOAT_ENGINE=1160,S_FLOAT_BEEP=1161,S_TEST_BEEP=1170,S_TEST_CHIME=1171,S_YIELD=1172,S_BOOST=1173,S_PACK=1174,
-        U_ON=1200,U_OFF=1201,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310,
+        U_ON=1200,U_OFF=1201,SETUP_GUIDE=1202,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310,
         N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_MINI_ON=1404,N_MINI_OFF=1405,N_SAFE_ON=1430,N_SAFE_OFF=1431,N_NEON_ON=1432,N_NEON_OFF=1433,N_ALPHA=1410,N_PATCH_INSTALL=1420,N_PATCH_REMOVE=1421,LANGUAGE_PICK=1500;
     /** 내비 → 내비 패치 states (NaviPatchStatus order): no navigation, not installed, installed, older patch (still
      *  working, update offered), another update, factory navigation changed (must patch again). */
@@ -67,6 +67,7 @@ public final class SettingsPanel {
     static final float YIELD_T=PREVIEW_T,BOOST_T=PREVIEW_T+F_ROW_STEP,PACK_T=BOOST_T+F_ROW_STEP+8;
     /** 정보: the USB debugging ON / OFF buttons (the same OEM request as My Apps → USB 디버깅). */
     static final float USB_T=402,USB_H=44,USB_W=170,USB_OFF_L=PANE_R-USB_W,USB_ON_L=USB_OFF_L-8-USB_W;
+    static final float GUIDE_T=350,GUIDE_H=40;
     /** 글꼴: the list (six rows a page) on the left, the preview and the state on the right, apply / reboot below. */
     public static final int FONT_ROWS=6;
     static final float FL_R=470,FL_ROW_H=46,FL_STEP=50,FB_T=366,FB_H=38,FP_L=482,FP_B=300,FS_T=308,FS_B=404,FA_T=414,FA_H=44,FA_SPLIT=640;
@@ -158,6 +159,7 @@ public final class SettingsPanel {
                 if((a=chips(x,y,7,2,N_PATCH_INSTALL))!=NONE)return a;
                 return NONE;}
             case INFO:
+                if(in(x,y,PANE_L+16,GUIDE_T,PANE_R-16,GUIDE_T+GUIDE_H))return SETUP_GUIDE;
                 if(in(x,y,USB_ON_L,USB_T,USB_ON_L+USB_W,USB_T+USB_H))return U_ON;
                 if(in(x,y,USB_OFF_L,USB_T,USB_OFF_L+USB_W,USB_T+USB_H))return U_OFF;
                 return NONE;
@@ -559,6 +561,7 @@ public final class SettingsPanel {
             UiText.t("오류가 나면 앱 내부 진단 기록에 남습니다 (차량 값·음원 정보 제외)."),
         };
         for(String l:lines){if(l.length()>0)fitted(c,l,PANE_L+16,y,13,PANE_R-PANE_L-32,MUTED);y+=24;}
+        button(c,UiText.t("첫 설치 후 안내"),PANE_L+16,GUIDE_T,PANE_R-PANE_L-32,GUIDE_H,false,16);
         // USB 디버깅 (from My Apps): the requested OEM USB mode, and ON / OFF
         text(c,UiText.t("USB 디버깅"),PANE_L+4,USB_T+19,15,WHITE,true,Paint.Align.LEFT);
         fitted(c,s.usbStatus,PANE_L+4,USB_T+39,12,USB_ON_L-PANE_L-12,BLUE);

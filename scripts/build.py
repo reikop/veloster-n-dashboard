@@ -202,7 +202,7 @@ def main():
         # Check the shipped APK itself so packaging omissions fail the build.
         with zipfile.ZipFile(target) as apk:
             classes_dex = apk.read("classes.dex")
-            for component in ("WebSession", "AutoPan", "InternetRecovery", "PanPanel",
+            for component in ("WebSession", "AutoPan", "InternetRecovery", "PanPanel", "SetupGuide",
                               "Ota", "OtaScreen", "ReleaseFile", "ReleaseHttp", "OtaHop"):
                 if ("Lcom/veloster/dashboard/" + component + ";").encode() not in classes_dex:
                     raise SystemExit("Missing dashboard component: " + component)
