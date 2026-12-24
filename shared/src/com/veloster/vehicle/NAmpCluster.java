@@ -28,7 +28,7 @@ final class NAmpCluster extends RetroAudioFace {
     @Override boolean showsMusic(){return true;}
     @Override boolean ownsMediaToggle(){return true;}
     @Override void trim(){
-        super.trim();releaseFace();panel=CLOSED;spectrum=null;queue=null;preview="";playing=false;
+        cancelSwipe();super.trim();releaseFace();panel=CLOSED;spectrum=null;queue=null;preview="";playing=false;
         source=last=lastArtist=titleLine="";playback.reset();
         resetList();
         rate=rowCount=0;
@@ -369,8 +369,15 @@ final class NAmpCluster extends RetroAudioFace {
     private int listY(){return panel==LIST?dockTop()-88:skin==REAL?110:skin==JET?307:0;}
     private int rows(){return panel==LIST?(dockEnd()-dockTop()-52)/ROW_HEIGHT:skin==WINAMP?11:skin==JET?2:6;}
     private int scrollRange(){return skin==WINAMP?280:rows()*ROW_HEIGHT-9;}
+    private boolean panelButton(float x,float y){
+        return Math.abs(y-switchesY())<=18&&x>=switchesX()-4&&x<switchesX()+130;
+    }
+    private boolean transportButton(float x,float y){
+        return Math.abs(y-transportY())<=19&&x>=transportX()&&x<transportX()+200;
+    }
+    private boolean jetPreset(float x,float y){return y>=147&&y<177&&x>=53&&x<443;}
     private boolean playerTap(float x,float y){
-        if(Math.abs(y-switchesY())<=18&&x>=switchesX()-4&&x<switchesX()+130){
+        if(panelButton(x,y)){
             int next=x<switchesX()+63?MIXER:LIST;
             if(skin==JET&&next==MIXER)panel=CLOSED;
             else panel=panel==next?CLOSED:next;
@@ -383,7 +390,7 @@ final class NAmpCluster extends RetroAudioFace {
             else if((skin==MEDIA||skin==GOM)&&y>=keyY()-43&&y<keyY()+40)keyTap(x,y);
             return true;
         }
-        if(Math.abs(y-transportY())<=19&&x>=transportX()&&x<transportX()+200){
+        if(transportButton(x,y)){
             transportTap(transportAction((int)((x-transportX())/40)));return true;
         }
         if(hasList()&&x>=listX()+498&&x<listX()+795&&y>=listY()+90&&y<=listY()+LIST_TOP+ROW_HEIGHT*rows()+20){
@@ -399,7 +406,7 @@ final class NAmpCluster extends RetroAudioFace {
             else if(x<49&&y>=194&&y<=401)toggleHistory();
             else return false;
         }else if(skin==JET){
-            if(y>=147&&y<177&&x>=53&&x<443){
+            if(jetPreset(x,y)){
                 panel=CLOSED;
                 if(tone!=null&&tone.state()!=null)tone.preset(JET_PRESETS[(int)((x-53)/65)]);
             }else if(y>=178&&y<306){
@@ -763,16 +770,61 @@ final class NAmpCluster extends RetroAudioFace {
             c.restore();
         }
     }
+    private static final int DRAG_ROW=13;
     private int drag=-1;
-    boolean beginAdjust(float x,float y){
+    private boolean swipePossible,swiping;
+    private boolean mixerButton(float x,float y){
+        return y>=294&&y<330&&(x<144||x>=381);
+    }
+    private boolean onButton(float x,float y){
+        if(skin==WINAMP){
+            if(x>=487)return y>=417;
+            return x>=379&&y>=148&&y<=178 || x>=22&&x<=415&&y>=205&&y<253
+                    || x>=352&&y>=266&&y<294 || eq&&mixerButton(x,y);
+        }
+        if(panelButton(x,y)||transportButton(x,y))return true;
+        if((panel==MIXER||skin==JET||skin==REAL)&&x>=keyX()-5&&x<=keyX()+295&&y>=keyY()&&y<keyY()+40)return true;
+        if(panel==MIXER&&x<488&&mixerButton(x-15,y-mixerY()))return true;
+        return skin==JET&&panel==CLOSED&&(jetPreset(x,y)||x>=507&&y>=233&&y<=275);
+    }
+    private int toneFader(float x,float y){
+        if(!toneVisible())return -1;
+        boolean jet=skin==JET;
+        int left=(jet?38:14)+toneX(),width=jet?47:46;
+        y-=toneY();
+        if(x<left||x>=left+width*10||y<(jet?200:333)||y>=(jet?276:438))return -1;
+        return (int)((x-left)/width);
+    }
+    // Only playlist rows share a drag with skin navigation. Faders and scrollbars own it.
+    boolean beginGesture(float x,float y){
+        int fader=toneFader(x,y);
+        boolean adjusting=beginAdjust(x,y,fader);
+        swiping=false;
+        swipePossible=y>=DashboardPage.BOTTOM+6&&(!adjusting||drag==DRAG_ROW)&&fader<0&&!onButton(x,y);
+        return adjusting;
+    }
+    void cancelSwipe(){swipePossible=swiping=false;}
+    // Lock direction before scrolling the list. Commit once on release, even after a long drag.
+    boolean swipe(float dx,float dy,boolean up){
+        if(!swipePossible)return false;
+        float width=Math.abs(dx),height=Math.abs(dy);
+        if(!swiping&&(width>=16||height>=12)){
+            if(width<16||width<1.5f*height){cancelSwipe();return false;}
+            swiping=true;
+        }
+        boolean consumed=swiping;
+        if(up){
+            if(swiping&&width>=64&&width>=1.5f*height)
+                setSkin((skin+(dx<0?1:SKIN_COUNT-1))%SKIN_COUNT);
+            cancelSwipe();
+        }
+        return consumed;
+    }
+    private boolean beginAdjust(float x,float y,int fader){
         drag=-1;
-        if(toneVisible()){
-            boolean jet=skin==JET;
-            int left=(jet?38:14)+toneX(),width=jet?47:46,top=toneY();
-            if(x>=left&&x<left+width*10&&y>=(jet?200:333)+top&&y<(jet?276:438)+top){
-                if(tone!=null&&tone.state()!=null)drag=20+(int)((x-left)/width);
-                return drag>=20;
-            }
+        if(fader>=0){
+            if(tone!=null&&tone.state()!=null)drag=20+fader;
+            return drag>=20;
         }
         if(skin==JET&&panel==CLOSED&&y>=98&&y<156){
             if(Math.abs(x-gainX())<=28)drag=0;
@@ -791,7 +843,7 @@ final class NAmpCluster extends RetroAudioFace {
         if(hasList()&&maxFirst()>0&&x>=500&&x<=797+extra&&y>=92&&y<=94+scrollRange()+36){
             if(x>=768+extra)drag=12;
             else if(y>=LIST_TOP&&y<LIST_TOP+rows()*ROW_HEIGHT){
-                drag=13;dragY=y;dragFirst=first;scrolled=false;
+                drag=DRAG_ROW;dragY=y;dragFirst=first;scrolled=false;
             }
         }
         return drag>=0;
@@ -811,7 +863,7 @@ final class NAmpCluster extends RetroAudioFace {
             selected=-1;scrolled=true;
             return;
         }
-        if(drag==13){
+        if(drag==DRAG_ROW){
             x-=listX();y-=listY();
             if(Math.abs(y-dragY)>=12)scrolled=true;
             if(scrolled){

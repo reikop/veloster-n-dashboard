@@ -211,7 +211,7 @@ An explicit choice applies to dashboard, floating and Neon Drive speed displays,
 
 ### Retro Audio
 
-Open **Retro Audio** under Style in the screen list. Tap **the player logo or title bar** to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. In Winamp, use the player title bar on the left. The choice persists across restarts. Music continues during skin changes.
+Open **Retro Audio** under Style in the screen list. Swipe left for the next skin or right for the previous one. Start away from buttons and sliders. In the playlist, swipe horizontally to change skins or vertically to scroll. Tap **the player logo or title bar** to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. In Winamp, use the player title bar on the left. The choice persists across restarts. Music continues during skin changes.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-1.png" alt="COWON Jet-Audio" width="100%"><br><b>COWON Jet-Audio</b></td><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-2.png" alt="RealPlayer 8" width="100%"><br><b>RealPlayer 8</b></td></tr>

@@ -211,7 +211,7 @@ v1.20.8에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 열
 
 ### 레트로오디오
 
-화면 목록 → 스타일 → **레트로오디오**를 엽니다. **재생기 로고나 제목줄**을 누를 때마다 Winamp(기본) → 거원 제트오디오 → RealPlayer 8 → Windows Media Player → 곰플레이어 순으로 바뀝니다. Winamp에서는 왼쪽 재생기 제목줄을 누르세요. 선택은 다음 실행에도 유지됩니다. 스킨을 바꿔도 음악은 계속 재생됩니다.
+화면 목록 → 스타일 → **레트로오디오**를 엽니다. 버튼이나 조절기가 없는 곳에서 **왼쪽으로 밀면 다음 스킨, 오른쪽으로 밀면 이전 스킨**으로 바뀝니다. 곡 목록에서도 좌우로 밀 수 있고, 위아래로 밀면 목록이 스크롤됩니다. **재생기 로고나 제목줄**을 누를 때마다 Winamp(기본) → 거원 제트오디오 → RealPlayer 8 → Windows Media Player → 곰플레이어 순으로 바뀝니다. Winamp에서는 왼쪽 재생기 제목줄을 누르세요. 선택은 다음 실행에도 유지됩니다. 스킨을 바꿔도 음악은 계속 재생됩니다.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/26-audio-1.png" alt="거원 제트오디오" width="100%"><br><b>거원 제트오디오</b></td><td width="50%" valign="top"><img src="docs/images/screens/ko/26-audio-2.png" alt="RealPlayer 8" width="100%"><br><b>RealPlayer 8</b></td></tr>

@@ -44,6 +44,7 @@ public final class VehicleDash extends View implements Runnable {
         mediaReceiver.ampVisible(false);
         ampCapture.select(0);
         if(renderer.amp!=null){
+            renderer.amp.cancelSwipe();
             renderer.amp.spectrum=null;
             renderer.amp.setQueue(null);
             renderer.amp.preview="";
@@ -937,14 +938,28 @@ public final class VehicleDash extends View implements Runnable {
     public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
         if(ampActive&&page==DashboardPage.NAMP&&!settings&&!listOpen&&!blocked){
-            if(event.getAction()==MotionEvent.ACTION_DOWN){
-                adjustingAmp=renderer.amp().beginAdjust(x,y);
+            NAmpCluster amp=renderer.amp();
+            int action=event.getActionMasked();
+            boolean up=action==MotionEvent.ACTION_UP;
+            if(action==MotionEvent.ACTION_DOWN){
+                adjustingAmp=amp.beginGesture(x,y);
                 if(adjustingAmp){downX=x;downY=y;touching=false;}
+            }else if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_POINTER_DOWN){
+                amp.cancelSwipe();
+                if(action==MotionEvent.ACTION_POINTER_DOWN)touching=false;
+            }else if(up||action==MotionEvent.ACTION_MOVE){
+                int oldSkin=amp.skin;
+                if(amp.swipe(x-downX,y-downY,up)){
+                    touching=false;
+                    if(up)adjustingAmp=false;
+                    if(oldSkin!=amp.skin){saveAmp();invalidate();}
+                    return true;
+                }
             }
             if(adjustingAmp){
-                if(event.getAction()!=MotionEvent.ACTION_CANCEL)renderer.amp().adjust(x,y,event.getAction()==MotionEvent.ACTION_UP);
-                if(event.getAction()==MotionEvent.ACTION_UP&&renderer.amp().adjustingDisplay())saveAmp();
-                if(event.getAction()==MotionEvent.ACTION_UP||event.getAction()==MotionEvent.ACTION_CANCEL)adjustingAmp=false;
+                if(action!=MotionEvent.ACTION_CANCEL)amp.adjust(x,y,up);
+                if(up&&amp.adjustingDisplay())saveAmp();
+                if(up||action==MotionEvent.ACTION_CANCEL)adjustingAmp=false;
                 invalidate();return true;
             }
         }

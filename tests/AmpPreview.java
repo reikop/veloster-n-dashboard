@@ -197,7 +197,52 @@ public final class AmpPreview {
         check(frame(deck,state,480,13860).texts.contains("Fifth"));
         deck.setArtwork(null);deck.trim(-1);
     }
+    private static void noSwipe(NAmpCluster amp,float x,float y){
+        int before=amp.layout();
+        amp.beginGesture(x,y);
+        check(!amp.swipe(-160,3,true)&&amp.layout()==before&&amp.consume()==NAmpCluster.NONE);
+    }
+    private static void skinGestures(){
+        NAmpCluster amp=new NAmpCluster();
+        for(int i=0;i<RetroAudioFace.SKIN_COUNT;i++){
+            check(amp.skin==i);
+            noSwipe(amp,305,28);
+            noSwipe(amp,i==0?40:amp.transportX()+20,i==0?222:amp.transportY());
+            noSwipe(amp,i==0?401:amp.switchesX()+30,i==0?165:amp.switchesY());
+            noSwipe(amp,i==0?238:amp.gainX(),i==0?164:amp.adjustY());
+            if(i==0)noSwipe(amp,526,450);
+            if(i==1){noSwipe(amp,90,160);noSwipe(amp,540,250);}
+            // Start on the display, including the Fire and movie areas, and cross other controls.
+            check(!amp.beginGesture(392,197));
+            check(amp.swipe(-80,5,false)&&amp.swipe(-143,12,false)&&amp.skin==i);
+            check(amp.swipe(-330,20,true)&&amp.skin==(i+1)%RetroAudioFace.SKIN_COUNT);
+            check(!amp.swipe(-330,20,true)&&amp.consume()==NAmpCluster.NONE);
+            NAmpCluster saved=new NAmpCluster();
+            saved.restore(amp.layout(),amp.sensitivity(),amp.decay());
+            check(saved.skin==amp.skin);
+        }
+        for(int i=4;i>=0;i--){
+            amp.beginGesture(230,106);
+            check(amp.swipe(90,2,true)&&amp.skin==i&&amp.consume()==NAmpCluster.NONE);
+        }
+        amp.beginGesture(325,108);
+        check(amp.swipe(40,0,true)&&amp.skin==0);
+        amp.beginGesture(325,108);
+        check(!amp.swipe(80,75,true)&&amp.skin==0);
+        amp.beginGesture(325,108);
+        check(amp.swipe(-90,2,false));
+        amp.cancelSwipe();
+        check(!amp.swipe(-140,3,true)&&amp.skin==0);
+        check(amp.tap(401,165)&&amp.toneVisible());
+        noSwipe(amp,40,365);
+        amp.beginGesture(300,108);
+        check(amp.swipe(-100,0,true)&&amp.tap(548,367)&&amp.toneVisible());
+        noSwipe(amp,100,240);
+        amp.beginGesture(251,111);
+        check(amp.swipe(100,0,true)&&amp.skin==0&&amp.toneVisible());
+    }
     public static void render(String folder)throws Exception{
+        skinGestures();
         UiText.configure("ko","ko");
         PitRenderer r=new PitRenderer();
         r.setPage(DashboardPage.NAMP);DashboardPage.setCurrent(DashboardPage.NAMP);
@@ -272,7 +317,7 @@ public final class AmpPreview {
         tone.show(true);try{awaitEq(tone);
         check(r.amp.toneVisible());
         frame(r,state,480,1100).write(folder+"/winamp-eq.png");
-        check(r.amp.beginAdjust(37,385));
+        check(r.amp.beginGesture(37,385));
         r.amp.adjust(40,365,true);
         awaitEq(tone);check(tone.state().curve[0]==5&&tone.state().curve[2]==2);
         check(r.amp.tap(401,165)&&!r.amp.toneVisible());
@@ -321,7 +366,7 @@ public final class AmpPreview {
             }
             changed.write(folder+"/retro-audio-"+choice+".png");
             if(choice<=2){
-                check(r.amp.beginAdjust(154,choice==1?453:314));
+                check(r.amp.beginGesture(154,choice==1?453:314));
                 r.amp.adjust(154,choice==1?411:272,true);
                 check(frame(r,state,480,1100).texts.contains("새벽 두 시"));
                 check(r.amp.tap(298,choice==1?412:215));
@@ -335,7 +380,7 @@ public final class AmpPreview {
             check(r.amp.tap(tx+(desktop?140:20),ty)&&r.amp.consume()==-1);
             check(r.amp.tap(tx+180,ty)&&r.amp.consume()==1);
             check(r.amp.tap(tx+(desktop?60:100),ty)&&r.amp.consume()==0);
-            check(r.amp.beginAdjust(r.amp.gainX(),r.amp.adjustY())&&r.amp.adjustingDisplay());
+            check(r.amp.beginGesture(r.amp.gainX(),r.amp.adjustY())&&r.amp.adjustingDisplay());
             r.amp.adjust(r.amp.gainX()+32,r.amp.adjustY(),true);
             check(r.amp.sensitivity()==0);
             int sx=r.amp.switchesX(),sy=r.amp.switchesY();
@@ -348,7 +393,7 @@ public final class AmpPreview {
             mixer.write(folder+"/mixer-"+choice+".png");
             if(choice==1){
                 check(r.amp.toneVisible()&&tone.state().curve[0]==5);
-                check(r.amp.beginAdjust(108,238));
+                check(r.amp.beginGesture(108,238));
                 r.amp.adjust(108,243,true);awaitEq(tone);
                 check(tone.state().curve[1]==-2);
                 check(r.amp.tap(77,161));awaitEq(tone);
@@ -357,7 +402,7 @@ public final class AmpPreview {
                 check(r.amp.tap(sx+30,sy)&&r.amp.toneVisible());
             }else{
                 int y=385+r.amp.mixerY();
-                check(r.amp.beginAdjust(98,y));
+                check(r.amp.beginGesture(98,y));
                 r.amp.adjust(98,y-8,true);awaitEq(tone);
                 check(tone.state().curve[1]==2);
             }
@@ -557,10 +602,18 @@ public final class AmpPreview {
         full.write(folder+"/namp-queue.png");
         check(r.amp.tap(561,68)&&frame(r,state,480,16110).texts.contains("최근 재생"));
         check(r.amp.tap(561,68)&&frame(r,state,480,16120).texts.contains("Track 313"));
-        check(r.amp.beginAdjust(603,260));
-        r.amp.adjust(604,172,true);
+        check(r.amp.beginGesture(603,260));
+        check(r.amp.swipe(-30,4,false)&&r.amp.swipe(-125,22,true)&&r.amp.skin==RetroAudioFace.JET);
+        check(r.amp.beginGesture(165,434)&&r.amp.swipe(125,2,true)&&r.amp.skin==RetroAudioFace.WINAMP);
+        frame(r,state,480,16130);
+        check(r.amp.beginGesture(603,260));
+        check(!r.amp.swipe(2,-35,false));
+        r.amp.adjust(605,225,false);
+        check(!r.amp.swipe(-170,-88,true));
+        r.amp.adjust(433,172,true);
         check(frame(r,state,480,16200).texts.contains("Track 317"));
-        check(r.amp.beginAdjust(787,393));
+        check(r.amp.beginGesture(787,393));
+        check(!r.amp.swipe(-90,0,true));
         r.amp.adjust(787,393,true);
         r.amp.preview="휠 후보";
         Canvas bottom=frame(r,state,480,16300);
