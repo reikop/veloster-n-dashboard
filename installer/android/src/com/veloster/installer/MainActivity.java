@@ -187,8 +187,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
 
     private long fetchedAt;
     private String updVer;   // UI thread only: the newer phone installer to update to, or null
-    /** Whether this app has a newer version (the version on main = what the latest release's vn-installer-android.apk is built
-     *  from). One small request; offline nothing shows and everything else works. */
+    /** Whether this app has a newer version (the installer version on main). One small request; offline nothing shows and everything else works. */
     private void refresh() {
         new Thread(() -> {
             String v = Flow.newerVersion();
@@ -227,7 +226,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 File dir = new File(getFilesDir(), "update");
                 if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
                 File apk = new File(dir, Flow.APK_NAME), part = new File(dir, apk.getName() + ".part");
-                Flow.download(Flow.apkUrl(), part, this);
+                Flow.download(Flow.apkUrl(ver), part, this);
                 Files.move(part.toPath(), apk.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 PackageManager pm = getPackageManager();
                 PackageInfo got = pm.getPackageArchiveInfo(apk.getPath(), 0);

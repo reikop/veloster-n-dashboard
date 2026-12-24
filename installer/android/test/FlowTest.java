@@ -45,8 +45,10 @@ public class FlowTest {
         check(!Flow.isNewer("1.11.0", "1.11.0") && !Flow.isNewer("1.9.0", "1.11.0"), "not newer");
         check(Flow.isNewer("1.11.0", "2026-11-24") && !Flow.isNewer("2026-11-25", "1.11.0"), "old date names are older");
         check(!Flow.isNewer(null, "1.11.0"), "offline");
-        check(Flow.VERSION.equals("1.20.5"), "the last published phone installer");
-        check(Flow.apkUrl().equals("https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.5/vn-installer-android.apk"), "installer must not use latest OTA");
+        check(Flow.VERSION.equals("1.20.10"), "the last published phone installer");
+        check(Flow.apkUrl("1.21.0").equals("https://github.com/reikop/veloster-n-dashboard/releases/download/v1.21.0/vn-installer-android.apk"), "use the advertised installer version even on a later OTA");
+        try { Flow.apkUrl("../latest"); throw new AssertionError("malformed version"); }
+        catch (IllegalArgumentException expected) { }
         check(Flow.PRODUCT.equals("jsn_kr") && Flow.VERIFIED_BUILD.equals("eng.vmadmin.20250902.081552"), "target");
         Flow.serial = "SER123";
         check(Flow.mask("a 00:1A:7D:DA:71:13 b 010-1234-5678 c kim@example.com d SER123").equals("a <MAC> b <전화번호> c <메일> d <기기번호>"), "mask");

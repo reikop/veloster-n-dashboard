@@ -45,7 +45,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "1.20.5";   // Last published phone installer. Existing clients check this value on main.
+    static final String VERSION = "1.20.10";   // Last published phone installer. Existing clients check this value on main.
     static final String RELEASES = "https://github.com/reikop/veloster-n-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/reikop/veloster-n-dashboard/";
     static final String APK_NAME = "vn-installer-android.apk";
@@ -341,7 +341,10 @@ final class Flow {
         return m.matches() ? Long.parseLong(m.group(1)) * 1_000_000L + Long.parseLong(m.group(2)) * 1_000L + Long.parseLong(m.group(3)) : -1;
     }
     /** The first-install release's phone installer APK (the [업데이트] band downloads it; versionCode is checked before installing). */
-    static String apkUrl() { return RELEASES + "/download/v" + VERSION + "/" + APK_NAME; }
+    static String apkUrl(String target) {
+        if (target == null || !target.matches("[0-9]+[.][0-9]+[.][0-9]+")) throw new IllegalArgumentException("Invalid installer version");
+        return RELEASES + "/download/v" + target + "/" + APK_NAME;
+    }
 
     /** This phone's adb key, kept so the car's "항상 허용" holds next time. */
     static KeyPair key(File dir) throws Exception {

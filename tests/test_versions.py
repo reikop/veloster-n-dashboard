@@ -28,6 +28,10 @@ class VersionTest(unittest.TestCase):
             for rel, pattern in APP_SOURCES.items():
                 path = root/rel
                 path.write_text(re.sub(pattern, lambda m: m[0].replace(m[1], '1.20.10'), path.read_text()))
+            # Enforce the stale baseline explicitly, even after the refresh ships.
+            for rel, pattern in INSTALLERS.items():
+                path = root/rel
+                path.write_text(re.sub(pattern, lambda m: m[0].replace(m[1], '1.20.5'), path.read_text(), flags=re.M))
             cmd = [sys.executable, str(root/'scripts/check_versions.py'), '--tag', 'v1.20.10']
             failed = subprocess.run(cmd, capture_output=True, text=True)
             self.assertNotEqual(failed.returncode, 0)
