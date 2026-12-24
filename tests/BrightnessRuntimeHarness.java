@@ -41,7 +41,7 @@ public final class BrightnessRuntimeHarness {
         VideoSetupManager.missing=false;
         choose(app,true);
         dispatch(Service.START_STICKY);
-        assert enabled(app)&&status==Status.ACTIVE&&VideoSetupManager.mode==3&&VideoSetupManager.level==65;
+        assert enabled(app)&&status==Status.ACTIVE&&VideoSetupManager.mode==3&&VideoSetupManager.level==650;
         int starts=Context.env.starts;
         adjust(app,(profile+1)%3,50);
         assert Context.env.starts==starts;
@@ -51,7 +51,7 @@ public final class BrightnessRuntimeHarness {
         dispatch(Service.START_STICKY);
         assert VideoSetupManager.writes==1;
         Handler.fire();
-        assert VideoSetupManager.level==75&&VideoSetupManager.writes==2;
+        assert VideoSetupManager.level==750&&VideoSetupManager.writes==2;
         for(int i=0;i<10;i++)VideoSetupManager.listener.onIlluminateStatusChanged(true);
         Handler.fire();
         assert VideoSetupManager.writes==2;
@@ -75,7 +75,8 @@ public final class BrightnessRuntimeHarness {
         boot(Intent.ACTION_MY_PACKAGE_REPLACED);
         dispatch(Service.START_NOT_STICKY);
         assert status==Status.STOCK&&VideoSetupManager.mode==0&&!pending(app);
-        assert VideoSetupManager.writes==2; // never restore the unused sentinel
+        // Stock auto mode keeps its own manual value (service 500 = slider 50); restore it as well.
+        assert VideoSetupManager.level==500&&VideoSetupManager.writes==3;
         starts=Context.env.starts;
         boot(Intent.ACTION_BOOT_COMPLETED);
         assert Context.env.starts==starts;

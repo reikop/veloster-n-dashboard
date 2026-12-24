@@ -14,7 +14,8 @@ import java.util.Calendar;
 
 /** Opt-in only. One OEM listener and one delayed clock boundary, independent of the shortcut. */
 public final class BrightnessService extends Service {
-    private static final String ORIGINAL="original",LEVEL="manual",RESTORING="restoring";
+    // v1.20.7~1.20.8 stored the raw service value under "manual". New backups use the stock 0~100 scale.
+    private static final String ORIGINAL="original",LEVEL="manual_stock",LEGACY_LEVEL="manual",RESTORING="restoring";
     private static final String ENABLE="enable",DISABLE="disable",UPDATE="update";
     private static final String TAG="VNBrightness";
     private static final long SIGNAL_DELAY=650,ADJUST_DELAY=180;
@@ -97,7 +98,8 @@ public final class BrightnessService extends Service {
     private final BrightnessProfiles.Backup backup=new BrightnessProfiles.Backup(){
         public boolean save(int mode,int manual){
             // Persist before the first OEM write, including across a power loss or process restart.
-            return prefs(BrightnessService.this).edit().putInt(ORIGINAL,mode).putInt(LEVEL,manual).commit();
+            return prefs(BrightnessService.this).edit().putInt(ORIGINAL,mode).putInt(LEVEL,manual)
+                .remove(LEGACY_LEVEL).commit();
         }
     };
 
@@ -139,8 +141,12 @@ public final class BrightnessService extends Service {
         else finish(Status.UNAVAILABLE);
     }
 
+    static int savedLevel(SharedPreferences p){
+        if(p.contains(LEVEL))return p.getInt(LEVEL,-1);
+        return BrightnessProfiles.fromOem(p.getInt(LEGACY_LEVEL,-1));
+    }
     private void clearBackup(){
-        prefs(this).edit().remove(ORIGINAL).remove(LEVEL).remove(RESTORING).commit();
+        prefs(this).edit().remove(ORIGINAL).remove(LEVEL).remove(LEGACY_LEVEL).remove(RESTORING).commit();
     }
     private void revert(Status reason){
         running=false;
@@ -149,7 +155,7 @@ public final class BrightnessService extends Service {
         p.edit().putBoolean(RESTORING,true).commit();
         try{
             connect();
-            if(profiles.restore(display,p.getInt(ORIGINAL,-1),p.getInt(LEVEL,-1))){
+            if(profiles.restore(display,p.getInt(ORIGINAL,-1),savedLevel(p))){
                 clearBackup();
                 finish(reason);
                 return;
