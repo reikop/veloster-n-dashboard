@@ -3,13 +3,20 @@ package com.veloster.carplayhub;
 import com.veloster.vehicle.DayPhase;
 import java.util.Calendar;
 
-/** System display levels, independent of any dashboard window. All levels are OEM manual units. */
+/** System display levels, independent of any dashboard window. Levels use the stock 0~100 settings scale. */
 final class BrightnessProfiles {
     static final int DAY=0, LIGHTS=1, NIGHT=2, MANUAL=3;
     static final int MIN=10, MAX=100;
+    /** Stock Settings writes its slider value x10 and divides the service value by 10 when reading. */
+    static final int OEM_SCALE=10;
     static final int[] DEFAULTS={80,55,30};
 
     static int clamp(int level){return Math.max(MIN,Math.min(MAX,level));}
+    static int toOem(int level){return level*OEM_SCALE;}
+    static int fromOem(int value){return value<0?value:value/OEM_SCALE;}
+    /** Round the service minimum up so that a written level never falls below it. */
+    static int minimumFromOem(int value){return value<0?value:(value+OEM_SCALE-1)/OEM_SCALE;}
+    static boolean stock(int level,int minimum){return level>=Math.max(0,minimum)&&level<=MAX;}
 
     static int select(int month,int minute,boolean daylightSignal){
         if(minute<DayPhase.sunrise(month)||minute>=DayPhase.sunset(month))return NIGHT;
@@ -62,8 +69,8 @@ final class BrightnessProfiles {
                            display.daylight());
         int target=Math.max(minimum,clamp(levels[profile]));
         if(backup!=null){
-            // Auto mode can report 500 for an unused manual value. Never replay this sentinel.
-            boolean valid=current>=Math.max(minimum,MIN)&&current<=MAX;
+            // Keep any stock manual value, including one below the profile slider minimum.
+            boolean valid=stock(current,minimum);
             if(mode==MANUAL&&!valid)return Result.UNAVAILABLE;
             if(!backup.save(mode,valid?current:-1))return Result.FAILED;
         }
@@ -88,9 +95,9 @@ final class BrightnessProfiles {
         if(mode<0||mode>MANUAL||originalMode<0||originalMode>MANUAL)return false;
         if(mode!=MANUAL)return true;
         int current=display.level();
-        if(lastApplied>=0&&current>=MIN&&current<=MAX&&current!=lastApplied)return true;
+        if(lastApplied>=0&&stock(current,0)&&current!=lastApplied)return true;
         try{
-            if(originalLevel>=MIN&&originalLevel<=MAX&&current!=originalLevel){
+            if(stock(originalLevel,0)&&current!=originalLevel){
                 int min=display.minimum();
                 if(min>=0&&min<=originalLevel)display.setLevel(originalLevel);
             }
@@ -98,7 +105,7 @@ final class BrightnessProfiles {
             // Returning to an automatic mode matters even if manual-level restoration failed.
             if(originalMode!=MANUAL)display.setMode(originalMode);
         }
-        if(originalMode==MANUAL)return originalLevel>=MIN&&originalLevel<=MAX&&display.level()==originalLevel;
+        if(originalMode==MANUAL)return stock(originalLevel,0)&&display.level()==originalLevel;
         return display.mode()==originalMode;
     }
 

@@ -19,10 +19,10 @@ final class OemDisplay implements BrightnessProfiles.Display {
     }
 
     public int mode(){return manager.getDim();}
-    public int minimum(){return manager.getMinManualBrightLevel();}
-    public int level(){return manager.getLastManualBrightLevel();}
+    public int minimum(){return BrightnessProfiles.minimumFromOem(manager.getMinManualBrightLevel());}
+    public int level(){return BrightnessProfiles.fromOem(manager.getLastManualBrightLevel());}
     public boolean daylight(){return manager.getIlluminateStatus();}
     public void setMode(int mode){manager.setDim(mode);}
-    public void setLevel(int level){manager.setManualBrightness(level);}
+    public void setLevel(int level){manager.setManualBrightness(BrightnessProfiles.toOem(level));}
     public void close(){manager.removeListener(listener);}
 }
