@@ -1370,10 +1370,10 @@ article h3 {
 }
 .hub-preview span {
   position: absolute;
-  left: 3.125%;
-  top: 57.5%;
+  left: 2%;
+  top: 58.33%;
   width: 37.5%;
-  height: 15.42%;
+  height: 15.83%;
   border: 2px solid #a4d5ff;
   border-radius: 7px;
   box-shadow:
@@ -1383,16 +1383,10 @@ article h3 {
   pointer-events: none;
 }
 .show-usb span {
-  left: 42.375%;
-  top: 73.75%;
-  width: 17.5%;
-  height: 16.67%;
-}
-.show-keyboard span {
-  left: 81%;
-  top: 45.83%;
-  width: 16%;
-  height: 9.8%;
+  left: 41.25%;
+  top: 74.58%;
+  width: 18.25%;
+  height: 17.5%;
 }
 .entry-demo figcaption {
   margin-top: 10px;

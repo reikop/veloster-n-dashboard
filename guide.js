@@ -432,11 +432,7 @@ window.addEventListener('load', async () => {
   await document.fonts.ready;
   document.documentElement.classList.add('can-scroll');
 });
-bindChoice('hub-focus', (i) => {
-  const hub = document.querySelector('.hub-preview');
-  hub.classList.toggle('show-usb', i === 1);
-  hub.classList.toggle('show-keyboard', i === 2);
-});
+bindChoice('hub-focus', (i) => document.querySelector('.hub-preview').classList.toggle('show-usb', i === 1));
 
 const setupSteps = ['블루투스 패치', '휴대폰 연결', 'OTA 업데이트'];
 bindChoice('setup-stages', (index) => {
@@ -593,12 +589,6 @@ const guideData = [
         '켜면 핸들이나 센터페시아의 ☆ 버튼을 짧게 눌러 계기판을 엽니다. 길게 눌러 순정 설정에 들어가면 연결이 풀릴 수 있습니다. 내 앱에서 다시 켜고, 삭제 전에는 끄세요.',
       ],
       [
-        '내비 키보드',
-        '도구 제목 옆의 내비 키보드를 누르세요. 한글과 영문 자판을 모두 고르고 내비에 적용을 누른 뒤 내비 검색 화면을 다시 여세요. 순정 내비의 설정 기능이 없으면 적용할 수 없습니다. 다른 입력 화면의 자판은 지원 기기에서 순정 키보드 설정 열기로 변경하세요.',
-        'my-apps-keyboard-ko',
-        '내 앱 · 내비 키보드',
-      ],
-      [
         '10밴드 EQ',
         '안드로이드 출력에서 프리셋과 슬라이더로 곡선을 편집한 뒤 출력 적용을 누르세요. 레트로오디오의 다섯 스킨도 같은 곡선을 사용합니다. 차량 공통에서는 순정 AV 저음·중음·고음을 조절합니다.',
         'my-apps-eq-ko',
@@ -718,10 +708,6 @@ const faq = [
   [
     '레트로오디오의 토크 게이지가 사라졌어요. 스킨은 어떻게 바꾸나요?',
     'v1.20.10부터 차량 게이지 자리에 내 앱과 공유하는 10밴드 EQ를 표시합니다. 버튼과 조절기를 피해 왼쪽으로 밀면 다음 스킨, 오른쪽으로 밀면 이전 스킨이 열립니다. 곡 목록은 위아래로 스크롤하세요.',
-  ],
-  [
-    '내비 키보드에서 자판을 골랐는데 그대로예요.',
-    '내 앱의 도구 제목 옆에서 내비 키보드를 여세요. 한글과 영문 자판을 모두 선택하고 내비에 적용을 누르세요. 내비의 검색 화면을 닫았다가 다시 열어 확인하세요. 지원 기기에서 한글은 쿼티·ㄱㄴㄷ 순서·천지인, 영문은 쿼티·ABC 순서·천지인 중에서 고릅니다. 현재 설정을 읽지 못할 때에는 마지막으로 보낸 값을 표시할 수 있습니다.',
   ],
   [
     'EQ를 움직여도 소리가 그대로예요. 어디에서 켜나요?',
