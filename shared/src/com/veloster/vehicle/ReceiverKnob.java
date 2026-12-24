@@ -21,7 +21,8 @@ final class ReceiverKnob {
     private float position;
     private long last=-1,rockerUntil;
     private int target=-1,rocker;
-    private float startX,startY,angle,travel;
+    private float startX,startY;
+    private double angle,travel;
     private boolean vertical,moved,tracking;
 
     void clear(){
@@ -86,7 +87,7 @@ final class ReceiverKnob {
         float distance=startX*startX+startY*startY;
         tracking=dial.radius==0?Math.abs(startX)<=26&&Math.abs(startY)<=54:distance<=dial.touch*dial.touch;
         vertical=distance<dial.radius*dial.radius*.32f;
-        angle=(float)Math.atan2(startY,startX);travel=0;moved=false;
+        angle=Math.atan2(startY,startX);travel=0;moved=false;
         return tracking;
     }
     void cancel(){tracking=false;}
@@ -107,12 +108,12 @@ final class ReceiverKnob {
             startY=y;
         }else{
             if(x*x+y*y<144){tracking=false;return 0;}
-            float next=(float)Math.atan2(y,x),delta=next-angle;
+            double next=Math.atan2(y,x),delta=next-angle;
             if(delta>Math.PI)delta-=2*Math.PI;
             if(delta< -Math.PI)delta+=2*Math.PI;
             angle=next;
             if(Math.abs(delta)>Math.PI/2){travel=0;return 0;}
-            travel+=delta*4.77f; // approx. 12 degrees per step
+            travel+=delta*4.77; // approx. 12 degrees per step
         }
         if(Math.abs(travel)<1)return 0;
         int step=travel>0?1:-1;

@@ -125,7 +125,8 @@ public final class CarAudioPreview {
             check(knob.begin(skin,x,y)&&knob.drag(x,y-18,false)==1&&knob.drag(x,y-18,true)==0,"shaft drag");
             check(knob.begin(skin,x,y-32)&&knob.drag(x+14,y-30,false)==1,"clockwise");
             check(knob.drag(x,y-32,true)==-1,"anticlockwise");
-            check(knob.begin(skin,x-31,y+5)&&knob.drag(x-31,y-6,false)==1,"cross angle boundary");
+            check(knob.begin(skin,x-31,y+5)&&knob.drag(x-31,y-6,false)==1,"clockwise across angle boundary");
+            check(knob.begin(skin,x-31,y-6)&&knob.drag(x-31,y+5,false)==-1,"anticlockwise across angle boundary");
             knob.cancel();
             check(knob.drag(x-31,y+12,true)==0,"cancel knob");
         }
