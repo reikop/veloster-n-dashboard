@@ -233,10 +233,11 @@ public final class AmpPreview {
         check(amp.swipe(-90,2,false));
         amp.cancelSwipe();
         check(!amp.swipe(-140,3,true)&&amp.skin==0);
+        check(amp.toneVisible()&&amp.tap(401,165)&&!amp.toneVisible());
         check(amp.tap(401,165)&&amp.toneVisible());
         noSwipe(amp,40,365);
         amp.beginGesture(300,108);
-        check(amp.swipe(-100,0,true)&&amp.tap(548,367)&&amp.toneVisible());
+        check(amp.swipe(-100,0,true)&&amp.skin==RetroAudioFace.JET&&amp.toneVisible());
         noSwipe(amp,100,240);
         amp.beginGesture(251,111);
         check(amp.swipe(100,0,true)&&amp.skin==0&&amp.toneVisible());

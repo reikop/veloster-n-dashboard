@@ -376,8 +376,8 @@ public final class SettingsPanel {
         }
     }
     private void speed(Canvas c,State s){
-        text(c,UiText.t("차속 기준"),PANE_L+6,TOP+27,21,WHITE,true,Paint.Align.LEFT);
-        fitted(c,UiText.t("속도 표시·거리·연비·기록의 기준을 선택합니다"),PANE_L+6,TOP+50,14,PANE_R-PANE_L-12,MUTED);
+        text(c,UiText.t("차속 기준"),PANE_L+6,TOP+22,21,WHITE,true,Paint.Align.LEFT);
+        fitted(c,UiText.t("속도 표시·거리·연비·기록의 기준을 선택합니다"),PANE_L+6,TOP+42,14,PANE_R-PANE_L-12,MUTED);
         String[] detail={UiText.t("기존 화면별 기준을 유지합니다"),UiText.t("차량이 제공하는 순정 차속을 사용합니다"),UiText.t("뒤 왼쪽·오른쪽 바퀴 속도의 평균을 사용합니다")};
         for(int i=0;i<SpeedSource.NAMES.length;i++){
             float y=110+i*62;boolean selected=s.speedSource==i;
