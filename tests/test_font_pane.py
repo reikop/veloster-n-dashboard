@@ -41,6 +41,7 @@ public class FontPanePreview {
  }
  static final Set<String> SAMPLE=new HashSet<String>(Arrays.asList("가나다라 벨로스터 N","목적지까지 12.4 km","서울특별시 강남구 테헤란로 152","ABCDEFG abcdefg 0123456789"));
  public static void main(String[] args)throws Exception{
+  SpeedSettingsPreview.render(args[0]);
   int rendered=0;
   for(String language:new String[]{"ko","en"})for(int state=0;state<5;state++){
    UiText.configure(language,language);
@@ -143,8 +144,9 @@ def render(folder):
         p = root / 'FontPanePreview.java'
         p.write_text(HARNESS)
         sources.append(p)
+        sources.append(ROOT / "tests/SpeedSettingsPreview.java")
         sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in
-                    ('SettingsPanel', 'RecordedEngine', 'FloatBounds', 'DashboardPage', 'Theme', 'ThemedPaint', 'ThemeShapes', 'KeyPath', 'Fmt', 'DriveModes', 'SpeedChime', 'Records', 'DriveStats', 'VehicleProfile', 'ShiftGuide', 'Telemetry', 'EcoReadings', 'GearRatios', 'ShiftCoach', 'RevMatch')]
+                    ('SettingsPanel', 'RecordedEngine', 'FloatBounds', 'DashboardPage', 'Theme', 'ThemedPaint', 'ThemeShapes', 'KeyPath', 'Fmt', 'DriveModes', 'SpeedChime', 'Records', 'DriveStats', 'VehicleProfile', 'ShiftGuide', 'Telemetry','SpeedSource', 'EcoReadings', 'GearRatios', 'ShiftCoach', 'RevMatch')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(root), *map(str, sources)], capture_output=True, text=True)
         if result.returncode:

@@ -75,7 +75,11 @@ public final class DriveModel {
     public State state() { return state; }
 
     public State update(DriveSignals signals, long now, float dt) {
+        return update(signals,now,dt,false,Float.NaN);
+    }
+    public State update(DriveSignals signals,long now,float dt,boolean selected,float speedKmh) {
         if (signals != null) signals.snapshot(now, snap); else snap.live = false;
+        if(selected)snap.speedKmh=speedKmh;
         dt = Math.max(0f, Math.min(dt, 0.1f));
         State s = state;
         s.now = now;

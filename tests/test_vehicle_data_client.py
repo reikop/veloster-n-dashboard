@@ -9,7 +9,7 @@ from test_quick_entry_runtime import java_tools
 ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
     "com/veloster/diagnostics/ErrorLog.java": "package com.veloster.diagnostics;public class ErrorLog {public static void record(String s,Throwable e){}}",
-    'android/content/Context.java': 'package android.content; public class Context {public Context getApplicationContext(){return this;}}',
+    'android/content/Context.java': 'package android.content; public class Context {public Context getApplicationContext(){return this;}public Object getSharedPreferences(String n,int mode){return null;}}',
     'android/util/Log.java': 'package android.util; public class Log {public static int e(String t,String m,Throwable e){return 0;}}',
     'android/os/Handler.java': '''package android.os; import java.util.*;
 public class Handler {
@@ -19,7 +19,7 @@ public class Handler {
  public static void next(){if(jobs.size()!=1)throw new AssertionError("one scheduled retry required");jobs.remove(0).run();}
 }''',
     'com/veloster/vehicle/VehicleDash.java': '''package com.veloster.vehicle;
-public class VehicleDash {public static int writes,clears;
+public class VehicleDash {public static int writes,clears;public static void loadSpeedSource(Object p){}
  public static int transitions;public static void resetSamples(){clears++;}public static void ignition(boolean b){transitions++;resetSamples();}public static void calculateObserved(){}
  public static void rpm(byte[] b){writes++;}public static void gforce(byte[] b){writes++;}
  public static void temperatures(byte[] b){writes++;}public static void units(byte[] b){writes++;}

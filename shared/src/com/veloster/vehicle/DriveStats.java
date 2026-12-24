@@ -86,6 +86,10 @@ public final class DriveStats {
     private static long at(Telemetry.Sample[] s,int i,long now){return now-s[i].ageMs;}
 
     /** NaN means not received; speedAt/gAt are the sample times. */
+    void speedSourceChanged(){
+        prevSpeed=Float.NaN;prevSpeedAt=-1;
+        java.util.Arrays.fill(running,false);java.util.Arrays.fill(armed,false);
+    }
     public void update(long now,float speed,long speedAt,float rpm,float boost,float lat,float lon,long gAt,float coolant){
         update(now,speed,speedAt,rpm,boost,lat,lon,gAt,coolant,Float.NaN);
     }
