@@ -213,9 +213,9 @@ An explicit choice applies to dashboard, floating and Neon Drive speed displays,
 
 The development build adds **Car Audio** as screen 26. Open the [Audio group](docs/CAR_AUDIO.md#english) in the screen list for Cassette, Retro Audio and Car Audio. The published v1.20.10 release still has 25 screens.
 
-![Default receiver and 32-band display](docs/images/car-audio/night-en.png)
+![NIGHTWAVE 990 with a silver two-piece faceplate and spectrum analyzer](docs/images/car-audio/night-en.png)
 
-Tap **1–6** or swipe horizontally to switch between [six receivers](docs/CAR_AUDIO.md#english). Tap the analyzer to cycle through bars, mirrored bars and twin meters. **ILLUM** changes the lighting. Each receiver remembers its display and color.
+Swipe horizontally or tap **1–6** to try [six designs](docs/CAR_AUDIO.md#english), starting with **NIGHTWAVE 990**. The analyzer responds to live audio from USB, Bluetooth or iPod when the vehicle provides a signal. Tap it to cycle through 32-band bars, mirrored bars and twin meters. The dashboard remembers your last deck and each deck’s display mode and lighting color.
 
 ### Retro Audio
 

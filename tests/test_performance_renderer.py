@@ -2002,7 +2002,7 @@ public class BitmapFactory {
   if(in instanceof android.content.res.AssetManager.Asset){
    String path=((android.content.res.AssetManager.Asset)in).path;
    boolean wheel=path.startsWith("formula/")&&path.endsWith(".jpg")&&!path.startsWith("formula/thumb/");
-   boolean writable=wheel||path.startsWith("retro/");
+   boolean writable=wheel||path.startsWith("retro/")||path.startsWith("car-audio/");
    boolean opaque=writable||path.startsWith("formula/thumb/")||path.startsWith("taxi/")||
       path.startsWith("drag/")||path.startsWith("racer/")||path.startsWith("deck/")&&!path.equals("deck/tape.png");
    if(opaque!=compact)throw new AssertionError("Unexpected background format for "+path);

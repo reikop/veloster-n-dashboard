@@ -9,6 +9,32 @@ public final class CarAudioPreview {
     private static final int PAGE=DashboardPage.CAR_AUDIO, SKINS=6;
     private static final Telemetry DATA=new Telemetry();
 
+    // Centers measured on the 800 x 428 panel images, independent of the runtime hit regions.
+    // Each row is a deck, starting with NIGHTWAVE. The first number is the row's y coordinate.
+    private static final int[][] PRESETS={
+        {389,83,134,185,235,286,337},
+        {184,146,250,352,452,553,654},
+        {385,400,460,512,569,632,699},
+        {394,185,264,341,431,516,586},
+        {381,248,308,369,429,490,552},
+        {160,254,313,372,430,489,548}
+    };
+    private static final int[][] DISPLAY={{655,389},{769,361},{755,305},{159,345},{168,382},{527,381}};
+    private static final int[][] ILLUM={{764,131},{99,323},{153,302},{752,323},{80,366},{649,159}};
+    private static final int[][][] TRANSPORT={
+        {{467,389},{530,389},{595,389}},
+        {{653,322},{699,322},{745,322}},
+        {{252,348},{65,264},{305,348}},
+        {{538,345},{727,399},{635,345}},
+        {{678,369},{720,369},{758,369}},
+        {{365,295},{418,334},{424,295}}
+    };
+    private static boolean tap(PitRenderer r,int x,int y){return r.screenTap(PAGE,x,y+52);}
+    private static boolean tap(PitRenderer r,int[] center){return tap(r,center[0],center[1]);}
+    private static boolean preset(PitRenderer r,int skin,int target){
+        return tap(r,PRESETS[skin][target+1],PRESETS[skin][0]);
+    }
+
     private static void check(boolean ok,String message){
         if(!ok)throw new AssertionError("Car Audio: "+message);
     }
@@ -58,16 +84,18 @@ public final class CarAudioPreview {
         int original=deck.layout(),mode=deck.mode;
         Bitmap panel=deck.panel;
         check(panel!=null&&panel.getConfig()==Bitmap.Config.RGB_565,"cached receiver face");
+        check(panel.getWidth()==800&&panel.getHeight()==428,"receiver panel dimensions");
         for(int i=1;i<=3;i++){
-            check(r.screenTap(PAGE,430,160)&&deck.mode==(mode+i)%3,"cycle display on skin "+skin);
-            check(panel.isRecycled(),"release previous display");
+            check(tap(r,300,120)&&deck.mode==(mode+i)%3,"cycle display on skin "+skin);
             Canvas next=frame(r,media,now,480);
+            check(panel==deck.panel||panel.isRecycled(),"reuse or release previous display");
             if(i!=3)next.write(folder+"/car-audio-"+skin+"-mode-"+i+".png");
             panel=deck.panel;
         }
         check(deck.layout()==original,"display round trip");
-        check(r.screenTap(PAGE,deck.deck.lightX,deck.deck.lightY)&&deck.light==1,"illumination "+skin);
-        check(r.screenTap(PAGE,deck.deck.dispX,deck.deck.dispY)&&deck.mode!=mode,"physical display control "+skin);
+        check(tap(r,ILLUM[skin])&&deck.light==1,"illumination "+skin);
+        frame(r,media,now,480).write(folder+"/car-audio-"+skin+"-illum.png");
+        check(tap(r,DISPLAY[skin])&&deck.mode!=mode,"physical display control "+skin);
         int saved=deck.layout();
         check(deck.swipe(-140,0)&&deck.light==0,"other presets keep their colours");
         check(deck.swipe(140,0)&&deck.layout()==saved&&deck.light==1,"return to customised skin");
@@ -80,12 +108,16 @@ public final class CarAudioPreview {
     private static void controls(PitRenderer r,int skin){
         CarAudioCluster deck=r.carAudio();
         for(int i=0;i<3;i++){
-            check(r.screenTap(PAGE,514+93*i,448),"transport "+i+" on skin "+skin);
+            check(tap(r,TRANSPORT[skin][i]),"transport "+i+" on skin "+skin);
             check(deck.consume()==i-1&&deck.consume()==NAmpCluster.NONE,"consume transport once");
         }
         int original=deck.layout();
-        deck.restore((skin+1)%SKINS);
-        check(r.screenTap(PAGE,36+68*skin,448)&&deck.layout()==original,"preset "+skin);
+        for(int target=0;target<SKINS;target++){
+            deck.restore(skin);
+            check(preset(r,skin,target)&&deck.layout()==target,"preset "+skin+" -> "+target);
+            check(deck.consume()==NAmpCluster.NONE,"preset must not send a media command");
+        }
+        deck.restore(original);
         check(!deck.swipe(15,0)&&!deck.swipe(30,160)&&deck.layout()==original,"ignore short and vertical gestures");
         check(deck.swipe(-140,0)&&deck.layout()%8==(skin+1)%SKINS,"swipe forward "+skin);
         check(deck.swipe(140,0)&&deck.layout()==original,"swipe back "+skin);
@@ -99,11 +131,19 @@ public final class CarAudioPreview {
         r.setPage(PAGE);
         r.setTabScroll(DashboardPage.reveal(PAGE,0));
         CarAudioCluster deck=r.carAudio();
+        deck.load(new android.content.Context().getAssets());
         deck.restore(-1);
         check(deck.layout()==0,"invalid preference falls back to default");
-        check(r.screenTap(PAGE,749,167)&&!deck.hold,"peak hold off");
-        check(r.screenTap(PAGE,240,448)&&!deck.hold,"peak hold is shared");
-        check(r.screenTap(PAGE,749,181)&&deck.hold,"peak hold on");
+        check(tap(r,765,95)&&deck.layout()!=0,"LEVEL first step");
+        int first=deck.layout();
+        check(tap(r,765,95)&&deck.layout()!=first&&deck.layout()!=0,"LEVEL second step");
+        check(tap(r,765,95)&&deck.layout()==0,"LEVEL wraps after three taps");
+        deck.restore(first);
+        check(deck.layout()==first,"restore LEVEL");
+        deck.restore(0);
+        check(tap(r,765,60)&&!deck.hold,"NIGHTWAVE peak hold off");
+        check(preset(r,0,3)&&deck.layout()%8==3&&!deck.hold,"peak hold is shared");
+        check(tap(r,267,345)&&deck.hold,"Kenwood EQ peak hold on");
         deck.restore(0);
         Canvas idle=frame(r,new MediaState(),900,480);
         check(deck.session()==0&&r.amp==null,"no capture or Retro Audio for an idle receiver");

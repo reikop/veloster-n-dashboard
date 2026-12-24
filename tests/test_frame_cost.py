@@ -124,6 +124,7 @@ public final class FrameCost {
   if(page==DashboardPage.F1)r.formula().load(context);
   if(page==DashboardPage.DRAG)r.loadDrag(context);
   if(page==DashboardPage.CASSETTE)r.loadDeck(context);
+  if(page==DashboardPage.CAR_AUDIO)r.carAudio().load(context.getAssets());
   if(page==DashboardPage.TAXI)r.loadTaxi(context,TaxiMeter.KOREA);
   if(page==DashboardPage.RACER)r.racer().bind(context.getAssets(),new android.content.SharedPreferences(){
    public String getString(String k,String d){return d;}public Editor edit(){throw new AssertionError();}});

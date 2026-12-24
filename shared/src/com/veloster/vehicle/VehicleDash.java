@@ -480,6 +480,7 @@ public final class VehicleDash extends View implements Runnable {
         if(page==DashboardPage.F1)renderer.formula().load(activity);
         if(page==DashboardPage.DRAG)renderer.loadDrag(activity);
         if(page==DashboardPage.CASSETTE)renderer.loadDeck(activity);
+        if(page==DashboardPage.CAR_AUDIO)renderer.carAudio().load(activity.getAssets());
         if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,taxi.region());
     }
     private void setPage(int value,boolean save){

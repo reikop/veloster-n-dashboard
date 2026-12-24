@@ -5,7 +5,7 @@ import android.graphics.Typeface;
 
 /** Independent receiver presets. Transport is delegated to the current OEM player. */
 final class CarAudioCluster extends CarAudioFace {
-    private static final int COUNT=6,NO_HOLD=1<<27;
+    private static final int COUNT=6,NO_HOLD=1<<27,LEVEL_SHIFT=28;
     private static final String[] INPUT={"USB","Bluetooth","iPod","Android Auto","CarPlay"};
     private static final int[] METER={0xff44fa9c,0xffffc658,0xffff6255};
     private final float[] bars=new float[32],caps=new float[32],db=new float[2];
@@ -17,7 +17,13 @@ final class CarAudioCluster extends CarAudioFace {
     private long second=Long.MIN_VALUE,duration=Long.MIN_VALUE,previousFrame=-1;
     private int command=NAmpCluster.NONE,settings;
     private long pressedUntil;
-    private int pressed;
+    private Key pressed;
+    private static final Key PEAK_KEY=new Key(764,60,32,17),LEVEL_KEY=new Key(764,95,32,17),
+            EQ_KEY=new Key(270,345,37,21),NIGHT_KNOB=new Key(94,283,54,54),
+            KEN_DISP=new Key(49,323,25,24);
+    private static final String[] SHORT={"USB","BT","iPod","AUTO","CARPLAY"};
+    private static final String[] LEGEND={"0","3","6","12","18","24","30","36"};
+    private static final int[] DISTANCE={192,178,164,136,108,80,52,24};
 
     @Override boolean showsMusic(){return true;}
     @Override boolean ownsMediaToggle(){return true;}
@@ -27,10 +33,11 @@ final class CarAudioCluster extends CarAudioFace {
 
     // Low 3 bits: selected receiver. Four per preset: display offset (0..2), lamp (0..4).
     // Fifteen combinations fit in a nibble. Zero restores that receiver's original face.
+    // Bit 27 turns off peak hold, bits 28-29 store NIGHTWAVE display gain only.
     private int shift(){return 3+4*skin;}
     private int defaultMode(){return skin==MCINTOSH?DIAL:BARS;}
     void restore(int packed){
-        if(packed<0||packed>=(NO_HOLD<<1)||(packed&7)>=COUNT)packed=0;
+        if(packed<0||(packed>>>LEVEL_SHIFT)>=3||(packed&7)>=COUNT)packed=0;
         for(int i=0;i<COUNT;i++){
             int mask=15<<(3+4*i);
             if((packed&mask)==mask)packed&=~mask;
@@ -40,17 +47,14 @@ final class CarAudioCluster extends CarAudioFace {
         int preset=(settings>>shift())&15;
         mode=(defaultMode()+preset%3)%3;
         light=preset/3;hold=(settings&NO_HOLD)==0;
-        ink=light==0?deck.phosphor:COLORS[light];
+        gain=settings>>>LEVEL_SHIFT;
+        ink=light==0||backlit()||skin==PIONEER||skin==ALPINE?deck.phosphor:COLORS[light];
         lamp=light==0?deck.lamp:COLORS[light];
-        clearFace();
+        pressed=null;clearFace();
     }
     private void customise(int display,int illumination){
         int v=(display+3-defaultMode())%3+3*illumination;
         restore((settings&~(15<<shift()))|(v<<shift()));
-    }
-    private void clearFace(){
-        panel=recycle(panel);column=recycle(column);
-        pressedUntil=0;
     }
     @Override void trim(){
         super.trim();clearFace();spectrum=null;previousFrame=-1;
@@ -61,41 +65,34 @@ final class CarAudioCluster extends CarAudioFace {
         restore((settings&~7)|((skin+(dx<0?1:COUNT-1))%COUNT));
         return true;
     }
-    private static boolean hit(float x,float y,int cx,int cy,int w,int h){
-        return Math.abs(x-cx)<=w&&Math.abs(y-cy)<=h;
-    }
     @Override boolean tap(float x,float y){
-        if(y<52||y>=480||x<0||x>=800)return false;
-        if(y>=KEY_Y){
-            if(x>=PRESET_X&&x<PRESET_X+6*PRESET_W){
-                restore((settings&~7)|((int)(x-PRESET_X)/PRESET_W));return true;
-            }
-            if(x>=TRANSPORT_X&&x<TRANSPORT_X+3*TRANSPORT_W){
-                command=(int)(x-TRANSPORT_X)/TRANSPORT_W-1;
-                pressed=command+1;pressedUntil=now+190;
-                return true;
-            }
-            return false;
+        y-=52;
+        if(y<0||y>=428||x<0||x>=800)return false;
+        for(int i=0;i<6;i++)if(deck.presets[i].hit(x,y)){
+            restore((settings&~7)|i);return true;
         }
-        if((skin==SILVER&&hit(x,y,748,167,40,23))||(skin==KENWOOD&&hit(x,y,749,181,34,28))){
+        for(int i=0;i<3;i++)if(deck.transport[i].hit(x,y)){
+            pressed=deck.transport[i];pressedUntil=now+190;command=i-1;return true;
+        }
+        if(skin==SILVER&&PEAK_KEY.hit(x,y)||skin==KENWOOD&&EQ_KEY.hit(x,y)){
             restore(settings^NO_HOLD);return true;
         }
-        if(skin==SILVER&&x>=20&&x<90&&y>=106&&y<178){
-            customise((int)(y-106)/24,light);return true;
+        if(skin==SILVER&&LEVEL_KEY.hit(x,y)){
+            restore((settings&~(3<<LEVEL_SHIFT))|(((gain+1)%3)<<LEVEL_SHIFT));return true;
         }
-        if(skin==ALPINE&&x>=20&&x<210&&y>=104&&y<156){
-            customise(mode,(int)(x-20)/38);return true;
+        if(skin==SILVER&&x>=38&&x<104&&y>=47&&y<117){
+            customise(mode,(int)(y-47)/14);return true;
         }
-        boolean dual=skin==MCINTOSH||skin==PIONEER;
-        if(hit(x,y,deck.lightX,deck.lightY,dual?60:skin==ALPINE?57:42,dual?63:23)){
+        if(deck.illum.hit(x,y)||skin==SILVER&&NIGHT_KNOB.hit(x,y)){
             customise(mode,(light+1)%COLORS.length);return true;
         }
-        if(hit(x,y,deck.dispX,deck.dispY,60,63)
-                ||skin==SILVER&&hit(x,y,748,119,40,23)
-                ||x>=deck.x-10&&x<deck.x+deck.w+10&&y>=deck.y-10&&y<deck.y+deck.h+26){
+        if(deck.display.hit(x,y)||deck.analyzer(x,y)||skin==KENWOOD&&KEN_DISP.hit(x,y)){
             customise((mode+1)%3,light);return true;
         }
         return false;
+    }
+    private static float deflection(float db){
+        return Float.isNaN(db)?0:clamp((db+50)/50,0,1);
     }
     private String[] read(){
         String source=music==null?"":music.source;
@@ -115,131 +112,210 @@ final class CarAudioCluster extends CarAudioFace {
         String[] labels=spectrum!=null&&session()!=0&&spectrum.session==session()?spectrum.copyDeck(bars,caps,db,now):null;
         if(labels==null)db[0]=db[1]=Float.NaN;
         float dt=previousFrame<0||labels==null?-1:(now-previousFrame)/1000f;
-        rms.follow(DeckMotion.Scale.RMS.level(db[0]),dt);
-        peak.follow(DeckMotion.Scale.PEAK.level(db[1]),dt);
+        rms.follow(deflection(db[0]),dt);
+        peak.follow(deflection(db[1]),dt);
         previousFrame=labels==null?-1:now;
         return labels;
     }
     @Override protected void draw(Canvas c){
         if(panel==null){restore(settings);buildPanel();}
         String[] scale=read();
-        blit(c,panel,0,0,800,428,0,52,800,480);
+        c.save();c.translate(0,52);
+        blit(c,panel,0,0,800,428,0,0,800,428);
         if(mode==DIAL){
-            needle(c,0,rms.value());needle(c,1,peak.value());
+            needle(c,0,rms.value(),!Float.isNaN(db[0]));needle(c,1,peak.value(),!Float.isNaN(db[1]));
         }else if(scale!=null)analyzer(c,scale);
         else {
             String status=input.length()==0?"STANDBY":!playing?"PAUSE":session()==0?"EXT INPUT":"NO SIGNAL";
-            mono(c,status,deck.x+deck.w/2,deck.y+deck.h/2+8,22,ink,C);
+            mono(c,status,skin==MCINTOSH?deck.center(0):400,deck.y+deck.h/2+7,20,ink,C);
         }
-        if(skin==SILVER)silverDisplay(c,scale!=null);
-        else display(c,scale!=null);
-        int cx=TRANSPORT_X+TRANSPORT_W+53;
-        if(playing){
-            fill(c,cx-8,432,cx-3,450,lamp);
-            fill(c,cx+3,432,cx+8,450,lamp);
-        }else arrow(c,cx,441,1,lamp);
-        if(now<pressedUntil){
-            int x=TRANSPORT_X+pressed*TRANSPORT_W;
-            round(c,x+5,421,x+101,461,5,alpha(lamp,92));
+        switch(skin){
+            case SILVER:night(c);break;
+            case PIONEER:pioneer(c);break;
+            case ALPINE:alpine(c);break;
+            case KENWOOD:kenwood(c);break;
+            case MCINTOSH:mcintosh(c);break;
+            case BREMEN:bremen(c);break;
         }
+        if(pressed!=null&&now<pressedUntil){
+            Key k=pressed;
+            round(c,k.x-k.w+1,k.y-k.h+4,k.x+k.w-1,k.y+k.h-4,6,alpha(lamp,85));
+        }
+        c.restore();
+    }
+    private int segments(float value){
+        // Levels from AmpSpectrum are logarithmic. Three dB span about .071 of this range.
+        if(skin==SILVER&&gain!=0&&value>0)value=clamp(value+(gain==1?.071f:-.071f),0,1);
+        int h=Math.round(value*deck.rows);
+        return mode==MIRROR?Math.min(deck.rows,(h+1)&~1):h;
     }
     private void analyzer(Canvas c,String[] scale){
-        int dx=deck.step,dy=deck.dy;
+        if(skin==KENWOOD&&mode==BARS){
+            for(int i=0;i<32;i++){
+                int n=Math.round(STEPS*bars[i]),cap=Math.round(STEPS*caps[i]);
+                for(int j=0;j<n;j++)lcdBlock(c,i,j,ink);
+                if(hold&&cap>n)lcdBlock(c,i,cap-1,ink);
+            }
+            return;
+        }
+        int dx=deck.step,dy=deck.dy,div=mode==MIRROR?2:1;
         for(int i=0;i<32;i++){
-            int x=deck.x+i*dx;
-            int h=Math.round(bars[i]*deck.rows);
-            int peakH=Math.round(caps[i]*deck.rows);
-            if(mode==MIRROR){h=(h+1)&~1;peakH=(peakH+1)&~1;}
-            int offset=(deck.rows-h)*dy/(mode==MIRROR?2:1);
-            int top=deck.y+offset;
-            if(h>0)blit(c,column,0,offset,dx,h*dy,x,top,x+dx,top+h*dy);
+            int x=deck.left(i),y=deck.y;
+            int h=segments(bars[i]),peakH=segments(caps[i]);
+            int offset=(deck.rows-h)/div*dy;
+            if(h>0)blit(c,column,0,offset,dx,h*dy,x,y+offset,x+dx,y+offset+h*dy);
             if(hold&&peakH>h){
-                int cap=(deck.rows-peakH)*dy/(mode==MIRROR?2:1);
-                fill(c,x+1,deck.y+cap,x+dx-1,deck.y+cap+2,ink);
-                if(mode==MIRROR)fill(c,x+1,deck.y+deck.h-cap-3,x+dx-1,deck.y+deck.h-cap-1,ink);
+                int cap=(deck.rows-peakH)/div*dy;
+                fill(c,x+1,y+cap,x+dx-1,y+cap+2,ink);
+                if(mode==MIRROR)fill(c,x+1,y+deck.h-cap-2,x+dx-1,y+deck.h-cap,ink);
             }
         }
+        if(skin==KENWOOD)return;
         for(int i=0;i<scale.length;i++){
-            float x=deck.x+(i*5+.5f)*dx;
-            mono(c,scale[i],x,deck.y+deck.h+18,14,ink,C);
-        }
-    }
-    private static final String[] DB=scaleText();
-    private static String[] scaleText(){
-        String[] values=new String[61];
-        for(int i=0;i<=60;i++)values[i]=(-i)+" dB";
-        return values;
-    }
-    private static String reading(float value){
-        return value < -60?"< -60 dB":DB[Math.round(clamp(-value,0,60))];
-    }
-    private void needle(Canvas c,int k,float n){
-        float w=deck.w*.5f,rad=w*.57f,cx=deck.x+w*(k+.5f),cy=deck.y+rad+31;
-        float tx=px(cx,rad+6,angle(n)),ty=py(cy,rad+6,angle(n));
-        c.save();c.clipRect(cx-w/2,deck.y,cx+w/2,deck.y+deck.h+6);
-        line(c,cx+2,cy,tx+3,ty,3,0x590e2a32);
-        line(c,cx,cy,tx,ty,2,0xff081423);
-        line(c,px(cx,rad-12,angle(n)),py(cy,rad-12,angle(n)),tx,ty,2,0xffb00214);
-        c.restore();
-        mono(c,Float.isNaN(db[k])?"--":reading(db[k]),cx,deck.y+deck.h+16,11,ink,C);
-        if((k==0?DeckMotion.Scale.RMS:DeckMotion.Scale.PEAK).hot(db[k]))
-            dot(c,cx+w*.38f,deck.y+deck.h-3,4,0xfff7332a);
-    }
-    private void ledScale(Canvas c,int x,float dbValue){
-        int n=Float.isNaN(dbValue)?0:Math.round(20*clamp((dbValue+36)/36,0,1));
-        for(int k=0;k<n;k++){
-            int a=x+k*8;
-            int color=METER[k<14?0:k<18?1:2];
-            fill(c,a-1,312,a+7,325,alpha(color,60));
-            fill(c,a,314,a+6,323,color);fill(c,a+1,316,a+5,320,0xbbffffff);
+            if(skin==SILVER&&i==3)continue; // centre legend is the pattern name
+            float x=deck.left(i*5)+dx*.5f;
+            mono(c,scale[i],x,deck.y+deck.h+14,skin==MCINTOSH?11:13,ink,C);
         }
     }
     private String track(){
         return title.length()>0?title:input.length()>0?input:"NO MEDIA";
     }
-    private void progress(Canvas c,int x,int y,int w){
-        fill(c,x,y,x+w,y+3,alpha(ink,45));
+    private int sourceIndex(){
+        for(int i=0;i<INPUT.length;i++)if(INPUT[i].equals(input))return i;
+        return -1;
+    }
+    private String source(){
+        int index=sourceIndex();
+        return index<0?"---":SHORT[index];
+    }
+    private void progress(Canvas c,int x,int y,int w,int color){
+        fill(c,x,y,x+w,y+2,alpha(color,47));
         if(music!=null&&music.hasProgress()){
             float end=x+w*music.progress();
-            fill(c,x,y,end,y+3,ink);
-            fill(c,end-2,y-1,end+2,y+4,WHITE);
+            fill(c,x,y,end,y+2,color);
+            fill(c,end-1,y-1,end+2,y+3,color);
         }
     }
-    private void silverDisplay(Canvas c,boolean live){
-        ledScale(c,201,db[0]);ledScale(c,433,db[1]);
-        mono(c,live?"LIVE":"----",53,228,13,live?lamp:0xff75889b,C);
-        marquee(c,track(),160,360,341,25,ink,LED,34);
-        mono(c,elapsed,610,360,23,ink,R);
-        marquee(c,artist,160,388,340,18,WHITE,Typeface.DEFAULT,30);
-        mono(c,length,610,388,16,SILK,R);
-        progress(c,161,395,449);
-        for(int i=0;i<INPUT.length;i++)if(INPUT[i].equals(input)){
-            int x=652+i%2*61,y=305+i/2*31,w=i==4?120:59;
-            round(c,x+3,y+3,x+w-3,y+25,4,tint(lamp,BLACK,.28f));
-            fill(c,x+6,y+4,x+w-6,y+6,0xb0ffffff);
-            bold(c,SOURCE_LABEL[i],x+w*.5f,y+19,13,BLACK,C);
+    private void state(Canvas c,int x,int y,int color){
+        if(playing){
+            for(int i=0;i<5;i++)fill(c,x+i*2,y-6+i,x+i*2+2,y+6-i,color);
+        }else{
+            fill(c,x,y-5,x+3,y+5,color);fill(c,x+6,y-5,x+9,y+5,color);
         }
     }
-    private void display(Canvas c,boolean live){
-        int x=deck.x,w=deck.w,y=deck.y+deck.h+62;
-        if(skin==KENWOOD){x=64;w=519;y=329;}
-        if(skin==MCINTOSH){x=163;w=474;y=334;}
-        if(skin==BREMEN)y=320;
-        int tx=x+w;
-        marquee(c,track(),x,y,w-116,skin==BREMEN?32:27,ink,LED,36);
-        if(skin==BREMEN||skin==KENWOOD)seg7(c,elapsed,tx,y-27,27,ink,alpha(ink,30),false);
-        else mono(c,elapsed,tx,y,24,ink,R);
-        int sub=y+(skin==BREMEN?62:skin==MCINTOSH?32:35);
-        int small=skin==MCINTOSH?lamp:ink;
-        mono(c,input.length()==0?"AUX --":input,x,sub,16,small,L);
-        marquee(c,artist,x+126,sub,w-227,18,WHITE,Typeface.DEFAULT,29);
-        mono(c,length,tx,sub,17,small,R);
-        progress(c,x,skin==BREMEN?338:sub+11,w);
-        if(skin==PIONEER||skin==ALPINE){
-            int bottom=376;
-            bold(c,live?"SIGNAL":"STANDBY",x,bottom,13,live?lamp:SILK,L);
-            mono(c,MODES[mode],x+w/2,bottom,14,ink,C);
-            mono(c,hold?"PEAK HOLD":"",tx,bottom,13,ink,R);
+    private void time(Canvas c,int right,int top,int height,int color){
+        if(elapsed.length()>5)mono(c,elapsed,right,top+height,14,color,R);
+        else seg7(c,elapsed,right,top,height,color,alpha(color,29),false);
+    }
+    private void ledScale(Canvas c,int k){
+        int dir=k==0?-1:1;
+        int n=Float.isNaN(db[k])?0:Math.round(22*clamp((db[k]+36)/36,0,1));
+        for(int i=0;i<22;i++){
+            int x=395+dir*(24+i*8);
+            int color=i<16?(light==0?METER[0]:lamp):METER[i<20?1:2];
+            if(i<n){
+                fill(c,x-5,266,x+5,281,alpha(color,53));
+                fill(c,x-3,268,x+3,278,color);fill(c,x-2,270,x+2,276,0xaaffffff);
+            }else fill(c,x-3,268,x+3,278,alpha(color,49));
         }
+        for(int i=0;i<8;i++)mono(c,LEGEND[i],395+dir*DISTANCE[i],
+                290,9,0xffacbcce,C);
+    }
+    private void night(Canvas c){
+        ledScale(c,0);ledScale(c,1);
+        bold(c,"RMS",170,278,10,WHITE,L);bold(c,"PEAK",620,278,10,WHITE,R);
+        mono(c,"dB",395,278,12,WHITE,C);
+        mono(c,source(),172,315,15,0xffffca84,L);
+        marquee(c,track(),244,316,270,23,ink,LED,34);
+        time(c,610,296,20,ink);
+        marquee(c,artist,244,338,269,16,WHITE,Typeface.DEFAULT,30);
+        mono(c,length,612,337,14,WHITE,R);
+        state(c,174,332,lamp);
+        progress(c,244,342,367,ink);
+        pixels(c,171,294,443,47);
+        int source=sourceIndex();
+        for(int i=0;i<5;i++){
+            int x=665+i%2*54,y=235+i/2*37,w=i==4?104:49;
+            if(i==4&&source==4){
+                round(c,x+2,y+2,x+w-2,y+28,3,BLACK);
+                bold(c,"CARPLAY",x+52,y+21,14,lamp,C);
+            }
+            if(source==i)outline(c,x,y,x+w,y+30,4,2,lamp);
+            else round(c,x,y,x+w,y+30,4,0x98000000);
+        }
+        if(!playing){
+            round(c,507,379,554,399,3,0xff02261c);
+            // The key offers play when the receiver is paused.
+            for(int i=0;i<6;i++)fill(c,525+2*i,382+i,527+2*i,396-i,lamp);
+        }
+    }
+    private void pioneer(Canvas c){
+        int x=245;
+        fill(c,x,284,x+76,301,ink);
+        text(c,source(),x+38,297,14,BLACK,C,LED);
+        state(c,333,292,ink);
+        mono(c,elapsed,475,298,17,ink,R);
+        line(c,x,304,477,304,1,alpha(ink,131));
+        marquee(c,track(),x,328,232,22,ink,LED,34);
+        marquee(c,artist,x,350,231,17,ink,Typeface.DEFAULT,31);
+        progress(c,x,356,230,ink);
+        // OEL compact disc icon. Only the radial reflections turn with playback.
+        int cx=520,cy=322;
+        ring(c,cx,cy,30,1.5f,ink);ring(c,cx,cy,26,1,alpha(ink,162));
+        ring(c,cx,cy,10,1,ink);ring(c,cx,cy,5,2,ink);
+        float a=playing?now%4800*.075f:45;
+        for(int i=0;i<12;i++){
+            float angle=a+(i%6)*5+(i/6)*180;
+            line(c,px(cx,12,angle),py(cy,12,angle),px(cx,28,angle),py(cy,28,angle),2,alpha(ink,120+i%6*25));
+        }
+        pixels(c,239,281,320,80);
+    }
+    private void alpine(Canvas c){
+        fill(c,373,260,689,277,ink);
+        text(c,source(),379,273,14,BLACK,L,LED);state(c,457,268,BLACK);
+        mono(c,elapsed,681,273,15,BLACK,R);
+        text(c,"♪",389,300,21,ink,C,Typeface.DEFAULT);
+        marquee(c,track(),406,300,274,21,ink,LED,36);
+        dot(c,389,313,4,ink);round(c,382,318,396,324,3,ink);
+        marquee(c,artist,406,323,201,17,ink,Typeface.DEFAULT,27);
+        mono(c,length,680,322,14,ink,R);
+        progress(c,374,330,314,ink);pixels(c,373,260,316,73);
+    }
+    private void kenwood(Canvas c){
+        int y=mode==DIAL?116:119;
+        state(c,138,y-7,LCD);
+        marquee(c,track(),154,y,226,21,LCD,LED,35);
+        marquee(c,artist,391,y,138,17,LCD,LED,28);
+        mono(c,elapsed,661,y,21,LCD,R);
+        progress(c,140,y+4,520,LCD);
+        pixels(c,135,98,532,27);
+        if(mode==BARS){
+            text(c,source(),166,149,13,LCD,C,LED);
+            text(c,"S.A",636,149,13,LCD,C,LED);
+            if(hold)text(c,"HOLD",636,167,11,LCD,C,LED);
+            int level=Math.round(5*deflection(db[0]));
+            for(int i=0;i<5;i++)fill(c,145+i*6,182-4*i,149+i*6,188,i<level?LCD:alpha(LCD,42));
+        }
+    }
+    private void mcintosh(Canvas c){
+        int color=light==0?0xff54f1fa:lamp;
+        marquee(c,track(),235,303,239,20,color,LED,32);
+        time(c,560,290,20,color);
+        mono(c,source(),236,322,13,lamp,L);
+        marquee(c,artist,308,322,165,15,color,Typeface.DEFAULT,27);
+        mono(c,length,561,323,13,lamp,R);
+        progress(c,235,326,327,color);
+        pixels(c,233,285,334,44);
+    }
+    private void bremen(Canvas c){
+        // Narrow amber LCD, with a second bank of smaller annunciators.
+        marquee(c,track(),64,244,204,24,ink,LED,35);
+        marquee(c,artist,64,265,79,15,ink,Typeface.DEFAULT,28);
+        state(c,148,259,ink);
+        mono(c,source(),164,265,12,ink,L);
+        if(elapsed.length()<=5)time(c,267,252,14,ink);
+        else mono(c,elapsed,267,264,11,ink,R);
+        progress(c,64,269,203,ink);
+        pixels(c,62,222,211,49);
     }
 }
