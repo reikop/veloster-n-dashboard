@@ -12,13 +12,13 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.8 · Retro Audio 10-band EQ and cassette peak meter
+## v1.20.10 · First installation, speed sources and cassette auto-reverse
 
-[First install · v1.20.5](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5) · [Car update · v1.20.8](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.8) · [v1.20.8 notes (Korean)](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Installers, USB tools and car update](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.10 notes (Korean)](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
-**My Apps → EQ** offers factory AV bass, mid and treble controls and a separate 10-band curve shared with Winamp and jetAudio. Android output is off by default. **Cassette** keeps the deck lights visible with a tape inserted. The peak lamp now lights at −1 dB.
+Choose a speed source in **Settings → Speed**. Swipe left or right in Retro Audio to switch skins. All five skins share the 10-band EQ. The cassette reverses in place on the same album. **If you use brightness profiles, check My Apps → Brightness after updating.** The corrected 0–100 scale may make your display brighter.
 
-**For a first installation, install both apps with the [v1.20.5 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5).** Then connect phone tethering and choose **phone icon → 앱 업데이트 → 지금 설치**. Existing v1.19.3 or later installations can upgrade directly. Starting with v1.20.0 the dashboard downloads changed parts first, with a full download if reconstruction fails. Mobile charges may apply.
+**New users** can install both apps with one [v1.20.10 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). The dashboard walks you through the Bluetooth patch, phone tethering and OTA updates. **Existing users** on v1.19.3 or later can update from the phone icon. From v1.20.0 the dashboard requests changed sections first and falls back to a full download if necessary. Mobile data charges may apply.
 
 Choose a paired device under **phone icon → 연결 설정** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The factory Bluetooth has PAN switched off; the same panel offers a Bluetooth patch made on the car from its own factory Bluetooth, removable at any time. [Setup and updates](pan/README.md#english)
 
@@ -46,6 +46,10 @@ The Korean taxi meter has a revised face, controls and a vacant, reserved and of
 | --- | --- |
 | ![N Carbon and the team wheel picker](docs/images/f1-wheels-en.png) | ![Dashboard shortcut and favourite apps](docs/images/my-apps-en.png) |
 | Tap the logo to choose a wheel. Hold a small instrument to change its reading. | Open the dashboard on the left. Pick an app or a tool on the right. [Edit app list](docs/images/my-apps-editor-en.png) |
+
+In **My Apps**, select **Navigation keyboard** next to Tools, choose both layouts and tap **Apply to navigation**. If the service is unavailable, the button is disabled. Changes on a real head unit and after a restart are unverified.
+
+![Navigation keyboard settings in the emulator](docs/images/my-apps-keyboard-en.png)
 
 ### System display brightness
 
@@ -88,7 +92,7 @@ On supported vehicles, the dashboard requests tyre temperatures by default from 
 
 ## Screens
 
-Version 1.20.8 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+Version 1.20.10 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
 Only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.
 
@@ -96,7 +100,7 @@ Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](
 
 The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
 
-The 25 views show the current interface using the **800×480 Android emulator** and the app’s host renderer. Cassette, all five Retro Audio skins and My Apps were captured again for v1.20.8. Driving, music and standings use sample data. Fonts may differ in the car.
+The 25 views show the current interface using the **800×480 Android emulator** and the app’s host renderer. Cassette, all five Retro Audio skins and My Apps were captured again for v1.20.10. Driving, music and standings use sample data. Fonts may differ in the car.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -269,7 +273,7 @@ The installer checks for a **Korean Veloster N JSN**, product `jsn_kr`, **API 17
 
 You need the car parked with the engine running, and one of: a Windows or macOS computer, a Linux PC or Raspberry Pi, or an Android phone or tablet with a USB OTG adapter. Every installer carries both apps, so the car needs no internet.
 
-1. **Download** the installer for your device from the [v1.20.5 installer release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.5):
+1. **Download** the installer for your device from the [v1.20.10 installer release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10):
 
    | Device | File | Run |
    | --- | --- | --- |
@@ -291,13 +295,17 @@ You need the car parked with the engine running, and one of: a Windows or macOS 
 4. **Connect** the car's USB port to the computer (a data cable, not a charge-only one) and start the install. The installer checks it is a `jsn_kr` head unit on API 17 (another build number only shows a warning), installs both apps and opens My Apps on the car screen.
 5. **USB debugging turns off** by itself when you restart the engine.
 
-After installation, open **My Apps → N Dashboard** and set up phone internet and OTA in this order:
+Open **My Apps → N Dashboard**. After any restore prompt, the guide opens once. Reopen it from **Settings → About → After installation** or **Phone connection → Help**. Scroll for more text on short screens.
+
+<img src="docs/images/setup-guide-1-en.png" alt="Bluetooth patch" width="32%"> <img src="docs/images/setup-guide-2-en.png" alt="Phone connection" width="32%"> <img src="docs/images/setup-guide-3-en.png" alt="App update" width="32%">
+
+_The 800×624 emulator captures show the full scrollable text._
 
 1. **Phone icon → Settings → Bluetooth patch → Start installation**. Turn on the head unit's Bluetooth first. Allow about 2–3 minutes; calls and music pause briefly. Keep the engine running until it finishes. Skip this step if the patch is already installed.
 2. Pair your phone in the factory Bluetooth settings. On iPhone, enable **Settings → Personal Hotspot → Allow Others to Join**; on Android, enable **Bluetooth tethering**. Select the phone in the dashboard's **connection settings** and check that the internet is connected. The selected phone connects at ignition; automatic connection can be turned off there. Mobile data charges may apply.
 3. Open **connection settings → App update**, read the release notes and choose **Download**. Once downloaded, park with the engine running and tap **Install now**. Automatic download still requires you to choose installation. Without internet, use **My Apps → USB update**.
 
-**Updates** are delivered on the head unit. From v1.20.6 onward, the release contains the signed update archive, the signed release notes and checksums. Skip any self-update offer in the existing desktop installer. The [USB update](docs/USB_UPDATE.md) also works from v1.15.0 onward.
+Use **My Apps → USB update** for an offline [USB update](docs/USB_UPDATE.md) from v1.15.0 or later. Get the Windows or macOS USB tool from the [full release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). The v1.20.10 installer already includes both current apps.
 
 Removing, diagnostics files and troubleshooting: [owner install guide (Korean)](INSTALL.md) · [ADB connection](docs/ADB_EN.md) · [installer details](installer/README.md)
 
