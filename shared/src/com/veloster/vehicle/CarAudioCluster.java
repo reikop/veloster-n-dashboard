@@ -2,10 +2,19 @@ package com.veloster.vehicle;
 
 import android.graphics.Canvas;
 import android.graphics.Typeface;
+import java.util.Calendar;
 
 /** Independent receiver presets. Transport is delegated to the current OEM player. */
 final class CarAudioCluster extends CarAudioFace {
-    private static final int COUNT=6,NO_HOLD=1<<27,LEVEL_SHIFT=28;
+    private static final int[] MODES={10,5,6,12,2,4};
+    private static final int COUNT=MODES.length,NO_HOLD=8,LEVEL_SHIFT=4,SPEC_OFF=64;
+    private static final Key MX_SCREEN=new Key(400,305,174,25);
+    private NightwaveDisplay nightwave;
+    private KenwoodDisplay dpx;
+    private PioneerDisplay oel;
+    private long clockMinute=-1;
+    private String clock,date;
+    private int hour,minute;
     private static final String[] INPUT={"USB","Bluetooth","iPod","Android Auto","CarPlay"};
     private static final int[] METER={0xff44fa9c,0xffffc658,0xffff6255};
     private final float[] bars=new float[32],caps=new float[32],db=new float[2];
@@ -23,7 +32,8 @@ final class CarAudioCluster extends CarAudioFace {
     }
     private String input="",title="",artist="",elapsed="--:--",length="--:--";
     private long second=Long.MIN_VALUE,duration=Long.MIN_VALUE,previousFrame=-1;
-    private int command=NAmpCluster.NONE,settings;
+    private int command=NAmpCluster.NONE;
+    private long settings;
     private long pressedUntil;
     private Key pressed;
     private static final Key PEAK_KEY=new Key(764,60,32,17),LEVEL_KEY=new Key(764,95,32,17),
@@ -37,32 +47,60 @@ final class CarAudioCluster extends CarAudioFace {
     @Override boolean ownsMediaToggle(){return true;}
     int session(){return playing?AmpSpectrum.session(input):0;}
     int consume(){int next=command;command=NAmpCluster.NONE;return next;}
-    int layout(){return settings;}
+    long layout(){return settings;}
 
-    // Low 3 bits: selected receiver. Four per preset: display offset (0..2), lamp (0..4).
-    // Fifteen combinations fit in a nibble. Zero restores that receiver's original face.
-    // Bit 27 turns off peak hold, bits 28-29 store NIGHTWAVE display gain only.
-    private int shift(){return 3+4*skin;}
-    private int defaultMode(){return skin==MCINTOSH?DIAL:BARS;}
-    void restore(int packed){
-        if(packed<0||(packed>>>LEVEL_SHIFT)>=3||(packed&7)>=COUNT)packed=0;
+    // v2 stores the selected deck, peak, gain and SPEC in byte 0. Each subsequent
+    // byte holds that deck's display (low nibble) and illumination (high nibble).
+    private static int shift(int index){return 8*(index+1);}
+    static long legacyLayout(int old){
+        if((old>>>28)>=3||(old&7)>=COUNT)return 0;
+        long next=(old&7)|((old>>>27)<<3);
         for(int i=0;i<COUNT;i++){
-            int mask=15<<(3+4*i);
-            if((packed&mask)==mask)packed&=~mask;
+            int pair=(old>>>(3+i*4))&15;
+            if(pair==15)continue;
+            // v1 mirrored bars become ICE or SPEANA 3. Retain meters where available.
+            int display=0;
+            if(i==SILVER)display=pair%3==2?3:pair%3;
+            if(i==PIONEER)display=pair%3;
+            if(i==KENWOOD&&pair%3==1)display=2;
+            next|=(long)(display|((pair/3)<<4))<<shift(i);
+        }
+        return next;
+    }
+    void restore(long packed){
+        if((packed>>>shift(COUNT))!=0||(packed&7)>=COUNT||((packed>>>LEVEL_SHIFT)&3)==3)packed=0;
+        for(int i=0;i<COUNT;i++){
+            int n=shift(i);
+            if(((packed>>>n)&15)>=MODES[i])packed&=~(15L<<n);
+            if(((packed>>>(n+4))&15)>=COLORS.length)packed&=~(240L<<n);
         }
         if(panel!=null&&packed==settings)return;
-        settings=packed;skin=settings&7;deck=DECKS[skin];
-        int preset=(settings>>shift())&15;
-        mode=(defaultMode()+preset%3)%3;
-        light=preset/3;hold=(settings&NO_HOLD)==0;
-        gain=settings>>>LEVEL_SHIFT;
+        int index=(int)packed&7,preset=(int)(packed>>>shift(index))&255;
+        int display=preset&15,illumination=preset>>>4;
+        boolean peakHold=(packed&NO_HOLD)==0;
+        boolean rebuild=skin!=index||light!=illumination||(index==SILVER&&hold!=peakHold);
+        if(rebuild)clearFace();
+        else if(mode!=display||((settings^packed)&SPEC_OFF)!=0)resetPatterns();
+        settings=packed;skin=index;deck=DECKS[skin];
+        mode=display;light=illumination;hold=peakHold;
+        gain=(int)(packed>>>LEVEL_SHIFT)&3;
         ink=light==0||backlit()||skin==PIONEER||skin==ALPINE?deck.phosphor:COLORS[light];
         lamp=light==0?deck.lamp:COLORS[light];
-        pressed=null;clearFace();
+        pressed=null;
     }
     private void customise(int display,int illumination){
-        int v=(display+3-defaultMode())%3+3*illumination;
-        restore((settings&~(15<<shift()))|(v<<shift()));
+        int n=shift(skin);
+        restore((settings&~(255L<<n))|((long)(display|(illumination<<4))<<n));
+    }
+    private void resetPatterns(){
+        if(nightwave!=null)nightwave.reset();
+        if(dpx!=null)dpx.reset();
+        if(oel!=null)oel.reset();
+    }
+    @Override void clearFace(){
+        super.clearFace();
+        resetPatterns();
+        nightwave=null;dpx=null;oel=null;
     }
     @Override void trim(){
         super.trim();clearFace();knob.reset();volume(-1,false);spectrum=null;previousFrame=-1;
@@ -70,7 +108,7 @@ final class CarAudioCluster extends CarAudioFace {
     }
     boolean swipe(float dx,float dy){
         if(Math.abs(dx)<64||Math.abs(dx)<1.6f*Math.abs(dy))return false;
-        restore((settings&~7)|((skin+(dx<0?1:COUNT-1))%COUNT));
+        restore((settings&~7L)|((skin+(dx<0?1:COUNT-1))%COUNT));
         return true;
     }
     boolean illuminationHold(float x,float y){
@@ -83,7 +121,7 @@ final class CarAudioCluster extends CarAudioFace {
         y-=52;
         if(y<0||y>=428||x<0||x>=800)return false;
         for(int i=0;i<6;i++)if(deck.presets[i].hit(x,y)){
-            restore((settings&~7)|i);return true;
+            restore((settings&~7L)|i);return true;
         }
         for(int i=0;i<3;i++)if(deck.transport[i].hit(x,y)){
             pressed=deck.transport[i];pressedUntil=now+190;command=i-1;return true;
@@ -94,14 +132,23 @@ final class CarAudioCluster extends CarAudioFace {
         if(skin==SILVER&&LEVEL_KEY.hit(x,y)){
             restore((settings&~(3<<LEVEL_SHIFT))|(((gain+1)%3)<<LEVEL_SHIFT));return true;
         }
-        if(skin==SILVER&&x>=38&&x<104&&y>=47&&y<117){
-            customise(mode,(int)(y-47)/14);return true;
+        if(skin==SILVER){
+            if(deck.display.hit(x,y)){restore(settings^SPEC_OFF);return true;}
+            if(deck.analyzer(x,y)){
+                if((settings&SPEC_OFF)!=0)restore(settings&~SPEC_OFF);
+                else{
+                    int pattern=NightwaveDisplay.patternAt(x,y);
+                    customise(pattern>=0?pattern:(mode+1)%MODES[skin],light);
+                }
+                return true;
+            }
         }
         if(deck.illum!=null&&deck.illum.hit(x,y)||skin==BREMEN&&BREMEN_MENU.hit(x,y)){
             customise(mode,(light+1)%COLORS.length);return true;
         }
-        if(deck.display.hit(x,y)||deck.analyzer(x,y)||skin==KENWOOD&&KEN_DISP.hit(x,y)){
-            customise((mode+1)%3,light);return true;
+        if(deck.display.hit(x,y)||deck.analyzer(x,y)||skin==KENWOOD&&KEN_DISP.hit(x,y)
+                ||skin==MCINTOSH&&MX_SCREEN.hit(x,y)){
+            customise((mode+1)%MODES[skin],light);return true;
         }
         return false;
     }
@@ -112,7 +159,7 @@ final class CarAudioCluster extends CarAudioFace {
         String source=music==null?"":music.source;
         String name=music==null?"":music.title;
         if(!source.equals(input)||!title.equals(name)){
-            playback.reset();previousFrame=-1;
+            playback.reset();previousFrame=-1;resetPatterns();
         }
         title=name;input=source;artist=music==null?"":music.artist;
         playing=playback.playing(music,now);
@@ -136,20 +183,29 @@ final class CarAudioCluster extends CarAudioFace {
         String[] scale=read();
         c.save();c.translate(0,52);
         blit(c,panel,0,0,800,428,0,0,800,428);
-        if(mode==DIAL){
-            needle(c,0,rms.value(),!Float.isNaN(db[0]));needle(c,1,peak.value(),!Float.isNaN(db[1]));
-        }else if(scale!=null)analyzer(c,scale);
-        else {
-            String status=input.length()==0?"STANDBY":!playing?"PAUSE":session()==0?"EXT INPUT":"NO SIGNAL";
-            mono(c,status,skin==MCINTOSH?deck.center(0):400,deck.y+deck.h/2+7,20,ink,C);
-        }
+        String status=scale!=null?null:input.length()==0?"STANDBY":!playing?"PAUSE":session()==0?"EXT INPUT":"NO SIGNAL";
         switch(skin){
-            case SILVER:night(c);break;
-            case PIONEER:pioneer(c);break;
-            case ALPINE:alpine(c);break;
-            case KENWOOD:kenwood(c);break;
-            case MCINTOSH:mcintosh(c);break;
-            case BREMEN:bremen(c);break;
+            case SILVER:
+                if((settings&SPEC_OFF)==0){
+                    if(nightwave==null)nightwave=new NightwaveDisplay();
+                    nightwave.draw(this,c,mode,bars,caps,scale,status);
+                }
+                night(c);break;
+            case PIONEER:
+                if(oel==null)oel=new PioneerDisplay();
+                if(mode==4){readClock();oel.clock(this,c,hour,minute,clock,date);}
+                else oel.draw(this,c,mode,bars,caps,db,scale,status);
+                pioneer(c);break;
+            case ALPINE:bioLite(c,status);alpine(c);break;
+            case KENWOOD:
+                if(dpx==null)dpx=new KenwoodDisplay();
+                dpx.draw(this,c,mode,bars,caps,source(),status);
+                kenwood(c);break;
+            case MCINTOSH:
+                needle(c,0,rms.value(),!Float.isNaN(db[0]));
+                needle(c,1,peak.value(),!Float.isNaN(db[1]));
+                mcintosh(c);break;
+            case BREMEN:bremenDisplay(c,status);bremen(c);break;
         }
         knob.draw(c,skin,volume,now);
         if(pressed!=null&&now<pressedUntil){
@@ -158,39 +214,16 @@ final class CarAudioCluster extends CarAudioFace {
         }
         c.restore();
     }
-    private int segments(float value){
-        // Levels from AmpSpectrum are logarithmic. Three dB span about .071 of this range.
-        if(skin==SILVER&&gain!=0&&value>0)value=clamp(value+(gain==1?.071f:-.071f),0,1);
-        int h=Math.round(value*deck.rows);
-        return mode==MIRROR?Math.min(deck.rows,(h+1)&~1):h;
-    }
-    private void analyzer(Canvas c,String[] scale){
-        if(skin==KENWOOD&&mode==BARS){
-            for(int i=0;i<32;i++){
-                int n=Math.round(STEPS*bars[i]),cap=Math.round(STEPS*caps[i]);
-                for(int j=0;j<n;j++)lcdBlock(c,i,j,ink);
-                if(hold&&cap>n)lcdBlock(c,i,cap-1,ink);
-            }
-            return;
-        }
-        int dx=deck.step,dy=deck.dy,div=mode==MIRROR?2:1;
-        for(int i=0;i<32;i++){
-            int x=deck.left(i),y=deck.y;
-            int h=segments(bars[i]),peakH=segments(caps[i]);
-            int offset=(deck.rows-h)/div*dy;
-            if(h>0)blit(c,column,0,offset,dx,h*dy,x,y+offset,x+dx,y+offset+h*dy);
-            if(hold&&peakH>h){
-                int cap=(deck.rows-peakH)/div*dy;
-                fill(c,x+1,y+cap,x+dx-1,y+cap+2,ink);
-                if(mode==MIRROR)fill(c,x+1,y+deck.h-cap-2,x+dx-1,y+deck.h-cap,ink);
-            }
-        }
-        if(skin==KENWOOD)return;
-        for(int i=0;i<scale.length;i++){
-            if(skin==SILVER&&i==3)continue; // centre legend is the pattern name
-            float x=deck.left(i*5)+dx*.5f;
-            mono(c,scale[i],x,deck.y+deck.h+14,skin==MCINTOSH?11:13,ink,C);
-        }
+    private void readClock(){
+        long wall=System.currentTimeMillis();
+        if(clockMinute==wall/60000)return;
+        clockMinute=wall/60000;
+        Calendar cal=Calendar.getInstance();
+        cal.setTimeInMillis(wall);
+        hour=cal.get(Calendar.HOUR_OF_DAY);minute=cal.get(Calendar.MINUTE);
+        clock=HeaderClock.digits(hour,minute,false);
+        int m=cal.get(Calendar.MONTH)+1,d=cal.get(Calendar.DAY_OF_MONTH);
+        date=cal.get(Calendar.YEAR)+(m<10?".0":".")+m+(d<10?".0":".")+d;
     }
     private String track(){
         return title.length()>0?title:input.length()>0?input:"NO MEDIA";
@@ -287,6 +320,102 @@ final class CarAudioCluster extends CarAudioFace {
         }
         pixels(c,239,281,320,80);
     }
+    private static final String[] TITLES={"LIVE","SONG","ARTIST","ALBUM","CLOCK"};
+    private static final String[] DIS={"PLAY TIME","TOTAL TIME","CLOCK","ALL INFO"};
+    private String album(){
+        return music==null||music.album.length()==0?"NO TEXT":music.album;
+    }
+    // CDA-9887R TITLE pages. The extra LIVE panel is a dashboard extension.
+    private void bioLite(Canvas c,String status){
+        if(mode==5)return;
+        fill(c,76,55,723,73,alpha(ink,78));
+        fill(c,76,55,155,73,ink);
+        text(c,source(),115,69,15,BLACK,C,LED);
+        state(c,168,64,ink);
+        text(c,TITLES[mode],194,69,15,ink,L,LED);
+        text(c,volumeLabel,710,69,15,ink,R,LED);
+        if(mode==0){
+            if(status!=null)mono(c,status,288,114,21,ink,C);
+            else{
+                for(int i=0;i<16;i++){
+                    int x=82+i*26;
+                    float h=Math.max(bars[2*i],bars[2*i+1]);
+                    float peak=Math.max(caps[2*i],caps[2*i+1]);
+                    int n=Math.round(h*13),cap=Math.round(peak*13);
+                    fill(c,x,82,x+21,134,alpha(ink,26));
+                    if(n>0)fill(c,x,134-4*n,x+21,134,ink);
+                    if(hold&&cap>n)fill(c,x,134-4*cap,x+21,136-4*cap,WHITE);
+                }
+                for(int y=81;y<=133;y+=4)fill(c,81,y,494,y+1,BLACK);
+            }
+            fill(c,507,80,509,134,alpha(ink,140));
+            float size=Math.min(35,200/elapsed.length());
+            text(c,elapsed,522,114,size,ink,L,LED);
+            mono(c,length,716,112,Math.min(16,98/length.length()),ink,R);
+            progress(c,523,128,193,ink);
+        }else if(mode==1){
+            text(c,"♪",99,116,34,ink,C,Typeface.DEFAULT);
+            marquee(c,track(),127,116,440,33,ink,LED,38);
+            mono(c,elapsed,714,116,27,ink,R);
+            progress(c,82,130,634,ink);
+        }else{
+            if(mode==4)readClock();
+            String info=mode==2?(artist.length()==0?"NO TEXT":artist):mode==3?album():date;
+            if(mode==2){
+                dot(c,97,85,6,ink);round(c,86,93,108,101,4,ink);
+            }else{
+                ring(c,97,90,10,2,ink);
+                if(mode==3)ring(c,97,90,3,2,ink);
+                else{
+                    line(c,97,90,px(97,5,hour*30+minute*.5f),py(90,5,hour*30+minute*.5f),2,ink);
+                    line(c,97,90,px(97,8,minute*6),py(90,8,minute*6),2,ink);
+                }
+            }
+            marquee(c,info,126,100,mode==4?390:584,26,ink,LED,35);
+            if(mode==4)text(c,clock,714,100,27,ink,R,LED);
+            text(c,"♪",97,131,26,ink,C,Typeface.DEFAULT);
+            marquee(c,track(),126,132,584,26,ink,LED,38);
+        }
+        pixels(c,76,55,647,82);
+    }
+
+    // Bremen DIS pages. Elapsed and total refer only to the current track.
+    private void bremenDisplay(Canvas c,String status){
+        fill(c,114,43,253,64,ink);
+        text(c,DIS[mode],184,60,18,BLACK,C,LED);
+        state(c,118,81,ink);
+        text(c,source(),140,88,20,ink,L,LED);
+        text(c,volumeLabel,251,115,18,ink,R,LED);
+        fill(c,269,41,271,117,alpha(ink,98));
+        if(mode==3){
+            marquee(c,track(),288,62,398,24,ink,LED,34);
+            marquee(c,artist.length()==0?"NO TEXT":artist,288,90,398,21,ink,LED,31);
+            marquee(c,album(),288,115,398,20,ink,LED,31);
+            pixels(c,287,36,401,84);
+        }else{
+            if(mode==2)readClock();
+            String digits=mode==0?elapsed:mode==1?length:clock;
+            if(digits.length()<=5)seg7(c,digits,497,48,63,ink,alpha(ink,26),false);
+            else mono(c,digits,497,97,Math.min(42,322/digits.length()),ink,R);
+            if(mode==2)mono(c,date,602,88,24,ink,C);
+            else if(status!=null)mono(c,status,601,87,17,ink,C);
+            else{
+                // Seven small amber banks share the space with the radio clock.
+                for(int i=0;i<7;i++){
+                    float v=0,p=0;
+                    for(int j=i*32/7;j<(i+1)*32/7;j++){
+                        v=Math.max(v,bars[j]);p=Math.max(p,caps[j]);
+                    }
+                    int x=531+22*i,n=Math.round(v*10),peak=Math.round(p*10);
+                    for(int j=0;j<10;j++){
+                        int y=104-j*6;
+                        fill(c,x,y,x+17,y+4,j<n||hold&&j==peak-1?ink:alpha(ink,33));
+                    }
+                }
+            }
+        }
+    }
+
     private void alpine(Canvas c){
         fill(c,373,260,689,277,ink);
         text(c,source(),379,273,14,BLACK,L,LED);state(c,457,268,BLACK);
@@ -300,7 +429,7 @@ final class CarAudioCluster extends CarAudioFace {
         progress(c,374,330,314,ink);pixels(c,373,260,316,73);
     }
     private void kenwood(Canvas c){
-        int y=mode==DIAL?116:119;
+        int y=119;
         state(c,138,y-7,LCD);
         marquee(c,track(),154,y,226,21,LCD,LED,35);
         marquee(c,artist,389,y,104,17,LCD,LED,28);
@@ -308,16 +437,18 @@ final class CarAudioCluster extends CarAudioFace {
         mono(c,elapsed,661,y,21,LCD,R);
         progress(c,140,y+4,520,LCD);
         pixels(c,135,98,532,27);
-        if(mode==BARS){
-            text(c,source(),166,149,13,LCD,C,LED);
-            text(c,"S.A",636,149,13,LCD,C,LED);
-            if(hold)text(c,"HOLD",636,167,11,LCD,C,LED);
-            int level=Math.round(5*deflection(db[0]));
-            for(int i=0;i<5;i++)fill(c,145+i*6,182-4*i,149+i*6,188,i<level?LCD:alpha(LCD,42));
-        }
     }
     private void mcintosh(Canvas c){
         int color=light==0?0xff54f1fa:lamp;
+        if(mode==1){
+            readClock();
+            mono(c,source(),236,301,14,lamp,L);
+            text(c,volumeLabel,236,320,14,lamp,L,LED);
+            seg7(c,clock,437,289,34,color,alpha(color,18),false);
+            mono(c,date,561,310,16,color,R);
+            pixels(c,233,285,334,44);
+            return;
+        }
         marquee(c,track(),235,303,239,20,color,LED,32);
         time(c,560,290,20,color);
         mono(c,source(),236,322,13,lamp,L);
