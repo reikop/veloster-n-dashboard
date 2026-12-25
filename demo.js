@@ -11,7 +11,8 @@
     phases = byId('phases'),
     styles = byId('df-styles');
   const retro = byId('retro-picker'),
-    apex = byId('apex-options');
+    apex = byId('apex-options'),
+    deck = byId('deck-picker');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const params = new URLSearchParams(location.search);
   // Public screen order. Each file is a capture of the corresponding app renderer.
@@ -56,6 +57,7 @@
     ['df', '오프닝과 엔딩을 눌러 바늘의 움직임과 조명이 켜지는 순서를 비교해 보세요.'],
     ['eco', '원형 게이지의 12시 방향이 평균입니다. 왼쪽은 연료 절약, 오른쪽은 소비 증가를 뜻합니다. 오른쪽 위에서 예상 연료비를 확인하세요.'],
     ['namp', 'Winamp와 5초부터 나오는 제트오디오에서 10밴드 EQ를 확인하세요. 설정값과 출력 상태는 예시입니다. RealPlayer 8에 이어 11초부터 미디어 플레이어와 곰플레이어의 영상 8종이 나옵니다.'],
+    ['car-audio', '5초마다 데크가 바뀝니다. 데크를 골라 순정 음량을 따라 도는 노브와 분석창의 막대·바늘을 살펴보세요.'],
   ];
   // RacerGauges.Tracks. Each ending finishes 0.5 seconds before the loop restarts.
   const track = byId('track');
@@ -98,6 +100,8 @@
   screens.forEach(([name], i) => picker.add(new Option(two(i + 1) + '　' + name, i + 1)));
   ['트윈 포드', ...Object.keys(screens[20][4])].forEach((name, i) => retro.add(new Option(name, i + 1)));
   retro.value = '9';
+  const deckSeconds = 30 / decks.length;
+  decks.forEach(([name], i) => deck.add(new Option((i + 1) + ' · ' + name.split(' ')[0], i)));
 
   function mark(group, index) {
     if (group.children[index].getAttribute('aria-pressed') !== 'true') activate(group, index);
@@ -105,6 +109,10 @@
   function update() {
     const t = Math.min(30, clock());
     const time = '00:' + two(Math.floor(t));
+    if (mode === 26) {
+      const index = Math.min(decks.length - 1, Math.floor(t / deckSeconds));
+      if (deck.selectedIndex !== index) deck.selectedIndex = index;
+    }
     if (mode === 11) mark(scenes, t < 7 || t >= 28 ? 0 : t < 14 ? 1 : t < 22 ? 2 : 3);
     if (mode === 23) {
       const { opening, ending } = timings[effects[style]];
@@ -191,6 +199,7 @@
     byId('sample-info').textContent = info;
     byId('ceremony').hidden = mode !== 23;
     byId('retro-options').hidden = mode !== 21;
+    byId('deck-options').hidden = mode !== 26;
     byId('car-credit').hidden = mode !== 20;
     scenes.hidden = mode !== 11;
     apex.hidden = mode !== 22;
@@ -242,8 +251,8 @@
     });
   byId('original').onclick = () => {
     showScreen(mode);
-    if (mode === 21 || mode === 22)
-      byId('variants').children[mode === 21 ? retro.selectedIndex : panel].click();
+    const variant = { 21: retro.selectedIndex, 22: panel, 26: deck.selectedIndex }[mode];
+    if (variant !== undefined) byId('variants').children[variant].click();
     sync();
   };
   viewer.addEventListener('close', sync);
@@ -254,13 +263,14 @@
     if (currentScreen === 22) panel = variant;
     viewer.close();
     playing = true;
-    choose(currentScreen, 0);
+    choose(currentScreen, currentScreen === 26 ? variant * deckSeconds : 0);
     if (!player.classList.contains('expanded')) player.scrollIntoView({ behavior: 'instant', block: 'center' });
     pause.focus({ preventScroll: true });
   };
   for (const button of modes.children) button.onclick = () => choose(Number(button.dataset.mode));
   picker.onchange = () => choose(Number(picker.value));
   retro.onchange = () => choose(21, playing ? 0 : 5);
+  deck.onchange = () => seek(deck.selectedIndex * deckSeconds);
   bindChoice('apex-options', (i) => {
     panel = i;
     choose(22);

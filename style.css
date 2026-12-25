@@ -2263,7 +2263,7 @@ dialog::backdrop {
   .console {
     padding: 16px;
   }
-  .console:has(#retro-options:not([hidden])) #sample-info {
+  .console:has(#retro-options:not([hidden]), #deck-options:not([hidden])) #sample-info {
     display: none;
   }
 }
@@ -2292,17 +2292,21 @@ dialog::backdrop {
     font-size: 15px;
   }
   .picker,
-  #retro-options {
+  #retro-options,
+  #deck-options {
     display: flex;
     align-items: center;
     gap: 12px;
   }
   .console .picker label,
-  .console #retro-options label {
+  .console #retro-options label,
+  .console #deck-options label {
     margin: 0;
   }
   .picker .select-box,
-  #retro-options .select-box {
+  #retro-options .select-box,
+  #deck-options .select-box {
+    min-width: 0;
     flex: 1;
   }
   .console .choices button {

@@ -6,15 +6,15 @@
     <meta name="theme-color" content="#080a0e" />
     <meta
       name="description"
-      content="벨로스터 N 순정 내비게이션용 N 계기판과 내 앱. 가상 주행으로 계기판을 체험하고 25개 화면과 설치 방법, N Drive 연결법을 알아보세요."
+      content="벨로스터 N 순정 내비게이션용 N 계기판과 내 앱. 가상 주행으로 계기판을 체험하고 26개 화면과 설치 방법, N Drive 연결법을 알아보세요."
     />
     <title>Veloster N Dashboard · N 계기판 사용 가이드</title>
     <link rel="icon" href="assets/n.svg" />
     <link rel="preload" href="assets/saira.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=1.20.10" />
-    <script defer src="guide.js?v=1.20.10"></script>
+    <link rel="stylesheet" href="style.css?v=1.20.11" />
+    <script defer src="guide.js?v=1.20.11"></script>
     <script defer src="trace.js"></script>
-    <script defer src="demo.js?v=1.20.10"></script>
+    <script defer src="demo.js?v=1.20.11"></script>
   </head>
   <body id="top">
     <a class="skip" href="#demo">계기판 체험으로 건너뛰기</a>
@@ -58,14 +58,14 @@
           <div class="hero-text">
             <a
               class="release"
-              href="https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10"
+              href="https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.11"
               target="_blank"
               rel="noopener"
-              ><span>v1.20.10</span> 릴리스 노트 <i data-icon="external"></i
+              ><span>v1.20.11</span> 릴리스 노트 <i data-icon="external"></i
             ></a>
             <h1>Veloster N<br /><em>Dashboard</em></h1>
             <p>
-              벨로스터 N 순정 내비를 위한 25가지 계기판.<br />주행 데이터와 길안내를 한 화면에서 확인하세요.
+              벨로스터 N 순정 내비를 위한 26가지 계기판.<br />주행 데이터와 길안내를 한 화면에서 확인하세요.
             </p>
             <div class="actions">
               <a class="btn primary" href="#install"><i data-icon="download"></i>설치 방법 보기</a>
@@ -77,7 +77,7 @@
       <section id="demo" class="wrap block first">
         <div class="title-row">
           <h2>계기판 체험</h2>
-          <a class="text-link" href="#screens">전체 화면 25종 보기<i data-icon="arrow"></i></a>
+          <a class="text-link" href="#screens">전체 화면 26종 보기<i data-icon="arrow"></i></a>
         </div>
         <div id="player">
           <div class="toolbar">
@@ -87,6 +87,7 @@
               <button data-mode="23" aria-pressed="false"><i data-icon="df"></i>DF게이지</button>
               <button data-mode="21" aria-pressed="false"><i data-icon="retro"></i>레트로</button>
               <button data-mode="11" aria-pressed="false"><i data-icon="pixel"></i>네온 드라이브</button>
+              <button data-mode="26" aria-pressed="false"><i data-icon="music"></i>카오디오</button>
             </div>
             <div class="buttons">
               <span class="status">샘플 데이터</span>
@@ -125,7 +126,7 @@
             </div>
             <div class="console">
               <div class="picker">
-                <label for="screen-picker">계기판 선택 <span>25종</span></label>
+                <label for="screen-picker">계기판 선택 <span>26종</span></label>
                 <div class="select-box">
                   <select id="screen-picker"></select
                   ><i data-icon="down"></i>
@@ -158,6 +159,13 @@
                   ><i data-icon="down"></i>
                 </div>
               </div>
+              <div class="options" id="deck-options" hidden>
+                <label for="deck-picker" class="option-title">데크 선택</label>
+                <div class="select-box">
+                  <select id="deck-picker"></select
+                  ><i data-icon="down"></i>
+                </div>
+              </div>
               <div class="choices" id="apex-options" role="group" aria-label="N 에이펙스 표시 항목" hidden>
                 <button>코너</button><button>엔진</button><button>타이어</button>
               </div>
@@ -174,14 +182,14 @@
           </div>
         </div>
         <p class="note" id="demo-note">
-          앱 화면으로 만든 30초 가상 주행입니다. 17 카세트에서는 릴이 반대로 도는 오토리버스와 앨범 교체를 볼 수 있습니다. 25 레트로오디오에서는 10밴드 EQ와 함께 스킨 5종과 영상 8종을 살펴보세요. 차량 신호, 곡 목록, 파형은 예시입니다.
+          앱 화면으로 만든 30초 가상 주행입니다. 17 카세트의 오토리버스, 25 레트로오디오의 10밴드 EQ와 스킨 5종, 26 카오디오의 데크 6종을 살펴보세요. 차량 신호와 곡 정보, 음량과 파형은 예시입니다.
         </p>
         <p class="note" id="car-credit" hidden>
           ‘내 차’ 영상은 Ddiaz Design의
           <a href="https://sketchfab.com/3d-models/2022-hyundai-veloster-n-d85ea2322d814899ad5905210f2c0e5a"
             >2022 Hyundai Veloster N</a
           >을
-          <a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.10/NOTICE.md"
+          <a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.11/NOTICE.md"
             >앱용으로 가공한 모델</a
           >로 제작했습니다. 모델과 영상에
           <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>이 적용됩니다.
@@ -189,16 +197,16 @@
       </section>
       <section id="screens" class="wrap block">
         <div class="title-row">
-          <h2>전체 계기판 <span>25</span></h2>
+          <h2>전체 계기판 <span>26</span></h2>
         </div>
         <p class="lead">화면을 눌러 조작법을 확인하고 가상 주행을 재생해 보세요. 앱의 설정 → 화면에서 즐겨찾기 구분선 아래로 옮기면 직접 열 때만 동작합니다.</p>
         <div id="filters" class="choices" role="group" aria-label="화면 분류"></div>
         <div class="gallery" id="gallery"></div>
         <button class="more" id="more" aria-expanded="false" aria-controls="gallery">
-          25개 모두 펼치기<i data-icon="down"></i>
+          26개 모두 펼치기<i data-icon="down"></i>
         </button>
         <noscript
-          ><a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.10/README.md#화면"
+          ><a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.11/README.md#화면"
             >전체 예시 화면과 사용 설명 보기</a
           ></noscript
         >
@@ -244,8 +252,7 @@
               <i data-icon="music"></i>
               <h3>플로팅 창과 음악</h3>
               <p>
-                다른 앱 위에 주행 정보나 음악만 작게 띄우세요. 재생 소스에 따라 앨범 표지와 진행률을 보고 곡을
-                바꿀 수 있습니다.
+                다른 앱 위에 음악이나 주행 정보를 작게 띄우세요. 플로팅 창만 켜도 즐겨찾기에 등록한 택시, ECO와 주행 기록 집계가 시작됩니다.
               </p>
             </article>
             <article>
@@ -284,7 +291,7 @@
           <h2>설치 방법</h2>
           <a
             class="text-link"
-            href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.10/INSTALL.md"
+            href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.11/INSTALL.md"
             target="_blank"
             rel="noopener"
             >차주용 설치 안내<i data-icon="external"></i
@@ -299,8 +306,8 @@
               <code>jsn_kr</code> · Android 4.2.2 (API 17)입니다.
             </p>
             <p>
-              설치기는 제품명과 API를 확인합니다. 펌웨어 빌드 번호가 다르면 경고 후 설치를 계속합니다. 8단 DCT와 다른 펌웨어에서의 호환성은 미확인입니다. v1.20.10의
-              실차 첫 설치와 OTA 업데이트, 재시작은 검증 전입니다.
+              설치기는 제품명과 API를 확인합니다. 펌웨어 빌드 번호가 다르면 경고 후 설치를 계속합니다. 8단 DCT와 다른 펌웨어에서의 호환성은 미확인입니다. v1.20.10 첫 설치와
+              v1.20.11 업데이트, 재시작은 실차 검증 전입니다.
             </p>
             <p>
               현대자동차와 무관한 비공식 앱으로 보증·정비에 영향이 있을 수 있습니다. 환기가 잘되는 곳에 주차하고
@@ -325,7 +332,7 @@
             <li id="installer">
               <h3>기기에 맞는 설치기 받기</h3>
               <p>
-                <b>v1.20.10 설치기</b>로 N 계기판과 내 앱을 함께 설치합니다. 아래에서 설치에 쓸 컴퓨터나 Android 기기를 고르세요.
+                <b>v1.20.10 설치기</b>로 N 계기판과 내 앱을 함께 설치합니다. 설치 후에는 휴대폰 인터넷이나 USB 메모리를 이용해 <b>v1.20.11</b>로 업데이트하세요. 아래에서 설치에 쓸 기기를 고르세요.
                 PC에 내비 연결 도구(ADB)가 없으면 처음 한 번 인터넷이 필요합니다. USB 메모리 업데이트 파일은
                 최초 설치에 사용할 수 없습니다.
               </p>
@@ -436,7 +443,7 @@
               </div>
               <p class="source-note">
                 <a
-                  href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.10/docs/ADB.md"
+                  href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.11/docs/ADB.md"
                   target="_blank"
                   rel="noopener"
                   >진입 경로와 확인 범위<i data-icon="external"></i></a
@@ -546,7 +553,7 @@
                 <figure>
                   <div class="hub-preview">
                     <img
-                      src="assets/screens/my-apps-ko.webp?v=1.20.10"
+                      src="assets/screens/my-apps-ko.webp?v=1.20.11"
                       width="800"
                       height="480"
                       loading="lazy"
@@ -554,7 +561,7 @@
                     />
                     <span aria-hidden="true"></span>
                   </div>
-                  <figcaption>내 앱 화면 예시 · 아래에서 버튼 위치 확인</figcaption>
+                  <figcaption>v1.20.11 내 앱 · 아래에서 버튼 위치 확인</figcaption>
                   <div class="choices" id="hub-focus" role="group" aria-label="내 앱에서 위치 강조">
                     <button aria-pressed="true">바로가기 버튼</button
                     ><button aria-pressed="false">USB 디버깅</button>
@@ -613,13 +620,13 @@
             <li id="setup-guide">
               <h3>휴대폰 연결과 업데이트 <small>선택</small></h3>
               <p>
-                v1.20.10을 처음 열면 기존 사용자에게도 안내가 한 번 표시됩니다.
+                v1.20.10부터 첫 실행 때 안내를 한 번 표시합니다.
                 <b>설정 → 정보 → 첫 설치 후 안내</b>나 <b>휴대폰 연결 → 사용 안내</b>에서 다시 열 수 있습니다.
                 안내를 보는 동안에는 패치나 업데이트를 자동으로 설치하지 않습니다.
               </p>
               <div class="entry-demo brightness-guide">
                 <figure>
-                  <img id="setup-preview" src="assets/screens/setup-guide-1-ko.webp?v=1.20.10" width="800" height="624" loading="lazy"
+                  <img id="setup-preview" src="assets/screens/setup-guide-1-ko.webp?v=1.20.11" width="800" height="624" loading="lazy"
                     alt="첫 설치 후 안내 1단계 · 블루투스 패치" />
                   <figcaption>단계별 안내 · 800×624 에뮬레이터 예시</figcaption>
                   <div class="choices" id="setup-stages" role="group" aria-label="첫 설치 후 안내 미리보기">
@@ -631,7 +638,7 @@
                 <div>
                   <p><b>1. 블루투스 패치</b>　내비의 블루투스를 켜고 <b>휴대폰 아이콘 → 연결 설정 → 블루투스 패치 → 설치 시작</b>을 누르세요. 약 2~3분간 통화와 음악이 중단됩니다. 이미 패치를 사용 중이라면 건너뛰세요.</p>
                   <p><b>2. 휴대폰 연결</b>　순정 내비에 페어링한 뒤 iPhone의 개인용 핫스팟이나 Android의 블루투스 테더링을 켜세요. 연결 설정에서 기기를 고르고 <b>인터넷 연결됨</b>을 확인하세요.</p>
-                  <p><b>3. OTA 업데이트</b>　이후 새 버전이 나오면 <b>앱 업데이트</b>에서 변경 내용을 확인하고 파일을 받으세요. 주차 후 시동을 켠 상태에서 <b>지금 설치</b>를 누르세요.</p>
+                  <p><b>3. OTA 업데이트</b>　<b>앱 업데이트</b>에서 v1.20.11 변경 내용을 확인하고 파일을 받으세요. 주차 후 시동을 켠 상태에서 <b>지금 설치</b>를 누르세요.</p>
                 </div>
               </div>
             </li>
@@ -644,13 +651,13 @@
               <p>
                 계기판의 <b>설정 → 정보</b>에서 버전을 확인하세요. v1.19.2 이하는 설치기를 다시 실행하거나 USB
                 업데이트 지원 버전에서 메모리를 사용하세요. 최초 설치에는 반드시 설치기가 필요합니다.
-                <b>상황별 밝기</b>를 켜 두셨다면 업데이트 후 같은 값으로도 화면이 밝아질 수 있습니다. 주행 전에 <b>내 앱 → 화면 밝기</b>에서 설정을 확인하세요.
+                v1.20.8 이하에서 <b>상황별 밝기</b>를 켜 두셨다면 업데이트 후 같은 값으로도 화면이 밝아질 수 있습니다. 주행 전에 <b>내 앱 → 화면 밝기</b>에서 설정을 확인하세요.
               </p>
             </li>
             <li>
               <h3>휴대폰으로 업데이트 받기</h3>
               <p>
-                v1.19.3~v1.20.8에서 v1.20.10으로 올릴 때는 <a href="#setup-guide">블루투스 테더링을 연결</a>한 뒤
+                v1.19.3~v1.20.10에서 v1.20.11로 올릴 때는 <a href="#setup-guide">블루투스 테더링을 연결</a>한 뒤
                 <b>휴대폰 아이콘 → 앱 업데이트</b>를 여세요. 자동 받기를 켜면 백그라운드에서 다운로드합니다. v1.20.0부터 계기판은 바뀐 구간만 우선 받고, 복원에 실패하면 전체 파일을 다시 받습니다.
                 데이터 요금이 발생할 수 있습니다. 정차 후 <b>지금 설치</b>를 눌러 완료를 확인하세요.
               </p>
@@ -665,26 +672,41 @@
               <p>
                 직접 준비하려면
                 <a
-                  href="https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.10/vn-usb-update.zip"
+                  href="https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.11/vn-usb-update.zip"
                   >vn-usb-update.zip</a
                 >을 풀어 FAT32 메모리 최상위에 <code>vn-update</code> 폴더를 넣으세요. 차량에 꽂고
                 <b>내 앱 → USB 업데이트 → 설치 → 지금 설치</b>를 선택하세요.
-                <a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.10/docs/USB_UPDATE.md"
-                  >USB 준비 방법</a> · <a href="https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.10/SHA256SUMS.txt">차량용 체크섬</a>
+                <a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.11/docs/USB_UPDATE.md"
+                  >USB 준비 방법</a> · <a href="https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.11/SHA256SUMS.txt">차량용 체크섬</a>
               </p>
             </li>
             <li>
               <h3>두 앱 버전 확인</h3>
               <p>
-                N 계기판 1.20.10(62)과 내 앱 1.20.10(48)이 함께 설치됐는지 확인하세요. 계기판 업데이트로 내비
-                패치가 설치되지는 않습니다. 첫 실행 안내에서 이미 끝낸 단계는 건너뛰세요.
+                N 계기판 1.20.11(63)과 내 앱 1.20.11(49)이 함께 설치됐는지 확인하세요. 계기판 업데이트로 내비
+                패치가 설치되지는 않습니다. 내 앱에서 내비 키보드 메뉴를 제거했으며 순정 내비의 자판 설정은 유지됩니다.
               </p>
+            </li>
+            <li>
+              <h3>카오디오와 플로팅 집계 확인하기 <small>선택</small></h3>
+              <div class="entry-demo brightness-guide">
+                <figure>
+                  <img src="assets/screens/car-audio-night.webp?v=1.20.11" width="800" height="480" loading="lazy"
+                    alt="NIGHTWAVE 990의 위쪽 분석창과 왼쪽 아래 순정 음량 노브" />
+                  <figcaption>전체 목록 → 오디오 → 26 카오디오</figcaption>
+                </figure>
+                <div>
+                  <p>USB·Bluetooth·iPod로 음악을 재생하고 화면을 좌우로 밀어 데크를 고르세요. 분석창을 짧게 누르면 표시 방식이, 0.6초 이상 눌렀다 떼면 조명색이 바뀝니다.</p>
+                  <p>순정 미디어 음량은 왼쪽 큰 노브로 조절하세요. Kenwood는 왼쪽 위·아래 버튼을 사용하세요. 순정 음량 제어는 실차 검증 전입니다. <a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.11/docs/CAR_AUDIO.md">데크별 조작법 보기</a></p>
+                  <p>플로팅 창을 켜고 <b>설정 → 화면</b>에서 택시·ECO·기록을 즐겨찾기 구분선 위에 두세요. 플로팅 창이 먼저 시작돼도 집계하고, 홈으로 나와 창만 남아도 택시 운행이 이어집니다.</p>
+                </div>
+              </div>
             </li>
             <li>
               <h3>차속 기준 고르기 <small>선택</small></h3>
               <div class="entry-demo brightness-guide">
                 <figure>
-                  <img class="speed-preview" src="assets/screens/speed-source-ko.webp?v=1.20.10" width="800" height="480" loading="lazy"
+                  <img class="speed-preview" src="assets/screens/speed-source-ko.webp?v=1.20.11" width="800" height="480" loading="lazy"
                     alt="차속 설정의 기존 방식, 순정 차속, 뒷바퀴 평균 선택지" />
                   <figcaption>N 계기판 → 설정 → 차속</figcaption>
                 </figure>
@@ -698,7 +720,7 @@
               <h3>음장 설정하기 <small>선택</small></h3>
               <div class="entry-demo brightness-guide">
                 <figure>
-                  <img class="eq-preview" src="assets/screens/my-apps-eq-ko.webp?v=1.20.10" width="800" height="480" loading="lazy"
+                  <img class="eq-preview" src="assets/screens/my-apps-eq-ko.webp?v=1.20.11" width="800" height="480" loading="lazy"
                     alt="내 앱 음장 설정에서 ROCK을 선택하고 출력은 꺼 둔 모습" />
                   <figcaption>v1.20.10 내 앱 → EQ · 에뮬레이터 예시</figcaption>
                 </figure>
@@ -713,7 +735,7 @@
               <h3>내비 전체 밝기 맞추기 <small>선택</small></h3>
               <div class="entry-demo brightness-guide">
                 <figure>
-                  <img class="brightness-preview" src="assets/screens/my-apps-brightness-ko.webp?v=1.20.10" width="800" height="480" loading="lazy"
+                  <img class="brightness-preview" src="assets/screens/my-apps-brightness-ko.webp?v=1.20.11" width="800" height="480" loading="lazy"
                     alt="내 앱 화면 밝기. 순정 설정이 선택되어 있고 대낮 80, 낮에 미등 켬 55, 야간 30으로 표시됩니다." />
                   <figcaption>v1.20.10 내 앱 → 화면 밝기 · 에뮬레이터 예시</figcaption>
                 </figure>
@@ -773,8 +795,8 @@
               <img
                 id="guide-image"
                 loading="lazy"
-                src="assets/screens/01-overview.webp"
-                alt="전체 조망 예시 화면"
+                src="assets/screens/car-audio-menu.webp?v=1.20.11"
+                alt="26개 계기판과 오디오 그룹이 보이는 전체 목록"
               />
               <p class="note" id="guide-caption"></p>
             </div>
@@ -852,12 +874,12 @@ N 계기판과 내 앱 버전
     <footer class="wrap">
       <div>
         <a class="brand" href="#top"><img src="assets/n.svg" alt="N" />Dashboard</a>
-        <p>독립 오픈소스 프로젝트 · v1.20.10 기준 · 대표 차량 이미지는 AI로 제작했습니다.</p>
+        <p>독립 오픈소스 프로젝트 · v1.20.11 기준 · 대표 차량과 카오디오 전면 이미지는 AI로 제작했습니다.</p>
       </div>
       <div class="links">
-        <a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.10/README.md">문서</a
-        ><a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.10/SECURITY_ko.md">권한과 보안</a
-        ><a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.10/NOTICE.md">출처</a
+        <a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.11/README.md">문서</a
+        ><a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.11/SECURITY_ko.md">권한과 보안</a
+        ><a href="https://github.com/reikop/veloster-n-dashboard/blob/v1.20.11/NOTICE.md">출처</a
         ><a href="assets/LICENSE.txt">MIT</a><a href="#top" aria-label="위로"><i data-icon="up"></i></a>
       </div>
     </footer>
