@@ -82,6 +82,7 @@ public final class FloatService extends Service implements Runnable {
         com.veloster.vehicle.TpmsCar.floating(this,true);
         VehicleDash.loadTyreTemperature(prefs());
         wanted=true;client=VehicleDataClient.shared(this);client.start();   // already running when the dashboard handed it over: no gap, values kept
+        VehicleDash.floatStart(this);   // a floating-only drive: the favourites' taxi meter, ECO and stats count from here
         alive=true;Choreographer.getInstance().postFrameCallback(frame);
     }
     public int onStartCommand(Intent intent,int flags,int startId){
@@ -105,6 +106,7 @@ public final class FloatService extends Service implements Runnable {
         boolean changed=flipped|(FloatPanel.shape!=FloatPanel.OFF&&FloatPanel.tick(FloatPanel.count,FloatPanel.size,readings,VehicleDash.profileNow(),android.os.SystemClock.elapsedRealtime()));
         String ds=FloatPanel.dnSource;if(ds!=null&&!ds.equals(mDnSource)){mDnSource=ds;android.util.Log.i("NDashboard","Float day/night source: "+ds+" night="+com.veloster.vehicle.DayNight.HOLD.night);}
         VehicleDash.floatUp=panel!=null;if(panel!=null)VehicleDash.floatTick();   // also the engine sound / shift beep with 플로팅 중 on
+        VehicleDash.floatBackground();
         if(panel!=null){if(changed||FloatPanel.gliding(now0)){panel.invalidate();if(changed)mInval++;}   // drawn only when it would look different: nothing to composite over the navi at a steady reading
             long now=android.os.SystemClock.elapsedRealtime();
             if(FloatPanel.hideButton&&(!hideSent||now-hideSentAt>=HIDE_REPEAT_MS)){hide(true);hideSentAt=now;}
@@ -303,6 +305,7 @@ public final class FloatService extends Service implements Runnable {
     }
     public void onDestroy(){
         alive=false;Choreographer.getInstance().removeFrameCallback(frame);handler.removeCallbacksAndMessages(null);remove();VehicleDash.floatGone();
+        VehicleDash.floatStop(this);
         wanted=false;if(client!=null){if(!DashboardActivity.resumed)client.stop();client=null;}
         com.veloster.vehicle.TpmsCar.floating(this,false);
         super.onDestroy();

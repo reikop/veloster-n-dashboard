@@ -207,9 +207,10 @@ public final class VehicleDash extends View implements Runnable {
     private static TaxiMeter taxi;
     private boolean attached;
     private int activePages;
-    private long taxiTick=-1;
+    /** The meter's last advance and GPS area check: shared by the dashboard and the floating window, so neither counts a stretch twice. */
+    private static long taxiTick=-1,taxiPlaceAt;
     /** Paper receipt shown after paying, until tapped. */
-    private boolean taxiReceipt;
+    private static boolean taxiReceipt;
     /** Taxi button held down (TaxiRenderer.slot), for the pressed look. */
     private int taxiPressed=-1;
     private float downX,downY;
@@ -240,21 +241,54 @@ public final class VehicleDash extends View implements Runnable {
              public void put(String k,String l){rp.edit().putString(k,l).apply();}public void clear(){rp.edit().clear().apply();}});
         recordsReady=true;
     }
+    /** The screen order, hidden screens and favourites line, as the dashboard starts with them. */
+    private static void loadScreens(android.content.SharedPreferences p){
+        int[] o=DashboardPage.parse(p.getString("dashboard_order",null));int h=p.getInt("dashboard_hidden",0);
+        // The favourites line (i30 PD build v1.22): none saved = under the 7th shown screen of the order as it is now
+        // A screen added by an update joins the end of the favourites once, so it has a tab.
+        int known=p.getInt("dashboard_known",DashboardPage.KNOWN_BEFORE_ECO);
+        boolean added=DashboardPage.configureSaved(o,h,p.getInt("dashboard_fav",-1),known);
+        if(known!=DashboardPage.KNOWN){
+            android.content.SharedPreferences.Editor e=p.edit().putInt("dashboard_known",DashboardPage.KNOWN);
+            if(added)e.putString("dashboard_order",DashboardPage.csv(DashboardPage.order())).putInt("dashboard_fav",DashboardPage.fav());
+            e.apply();
+        }
+    }
+    /** FloatService is running (it may have no window up: rear camera). */
+    private static boolean floatService;
+    private static boolean dashboardAttached(){VehicleDash d=current.get();return d!=null&&d.attached;}
+    /**
+     * The floating window started, at boot or when the dashboard left. Without a dashboard view (a floating-only drive) the
+     * favourites' counting starts here: taxi meter, ECO, drive stats, as the dashboard would on its first start.
+     * A dashboard view that is still attached already runs them for its pages.
+     */
+    public static void floatStart(android.content.Context c){
+        floatService=true;
+        if(dashboardAttached())return;
+        android.content.SharedPreferences p=c.getSharedPreferences("pit_vehicle_ui",0);
+        loadSpeedSource(p);
+        try{loadScreens(p);}catch(ClassCastException invalid){DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);}
+        int pages=DashboardPage.pinnedMask();
+        syncBackground(c,pages);
+        Gps.dashboard(c.getApplicationContext(),has(pages,DashboardPage.TAXI),false);
+    }
+    /** Every floating tick, window up or not: the meter keeps running while the dashboard is away. The stats follow the window's
+     *  tick (floatTick) while it is up; without it and without a dashboard view they are fed here. */
+    public static void floatBackground(){
+        long now=SystemClock.elapsedRealtime();
+        if(!dashboardAttached()){tickTaxi(now);if(!floatUp)feedStats(now);}
+    }
+    /** FloatService stopped: the GPS stays only for a dashboard view that still uses it. The counted values are kept. */
+    public static void floatStop(android.content.Context c){
+        floatService=false;
+        if(!dashboardAttached())Gps.dashboard(c.getApplicationContext(),false,false);
+    }
     private VehicleDash(Activity a) { super(a); activity=a; artwork=new ArtworkLoader(a,this);
         android.content.SharedPreferences prefs=ui();
         loadTyreTemperature(prefs);loadSpeedSource(prefs);
         try{android.content.SharedPreferences p=prefs;
             Theme.select(p.getString("theme","n"));
-            {int[] o=DashboardPage.parse(p.getString("dashboard_order",null));int h=p.getInt("dashboard_hidden",0);
-             // The favourites line (i30 PD build v1.22): none saved = under the 7th shown screen of the order as it is now
-             // A screen added by an update joins the end of the favourites once, so it has a tab.
-             int known=p.getInt("dashboard_known",DashboardPage.KNOWN_BEFORE_ECO);
-             boolean added=DashboardPage.configureSaved(o,h,p.getInt("dashboard_fav",-1),known);
-             if(known!=DashboardPage.KNOWN){
-                 android.content.SharedPreferences.Editor e=p.edit().putInt("dashboard_known",DashboardPage.KNOWN);
-                 if(added)e.putString("dashboard_order",DashboardPage.csv(DashboardPage.order())).putInt("dashboard_fav",DashboardPage.fav());
-                 e.apply();
-             }}
+            loadScreens(p);
             clock12=p.getBoolean("clock_12h",false);
             loadFloat(p);loadSound(a,p);
             modeColor=p.getBoolean("mode_color",false);modeScreen=p.getBoolean("mode_screen",false);
@@ -371,23 +405,10 @@ public final class VehicleDash extends View implements Runnable {
             if((next&SPECTRUM_PAGES)==0){stopAmp();ampCapture=null;}
         }
         renderer.activePages(next);
-        DATA.recording(uses(DashboardPage.GRAPHS),uses(DashboardPage.APEX),uses(DashboardPage.GCIRCLE),uses(DashboardPage.ECO));
         mediaState.recentEnabled(uses(DashboardPage.NAMP));
-        learnGears=uses(DashboardPage.LAMBDA)||uses(DashboardPage.TACHO);
-        trackBoost=(next&BOOST_PAGES)!=0;
-        if(!learnGears&&!trackBoost){
-            stats=null;statsSpeedAt=Long.MIN_VALUE;
-        }else{
-            if(stats==null)stats=new DriveStats();
-            stats.collect(uses(DashboardPage.RECORDS),uses(DashboardPage.RACE),uses(DashboardPage.F1));
-        }
+        syncBackground(activity,next);
         renderer.setRecords(stats);
-        if(uses(DashboardPage.RECORDS)||uses(DashboardPage.CIRCUIT))initRecords(activity);
-        if(uses(DashboardPage.TAXI)){
-            if(taxi==null)startTaxi();
-        }else{
-            taxi=null;taxiTick=-1;taxiPlaceAt=0;taxiReceipt=false;taxiPressed=-1;
-        }
+        if(!uses(DashboardPage.TAXI))taxiPressed=-1;
         if(attached)Gps.dashboard(activity.getApplicationContext(),uses(DashboardPage.TAXI),uses(DashboardPage.CIRCUIT));
         if(showing&&resumed)syncMedia();
         else if((next&MEDIA_PAGES)==0&&floatArt==null)stopMedia();
@@ -402,9 +423,42 @@ public final class VehicleDash extends View implements Runnable {
             mediaReceiver.cassetteVisible(spectrumPage(page));
         }else if(floatArt==null)stopMedia();
     }
-    private void startTaxi(){
+    /** The pages' work that does not need the dashboard on screen: ECO and graph recording, drive stats and 기록실, the taxi meter.
+     *  The dashboard passes its pages; the floating window started without it (boot) passes the favourites, so the
+     *  favourites count from the app's start either way. */
+    private static void syncBackground(android.content.Context c,int pages){
+        appContext=c.getApplicationContext();
+        DATA.recording(has(pages,DashboardPage.GRAPHS),has(pages,DashboardPage.APEX),has(pages,DashboardPage.GCIRCLE),has(pages,DashboardPage.ECO));
+        learnGears=has(pages,DashboardPage.LAMBDA)||has(pages,DashboardPage.TACHO);
+        trackBoost=(pages&BOOST_PAGES)!=0;
+        if(!learnGears&&!trackBoost){
+            stats=null;statsSpeedAt=Long.MIN_VALUE;
+        }else{
+            if(stats==null)stats=new DriveStats();
+            stats.collect(has(pages,DashboardPage.RECORDS),has(pages,DashboardPage.RACE),has(pages,DashboardPage.F1));
+        }
+        if(has(pages,DashboardPage.RECORDS)||has(pages,DashboardPage.CIRCUIT))initRecords(c);
+        if(has(pages,DashboardPage.TAXI)){
+            if(taxi==null)startTaxi();
+        }else{
+            taxi=null;taxiTick=-1;taxiPlaceAt=0;taxiReceipt=false;
+        }
+    }
+    private static boolean has(int pages,int id){return (pages&(1<<id))!=0;}
+    private static android.content.Context appContext;
+    /** Advances the meter from the received speed: the dashboard's tick and the floating window's, whichever runs. */
+    private static void tickTaxi(long tick){
+        if(taxi==null)return;
+        int taxiHour=hour();
+        if(tick-taxiPlaceAt>=1000){taxiPlaceAt=tick;taxiPlace();}
+        float kmh=taxiSpeed(tick);
+        if(taxi.autoStart(kmh,taxiHour)){taxiReceipt=false;taxiTick=tick;}
+        if(taxiTick>=0)taxi.update(kmh,tick-taxiTick,taxiHour);
+        taxiTick=tick;
+    }
+    private static void startTaxi(){
         taxi=new TaxiMeter();
-        android.content.SharedPreferences prefs=ui();
+        android.content.SharedPreferences prefs=appContext.getSharedPreferences("pit_vehicle_ui",0);
         try{taxi.setArea(prefs.getString("taxi_area","서울"));}catch(ClassCastException ignored){}
         try{taxi.setRegion(prefs.getInt("taxi_region",TaxiMeter.KOREA));}catch(ClassCastException ignored){}
         taxiPlace();
@@ -772,7 +826,8 @@ public final class VehicleDash extends View implements Runnable {
             syncPages(false);
             TpmsCar.dashboard(activity,false);
             TpmsCar.showSide(activity,false);
-            Gps.dashboard(activity.getApplicationContext(),false,false);
+            // The activity finished (Home) with the floating window up: the meter keeps counting there and keeps its GPS area.
+            Gps.dashboard(activity.getApplicationContext(),floatService&&uses(DashboardPage.TAXI),false);
         }
         removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(tileHold);removeCallbacks(clockHold);
         touching=false;cellPicker.dismiss();
@@ -785,14 +840,7 @@ public final class VehicleDash extends View implements Runnable {
         if(ampActive&&(!resumed||!isShown()||getWindowVisibility()!=VISIBLE||settings||listOpen||blocked))stopAmp();
         if(resumed&&!standalone&&tick-lastPolicyCheck>=1000){lastPolicyCheck=tick;int status=RegulationState.read(activity);if(status>=0)policy(status==1,"service");}
         tryRequestedEntry();
-        if(taxi!=null&&(resumed||DashboardPage.pinned(DashboardPage.TAXI))){
-            int taxiHour=hour();
-            if(tick-taxiPlaceAt>=1000){taxiPlaceAt=tick;taxiPlace();}
-            float kmh=taxiSpeed(tick);
-            if(taxi.autoStart(kmh,taxiHour)){taxiReceipt=false;taxiTick=tick;}
-            if(taxiTick>=0)taxi.update(kmh,tick-taxiTick,taxiHour);
-            taxiTick=tick;
-        }
+        if(taxi!=null&&(resumed||DashboardPage.pinned(DashboardPage.TAXI)))tickTaxi(tick);
         // An Activity can stay attached and VISIBLE after onPause. The floating service
         // already owns the stats and sound tick while its panel is on screen.
         if(resumed||!floatUp){
@@ -925,12 +973,11 @@ public final class VehicleDash extends View implements Runnable {
         if(second!=hourSecond){hourSecond=second;hourNow=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);}
         return hourNow;
     }
-    private long taxiPlaceAt;
     /** Once a second: the GPS business area for the meter's table and out-of-area surcharge; a new area table is saved. */
-    private void taxiPlace(){
+    private static void taxiPlace(){
         // Built-in and external GPS share this fix. Placement also advances the 3-second border check.
         int z=GpsFix.fresh()?TaxiZones.at(GpsFix.lat,GpsFix.lon):-1;
-        if(taxi.place(z,z>=0?TaxiZones.tariff(z):null))activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString("taxi_area",taxi.area()).apply();
+        if(taxi.place(z,z>=0?TaxiZones.tariff(z):null))appContext.getSharedPreferences("pit_vehicle_ui",0).edit().putString("taxi_area",taxi.area()).apply();
     }
     /**
      * Speed for the taxi meter, km/h: the mean of the two rear wheel speeds (WHL_SPD11, about every 40 ms and
