@@ -142,12 +142,23 @@ public final class CarAudioPreview {
         boolean hold=skin==1||skin==4;
         boolean changed=hold?deck.illuminationHold(ILLUM[skin][0],ILLUM[skin][1]+52):tap(r,ILLUM[skin]);
         check(changed&&deck.light==1&&deck.consume()==NAmpCluster.NONE,"illumination "+skin);
+        int reads=android.graphics.BitmapFactory.reads;
         frame(r,media,now,480).write(folder+"/car-audio-"+skin+"-illum.png");
+        check(android.graphics.BitmapFactory.reads==reads+1&&deck.panel.getConfig()==Bitmap.Config.RGB_565,
+                "reload one RGB565 panel for illumination "+skin);
         check(tap(r,DISPLAY[skin])&&deck.mode==(skin==0?mode:1),"physical display control "+skin);
         if(skin==0)check(tap(r,DISPLAY[skin])&&tap(r,60,148),"SPEC on and RING selected");
         else for(int i=2;i<MODES[skin];i++)check(tap(r,DISPLAY[skin])&&deck.mode==i,"physical display "+i);
         check(deck.consume()==NAmpCluster.NONE,"physical display keys cannot send media commands");
         long saved=deck.layout();
+        // Re-tapping the active tab may change only the deck, never the per-deck presets.
+        for(int step=1;step<=SKINS;step++){
+            deck.nextSkin();
+            int expected=(skin+step)%SKINS;
+            check(deck.skin==expected&&deck.layout()==((saved&~7L)|expected),"tab cycle "+skin+" -> "+expected);
+            check(deck.consume()==NAmpCluster.NONE,"tab must not control playback");
+        }
+        check(deck.mode==MODES[skin]-1&&deck.light==1,"tab round trip restores display and lighting");
         check(deck.swipe(-140,0)&&deck.light==0,"other presets keep their colours");
         check(deck.swipe(140,0)&&deck.layout()==saved&&deck.light==1,"return to customised skin");
         deck.restore(original);

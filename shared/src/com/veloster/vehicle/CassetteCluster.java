@@ -40,30 +40,24 @@ final class CassetteCluster extends SpectroFace {
     // Source artwork is shared by the two meters and all five keys.
     void load(Context context){
         deckAssets=context.getAssets();
-        if(shell==null)shell=read(context,"tape");
+        if(shell==null)shell=read("tape");
         if(pocket==null){
-            pocket=read(context,"well");
+            pocket=read("well");
             if(pocket!=null)panel=recycle(panel);
         }
-        if(key==null)key=read(context,"key");
-        if(display==null)display=read(context,"display");
-        if(meter==null)meter=read(context,"vu");
+        if(key==null)key=read("key");
+        if(display==null)display=read("display");
+        if(meter==null)meter=read("vu");
     }
-    private static Bitmap read(Context context,String name){
-        try{
-            InputStream stream=context.getAssets().open("deck/"+name+("well".equals(name)?".jpg":".png"));
-            // The tape shell keeps its translucent plastic and cut-outs, including when recoloured.
-            try{return "tape".equals(name)?BitmapFactory.decodeStream(stream):decodeOpaque(stream,false);}
-            finally{stream.close();}
-        }catch(IOException e){android.util.Log.w("Cassette","Cannot load "+name,e);return null;}
-    }
-    private Bitmap readPanel(){
+    private Bitmap read(String name){
         if(deckAssets==null)return null;
+        boolean transparent="tape".equals(name);
         try{
-            InputStream stream=deckAssets.open("deck/"+face.model+".png");
-            try{return decodeOpaque(stream,false);}
-            finally{stream.close();}
-        }catch(IOException e){android.util.Log.w("Cassette","Cannot load "+face.model,e);return null;}
+            InputStream stream=deckAssets.open("deck/"+name+(transparent?".png":".bmp"));
+            try{
+                return transparent?BitmapFactory.decodeStream(stream):decodeOpaque(stream,false,false);
+            }finally{stream.close();}
+        }catch(IOException e){android.util.Log.w("Cassette","Cannot load "+name,e);return null;}
     }
     @Override void trim(){
         super.trim();deckAssets=null;releaseDoor();hinged=dropPending=false;transportCue=0;
@@ -90,9 +84,11 @@ final class CassetteCluster extends SpectroFace {
         panel=recycle(panel);
         tapKey=-1;tapUntil=0;
     }
+    void nextSkin(){restore((skin+1)%FACE_COUNT);}
     boolean swipe(float dx,float dy){
         if(Math.abs(dx)<64||Math.abs(dx)<1.6f*Math.abs(dy))return false;
-        restore((skin+(dx<0?1:FACE_COUNT-1))%FACE_COUNT);
+        if(dx<0)nextSkin();
+        else restore((skin+FACE_COUNT-1)%FACE_COUNT);
         return true;
     }
     // The decoder owns tapeArt. We own only the cached print, never the cover itself.
@@ -133,7 +129,7 @@ final class CassetteCluster extends SpectroFace {
         float entryLift=DeckMotion.insertionLift(entryPhase*DashMotion.ENTRY_MS);
         motion.update(now,has?music:null,entryLift==0&&stage==SEATED_TAPE&&(mounted==music||motion.reversing()));
         if(skin!=0&&panel==null){
-            panel=readPanel();
+            panel=read(face.model);
             if(panel==null)restore(0); // Keep controls and image together if the asset is absent.
         }
         String[] scale=spectrum!=null&&session()==spectrum.session?spectrum.copyDeck(bars,caps,db,now,bank):null;
@@ -348,6 +344,10 @@ final class CassetteCluster extends SpectroFace {
     }
     @Override boolean tap(float x,float y){return tap(x,y,x,y);}
     boolean tap(float x,float y,float startX,float startY){
+        if(DeckDoor.hit(skin,startX,startY)&&DeckDoor.hit(skin,x,y)){
+            nextSkin();
+            return true;
+        }
         int i=keyAt(x,y);
         if(i<0||i!=keyAt(startX,startY))return false;
         tapKey=i;tapUntil=now+180;

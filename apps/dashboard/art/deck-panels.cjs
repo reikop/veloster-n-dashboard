@@ -1,8 +1,71 @@
 // Regenerate with playwright-core on NODE_PATH and Chrome installed.
-// Each plate is entirely drawn here, with clearances for the live cartridge,
+// Each cassette plate is drawn here, with clearances for the live cartridge,
 // counter, needles and lights in SpectroFace. No product photos are packaged.
 const {chromium}=require('playwright-core');
 const path=require('node:path');
+const fs=require('node:fs');
+
+// Store the same 16-bit colours that the head unit displays. A BMP without the
+// three explicit BI_BITFIELDS masks would be interpreted as RGB555.
+async function save565(page,folder,name){
+  const {width,height,rows}=await page.evaluate(()=>{
+    const canvas=document.querySelector('canvas');
+    const {width,height}=canvas;
+    const rgba=canvas.getContext('2d').getImageData(0,0,width,height).data;
+    // Shared Bayer threshold for the three channels keeps the brushed metal gradients smooth.
+    const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+    const row=new Uint8Array((width*2+3)&~3),rows=[];
+    for(let y=height-1;y>=0;y--){
+      for(let x=0,i=y*width*4;x<width;x++,i+=4){
+        if(rgba[i+3]!==255)throw new Error('RGB565 requires an opaque image');
+        const t=(bayer[(y&3)*4+(x&3)]+0.5)/16;
+        const r=Math.floor(rgba[i]*31/255+t),g=Math.floor(rgba[i+1]*63/255+t),b=Math.floor(rgba[i+2]*31/255+t);
+        row[x*2]=(g<<5)|b;
+        row[x*2+1]=(r<<3)|(g>>3);
+      }
+      rows.push(btoa(String.fromCharCode(...row)));
+    }
+    return {width,height,rows};
+  });
+  const pixels=Buffer.concat(rows.map(row=>Buffer.from(row,'base64')));
+  const header=Buffer.alloc(66);
+  header.write('BM');
+  header.writeUInt32LE(header.length+pixels.length,2);
+  header.writeUInt32LE(header.length,10);
+  header.writeUInt32LE(40,14);
+  header.writeUInt32LE(width,18);
+  header.writeUInt32LE(height,22);
+  header.writeUInt16LE(1,26);
+  header.writeUInt16LE(16,28);
+  header.writeUInt32LE(3,30);
+  header.writeUInt32LE(pixels.length,34);
+  header.writeUInt32LE(0xf800,54);
+  header.writeUInt32LE(0x07e0,58);
+  header.writeUInt32LE(0x001f,62);
+  const dir=path.resolve(__dirname,'../assets',folder);
+  fs.mkdirSync(dir,{recursive:true});
+  fs.writeFileSync(path.join(dir,name+'.bmp'),Buffer.concat([header,pixels]));
+}
+
+// Keep the source images outside the APK. Use their native size and quantize only once.
+async function convertArtwork(page,folder,files){
+  for(const file of files){
+    const source=fs.readFileSync(path.join(__dirname,folder,file));
+    const mime=file.endsWith('.jpg')?'jpeg':'png';
+    await page.setContent('<canvas></canvas>');
+    await page.evaluate(async url=>{
+      const img=new Image();
+      img.src=url;
+      await img.decode();
+      const canvas=document.querySelector('canvas');
+      canvas.width=img.naturalWidth;
+      canvas.height=img.naturalHeight;
+      canvas.getContext('2d').drawImage(img,0,0);
+    },'data:image/'+mime+';base64,'+source.toString('base64'));
+    await save565(page,folder,path.parse(file).name);
+  }
+}
+
 async function exportPanels(){
   const browser=await chromium.launch({channel:'chrome'});
   try {
@@ -10,8 +73,11 @@ async function exportPanels(){
     await page.setContent('<body style="margin:0"><canvas width="800" height="428"></canvas></body>');
     for(const model of ['KD-A7','KD-65','KD-85','KD-D4','TC-RX80ES','KX-W602']){
       await page.evaluate(paint,model);
-      await page.screenshot({path:path.resolve(__dirname,'../assets/deck/'+model+'.png')});
+      await save565(page,'deck',model);
     }
+    // The transparent tape still uses its RGBA source, including the reel cut-outs.
+    await convertArtwork(page,'deck',['display.png','key.png','vu.png','well.jpg']);
+    await convertArtwork(page,'car-audio',['night.jpg','pioneer.jpg','alpine.jpg','kenwood.jpg','mcintosh.jpg','bremen.jpg']);
   } finally {await browser.close();}
 }
 function paint(model){

@@ -8,6 +8,8 @@
 
 **왼쪽으로 밀면 다음 데크**, **오른쪽으로 밀면 이전 데크**로 넘어갑니다. 각 데크의 **1~6번** 버튼으로 바로 골라도 됩니다. Blaupunkt에서는 위쪽 번호를 쓰세요. 앱을 다시 열면 마지막 데크와 데크별 표시 방식·조명색을 불러옵니다.
 
+개발판에서는 카오디오 화면이 열린 상태에서 **상단 카오디오 탭을 다시 누르면** 다음 데크로 넘어갑니다. 6번 다음은 1번입니다. 다른 화면에서 카오디오로 돌아오면 마지막으로 선택한 데크가 열립니다.
+
 ### 순정 미디어 음량
 
 **VOL**은 순정 내비에서 읽은 미디어 음량입니다. 음량이 바뀌면 화면의 노브도 그 값에 맞춰 돌아갑니다. 미디어 이외의 음량이 활성화됐거나 값을 읽을 수 없으면 `VOL --`로 표시합니다.
@@ -89,6 +91,8 @@ Play music over USB, Bluetooth or iPod. The dashboard opens on NIGHTWAVE 990 the
 **In the v1.20.11 release**, tapping the analyzer cycles through 32-band bars, mirrored bars and twin meters on all six decks. SPEC on NIGHTWAVE and A.S/RPT on McIntosh do the same. **The deck-specific displays below are available in the development build only.**
 
 **Swipe left for the next deck** or **right for the previous one**. Tap **1–6** to jump directly to a deck. On Blaupunkt, use the upper row of numbers. The dashboard remembers the last deck and each deck’s display mode and lighting color across restarts.
+
+In the development build, **tap the active Car Audio tab again** to switch to the next deck. Deck 6 wraps around to deck 1. Returning to Car Audio from another screen opens the last deck you selected.
 
 ### Factory media volume
 
