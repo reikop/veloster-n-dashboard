@@ -106,9 +106,12 @@ final class CarAudioCluster extends CarAudioFace {
         super.trim();clearFace();knob.reset();volume(-1,false);spectrum=null;previousFrame=-1;
         playing=false;input=title=artist="";playback.reset();command=NAmpCluster.NONE;
     }
+    private void selectDeck(int index){restore((settings&~7L)|index);}
+    void nextSkin(){selectDeck((skin+1)%COUNT);}
     boolean swipe(float dx,float dy){
         if(Math.abs(dx)<64||Math.abs(dx)<1.6f*Math.abs(dy))return false;
-        restore((settings&~7L)|((skin+(dx<0?1:COUNT-1))%COUNT));
+        if(dx<0)nextSkin();
+        else selectDeck((skin+COUNT-1)%COUNT);
         return true;
     }
     boolean illuminationHold(float x,float y){
@@ -120,8 +123,8 @@ final class CarAudioCluster extends CarAudioFace {
     @Override boolean tap(float x,float y){
         y-=52;
         if(y<0||y>=428||x<0||x>=800)return false;
-        for(int i=0;i<6;i++)if(deck.presets[i].hit(x,y)){
-            restore((settings&~7L)|i);return true;
+        for(int i=0;i<COUNT;i++)if(deck.presets[i].hit(x,y)){
+            selectDeck(i);return true;
         }
         for(int i=0;i<3;i++)if(deck.transport[i].hit(x,y)){
             pressed=deck.transport[i];pressedUntil=now+190;command=i-1;return true;

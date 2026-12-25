@@ -4,6 +4,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 
 /**
  * A hinged front-loading cassette holder. The transport stays in the chassis.
@@ -13,6 +14,21 @@ import android.graphics.Path;
 final class DeckDoor {
     static final int OUT_MS=960,IN_MS=1040;
     private static final float OPEN_ANGLE=(float)Math.toRadians(45);
+    // Fixed bezel seams in skin order. The default deck has a well without a hinge.
+    // Use the same target even while the door or tape is moving.
+    private static final Rect[] BAYS={
+        new Rect(8,55,411,324),     // default
+        new Rect(479,129,709,301),  // KD-A7
+        new Rect(484,108,762,276),  // KD-65
+        new Rect(458,106,710,267),  // KD-85
+        new Rect(438,124,671,318),  // KD-D4
+        new Rect(89,109,313,279),   // TC-RX80ES
+        new Rect(110,115,471,352)   // KX-W602
+    };
+    static boolean hit(int skin,float x,float y){
+        Rect bay=BAYS[skin];
+        return x>=bay.left&&x<bay.right&&y>=bay.top&&y<bay.bottom;
+    }
     private final CassetteCluster deck;
     private final SpectroFace.Face face;
     private final int left,top,width,height,hinge;
@@ -27,17 +43,9 @@ final class DeckDoor {
     DeckDoor(CassetteCluster deck,Bitmap panel){
         this.deck=deck;
         face=deck.face;
-        // Split on the original bezel seams, leaving keys, latches and counters fixed.
-        switch(face.id){
-            case SpectroFace.A7: left=479;top=129;width=230;height=172;break;
-            case SpectroFace.K65:left=484;top=108;width=278;height=168;break;
-            case SpectroFace.K85:left=458;top=106;width=252;height=161;break;
-            case SpectroFace.D4: left=438;top=124;width=233;height=194;break;
-            case SpectroFace.SONY:left=89;top=109;width=224;height=170;break;
-            case SpectroFace.YAMAHA:left=110;top=115;width=361;height=237;break;
-            default: throw new IllegalArgumentException("No door for this face");
-        }
-        hinge=top+height;center=left+width*.5f;horizon=top+height*.28f;
+        Rect bay=BAYS[face.id];
+        left=bay.left;top=bay.top;width=bay.right-left;height=bay.bottom-top;
+        hinge=bay.bottom;center=left+width*.5f;horizon=top+height*.28f;
         door=ClusterKit.bitmap(width,height);
         Canvas layer=new Canvas(door);
         layer.translate(-left,-top);

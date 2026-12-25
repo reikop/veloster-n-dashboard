@@ -12,15 +12,15 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.11 · Six Car Audio decks and trip tracking from the floating window
+## v1.20.12 · Seven cassette decks and 39 Car Audio display modes
 
-[Car update](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.11) · [v1.20.11 notes (Korean)](docs/releases/v1.20.11.md) · [Installers and USB tools](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.10 notes (Korean)](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 26 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Car update](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.12) · [v1.20.12 notes (Korean)](docs/releases/v1.20.12.md) · [Installers and USB tools](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.11](docs/releases/v1.20.11.md) · [v1.20.10 notes (Korean)](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 26 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
-- Open **Screen list → Audio → [26 Car Audio](docs/CAR_AUDIO.md#english)** to choose from six decks. The on-screen knob follows the factory media volume.
-- **Even when only the floating window opens at startup**, the app begins tracking the Taxi meter, ECO totals and drive stats for screens in your favourites. Taxi time, distance and fare keep counting after you tap Home while the floating window runs.
-- **My Apps** no longer offers a navigation keyboard selector. The factory keyboard settings stay as they were.
+- Open **Screen list → Audio → 17 Cassette**. Tap the tape or door to cycle through the original deck and six new designs. Listen for auto-reverse on the same album and tape changes on the new decks.
+- Tap the display in [26 Car Audio](docs/CAR_AUDIO.md#english) to explore 39 modes across six receivers.
+- Tap the active **Cassette** or **Car Audio** tab again to advance one deck. Each screen remembers its own selection.
 
-**New users** can install both apps with one [v1.20.10 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). The dashboard walks you through the Bluetooth patch, phone tethering and OTA updates. After setup, or if you already have v1.19.3 or later, get v1.20.11 under **Phone icon → Settings → App update**. From v1.20.0 the dashboard requests changed sections first and falls back to a full download if necessary. Mobile data charges may apply.
+**New users** can install both apps with one [v1.20.10 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). The dashboard walks you through the Bluetooth patch, phone tethering and OTA updates. After setup, or if you already have v1.19.3 or later, get v1.20.12 under **Phone icon → Settings → App update**. From v1.20.0 the dashboard requests changed sections first and falls back to a full download if necessary. Mobile data charges may apply.
 
 Choose a paired device under **Phone icon → Settings** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The factory Bluetooth has PAN switched off; the same panel offers a Bluetooth patch made on the car from its own factory Bluetooth, removable at any time. [Setup and updates](pan/README.md#english)
 
@@ -90,7 +90,7 @@ On supported vehicles, the dashboard requests tyre temperatures by default from 
 
 ## Screens
 
-Version 1.20.11 includes 26 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+Version 1.20.12 includes 26 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
 Only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.
 
@@ -98,7 +98,7 @@ Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](
 
 The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
 
-The 26 screens below use the **800×480 Android emulator** and the app’s host renderer. Car Audio shows the development build. The screen list and My Apps home show v1.20.11. Driving, music and standings use sample data. Fonts may differ in the car.
+These 26 screens use an **800×480 Android emulator** and the app’s host renderer. Cassette and Car Audio were rendered in v1.20.12. The screen list and My Apps home are unchanged from the v1.20.11 captures. Driving, music and standings use sample data. Fonts may differ in the car.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -109,7 +109,7 @@ The 26 screens below use the **800×480 Android emulator** and the app’s host 
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/11-neon.png" alt="Neon Drive" width="100%"><br><b>11. Neon Drive</b> · Pixel-art drive screen</td><td width="50%" valign="top"><img src="docs/images/screens/en/12-night.png" alt="Night" width="100%"><br><b>12. Night</b> · Night minimal</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/14-hud.png" alt="HUD" width="100%"><br><b>13. HUD</b> · Fighter HUD</td><td width="50%" valign="top"><img src="docs/images/screens/en/15-gcircle.png" alt="G circle" width="100%"><br><b>14. G circle</b> · Friction circle · G trail</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/16-warp.png" alt="Warp" width="100%"><br><b>15. Warp</b> · Starship warp</td><td width="50%" valign="top"><img src="docs/images/screens/en/17-drag.png" alt="Drag" width="100%"><br><b>16. Drag</b> · Starting lights, 0–100 km/h, rpm and shift times</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/en/18-cassette.png" alt="Cassette" width="100%"><br><b>17. Cassette</b> · Album cover, moving tape and playback counter · 32-band spectrum and VU/peak meters</td><td width="50%" valign="top"><img src="docs/images/screens/en/19-show.png" alt="Show" width="100%"><br><b>18. Show</b> · Powerband · boost · G circle</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/en/18-cassette.png" alt="Cassette" width="100%"><br><b>17. Cassette</b> · Seven decks, album art and transport sounds</td><td width="50%" valign="top"><img src="docs/images/screens/en/19-show.png" alt="Show" width="100%"><br><b>18. Show</b> · Powerband · boost · G circle</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/20-circuit.png" alt="Circuit" width="100%"><br><b>19. Circuit</b> · Circuit map · lap times</td><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d.png" alt="My Car" width="100%"><br><b>20. My Car</b> · 3D model with live lamps and steering</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d-doors.png" alt="My Car" width="100%"><br><b>20. My Car</b> · doors and bonnet open (test buttons)</td><td width="50%" valign="top"><img src="docs/images/screens/en/21-car3d-hatch.png" alt="My Car" width="100%"><br><b>20. My Car</b> · right doors and hatch open (test buttons)</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-1.png" alt="Twin pods" width="100%"><br><b>21. Retro</b> · Twin pods (tap right for the next style, left for the previous)</td><td width="50%" valign="top"><img src="docs/images/screens/en/22-retro-2.png" alt="Green arcs" width="100%"><br><b>21. Retro</b> · Green arcs</td></tr>
@@ -120,7 +120,7 @@ The 26 screens below use the **800×480 Android emulator** and the app’s host 
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/23-apex-engine.png" alt="N APEX · Engine" width="100%"><br><b>22. N APEX</b> · Engine</td><td width="50%" valign="top"><img src="docs/images/screens/en/23-apex-tyres.png" alt="N APEX · Tyres" width="100%"><br><b>22. N APEX</b> · Tyres</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/24-racer.png" alt="DF Gauge" width="100%"><br><b>23. DF Gauge</b> · One to three full-screen dials</td><td width="50%" valign="top"><img src="docs/images/screens/en/24-racer-editor.png" alt="DF Gauge" width="100%"><br><b>23. DF Gauge</b> · Style, lighting and ceremony</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/25-eco.png" alt="ECO" width="100%"><br><b>24. ECO</b> · Relative economy and trip fuel cost</td><td width="50%" valign="top"><img src="docs/images/screens/en/26-namp.png" alt="Retro Audio" width="100%"><br><b>25. Retro Audio</b> · Spectrum, playlist and ten-band EQ</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/car-audio/night-en.png" alt="Car Audio" width="100%"><br><b>26. Car Audio</b> · Six decks with factory volume control</td><td width="50%" valign="top"><img src="docs/images/car-audio/menu-en.png" alt="Screen list with Car Audio selected" width="100%"><br><b>Screen list · Audio group</b></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/car-audio/night-en.png" alt="Car Audio" width="100%"><br><b>26. Car Audio</b> · Six decks, 39 display modes and factory volume control</td><td width="50%" valign="top"><img src="docs/images/car-audio/menu-en.png" alt="Screen list with Car Audio selected" width="100%"><br><b>Screen list · Audio group</b></td></tr>
 </table>
 
 Two-digit screen numbers stay the same when you reorder the list. **Performance** pairs a tachometer with a speedometer. **Night** shows engine speed as a dim arc around the speed readout. **Retro** pairs nine digital clusters with period interiors, from walnut and brass to smoked glass. Tap the right half for the next style or the left half for the previous one.
@@ -218,10 +218,10 @@ Open the [Audio group](docs/CAR_AUDIO.md#english) in the screen list for Cassett
 
 ![Blue McIntosh RMS and peak meters and the factory volume control](docs/images/car-audio/mcintosh-en.png)
 
-Swipe horizontally or tap **1–6** to try [six designs](docs/CAR_AUDIO.md#english), starting with **NIGHTWAVE 990**. The meters respond to live audio from USB, Bluetooth or iPod when the vehicle provides a signal. The dashboard remembers your last deck and each deck’s display mode and lighting color.
+Tap the active Car Audio tab, swipe horizontally or tap **1–6** to try [six designs](docs/CAR_AUDIO.md#english), starting with **NIGHTWAVE 990**. The meters respond to live audio from USB, Bluetooth or iPod when the vehicle provides a signal. The dashboard remembers your last deck and each deck’s display mode and lighting color.
 
-- **In the v1.20.11 release**, tap the analyzer on any deck to cycle through 32-band bars, mirrored bars and twin meters.
-- **In the development build**, [each deck has its own display options](docs/CAR_AUDIO.md#changing-displays-in-the-development-build). Choose from ten patterns on the left of NIGHTWAVE, or select S.A Scan on Kenwood to cycle automatically. McIntosh keeps its twin meters while the lower display switches between track information and the clock.
+- Tap the display to advance one mode. The three shared modes from v1.20.11 map to a similar pattern or the first option for each deck.
+- [Each deck has its own display options](docs/CAR_AUDIO.md#changing-displays). Choose from ten patterns on the left of NIGHTWAVE, or select S.A Scan on Kenwood to cycle automatically. McIntosh keeps its twin meters while the lower display switches between track information and the clock.
 
 Turn the left knob by tracing its rim or drag vertically from its centre to adjust the factory media volume. Kenwood uses the left up/down keys. **VOL --** means the media volume is unavailable. **MUTE** indicates factory mute. Hold the display for at least 0.6 seconds and release to change the illumination. Volume control is pending in-car testing.
 
@@ -255,9 +255,19 @@ Jet-Audio always shows a 32-band spectrum. Tap the Winamp waveform to switch bet
 
 ### Cassette and Taxi
 
-**Cassette** requests the current track when you open or return to the deck. It picks one of 14 colour families when the source supplies cover art. When the track changes on the same album, the cassette stays in place. The reels pause briefly as the title and A/B indicator change, then reverse. Tape winds onto the right reel on side A and the left reel on side B. Auto-reverse is a visual effect and keeps audio playback uninterrupted. When the album changes, the tape lifts out and the new one slides in on side A once its cover is ready. If an album name is missing, the deck compares the cover images. It uses a plain cassette when the head unit reports no cover or the image cannot be decoded.
+On **17 Cassette**, tap the tape, door or active Cassette tab for the next deck. Swipe left to advance or right to go back. You start on the original deck. The app remembers your choice. Each new deck shows track information and available cover art along the bottom.
 
-The right panel shows a 32-band spectrum and two meters. When USB, Bluetooth or iPod playback data is available, the left needle shows RMS level and the right holds peaks for 0.1 seconds. The upper half of the peak dial spans −6 to 0 dB. The red lamps light at −6 dB for RMS and −1 dB for peaks. Both use dB relative to the capture range of the single waveform supplied by the head unit. The meters show `— dB` when that waveform is unavailable.
+On the same album, the reels pause and reverse with a mechanical click as the side changes. Music keeps playing. On the six new decks, an album change opens the door toward you and removes the tape. When artwork is ready, the next tape goes in on side A and the door closes. Each of the four movements has its own sound. The original deck keeps its vertical animation. **Settings → Sound → Effects volume** defaults to 70%. Setting it to zero silences other effects too.
+
+The deck picks one of 14 colour families from the cover. It compares covers if album names are missing and uses a plain tape when artwork is unavailable.
+
+<table>
+<tr><td width="50%"><img src="docs/images/cassette/KD-A7-en.png" alt="KD-A7" width="100%"><br><b>JVC KD-A7</b></td><td width="50%"><img src="docs/images/cassette/KD-65-en.png" alt="KD-65" width="100%"><br><b>JVC KD-65</b></td></tr>
+<tr><td width="50%"><img src="docs/images/cassette/KD-85-en.png" alt="KD-85" width="100%"><br><b>JVC KD-85</b></td><td width="50%"><img src="docs/images/cassette/KD-D4-en.png" alt="KD-D4" width="100%"><br><b>JVC KD-D4</b></td></tr>
+<tr><td width="50%"><img src="docs/images/cassette/TC-RX80ES-en.png" alt="TC-RX80ES" width="100%"><br><b>Sony TC-RX80ES</b></td><td width="50%"><img src="docs/images/cassette/KX-W602-en.png" alt="KX-W602" width="100%"><br><b>Yamaha KX-W602</b></td></tr>
+</table>
+
+On the original deck, the right panel shows a 32-band spectrum and two meters. When USB, Bluetooth or iPod playback data is available, the left needle shows RMS level and the right holds peaks for 0.1 seconds. The upper half of the peak dial spans −6 to 0 dB. The red lamps light at −6 dB for RMS and −1 dB for peaks. Both use dB relative to the capture range of the single waveform supplied by the head unit. The meters show `— dB` when that waveform is unavailable.
 
 **Taxi** starts a ride at launch when pinned. To turn off automatic rides, move Taxi below the favourites line or hide it in **Settings → Screens**. This stops the meter and fare region lookups. The app also stops listening for GPS fixes when neither Circuit nor its live phone view needs them. Below the line, Taxi starts a new ride each time you open it. It runs two estimates together using the Korean region at departure and the Tokyo tariff. Switch between KR and JP without losing the distance, time or fares. Payment finalises both amounts. Vacant or Cancel clears both.
 
@@ -317,7 +327,7 @@ _The 800×624 emulator captures show the full scrollable text._
 2. Pair your phone in the factory Bluetooth settings. On iPhone, enable **Settings → Personal Hotspot → Allow Others to Join**; on Android, enable **Bluetooth tethering**. Select the phone in the dashboard's **connection settings** and check that the internet is connected. The selected phone connects at ignition; automatic connection can be turned off there. Mobile data charges may apply.
 3. Open **connection settings → App update**, read the release notes and choose **Download**. Once downloaded, park with the engine running and tap **Install now**. Automatic download still requires you to choose installation. Without internet, use **My Apps → USB update**.
 
-Use **My Apps → USB update** for an offline [USB update](docs/USB_UPDATE.md) from v1.15.0 or later. Get the Windows or macOS USB tool from the [full release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). To prepare the stick manually, download only `vn-usb-update.zip` from [v1.20.11](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.11). The other two files are signed notes for the car (`vn-release-notes.bin`) and checksums (`SHA256SUMS.txt`).
+Use **My Apps → USB update** for an offline [USB update](docs/USB_UPDATE.md) from v1.15.0 or later. Get the Windows or macOS USB tool from the [full release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). To prepare the stick manually, download only `vn-usb-update.zip` from [v1.20.12](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.12). The other two files are signed notes for the car (`vn-release-notes.bin`) and checksums (`SHA256SUMS.txt`).
 
 Removing, diagnostics files and troubleshooting: [owner install guide (Korean)](INSTALL.md) · [ADB connection](docs/ADB_EN.md) · [installer details](installer/README.md)
 

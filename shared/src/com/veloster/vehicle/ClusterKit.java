@@ -106,9 +106,13 @@ abstract class ClusterKit {
     static Bitmap opaqueBitmap(int w,int h){return Bitmap.createBitmap(w,h,Bitmap.Config.RGB_565);}
     /** Decode directly to the compact format. The caller owns the input stream. */
     static Bitmap decodeOpaque(java.io.InputStream in,boolean mutable)throws java.io.IOException{
+        return decodeOpaque(in,mutable,true);
+    }
+    /** Deck BMPs are already dithered to RGB565 during export. */
+    static Bitmap decodeOpaque(java.io.InputStream in,boolean mutable,boolean dither)throws java.io.IOException{
         BitmapFactory.Options opts=new BitmapFactory.Options();
         opts.inMutable=mutable;
-        opts.inDither=true;
+        opts.inDither=dither;
         opts.inPreferredConfig=Bitmap.Config.RGB_565;
         return BitmapFactory.decodeStream(in,null,opts);
     }

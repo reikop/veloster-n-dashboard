@@ -1014,10 +1014,40 @@ public final class VehicleDash extends View implements Runnable {
             }});
         }},"NMode-track-control").start();
     }
+    private boolean deckRelease(float x,float y,boolean tap,boolean held){
+        boolean cassette=page==DashboardPage.CASSETTE;
+        boolean armed=(cassette?cassetteGesture:carAudioGesture)&&ampActive&&!blocked;
+        cassetteGesture=carAudioGesture=false;
+        if(y<52){
+            // Only a tap on the already active tab cycles decks. Other header actions stay with the strip.
+            if(!armed||!tap||DashboardPage.tap(downX,downY,x,y,tabScroll)!=page)return false;
+        }else if(!armed||downY<52)return true;
+        if(cassette)cassetteRelease(x,y,tap);
+        else carAudioRelease(x,y,tap,held);
+        return true;
+    }
+    private void cassetteRelease(float x,float y,boolean tap){
+        CassetteCluster deck=renderer.deck();
+        int previous=deck.skin();
+        if(y<52)deck.nextSkin();
+        else if(tap){
+            if(!renderer.screenTap(page,x,y,downX,downY))return;
+        }else if(!deck.swipe(x-downX,y-downY))return;
+        if(deck.skin()!=previous){
+            ui().edit().putInt("cassette_skin",deck.skin()).apply();
+        }else{
+            int cue=CassetteCluster.cue;CassetteCluster.cue=0;
+            if(cue!=0&&resumed&&beep!=null&&CassetteCluster.clickSound)beep.playCassette(mix(),cue,fxVol/100f);
+            int kc=CassetteCluster.consumeKeyCmd();
+            if(kc==-1||kc==1)requestMedia(kc);else if(kc!=0)requestMedia(0);
+        }
+        invalidate();
+    }
     private void carAudioRelease(float x,float y,boolean tap,boolean held){
         CarAudioCluster audio=renderer.carAudio();
         long previous=audio.layout();
-        if(tap){
+        if(y<52)audio.nextSkin();
+        else if(tap){
             if(!(held&&audio.illuminationHold(downX,downY))&&!renderer.screenTap(page,x,y,downX,downY))return;
             int command=audio.consume();
             if(command!=NAmpCluster.NONE)requestMedia(command);
@@ -1071,9 +1101,9 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(event.getAction()==MotionEvent.ACTION_DOWN) {
             removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);touching=true;downX=x;downY=y;
-            cassetteGesture=page==DashboardPage.CASSETTE&&ampActive&&!settings&&!listOpen&&!blocked&&y>=52;
-            carAudioGesture=page==DashboardPage.CAR_AUDIO&&ampActive&&!settings&&!listOpen&&!blocked&&y>=52;
-            volumeGesture=carAudioGesture&&renderer.carAudio().knob.begin(renderer.carAudio().skin,x,y);
+            cassetteGesture=page==DashboardPage.CASSETTE&&ampActive&&!settings&&!listOpen&&!blocked;
+            carAudioGesture=page==DashboardPage.CAR_AUDIO&&ampActive&&!settings&&!listOpen&&!blocked;
+            volumeGesture=carAudioGesture&&y>=52&&renderer.carAudio().knob.begin(renderer.carAudio().skin,x,y);
             if(volumeGesture){
                 volumeRoute=avVolume.reading();
                 carAudioGesture=touching=tabDrag=catDrag=false;
@@ -1126,23 +1156,8 @@ public final class VehicleDash extends View implements Runnable {
         removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);tabDrag=false;catDrag=false;
         boolean tap=touching && Math.abs(x-downX)<16 && Math.abs(y-downY)<16;
         touching=false;
-        if(page==DashboardPage.CASSETTE&&!settings&&!listOpen&&y>=52){
-            boolean armed=cassetteGesture&&ampActive&&!blocked;
-            cassetteGesture=false;
-            if(!armed)return true;
-            if(!tap){
-                if(renderer.deck().swipe(x-downX,y-downY)){
-                    ui().edit().putInt("cassette_skin",renderer.deck().skin()).apply();
-                    invalidate();
-                }
-                return true;
-            }
-        }
-        if(page==DashboardPage.CAR_AUDIO&&!settings&&!listOpen&&y>=52){
-            if(carAudioGesture&&ampActive&&!blocked)carAudioRelease(x,y,tap,event.getEventTime()-event.getDownTime()>=600);
-            carAudioGesture=false;
-            return true;
-        }
+        if((page==DashboardPage.CASSETTE||page==DashboardPage.CAR_AUDIO)&&!settings&&!listOpen
+                &&deckRelease(x,y,tap,event.getEventTime()-event.getDownTime()>=600))return true;
         if(racer&&(full||y>=52)){
             if(tap&&!blocked&&(full||downY>=52)&&renderer.racer().tap(x,y,downX,downY)){
                 playSoundEffect(android.view.SoundEffectConstants.CLICK);invalidate();
@@ -1187,12 +1202,6 @@ public final class VehicleDash extends View implements Runnable {
                 if(ampLayout!=renderer.amp().layout())saveAmp();
                 int command=renderer.amp().consume();
                 if(command!=NAmpCluster.NONE)requestMedia(command);
-            }
-            if(page==DashboardPage.CASSETTE){
-                int cue=CassetteCluster.cue;CassetteCluster.cue=0;
-                if(cue!=0&&resumed&&beep!=null&&CassetteCluster.clickSound)beep.playCassette(mix(),cue,fxVol/100f);
-                int kc=CassetteCluster.consumeKeyCmd();
-                if(kc==-1||kc==1)requestMedia(kc);else if(kc!=0)requestMedia(0);
             }
             if(page==DashboardPage.ECO){
                 playSoundEffect(android.view.SoundEffectConstants.CLICK);

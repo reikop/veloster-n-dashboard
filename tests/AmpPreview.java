@@ -118,11 +118,15 @@ public final class AmpPreview {
         android.graphics.Bitmap cover=android.graphics.Bitmap.createBitmap(48,24,android.graphics.Bitmap.Config.ARGB_8888);
         cover.eraseColor(0xff0066dd);
         int[] commands={-1,0,1,5,5,0};
+        android.graphics.Bitmap panel=null;
         for(int i=0;i<keys.length;i++){
             long time=2000+2000*i;
             check(deck.swipe(-160,24)&&deck.skin()==i+1);
+            check(panel==null||panel.isRecycled());
             state.playback(2,1);input.accept(fft,pcm,44100,time);
             Canvas active=frame(renderer,state,480,time);
+            panel=EntryChecks.checkLayer(renderer,"cassette","panel",android.graphics.Bitmap.Config.RGB_565);
+            check(panel.getWidth()==800&&panel.getHeight()==428);
             check(active.texts.contains("Night Drive")&&active.texts.contains("PLAY"));
             check(i==5?deck.bank==null:deck.bank.levels.length==(i==0?7:5));
             check(active.texts.contains("네온시티")&&active.texts.contains("C 60"));
@@ -182,6 +186,17 @@ public final class AmpPreview {
         check(deck.swipe(74,0)&&deck.skin()==6);
         deck.restore(-1);check(deck.skin()==0);
         deck.restore(1);deck.restore(7);check(deck.skin()==0);
+        // One tap on the mounted cassette advances one model without a transport key or sound.
+        int[][] tapes={{209,180},{594,211},{624,185},{584,190},{554,203},{201,188},{290,190}};
+        CassetteCluster.cue=0;
+        for(int i=0;i<tapes.length;i++){
+            int x=tapes[i][0],y=tapes[i][1];
+            check(!renderer.screenTap(page,715,410)&&deck.skin()==i);
+            check(renderer.screenTap(page,x+2,y-1,x,y)&&deck.skin()==(i+1)%tapes.length);
+            check(CassetteCluster.consumeKeyCmd()==0&&CassetteCluster.cue==0);
+            check(frame(renderer,state,480,14200+i*40).texts.contains("Reprise"));
+            check(deck.takeTransportCue()==0);
+        }
         renderer.trim(-1);CassetteCluster.cue=0;
     }
     private static void hinge(Canvas frame,int[] bounds,int layers){
@@ -250,6 +265,12 @@ public final class AmpPreview {
             Canvas shut=frame(r,state,480,4240);
             check(shut.meshes.isEmpty()&&!r.tapeNeedsFrame()&&shut.texts.contains("Three"));
             check(android.graphics.BitmapFactory.reads==reads);
+            // Both ends must be inside the bezel, including on decks with the keys directly below.
+            int x=doors[i][0]+5,y=doors[i][3];
+            check(!r.screenTap(page,x,y-2,x,y+2)&&!r.screenTap(page,x,y+2,x,y-2));
+            check(r.deck().skin()==i+1);
+            check(r.screenTap(page,x,y-2)&&r.deck().skin()==(i+2)%7);
+            r.deck().restore(i+1);
             if(i==5){
                 raised.write(folder+"/cassette-hinged-out.png");
                 empty.write(folder+"/cassette-hinged-open.png");

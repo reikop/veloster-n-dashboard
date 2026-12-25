@@ -2010,6 +2010,13 @@ public class BitmapFactory {
   }
   java.awt.image.BufferedImage data=javax.imageio.ImageIO.read(in);
   if(data==null)return null;
+  if(compact&&in instanceof android.content.res.AssetManager.Asset){
+   String path=((android.content.res.AssetManager.Asset)in).path;
+   if(path.startsWith("deck/")||path.startsWith("car-audio/")){
+    if(!path.endsWith(".bmp")||opts.inDither||data.getType()!=java.awt.image.BufferedImage.TYPE_USHORT_565_RGB)
+     throw new AssertionError("Expected pre-dithered RGB565 artwork for "+path);
+   }
+  }
   if(compact){
    if(data.getColorModel().hasAlpha())throw new AssertionError("16-bit decode would lose alpha");
    Bitmap b=Bitmap.createBitmap(data.getWidth(),data.getHeight(),opts.inPreferredConfig);

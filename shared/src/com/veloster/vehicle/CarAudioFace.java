@@ -86,9 +86,10 @@ abstract class CarAudioFace extends ClusterKit {
     private Bitmap readPanel(){
         if(assets==null)return null;
         try{
-            InputStream in=assets.open("car-audio/"+deck.name+".jpg");
+            InputStream in=assets.open("car-audio/"+deck.name+".bmp");
             try{
-                Bitmap b=decodeOpaque(in,true);
+                // Illumination and printed legends are applied to the decoded panel in place.
+                Bitmap b=decodeOpaque(in,true,false);
                 if(b!=null&&(b.getWidth()!=800||b.getHeight()!=428))return recycle(b);
                 return b;
             }finally{in.close();}
