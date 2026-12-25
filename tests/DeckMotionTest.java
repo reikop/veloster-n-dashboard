@@ -22,7 +22,9 @@ public final class DeckMotionTest {
         l=m.leftAngle;r=m.rightAngle;
         for(int time:new int[]{1240,1300,1330,1400,1420}){
             assert m.selectTrack(time,!m.sideB,first)==(time>=1330);
+            assert m.atReverseBrake(time)==(time==1240);
             m.update(time,tracks.snapshot(time),true);
+            assert !m.atReverseBrake(time);
             assert m.sideB==(time>=1330)&&m.reversing();
             assert m.playing&&m.wound==0&&m.rightPack>.99f;
             close(m.leftAngle,l);close(m.rightAngle,r);
@@ -42,6 +44,7 @@ public final class DeckMotionTest {
         m.update(1800,tracks.snapshot(1800),true);
         close(m.rightPack,second);
         assert m.selectTrack(2450,true,second)&&!m.sideB&&!m.reversing();
+        assert !m.atReverseBrake(2450);
         m.update(2450,tracks.snapshot(2450),true);
         close(m.rightPack,second);
         assert m.selectTrack(2500,false,second)&&!m.sideB;
@@ -50,7 +53,7 @@ public final class DeckMotionTest {
         close(m.wound,.5f);close(m.rightPack,.9f);
         assert !m.selectTrack(2600,true,m.rightPack);
         m.newTape();
-        assert !m.sideB&&!m.reversing();
+        assert !m.sideB&&!m.reversing()&&!m.atReverseBrake(2740);
         m.update(2650,tracks.snapshot(2650),true);
         close(m.rightPack,.5f);
     }

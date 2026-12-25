@@ -54,7 +54,7 @@ final class ShiftBeep implements Runnable {
     void play(EngineSound onPath,int sound,float vol){
         int s=Math.max(0,Math.min(SOUNDS.length-1,sound));
         if(onPath!=null){onPath.mixBeep(pcmMix(s),vol);return;}
-        if(busy)return;
+        if(busy){interruptTransport(pcm(s),vol);return;}
         busy=true;this.sound=s;this.own=pcm(s);this.vol=Math.max(0,Math.min(2,vol));new Thread(this,"shift-beep").start();
     }
     /** A coin hitting the road on the 에코 screen: 10, 100 or 500 won, light to heavy. Same paths as play(); a clink
@@ -70,26 +70,52 @@ final class ShiftBeep implements Runnable {
      *  loudness of a Walkman key recording ("Sony Walkman - Sound Effect-", The Computer Corner, YouTube; no licence stated):
      *  the timing and colour follow it, the waveform is new noise. The owner chose them (2026-11-10). */
     static final int LATCH=1,UP=2,TAP=3;
-    private static final String[] CASSETTE_RAW={null,"cassette_latch","cassette_up","cassette_tap"};
-    private static final short[][] CASSETTE=new short[4][],CASSETTE_MIX=new short[4][];
+    // Sound foley for the four exchange events and the auto-reverse solenoid.
+    static final int EJECT=4,WITHDRAW=5,INSERT=6,SHUT=7,REVERSE=8;
+    private static final String[] CASSETTE_RAW={null,"cassette_latch","cassette_up","cassette_tap",
+        "cassette_eject","cassette_withdraw","cassette_insert","cassette_shut","cassette_reverse"};
+    private static final short[][] CASSETTE=new short[CASSETTE_RAW.length][],CASSETTE_MIX=new short[CASSETTE_RAW.length][];
     /** Loads the samples once (the own-track copy with the 60 ms lead the alarm path needs, and an 11.025 kHz copy for the mix). */
-    static synchronized void loadCassette(Context c){
-        for(int k=1;k<4;k++){if(CASSETTE[k]!=null)continue;
+    static void loadCassette(Context c){loadSamples(c,LATCH,TAP);}
+    static void loadTransport(Context c){loadSamples(c,EJECT,REVERSE);}
+    private static synchronized void loadSamples(Context c,int first,int last){
+        for(int k=first;k<=last;k++){if(CASSETTE[k]!=null)continue;
             try{int id=c.getResources().getIdentifier(CASSETTE_RAW[k],"raw",c.getPackageName());if(id==0)continue;
                 java.io.InputStream in=c.getResources().openRawResource(id);java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();
                 try{byte[] buf=new byte[4096];int r;while((r=in.read(buf))>0)b.write(buf,0,r);}finally{in.close();}
-                byte[] d=b.toByteArray();int n=d.length/2,lead=Math.round(RATE*0.06f);short[] own=new short[lead+n],mix=new short[n/2];
+                byte[] d=b.toByteArray();int n=d.length/2,lead=Math.round(RATE*0.06f);short[] own=new short[lead+n];
+                // Transport peaks are aligned to the visual frames including the 60 ms lead on both paths.
+                int start=k>=EJECT?0:lead;
+                short[] mix=new short[(own.length-start)/2];
                 for(int q=0;q<n;q++)own[lead+q]=(short)((d[2*q]&255)|(d[2*q+1]<<8));
-                for(int q=0;q<mix.length;q++)mix[q]=(short)((own[lead+2*q]+own[lead+2*q+1])/2);   // 22.05 -> 11.025 kHz, pair average
+                for(int q=0;q<mix.length;q++)mix[q]=(short)((own[start+2*q]+own[start+2*q+1])/2);   // 22.05 -> 11.025 kHz, pair average
                 CASSETTE[k]=own;CASSETTE_MIX[k]=mix;
             }catch(Exception e){android.util.Log.w("VehicleDash","Cassette sound "+CASSETTE_RAW[k]+" not loaded",e);}}
     }
-    /** Plays a 카세트 key sound (LATCH, UP, TAP) on the same paths as playCoin(). Nothing if the samples did not load. */
-    void playCassette(EngineSound onPath,int kind,float vol){
-        if(kind<1||kind>3||CASSETTE[kind]==null)return;
-        if(onPath!=null){onPath.mixBeep(CASSETTE_MIX[kind],vol);return;}
+    private Thread transportWorker;
+    private short[] alert;
+    private float alertGain;
+    // The same hardware path carries alerts. Cut a transport effect short and hand
+    // the path to the alert only after the old AudioTrack has been released.
+    private synchronized boolean interruptTransport(short[] pcm,float gain){
+        if(transportWorker==null||alert!=null)return false;
+        alert=pcm;alertGain=Math.max(0,Math.min(2,gain));
+        transportWorker.interrupt();
+        return true;
+    }
+    synchronized void playCassette(EngineSound onPath,int kind,float vol){
+        if(kind<1||kind>=CASSETTE.length||CASSETTE[kind]==null||vol<=0)return;
+        boolean transport=kind>=EJECT;
+        if(onPath!=null){
+            if(transport)onPath.mixTransport(CASSETTE_MIX[kind],vol);
+            else onPath.mixBeep(CASSETTE_MIX[kind],vol);
+            return;
+        }
         if(busy)return;
-        busy=true;this.own=CASSETTE[kind];this.vol=Math.max(0,Math.min(2,vol));new Thread(this,"cassette-key").start();
+        busy=true;own=CASSETTE[kind];this.vol=Math.min(2,vol);
+        Thread worker=new Thread(this,transport?"cassette-transport":"cassette-key");
+        if(transport)transportWorker=worker;
+        worker.start();
     }
     // Separate from the configurable shift alert list. Amber, green, then the two-note red light.
     private static final double[][][] DRAG_NOTES={
@@ -146,7 +172,7 @@ final class ShiftBeep implements Runnable {
     boolean playChime(EngineSound onPath,int sound,float vol){
         int s=Math.max(0,Math.min(CHIMES.length-1,sound));
         if(onPath!=null){onPath.mixBeep(chimePcm(s,true),vol);return true;}
-        if(busy)return false;
+        if(busy)return interruptTransport(chimePcm(s,false),vol);
         busy=true;this.own=chimePcm(s,false);this.vol=Math.max(0,Math.min(2,vol));new Thread(this,"speed-chime").start();return true;
     }
     /** Inharmonic partials (Hz, amplitude, decay ms) per coin, one strike per contact: the small
@@ -204,7 +230,21 @@ final class ShiftBeep implements Runnable {
     private static double square(double ph){double s=0;for(int k=1;k<=9;k+=2)s+=Math.sin(k*ph)/k;return s*4/Math.PI*.9;}
     /** Own-track path (the engine sound is not on the alarm channel): open the alarm path, play the static PCM at vol, close it. */
     public void run(){
-        AudioTrack track=null;Object router=null;short[] pcm=own;float v=vol;
+        short[] clip=own;float gain=vol;
+        try{
+            if(!Thread.interrupted())playTrack(clip,gain);
+        }finally{
+            synchronized(this){
+                transportWorker=null;
+                if(alert!=null){
+                    own=alert;vol=alertGain;alert=null;
+                    new Thread(this,"cassette-alert").start();
+                }else busy=false;
+            }
+        }
+    }
+    private void playTrack(short[] pcm,float v){
+        AudioTrack track=null;Object router=null;
         if(v>1){short[] c=new short[pcm.length];   // AudioTrack gain stops at 1: scale a copy (the PCM is shared) and clip, like the engine stream
             for(int i=0;i<c.length;i++)c[i]=(short)Math.max(-32768,Math.min(32767,Math.round(pcm[i]*v)));pcm=c;v=1;}
         try{
@@ -220,7 +260,6 @@ final class ShiftBeep implements Runnable {
         finally{
             if(track!=null){try{track.stop();}catch(IllegalStateException ignored){/* never started */}track.release();}
             if(router!=null)EngineSound.endMicom(router,MICOM_ALARM);
-            busy=false;
         }
     }
 }

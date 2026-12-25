@@ -13,20 +13,25 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /** The tape follows the transport. The meters and spectrum follow its playback session. */
-final class CassetteCluster extends ClusterKit {
+final class CassetteCluster extends SpectroFace {
     @Override boolean showsMusic(){return true;}   // the label is the track
     private static final int VF=0xff5effc0,VF_OFF=0xff0b2a20,INK=0xff1f3a8a,FACE=0xffefe3c2;
     private static final float LEFT=166,RIGHT=380,AXIS=199;
     private final DeckMotion motion=new DeckMotion();
-    boolean needsFrame(){return motion.playing||stage==UP||stage==DOWN||motion.reversing();}
+    private DeckDoor door;
+    private boolean hinged,dropPending;
+    private void releaseDoor(){
+        if(door!=null){door.release();door=null;}
+    }
+    boolean needsFrame(){return dropPending||now<tapUntil||motion.playing||stage==UP||stage==DOWN||motion.reversing();}
     AmpSpectrum spectrum;
-    private final float[] bars=new float[AmpSpectrum.BANDS],caps=new float[AmpSpectrum.BANDS],db=new float[2];
+    private final float[] bars=new float[AmpSpectrum.BANDS],caps=new float[AmpSpectrum.BANDS];
     int session(){return motion.playing&&music!=null?AmpSpectrum.session(music.source):0;}
+    private android.content.res.AssetManager deckAssets;
     private Bitmap shell,pocket,meter,key,display,meterFace,panel;
     private Bitmap tapeWindow;
     private Canvas tapeCanvas;
     private int leftSize,rightSize;
-    private final Paint coverPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     float entryPhase=1;
     private final Shader window=new LinearGradient(0,167,0,231,
         new int[]{0xb5000000,0x27ffe1c5,0x00ffffff,0x1bfcd3ad,0x91000000},
@@ -34,6 +39,7 @@ final class CassetteCluster extends ClusterKit {
 
     // Source artwork is shared by the two meters and all five keys.
     void load(Context context){
+        deckAssets=context.getAssets();
         if(shell==null)shell=read(context,"tape");
         if(pocket==null){
             pocket=read(context,"well");
@@ -51,30 +57,68 @@ final class CassetteCluster extends ClusterKit {
             finally{stream.close();}
         }catch(IOException e){android.util.Log.w("Cassette","Cannot load "+name,e);return null;}
     }
+    private Bitmap readPanel(){
+        if(deckAssets==null)return null;
+        try{
+            InputStream stream=deckAssets.open("deck/"+face.model+".png");
+            try{return decodeOpaque(stream,false);}
+            finally{stream.close();}
+        }catch(IOException e){android.util.Log.w("Cassette","Cannot load "+face.model,e);return null;}
+    }
     @Override void trim(){
-        super.trim();
+        super.trim();deckAssets=null;releaseDoor();hinged=dropPending=false;transportCue=0;
         pocket=recycle(pocket);shell=recycle(shell);meter=recycle(meter);key=recycle(key);display=recycle(display);
         panel=recycle(panel);meterFace=recycle(meterFace);spectrum=null;
         tapeCanvas=null;tapeWindow=recycle(tapeWindow);
         printed=recycle(printed);palette=null;tapeArt=sampled=null;music=mounted=target=null;
-        stage=SEATED_TAPE;lift=0;coverLoading=false;motion.reset();
+        stage=SEATED_TAPE;lift=0;coverLoading=false;motion.reset();tapUntil=0;tapKey=-1;
     }
-    /** 카세트 찰칵 소리 switch (설정 → 사운드). The click fires only when a key is pressed on screen — never on play/track
-     *  changes coming from the phone (those arrive as 재생 중인 곡 없음 then the new track, which clicked twice and grated). */
+    // Touch clicks and mechanical cues are separate. A transient blank title is neither.
     static volatile boolean clickSound=true;
     static volatile int cue;      // ShiftBeep.LATCH/UP/TAP, set by a key press; VehicleDash plays and clears it
     static volatile int keyCmd;   // the media command a pressed key asks VehicleDash to send: -1 prev, 1 next, 2/5 playback toggle
     static int consumeKeyCmd(){int k=keyCmd;keyCmd=0;return k;}
     private long tapUntil;private int tapKey=-1;
+    private int skin;
+    int skin(){return skin;}
+    void restore(int next){
+        if(next<0||next>=FACE_COUNT)next=0;
+        if(skin==next)return;
+        releaseDoor();
+        skin=next;
+        selectFace(next);
+        panel=recycle(panel);
+        tapKey=-1;tapUntil=0;
+    }
+    boolean swipe(float dx,float dy){
+        if(Math.abs(dx)<64||Math.abs(dx)<1.6f*Math.abs(dy))return false;
+        restore((skin+(dx<0?1:FACE_COUNT-1))%FACE_COUNT);
+        return true;
+    }
     // The decoder owns tapeArt. We own only the cached print, never the cover itself.
     private Bitmap tapeArt,printed;
     private TapePalette palette;
     private static final int SEATED_TAPE=0,UP=1,EMPTY=2,DOWN=3;
     private static final long RAISE_MS=320,EMPTY_MS=240;
-    private int stage;
+    private int stage,transportCue;
+    int takeTransportCue(){int value=transportCue;transportCue=0;return value;}
+    // Edge triggers in the actual transport motion, including any wait for artwork.
+    // Ignore stale events after a long frame. Never schedule a later sound on a timer.
+    private int crossing(int previous,float before){
+        if(stage==SEATED_TAPE&&music!=null&&!music.title.isEmpty()&&motion.atReverseBrake(now))
+            return ShiftBeep.REVERSE;
+        if(!hinged||skin==0)return 0;
+        if(stage==UP){
+            if(previous==SEATED_TAPE&&lift==0)return ShiftBeep.EJECT;
+            if(before<.50f&&lift>=.50f&&lift<.63f)return ShiftBeep.WITHDRAW;
+        }else if(stage==DOWN){
+            if(before>.85f&&lift<=.85f&&lift>.72f)return ShiftBeep.INSERT;
+            if(before>.24f&&lift<=.24f&&lift>.12f)return ShiftBeep.SHUT;
+        }
+        return 0;
+    }
     private long stageAt,trackAt;
     private float lift,liftFrom,mountedPack;
-    boolean coverLoading;
     private MediaState.Snapshot mounted,target;
     private Bitmap sampled;
     private final int[] swatch=new int[32*32],mountedPixels=new int[32*32];
@@ -82,18 +126,46 @@ final class CassetteCluster extends ClusterKit {
     @Override protected void draw(Canvas c){
         boolean known=music!=null&&music.hasProgress();
         boolean has=music!=null&&(!music.title.isEmpty()||music.positionMs>=0||music.playState==1);
+        int previous=stage;
+        float before=lift;
         updateTape(has?music:null);
+        transportCue=crossing(previous,before);
         float entryLift=DeckMotion.insertionLift(entryPhase*DashMotion.ENTRY_MS);
         motion.update(now,has?music:null,entryLift==0&&stage==SEATED_TAPE&&(mounted==music||motion.reversing()));
-        String[] scale=spectrum!=null&&session()==spectrum.session?spectrum.copyDeck(bars,caps,db,now):null;
+        if(skin!=0&&panel==null){
+            panel=readPanel();
+            if(panel==null)restore(0); // Keep controls and image together if the asset is absent.
+        }
+        String[] scale=spectrum!=null&&session()==spectrum.session?spectrum.copyDeck(bars,caps,db,now,bank):null;
         if(scale==null)db[0]=db[1]=Float.NaN;
         motion.levels(db[0],db[1]);
-        if(meter!=null&&meterFace==null)meterFace=dial();
         boolean playing=motion.playing;
+        int pressed=playing?1:has&&music.playState==0&&(!known||music.progress()<1)?4:-1;
+        if(skin!=0){
+            blit(c,panel,0,0,800,428,0,52,800,480);
+            boolean moving=stage!=SEATED_TAPE&&lift>0;
+            if(!moving&&(mounted!=null||stage==SEATED_TAPE)){
+                float ratio=face.shellWidth/480f;
+                c.save();
+                c.clipRect(face.x,face.y,face.x+face.w,face.y+face.h);
+                c.translate(face.x+face.w*.5f,face.y+face.h*.5f);
+                c.scale(ratio,ratio);
+                c.translate(-273,-199-298*entryLift);
+                drawTape(c);
+                c.restore();
+            }
+            long pos=known?Math.min(music.positionMs,music.durationMs):has?music.positionMs:-1;
+            indicators(c,motion,scale!=null,pos,pos<0?"--:--":mmss(pos),pressed,now<tapUntil?tapKey:-1,has);
+            if(moving){
+                if(door==null)door=new DeckDoor(this,panel);
+                door.draw(c,pocket,lift,palette);
+            }
+            return;
+        }
+        if(meter!=null&&meterFace==null)meterFace=dial();
         if(panel==null)panel=faceplate();
         blit(c,panel,0,0,800,428,0,52,800,480);
         cartridge(c,Math.max(entryLift,lift));
-        int pressed=playing?1:has&&music.playState==0&&(!known||music.progress()<1)?4:-1;
         for(int i=0;i<5;i++)key(c,i,i==pressed||i==tapKey&&now<tapUntil);
         vu(c,416,motion.rms.value(),db[0],DeckMotion.Scale.RMS);
         vu(c,602,motion.peak.value(),db[1],DeckMotion.Scale.PEAK);
@@ -101,7 +173,7 @@ final class CassetteCluster extends ClusterKit {
         counter(c,has,known);
     }
 
-    private void drawTape(Canvas c){
+    void drawTape(Canvas c){
         if(shell!=null)blit(c,printed!=null?printed:shell,0,0,480,282,34,67,514,349);
         else{
             round(c,34,67,514,349,12,0xff503c2d);
@@ -109,7 +181,8 @@ final class CassetteCluster extends ClusterKit {
             fill(c,60,89,487,110,0xffd9542b);
             round(c,126,162,421,236,36,0xff221d1a);
         }
-        label(c,mounted);
+        if(skin==0)label(c,mounted);
+        else stockLabel(c,motion.sideB,palette);
         reels(c,mounted!=null&&mounted.hasProgress(),mounted==music||motion.reversing()?motion.rightPack:mountedPack);
     }
 
@@ -264,15 +337,25 @@ final class CassetteCluster extends ClusterKit {
         text(c,s,start-offset+period,y,size,ink,Paint.Align.LEFT,face);
         c.restore();
     }
-    /** A key press drives the media (VehicleDash reads keyCmd) and makes the only click. */
-    @Override boolean tap(float x,float y){
-        if(y<364||y>449)return false;
-        for(int i=0;i<5;i++){float kx=KEY_X+i*KEY_STEP;if(x>=kx&&x<=kx+KEY_WIDTH){
-            tapKey=i;tapUntil=now+180;
-            cue=(i==0||i==2)?ShiftBeep.TAP:ShiftBeep.LATCH;   // ◀◀/▶▶ spring back, ▶/■/❚❚ latch
-            keyCmd=i==0?-1:i==2?1:i==1?2:5;   // VehicleDash routes the three transport keys through requestMedia(0)
-            return true;}}
-        return false;
+    /** A key press drives the media (VehicleDash reads keyCmd) and requests a key click. */
+    private int keyAt(float x,float y){
+        if(skin!=0)return face.keyAt(x,y);
+        if(y>=364&&y<=449)for(int i=0;i<5;i++){
+            float kx=KEY_X+i*KEY_STEP;
+            if(x>=kx&&x<=kx+KEY_WIDTH)return i;
+        }
+        return -1;
+    }
+    @Override boolean tap(float x,float y){return tap(x,y,x,y);}
+    boolean tap(float x,float y,float startX,float startY){
+        int i=keyAt(x,y);
+        if(i<0||i!=keyAt(startX,startY))return false;
+        tapKey=i;tapUntil=now+180;
+        cue=(i==0||i==2)?ShiftBeep.TAP:ShiftBeep.LATCH;
+        keyCmd=i==0?-1:i==2?1:i==1?2:5;
+        // The vehicle exposes a toggle. Do not let STOP or PAUSE start a stopped player.
+        if(skin!=0&&(i==1&&motion.playing||i>=3&&!motion.playing))keyCmd=0;
+        return true;
     }
     private static boolean sameTrack(MediaState.Snapshot a,MediaState.Snapshot b){
         return a==b||a!=null&&b!=null&&a.source.equals(b.source)&&a.title.equals(b.title)
@@ -282,6 +365,7 @@ final class CassetteCluster extends ClusterKit {
     // Widget metadata and artwork may arrive in separate broadcasts. The old print, track
     // label and winding stay together until the whole cassette has cleared the opening.
     private void updateTape(MediaState.Snapshot track){
+        dropPending=false;
         if(!sameTrack(target,track)){
             trackAt=now;
             if(mounted==target)mountedPack=motion.rightPack;
@@ -302,7 +386,7 @@ final class CassetteCluster extends ClusterKit {
         boolean ready=art!=null||!coverLoading&&(track.artworkDefault||requested);
         boolean untagged=!named&&!coverLoading&&!requested&&now-trackAt>=2500;
         if(stage==DOWN){
-            lift=DeckMotion.insertionLift(now-stageAt);
+            lift=hinged?Math.max(0,1-(now-stageAt)/(float)DeckDoor.IN_MS):DeckMotion.insertionLift(now-stageAt);
             if(lift==0)stage=SEATED_TAPE;
         }
         if(stage!=UP&&stage!=EMPTY&&mounted!=null&&!mounted.title.isEmpty()){
@@ -313,6 +397,9 @@ final class CassetteCluster extends ClusterKit {
             }
             if(different){
                 motion.cancelReverse();
+                // Keep one timeline through a face change or another skip mid-insertion.
+                if(stage==SEATED_TAPE)hinged=skin!=0;
+                if(door!=null)door.invalidateTape();
                 stage=UP;
                 liftFrom=lift;stageAt=now;
             }else if(stage==SEATED_TAPE){
@@ -322,13 +409,16 @@ final class CassetteCluster extends ClusterKit {
             }
         }
         if(stage==UP){
-            float f=Math.min(1,(now-stageAt)/(float)RAISE_MS);
-            lift=liftFrom+(1-liftFrom)*f*f*(3-2*f);
+            float f=Math.min(1,(now-stageAt)/(float)(hinged?DeckDoor.OUT_MS:RAISE_MS));
+            lift=liftFrom+(1-liftFrom)*(hinged?f:f*f*(3-2*f));
             if(f<1)return;
             stage=EMPTY;stageAt=now;
         }
         if(stage==EMPTY){
-            if(!ready||now-stageAt<EMPTY_MS||now-trackAt<180)return;
+            if(!ready)return;
+            // Paused playback still needs frames through the mechanical dwell.
+            if(now-stageAt<EMPTY_MS||now-trackAt<180){dropPending=true;return;}
+            if(door!=null)door.invalidateTape();
             stage=DOWN;stageAt=now;motion.newTape();
         }
         mounted=track;
@@ -355,6 +445,7 @@ final class CassetteCluster extends ClusterKit {
     }
     private void selectTape(Bitmap art){
         if(tapeArt==art)return;
+        if(door!=null)door.invalidateTape();
         tapeArt=art;
         TapePalette next=null;
         if(art!=null){

@@ -24,7 +24,7 @@ public final class VehicleDash extends View implements Runnable {
     private AmpCapture ampCapture;
     private AmpLibrary ampQueue;
     private AmpEq ampEq;
-    private boolean adjustingAmp,ampActive,carAudioGesture,volumeGesture;
+    private boolean adjustingAmp,ampActive,carAudioGesture,cassetteGesture,volumeGesture;
     private VehicleVolume avVolume;
     private VehicleVolume.Reading volumeRoute;
     private void restoreAmp(){
@@ -41,7 +41,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     private void stopAmp(){
         if(!ampActive)return;
-        ampActive=adjustingAmp=carAudioGesture=volumeGesture=false;
+        ampActive=adjustingAmp=carAudioGesture=cassetteGesture=volumeGesture=false;
         volumeRoute=null;
         if(avVolume!=null)avVolume.show(false);
         if(ampEq!=null)ampEq.show(false);
@@ -504,6 +504,10 @@ public final class VehicleDash extends View implements Runnable {
                 catch(ClassCastException ignored){renderer.formula().restore("wheel");}
                 loadFormulaFields();
                 break;
+            case DashboardPage.CASSETTE:
+                try{renderer.deck().restore(prefs.getInt("cassette_skin",0));}
+                catch(ClassCastException ignored){renderer.deck().restore(0);}
+                break;
             case DashboardPage.CAR_AUDIO:
                 try{renderer.carAudio().restore(prefs.contains("car_audio_layout_v2")
                         ?prefs.getLong("car_audio_layout_v2",0)
@@ -539,7 +543,7 @@ public final class VehicleDash extends View implements Runnable {
         TpmsCar.showSide(activity,page==DashboardPage.APEX);
         if(page==DashboardPage.F1)renderer.formula().load(activity);
         if(page==DashboardPage.DRAG)renderer.loadDrag(activity);
-        if(page==DashboardPage.CASSETTE)renderer.loadDeck(activity);
+        if(page==DashboardPage.CASSETTE){renderer.loadDeck(activity);ShiftBeep.loadTransport(activity);}
         if(page==DashboardPage.CAR_AUDIO)renderer.carAudio().load(activity.getAssets());
         if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,taxi.region());
     }
@@ -923,6 +927,12 @@ public final class VehicleDash extends View implements Runnable {
             }
         }else stopAmp();
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
+        if(page==DashboardPage.CASSETTE){
+            int cue=renderer.deck().takeTransportCue();
+            if(cue!=0&&resumed&&isShown()&&getWindowVisibility()==VISIBLE&&!settings&&!listOpen&&!blocked
+                    &&intro>=1&&fxVol>0&&beep!=null&&CassetteCluster.clickSound)
+                beep.playCassette(mix(),cue,fxVol/100f);
+        }
         if(ampActive){
             if(page==DashboardPage.CASSETTE)renderer.deck().spectrum=ampCapture.select(renderer.deck().session(),true);
             else if(page==DashboardPage.CAR_AUDIO){
@@ -1061,6 +1071,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(event.getAction()==MotionEvent.ACTION_DOWN) {
             removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);touching=true;downX=x;downY=y;
+            cassetteGesture=page==DashboardPage.CASSETTE&&ampActive&&!settings&&!listOpen&&!blocked&&y>=52;
             carAudioGesture=page==DashboardPage.CAR_AUDIO&&ampActive&&!settings&&!listOpen&&!blocked&&y>=52;
             volumeGesture=carAudioGesture&&renderer.carAudio().knob.begin(renderer.carAudio().skin,x,y);
             if(volumeGesture){
@@ -1097,9 +1108,9 @@ public final class VehicleDash extends View implements Runnable {
             return true;
         }
         // A cancelled, vertical or multi-finger gesture must never become a skin change or a media key.
-        if(carAudioGesture&&(event.getActionMasked()==MotionEvent.ACTION_POINTER_DOWN||
+        if((carAudioGesture||cassetteGesture)&&(event.getActionMasked()==MotionEvent.ACTION_POINTER_DOWN||
                 event.getAction()==MotionEvent.ACTION_MOVE&&Math.abs(y-downY)>=16&&Math.abs(y-downY)>Math.abs(x-downX))){
-            carAudioGesture=touching=false;
+            cassetteGesture=carAudioGesture=touching=false;
         }
         if(event.getAction()==MotionEvent.ACTION_MOVE&&catDrag){   // 설정: the category column, once it no longer fits
             float next=SettingsPanel.clampCatScroll(catDownScroll-(y-downY));
@@ -1110,11 +1121,23 @@ public final class VehicleDash extends View implements Runnable {
             if(next!=tabScroll){tabScroll=next;invalidate();}
         }
         if(event.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16){touching=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}}return true;}
-        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=carAudioGesture=false;tabDrag=false;catDrag=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}return true; }
+        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=cassetteGesture=carAudioGesture=false;tabDrag=false;catDrag=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}return true; }
         if(event.getAction()!=MotionEvent.ACTION_UP)return true;
         removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);tabDrag=false;catDrag=false;
         boolean tap=touching && Math.abs(x-downX)<16 && Math.abs(y-downY)<16;
         touching=false;
+        if(page==DashboardPage.CASSETTE&&!settings&&!listOpen&&y>=52){
+            boolean armed=cassetteGesture&&ampActive&&!blocked;
+            cassetteGesture=false;
+            if(!armed)return true;
+            if(!tap){
+                if(renderer.deck().swipe(x-downX,y-downY)){
+                    ui().edit().putInt("cassette_skin",renderer.deck().skin()).apply();
+                    invalidate();
+                }
+                return true;
+            }
+        }
         if(page==DashboardPage.CAR_AUDIO&&!settings&&!listOpen&&y>=52){
             if(carAudioGesture&&ampActive&&!blocked)carAudioRelease(x,y,tap,event.getEventTime()-event.getDownTime()>=600);
             carAudioGesture=false;

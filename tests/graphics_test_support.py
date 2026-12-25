@@ -97,9 +97,34 @@ GRAPHICS = {
  public Canvas(Bitmap b){image=b.image;g=image.createGraphics();}
  public void drawBitmap(Bitmap b,float x,float y,Paint p){g.drawImage(b.image,(int)x,(int)y,null);}public void drawBitmap(Bitmap b,Rect s,RectF d,Paint p){g.drawImage(b.image,(int)d.l,(int)d.t,(int)d.r,(int)d.b,s==null?0:s.left,s==null?0:s.top,s==null?b.getWidth():s.right,s==null?b.getHeight():s.bottom,null);}public void drawBitmap(Bitmap b,Rect s,Rect d,Paint p){g.drawImage(b.image,d.left,d.top,d.right,d.bottom,s==null?0:s.left,s==null?0:s.top,s==null?b.getWidth():s.right,s==null?b.getHeight():s.bottom,null);}
  public Canvas(int w,int h){image=new java.awt.image.BufferedImage(w,h,java.awt.image.BufferedImage.TYPE_INT_ARGB);g=image.createGraphics();g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(java.awt.RenderingHints.KEY_FRACTIONALMETRICS,java.awt.RenderingHints.VALUE_FRACTIONALMETRICS_ON);}
- // The host checks interior mesh coordinates separately. Composite the pinned bounds here.
+ public final java.util.List<float[]> meshes=new java.util.ArrayList<float[]>();
+ // Horizontal perspective rows (the deck hinge) can be projected scanline by
+ // scanline. Retain the pinned bounds approximation for the curved CRT mesh.
  public void drawBitmapMesh(Bitmap b,int cols,int rows,float[] xy,int offset,int[] colors,int colorOffset,Paint p){
   int end=offset+2*((cols+1)*(rows+1)-1);
+  meshes.add(java.util.Arrays.copyOfRange(xy,offset,end+2));
+  int stride=2*(cols+1);
+  boolean flat=true;
+  for(int i=offset;i<=end;i+=stride)for(int j=1;j<=cols;j++)if(xy[i+2*j+1]!=xy[i+1])flat=false;
+  if(flat){
+   java.awt.Graphics2D row=(java.awt.Graphics2D)g.create();
+   row.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+   java.awt.Shape clip=row.getClip();
+   for(int k=0;k<rows;k++){
+    int a=offset+stride*k,z=a+stride;
+    float y0=xy[a+1],y1=xy[z+1];
+    for(int y=Math.round(y0);y<Math.round(y1);y++){
+     float f=(y+.5f-y0)/(y1-y0);
+     float x=xy[a]+(xy[z]-xy[a])*f;
+     float r=xy[a+2*cols]+(xy[z+2*cols]-xy[a+2*cols])*f;
+     java.awt.geom.AffineTransform m=java.awt.geom.AffineTransform.getTranslateInstance(x,y0-k*(y1-y0));
+     m.scale((r-x)/b.getWidth(),(y1-y0)*rows/b.getHeight());
+     row.setClip(clip);row.clipRect((int)Math.floor(x),y,(int)Math.ceil(r-x)+1,1);
+     row.drawImage(b.image,m,null);
+    }
+   }
+   row.dispose();return;
+  }
   g.drawImage(b.image,Math.round(xy[offset]),Math.round(xy[offset+1]),Math.round(xy[end]),Math.round(xy[end+1]),0,0,b.getWidth(),b.getHeight(),null);
  }
  public void drawBitmap(Bitmap b,Object source,RectF d,Paint p){g.drawImage(b.image,(int)d.l,(int)d.t,(int)d.r,(int)d.b,0,0,b.getWidth(),b.getHeight(),null);}public int save(){int n=stack.size()+1;stack.push(g.getTransform());clips.push(g.getClip());return n;}public void restore(){g.setTransform(stack.pop());g.setClip(clips.pop());}public void restoreToCount(int n){while(stack.size()>=n)restore();}public boolean clipRect(float a,float b,float c,float d){g.clip(new java.awt.geom.Rectangle2D.Float(a,b,c-a,d-b));return true;}public void translate(float x,float y){g.translate(x,y);}public void rotate(float d,float x,float y){g.rotate(Math.toRadians(d),x,y);}public void rotate(float d){g.rotate(Math.toRadians(d));}public void scale(float x,float y){g.scale(x,y);}

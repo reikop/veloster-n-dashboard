@@ -80,5 +80,24 @@ public final class AmpTest {
         s.accept(fft,pcm,44100,950);
         assert s.copyDeck(levels,caps,meters,950)!=null&&meters[1]==Float.NEGATIVE_INFINITY;
         assert s.copyDeck(levels,caps,meters,1251)==null;
+
+        // The same capture can feed the seven- and five-band faces after a swipe.
+        AmpSpectrum.Bank seven=new AmpSpectrum.Bank(40,150,400,1000,2400,6000,12500);
+        AmpSpectrum.Bank five=new AmpSpectrum.Bank(100,300,1000,3000,10000);
+        for(int rate:new int[]{44100,48000}){
+            for(int i=0;i<7;i++){
+                int hz=new int[]{44,150,400,1000,2400,6000,12500}[i];
+                byte[] tone=new byte[1024];
+                tone[2*Math.round(hz*1024f/rate)]=127;
+                long now=2000+500*i+(rate-44100);
+                s.accept(tone,pcm,rate,now);
+                assert s.copyDeck(levels,caps,meters,now,seven)!=null;
+                assert s.copyDeck(levels,caps,meters,now,five)!=null;
+                for(int b=0;b<7;b++)assert b==i?seven.levels[b]>.99f:seven.levels[b]==0;
+                int group=new int[]{0,0,1,2,3,4,4}[i];
+                for(int b=0;b<5;b++)assert b==group?five.levels[b]>.99f:five.levels[b]==0;
+                assert s.copyDeck(levels,caps,meters,now+301,seven)==null;
+            }
+        }
     }
 }
