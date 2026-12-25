@@ -42,6 +42,8 @@ final class EngineSound implements Runnable {
     void volume(int percent){volume=Math.max(0,Math.min(200,percent))/100f;}
     /** Queue a beep to ride on the next blocks of the engine stream at gain g (0..2, above 1 clips harder). A new beep replaces one still playing. */
     void mixBeep(short[] pcm,float g){beepGain=Math.max(0,Math.min(2,g));beepPos=0;beepMix=pcm;}
+    // A cosmetic effect may be superseded by a chime, never the reverse.
+    void mixTransport(short[] pcm,float gain){if(beepMix==null)mixBeep(pcm,gain);}
     private volatile int profile;
     void voice(int selected){
         int next=Math.max(0,Math.min(RecordedEngine.IDS.length-1,selected));

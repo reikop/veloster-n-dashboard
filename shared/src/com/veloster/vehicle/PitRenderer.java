@@ -189,6 +189,7 @@ public final class PitRenderer {
     public boolean screenTap(int p,float x,float y){return screenTap(p,x,y,x,y);}
     boolean screenTap(int p,float x,float y,float downX,float downY){
         if(p==DashboardPage.DRAG&&drag().noticeTap(x,y,downX,downY))return true;
+        if(p==DashboardPage.CASSETTE)return deck().tap(x,y,downX,downY);
         if(p==DashboardPage.ECO)return eco().tap(x,y,downX,downY);
         if(p==DashboardPage.APEX)return apex().tap(x,y);
         if(p==DashboardPage.RACE&&RaceRenderer.tyreHit(x,y,raceMusic)&&RaceRenderer.tyreHit(downX,downY,raceMusic))

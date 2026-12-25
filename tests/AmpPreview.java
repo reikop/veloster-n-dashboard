@@ -85,8 +85,191 @@ public final class AmpPreview {
         check(frame(deck,state,480,1740).texts.contains("— dB")&&deck.deck().session()==0);
         deck.trim(-1);
         check(deck.deck().spectrum==null);
+        spectro(folder);
+        hingedExchange(folder);
         exchange(folder);
         DashboardPage.setCurrent(DashboardPage.NAMP);
+    }
+    private static void spectro(String folder)throws Exception{
+        PitRenderer renderer=new PitRenderer();
+        int page=DashboardPage.CASSETTE;
+        renderer.setPage(page);
+        renderer.setTabScroll(DashboardPage.reveal(page,0));
+        renderer.loadDeck(new android.content.Context());
+        CassetteCluster deck=renderer.deck();
+        check(deck.skin()==0&&!deck.swipe(-63,0)&&!deck.swipe(90,70));
+        AmpSpectrum input=new AmpSpectrum(15,true);
+        deck.spectrum=input;
+        MediaState state=new MediaState();
+        state.update(2,true,"Night Drive",true,"네온시티",true,93000,true,228000,false,1000);
+        state.album(2,"Night");
+        byte[] fft=new byte[1024],pcm=new byte[1024];
+        for(int i=1;i<410;i++)fft[2*i]=(byte)(2+92*Math.pow(.5+.5*Math.sin(Math.log(i)*2.1+.4),3));
+        for(int i=0;i<1024;i++)pcm[i]=(byte)(128+72*Math.sin(i*.05)+22*Math.cos(i*.11));
+        // Independent coordinates, in the order previous, play, next, stop, pause, inactive key.
+        int[][] keys={{498,332,562,332,530,332,594,332,658,332,626,332},
+                {560,328,644,328,686,328,518,328,728,328,602,328},
+                {485,338,565,338,525,338,605,338,685,338,645,338},
+                {707,144,727,184,744,144,727,226,707,309,715,269},
+                {596,122,650,165,650,122,602,216,656,216,657,261},
+                {504,227,568,227,631,227,568,272,504,272,631,272}};
+        int[][] pixels={{258,222},{283,225},{289,220},{101,204},{401,246},{531,158}};
+        int[][] covers={{58,407},{112,418},{231,412},{168,406},{164,411},{61,413}};
+        android.graphics.Bitmap cover=android.graphics.Bitmap.createBitmap(48,24,android.graphics.Bitmap.Config.ARGB_8888);
+        cover.eraseColor(0xff0066dd);
+        int[] commands={-1,0,1,5,5,0};
+        for(int i=0;i<keys.length;i++){
+            long time=2000+2000*i;
+            check(deck.swipe(-160,24)&&deck.skin()==i+1);
+            state.playback(2,1);input.accept(fft,pcm,44100,time);
+            Canvas active=frame(renderer,state,480,time);
+            check(active.texts.contains("Night Drive")&&active.texts.contains("PLAY"));
+            check(i==5?deck.bank==null:deck.bank.levels.length==(i==0?7:5));
+            check(active.texts.contains("네온시티")&&active.texts.contains("C 60"));
+            // One decode on entry. The moving components reuse the cached faceplate.
+            int reads=android.graphics.BitmapFactory.reads;
+            frame(renderer,state,480,time+20);
+            check(android.graphics.BitmapFactory.reads==reads);
+            check(!renderer.screenTap(page,318,442));
+            active.write(folder+"/cassette-"+deck.face.model+".png");
+            int[] key=keys[i];
+            check(!renderer.screenTap(page,key[2],key[3],key[0],key[1]));
+            for(int k=0;k<6;k++){
+                check(renderer.screenTap(page,key[k*2],key[k*2+1])==(k!=5));
+                check(CassetteCluster.consumeKeyCmd()==commands[k]);
+            }
+            check(!renderer.screenTap(page,45,90));
+            Canvas stale=frame(renderer,state,480,time+301);
+            int x=pixels[i][0],y=pixels[i][1];
+            check(stale.pixel(x,y)!=active.pixel(x,y));
+            input.accept(fft,pcm,44100,time+350);
+            state.playback(2,0);
+            Canvas paused=frame(renderer,state,480,time+360);
+            check(paused.pixel(x,y)==stale.pixel(x,y)&&paused.texts.contains("PAUSE"));
+            check(renderer.screenTap(page,key[6],key[7])&&CassetteCluster.consumeKeyCmd()==0);
+            check(renderer.screenTap(page,key[2],key[3])&&CassetteCluster.consumeKeyCmd()==2);
+            check(deck.needsFrame());
+            frame(renderer,state,480,time+600);check(!deck.needsFrame());
+            // Wide artwork fits without stretching. An outgoing or missing image leaves no tile.
+            int cx=covers[i][0],cy=covers[i][1];
+            renderer.setArtwork(cover);
+            Canvas illustrated=frame(renderer,state,480,time+650);
+            check(illustrated.pixel(cx,cy)==0xff0066dd&&illustrated.pixel(cx,cy-17)!=0xff0066dd);
+            renderer.setArtwork(cover,true);
+            check(frame(renderer,state,480,time+700).pixel(cx,cy)!=0xff0066dd);
+            renderer.setArtwork(null);
+            check(frame(renderer,state,480,time+750).pixel(cx,cy)!=0xff0066dd&&!cover.isRecycled());
+        }
+        check(deck.swipe(135,8)&&deck.skin()==5);
+        // Flip sides while switching models without losing the mounted tape.
+        state.playback(2,1);
+        state.update(2,true,"Reprise",true,"네온시티",true,0,true,180000,false,12500);
+        state.album(2,"Night");
+        frame(renderer,state,480,12500);
+        check(deck.swipe(135,8)&&deck.skin()==4);
+        check(frame(renderer,state,480,12800).texts.contains("B"));
+        check(deck.swipe(-150,0)&&frame(renderer,state,480,13100).texts.contains("SIDE B"));
+        renderer.trim(-1);
+        check(deck.skin()==5&&deck.spectrum==null);
+        renderer.loadDeck(new android.content.Context());
+        check(frame(renderer,state,480,14000).texts.contains("Reprise"));
+        renderer.setArtwork(new android.graphics.Bitmap(200,200));
+        check(frame(renderer,state,480,14040).texts.contains("Reprise"));
+        renderer.setArtwork(null);
+        check(deck.swipe(-120,0)&&deck.skin()==6&&deck.bank==null);
+        check(deck.swipe(-120,0)&&deck.skin()==0&&deck.bank==null);
+        check(frame(renderer,state,480,14100).texts.contains("HOLD"));
+        check(deck.swipe(74,0)&&deck.skin()==6);
+        deck.restore(-1);check(deck.skin()==0);
+        deck.restore(1);deck.restore(7);check(deck.skin()==0);
+        renderer.trim(-1);CassetteCluster.cue=0;
+    }
+    private static void hinge(Canvas frame,int[] bounds,int layers){
+        check(frame.meshes.size()==layers);
+        float[] door=frame.meshes.get(layers-1);
+        int end=door.length;
+        // At 45 degrees the projected top edge clears about 29% of the recess.
+        float gap=(door[1]-bounds[1])/(bounds[3]-bounds[1]);
+        check(door[0]<bounds[0]&&gap>.28f&&gap<.31f);
+        check(door[end-2]==bounds[2]&&door[end-1]==bounds[3]);
+        for(int k=0;k<end;k+=2)if(door[k+1]==bounds[3]){
+            check(door[k]==bounds[0]);return;
+        }
+        throw new AssertionError("missing hinge");
+    }
+    private static void hingedExchange(String folder)throws Exception{
+        int[][] doors={{479,129,709,301},{484,108,762,276},{458,106,710,267},
+                {438,124,671,318},{89,109,313,279},{110,115,471,352}};
+        for(int i=0;i<doors.length;i++){
+            PitRenderer r=new PitRenderer();
+            int page=DashboardPage.CASSETTE;
+            r.setPage(page);r.setTabScroll(DashboardPage.reveal(page,0));
+            r.loadDeck(new android.content.Context());r.deck().restore(i+1);
+            MediaState state=new MediaState();
+            state.update(2,true,"One",true,"Band",true,42000,true,190000,false,1000);
+            state.album(2,"Sky");state.playback(2,0);
+            android.graphics.Bitmap red=new android.graphics.Bitmap(24,24),blue=new android.graphics.Bitmap(24,24);
+            red.eraseColor(0xffcd262b);blue.eraseColor(0xff2467dd);
+            r.setArtwork(red);
+            check(frame(r,state,480,1000).meshes.isEmpty());
+            int reads=android.graphics.BitmapFactory.reads;
+            state.update(2,true,"Two",true,"Band",true,0,true,160000,false,1100);
+            state.album(2,"Sky");
+            frame(r,state,480,1100);
+            frame(r,state,480,1239);check(r.deck().takeTransportCue()==0);
+            frame(r,state,480,1260);
+            check(r.deck().takeTransportCue()==ShiftBeep.REVERSE&&r.deck().takeTransportCue()==0);
+            frame(r,state,480,1300);check(r.deck().takeTransportCue()==0);
+            Canvas reverse=frame(r,state,480,1350);
+            check(reverse.meshes.isEmpty()&&reverse.texts.contains(i==1?"B":"SIDE B")&&r.deck().takeTransportCue()==0);
+            frame(r,state,480,1700);
+            state.update(2,true,"Three",true,"Band",true,0,true,220000,false,2000);
+            state.album(2,"Sea");r.setArtwork(null,true);
+            frame(r,state,480,2000);
+            check(r.deck().takeTransportCue()==ShiftBeep.EJECT&&r.deck().takeTransportCue()==0);
+            Canvas opened=frame(r,state,480,2380);hinge(opened,doors[i],2);
+            check(r.deck().takeTransportCue()==0);
+            frame(r,state,480,2480);
+            check(r.deck().takeTransportCue()==ShiftBeep.WITHDRAW);
+            Canvas raised=frame(r,state,480,2760);hinge(raised,doors[i],2);
+            float[] seated=opened.meshes.get(0),lifted=raised.meshes.get(0);
+            check(lifted[1]<doors[i][1]&&lifted[lifted.length-1]<raised.meshes.get(1)[1]);
+            check(lifted[lifted.length-2]-lifted[0]>seated[seated.length-2]-seated[0]);
+            r.setArtwork(blue);
+            Canvas empty=frame(r,state,480,2960);hinge(empty,doors[i],1);
+            check(r.tapeNeedsFrame()); // paused, but the dwell must finish
+            hinge(frame(r,state,480,3200),doors[i],1);
+            check(r.deck().takeTransportCue()==0);
+            frame(r,state,480,3360);
+            check(r.deck().takeTransportCue()==ShiftBeep.INSERT);
+            Canvas inserting=frame(r,state,480,3440);hinge(inserting,doors[i],2);
+            check(inserting.texts.contains(i==1?"A":"SIDE A"));
+            check(r.deck().takeTransportCue()==0);
+            frame(r,state,480,4000);
+            check(r.deck().takeTransportCue()==ShiftBeep.SHUT);
+            Canvas shut=frame(r,state,480,4240);
+            check(shut.meshes.isEmpty()&&!r.tapeNeedsFrame()&&shut.texts.contains("Three"));
+            check(android.graphics.BitmapFactory.reads==reads);
+            if(i==5){
+                raised.write(folder+"/cassette-hinged-out.png");
+                empty.write(folder+"/cassette-hinged-open.png");
+                inserting.write(folder+"/cassette-hinged-in.png");
+                // A new album takes over halfway through insertion, even after a face change.
+                state.album(2,"Left");r.setArtwork(red);frame(r,state,480,5000);
+                frame(r,state,480,5960);frame(r,state,480,6200);
+                r.deck().restore(1);hinge(frame(r,state,480,6620),doors[0],2);
+                state.album(2,"Right");r.setArtwork(red,true);
+                hinge(frame(r,state,480,6630),doors[0],2);
+                frame(r,state,480,7590);hinge(frame(r,state,480,9500),doors[0],1);
+                state.artwork(2,false,null,null,true);r.setArtwork(null);
+                check(r.deck().takeTransportCue()==0);
+                frame(r,state,480,9600);
+                frame(r,state,480,9760);check(r.deck().takeTransportCue()==ShiftBeep.INSERT);
+                frame(r,state,480,10400);check(r.deck().takeTransportCue()==ShiftBeep.SHUT);
+                check(frame(r,state,480,10640).meshes.isEmpty()&&!r.tapeNeedsFrame());
+            }
+            r.trim(-1);check(!red.isRecycled()&&!blue.isRecycled());
+        }
     }
     private static void fixedShell(Canvas before,Canvas during){
         // Four corner screws and the lower guide stay put while the label and reels change.
@@ -172,8 +355,10 @@ public final class AmpPreview {
         state.update(2,true,"Replay",true,"Group",true,0,true,180000,false,7290);
         state.artwork(2,true,"image",null,false);
         check(frame(deck,state,480,7290).texts.contains("Fourth"));
+        check(deck.deck().takeTransportCue()==ShiftBeep.REVERSE&&deck.deck().takeTransportCue()==0);
         Canvas reversed=frame(deck,state,480,7550);
         check(reversed.texts.contains("Replay")&&reversed.texts.contains("A")&&!reversed.texts.contains("Skipped"));
+        check(deck.deck().takeTransportCue()==0);
         fixedShell(fourth,reversed);
         Canvas replay=frame(deck,state,480,7850);
         fixedShell(fourth,replay);

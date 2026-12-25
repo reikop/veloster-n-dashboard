@@ -34,10 +34,32 @@ final class AmpSpectrum {
     private static float db(double amplitude){
         return amplitude>0?(float)(20*Math.log10(amplitude)):Float.NEGATIVE_INFINITY;
     }
-    synchronized String[] copyDeck(float[] levels,float[] caps,float[] db,long now){
+    /** Combine adjacent FFT columns at the geometric midpoints of the dial markings.
+     * Use the actual bin centres, including the single-bin columns at the bass end. */
+    static final class Bank {
+        final float[] levels,cuts;
+        Bank(int... hz){
+            levels=new float[hz.length];
+            cuts=new float[hz.length-1];
+            for(int i=1;i<hz.length;i++)cuts[i-1]=(float)Math.sqrt(hz[i-1]*hz[i]);
+        }
+    }
+    String[] copyDeck(float[] levels,float[] caps,float[] db,long now){
+        return copyDeck(levels,caps,db,now,null);
+    }
+    synchronized String[] copyDeck(float[] levels,float[] caps,float[] db,long now,Bank bank){
         if(stamp<0||now-stamp>300)return null;
-        System.arraycopy(bars,0,levels,0,BANDS);
-        System.arraycopy(peaks,0,caps,0,BANDS);
+        if(bank!=null){
+            java.util.Arrays.fill(bank.levels,0);
+            for(int i=0,j=0;i<BANDS;i++){
+                float hz=(edge[i]+edge[i+1]-1)*.5f*rate/length;
+                while(j<bank.cuts.length&&hz>=bank.cuts[j])j++;
+                bank.levels[j]=Math.max(bank.levels[j],bars[i]);
+            }
+        }else{
+            System.arraycopy(bars,0,levels,0,BANDS);
+            System.arraycopy(peaks,0,caps,0,BANDS);
+        }
         db[0]=hasWave?rmsDb:Float.NaN;
         db[1]=hasWave?(now<peakUntil?peakDb:instantDb):Float.NaN;
         return labels;

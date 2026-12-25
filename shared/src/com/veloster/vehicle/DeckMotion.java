@@ -74,6 +74,12 @@ final class DeckMotion {
 
     boolean reversing(){return reverseAt>=0;}
 
+    // Sample before update() advances last. The output lead and the two contacts
+    // of the solenoid land near SWITCH and RESTART. Do not replay a missed stop.
+    boolean atReverseBrake(long now){
+        return switching&&last<reverseAt+BRAKE&&now>=reverseAt+BRAKE&&now<reverseAt+SWITCH;
+    }
+
     void cancelReverse(){
         reverseAt=-1;
         switching=false;
