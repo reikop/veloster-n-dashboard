@@ -42,7 +42,7 @@
     ],
     ['warp', '우주선 조종석을 닮은 계기판에서 속도가 오를 때의 효과를 확인하세요.'],
     ['drag', '드래그 측정 화면입니다. 가속 기록과 변속 그래프는 조작법 보기에서 확인하세요.'],
-    ['cassette', '32밴드 스펙트럼과 평균·피크 미터가 음악에 반응합니다. 8초에는 A면에서 B면으로 바뀌며 릴이 반대로 돌고, 16초 무렵에는 새 앨범의 테이프로 교체합니다.'],
+    ['cassette', '기본부터 Yamaha까지 7종입니다. 원하는 데크를 골라 릴 방향이 바뀌거나 덮개가 열리는 모습을 확인하세요.'],
     ['show', '출력 곡선과 부스트, G 원의 움직임을 함께 보세요. 출력과 부스트는 계산한 값입니다.'],
     ['circuit', '인제 스피디움 코스를 따라 가상 GPS 위치가 움직입니다. 실제 GPS 랩 계측은 실차 검증 전입니다.'],
     ['car', '앱의 자동 카메라가 앞바퀴, 운전석, 후면 등 여섯 시점을 따라 움직입니다.'],
@@ -57,7 +57,7 @@
     ['df', '오프닝과 엔딩을 눌러 바늘의 움직임과 조명이 켜지는 순서를 비교해 보세요.'],
     ['eco', '원형 게이지의 12시 방향이 평균입니다. 왼쪽은 연료 절약, 오른쪽은 소비 증가를 뜻합니다. 오른쪽 위에서 예상 연료비를 확인하세요.'],
     ['namp', 'Winamp와 5초부터 나오는 제트오디오에서 10밴드 EQ를 확인하세요. 설정값과 출력 상태는 예시입니다. RealPlayer 8에 이어 11초부터 미디어 플레이어와 곰플레이어의 영상 8종이 나옵니다.'],
-    ['car-audio', '5초마다 데크가 바뀝니다. 데크를 골라 순정 음량을 따라 도는 노브와 분석창의 막대·바늘을 살펴보세요.'],
+    ['car-audio', '5초마다 데크가 바뀝니다. 데크마다 표시 두 가지와 음량에 따라 움직이는 노브를 살펴보세요.'],
   ];
   // RacerGauges.Tracks. Each ending finishes 0.5 seconds before the loop restarts.
   const track = byId('track');
@@ -101,7 +101,11 @@
   ['트윈 포드', ...Object.keys(screens[20][4])].forEach((name, i) => retro.add(new Option(name, i + 1)));
   retro.value = '9';
   const deckSeconds = 30 / decks.length;
-  decks.forEach(([name], i) => deck.add(new Option((i + 1) + ' · ' + name.split(' ')[0], i)));
+  const tapeSeconds = 4;
+  function configureDeckPicker() {
+    const labels = mode === 17 ? tapes.map(([name]) => name) : decks.map(([name]) => name.split(' ')[0]);
+    deck.replaceChildren(...labels.map((name, i) => new Option((i + 1) + ' · ' + name, i)));
+  }
 
   function mark(group, index) {
     if (group.children[index].getAttribute('aria-pressed') !== 'true') activate(group, index);
@@ -109,8 +113,8 @@
   function update() {
     const t = Math.min(30, clock());
     const time = '00:' + two(Math.floor(t));
-    if (mode === 26) {
-      const index = Math.min(decks.length - 1, Math.floor(t / deckSeconds));
+    if (mode === 17 || mode === 26) {
+      const index = Math.min(deck.options.length - 1, Math.floor(t / (mode === 17 ? tapeSeconds : deckSeconds)));
       if (deck.selectedIndex !== index) deck.selectedIndex = index;
     }
     if (mode === 11) mark(scenes, t < 7 || t >= 28 ? 0 : t < 14 ? 1 : t < 22 ? 2 : 3);
@@ -199,12 +203,13 @@
     byId('sample-info').textContent = info;
     byId('ceremony').hidden = mode !== 23;
     byId('retro-options').hidden = mode !== 21;
-    byId('deck-options').hidden = mode !== 26;
+    byId('deck-options').hidden = mode !== 17 && mode !== 26;
+    if (mode === 17 || mode === 26) configureDeckPicker();
     byId('car-credit').hidden = mode !== 20;
     scenes.hidden = mode !== 11;
     apex.hidden = mode !== 22;
     note.textContent = normalNote;
-    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'namp' ? '?v=1.20.10' : '');
+    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'car-audio' ? '?v=1.20.12' : clip === 'namp' ? '?v=1.20.10' : '');
     if (video.getAttribute('src') !== source) {
       cancelAnimationFrame(frame);
       pending = t;
@@ -251,7 +256,7 @@
     });
   byId('original').onclick = () => {
     showScreen(mode);
-    const variant = { 21: retro.selectedIndex, 22: panel, 26: deck.selectedIndex }[mode];
+    const variant = { 17: deck.selectedIndex, 21: retro.selectedIndex, 22: panel, 26: deck.selectedIndex }[mode];
     if (variant !== undefined) byId('variants').children[variant].click();
     sync();
   };
@@ -263,14 +268,14 @@
     if (currentScreen === 22) panel = variant;
     viewer.close();
     playing = true;
-    choose(currentScreen, currentScreen === 26 ? variant * deckSeconds : 0);
+    choose(currentScreen, currentScreen === 17 ? variant * tapeSeconds : currentScreen === 26 ? variant * deckSeconds : 0);
     if (!player.classList.contains('expanded')) player.scrollIntoView({ behavior: 'instant', block: 'center' });
     pause.focus({ preventScroll: true });
   };
   for (const button of modes.children) button.onclick = () => choose(Number(button.dataset.mode));
   picker.onchange = () => choose(Number(picker.value));
   retro.onchange = () => choose(21, playing ? 0 : 5);
-  deck.onchange = () => seek(deck.selectedIndex * deckSeconds);
+  deck.onchange = () => seek(deck.selectedIndex * (mode === 17 ? tapeSeconds : deckSeconds));
   bindChoice('apex-options', (i) => {
     panel = i;
     choose(22);
