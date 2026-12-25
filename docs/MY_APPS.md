@@ -16,7 +16,7 @@ Installation hashes and reopening from the factory home screen were checked with
 
 ![My Apps home with shortcuts](images/my-apps-en.png)
 
-The screenshot shows the next OTA build in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. Earlier releases may have a different layout.
+The screenshot shows the v1.20.11 home screen in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. The v1.20.10 installer includes a navigation keyboard selector. Updating to v1.20.11 removes that control and preserves your existing factory keyboard settings.
 
 - Tap **N Dashboard** on the left to launch it. The animated needle is decorative.
 - The right side shows up to four apps per page. Change pages with the arrows. Use **Edit app list** to choose apps or **Add your favorite apps** if the list is empty.

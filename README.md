@@ -4,7 +4,7 @@
 
 벨로스터 N 순정 내비게이션용 독립 계기판과 앱 실행 도우미 **‘내 앱’**입니다. 한국어·영어를 지원하며 순정 N 모드와 별도로 설치합니다.
 
-**[계기판 25종 가상 주행과 설치 안내 보기](https://reikop.github.io/veloster-n-dashboard/)**
+**[계기판 26종 가상 주행과 설치 안내 보기](https://reikop.github.io/veloster-n-dashboard/)**
 
 [설치](#설치) · [호환성·확인 범위](docs/STATUS.md#한국어) · [문서](docs/README.md) · [보안·검증](SECURITY_ko.md)
 
@@ -12,13 +12,15 @@
 
 N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
-## v1.20.10 · 첫 설치 안내, 차속 선택과 카세트 오토리버스
+## v1.20.11 · 카오디오 6종과 플로팅 창 주행 집계
 
-[처음 설치 · USB 도구 · 차량 업데이트](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.10 변경 내역](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6](docs/releases/v1.20.6.md) · [v1.20.5](docs/releases/v1.20.5.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 25개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
+[차량 업데이트](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.11) · [v1.20.11 변경 내역](docs/releases/v1.20.11.md) · [첫 설치 및 USB 도구](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.10 변경 내역](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6](docs/releases/v1.20.6.md) · [v1.20.5](docs/releases/v1.20.5.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 26개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
 
-**설정 → 차속**에서 차속 기준을 고를 수 있습니다. 레트로오디오는 좌우로 밀어 스킨을 바꾸고 다섯 스킨에서 같은 10밴드 EQ를 씁니다. 카세트는 같은 앨범에서 릴만 반대로 돕니다. **상황별 밝기를 쓰고 있다면 업데이트 후 내 앱 → 화면 밝기를 확인하세요.** 순정 0~100 눈금에 맞춰 이전보다 밝아질 수 있습니다.
+- **전체 목록 → 오디오 → [26 카오디오](docs/CAR_AUDIO.md)**에서 데크 6종을 골라 보세요. 순정 미디어 음량에 따라 화면의 노브가 돌아갑니다.
+- **플로팅 창만 켜져 있어도** 즐겨찾기에 둔 택시·ECO·주행 기록은 창이 시작될 때부터 집계합니다. 계기판에서 홈으로 나간 뒤에도 플로팅 창이 실행 중이면 택시 시간·거리·요금이 이어집니다.
+- **내 앱**에서 내비 키보드 설정을 삭제했습니다. 기존 순정 내비의 자판 설정은 유지됩니다.
 
-**처음 설치할 때**는 [v1.20.10 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) 하나로 두 앱을 설치하세요. 계기판을 열면 블루투스 패치, 휴대폰 인터넷 공유, OTA 업데이트를 차례로 안내합니다. **기존 v1.19.3 이상**은 휴대폰 아이콘에서 바로 업데이트할 수 있습니다. v1.20.0부터는 계기판 변경분을 먼저 받고 복원이 어려우면 전체 파일을 받습니다. 데이터 요금이 발생할 수 있습니다.
+**처음 설치할 때**는 [v1.20.10 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) 하나로 두 앱을 설치하세요. 계기판을 열면 블루투스 패치, 휴대폰 인터넷 공유, OTA 업데이트를 차례로 안내합니다. 처음 설치했거나 **v1.19.3 이상**을 사용 중이라면 **휴대폰 아이콘 → 연결 설정 → 앱 업데이트**에서 v1.20.11을 받으세요. v1.20.0부터는 계기판 변경분을 먼저 받고 복원이 어려우면 전체 파일을 받습니다. 데이터 요금이 발생할 수 있습니다.
 
 **휴대폰 아이콘 → 연결 설정**에서 페어링한 기기를 고르면 시동 시 블루투스 인터넷 연결과 복구를 시도합니다. 자동 연결을 끄거나 이번 연결의 계기판 인터넷 사용량 추정치를 볼 수 있습니다. 순정 블루투스는 인터넷 공유(PAN)가 꺼져 있어서, 같은 화면에서 차에 있는 순정 블루투스로 만드는 블루투스 패치를 설치하고 되돌릴 수 있습니다. [연결과 업데이트 안내](pan/README.md)
 
@@ -74,7 +76,7 @@ N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한�
 
 | N 계기판 | 내 앱 |
 | --- | --- |
-| 25개 화면과 전환 애니메이션, N 에이펙스, F1 핸들 12종, 레트로 9종 | 계기판 카드, 한 페이지에 앱 4개, 목록 편집 |
+| 26개 화면과 전환 애니메이션, N 에이펙스, F1 핸들 12종, 레트로 9종 | 계기판 카드, 한 페이지에 앱 4개, 목록 편집 |
 | 내 차 3D, 한국 번호판 5종, 주행 연동 자동 카메라, 국내 서킷 6곳 랩 타이머 | 기본 앱과 도구, Bluetooth 페어링과 연결 점검 |
 | 게이지·그래프 편집, 테마 20종, 즐겨찾기·순서·주행 모드 연동 | 기본형·가로형·소형 가장자리 버튼, 알림 바로가기 |
 | RPM·온도·TPMS·TCS/ESC/ABS, 플로팅 창, 내비 안내, 미디어 제어 | 별 버튼 연결 상태, USB 업데이트 |
@@ -88,7 +90,7 @@ Special thanks to Threads [@trigger.1997](https://www.threads.com/@trigger.1997)
 
 ## 화면
 
-v1.20.10에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
+v1.20.11에는 화면 26개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
 
 즐겨찾기 줄 위에 보이는 화면만 앱 시작과 주행 모드 자동 전환 때 열립니다. 즐겨찾기를 모두 숨기면 전체 목록에서 시작합니다. 줄 아래의 화면은 전체 목록에서 직접 열 때만 작동하며, 다른 화면으로 이동하거나 계기판을 나가면 임시 집계를 지웁니다. 저장한 설정과 기록실 기록은 유지됩니다.
 
@@ -96,7 +98,7 @@ v1.20.10에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 �
 
 계기판과 플로팅 창은 새 신호가 1분간 없어도 마지막 정상 수치를 표시합니다. 수신이 멈추면 실제 상태와 다를 수 있습니다. 오류 신호나 연결 초기화 뒤에는 새 값을 기다립니다. 타이어 온도는 30초가 지나도, TCS·ESC·ABS 작동과 경고등은 2초가 지나도 마지막 상태를 유지합니다. 실시간 계산은 원래 수신 시각을 씁니다. **내 차**로 다시 켤 때 로딩에 멈추던 문제도 고쳤습니다.
 
-대표 화면 25개는 **800×480 Android 에뮬레이터**와 앱의 호스트 렌더러로 확인했습니다. 카세트와 레트로오디오 5종은 v1.20.10에서, 내 앱 홈은 다음 OTA용 빌드에서 촬영했습니다. 주행·음악·순위는 예시 데이터이며 실차에서는 글꼴이 다를 수 있습니다.
+대표 화면 26개는 **800×480 Android 에뮬레이터**와 앱의 호스트 렌더러로 확인했습니다. 카오디오와 전체 목록, 내 앱 홈은 v1.20.11의 화면입니다. 주행·음악·순위는 예시 데이터이며 실차에서는 글꼴이 다를 수 있습니다.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/01-overview.png" alt="전체 조망" width="100%"><br><b>1. 전체 조망</b> · 모든 값 한눈에</td><td width="50%" valign="top"><img src="docs/images/screens/ko/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · 페라리 배치 · 하단 로고를 눌러 핸들 선택</td></tr>
@@ -118,6 +120,7 @@ v1.20.10에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 �
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-engine.png" alt="N 에이펙스 · 엔진" width="100%"><br><b>22. N 에이펙스</b> · 엔진</td><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-tyres.png" alt="N 에이펙스 · 타이어" width="100%"><br><b>22. N 에이펙스</b> · 타이어</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/24-racer.png" alt="DF게이지" width="100%"><br><b>23. DF게이지</b> · 게이지 1~3개를 전체 화면에 배치</td><td width="50%" valign="top"><img src="docs/images/screens/ko/24-racer-editor.png" alt="DF게이지" width="100%"><br><b>23. DF게이지</b> · 스타일·조명·세레모니 설정</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/25-eco.png" alt="ECO" width="100%"><br><b>24. ECO</b> · 평균 대비 연비와 주행 연료비</td><td width="50%" valign="top"><img src="docs/images/screens/ko/26-namp.png" alt="레트로오디오" width="100%"><br><b>25. 레트로오디오</b> · 음악 파형·스펙트럼, 재생 목록과 10밴드 EQ</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/car-audio/night-ko.png" alt="카오디오" width="100%"><br><b>26. 카오디오</b> · 6가지 데크와 순정 음량 조절</td><td width="50%" valign="top"><img src="docs/images/car-audio/menu-ko.png" alt="카오디오를 선택한 전체 목록" width="100%"><br><b>전체 목록 · 오디오 그룹</b></td></tr>
 </table>
 
 목록의 두 자리 번호는 화면 순서를 바꿔도 유지됩니다. **퍼포먼스**는 회전계와 속도계를 양옆에 표시합니다. **나이트**는 속도 둘레의 빛으로 회전수를 보여 줍니다. **레트로**는 1980년대 디지털 계기판 9종에 월넛과 황동, 스모크 글라스 등 스타일마다 다른 내장재를 조합했습니다. 본문 오른쪽을 누르면 다음 스타일로, 왼쪽을 누르면 이전 스타일로 바뀝니다.
@@ -209,15 +212,15 @@ v1.20.10에는 화면 25개가 있습니다. 상단 바에서 즐겨찾기를 �
 
 ![차속 기준 선택](docs/images/speed-source-ko.png)
 
-### 카오디오 · 다음 OTA 미리보기
+### 카오디오
 
-다음 OTA용 소스에 26번째 화면 **카오디오**를 추가했습니다. [전체 목록 → 오디오](docs/CAR_AUDIO.md)에서 카세트, 레트로오디오, 카오디오를 고릅니다. 공개된 v1.20.10의 화면은 25개입니다.
+[전체 목록 → 오디오](docs/CAR_AUDIO.md)에서 카세트, 레트로오디오, **26 카오디오**를 고릅니다.
 
-![NIGHTWAVE 990의 은색 2단 데크와 스펙트럼 분석창](docs/images/car-audio/night-ko.png)
+![McIntosh의 파란색 RMS·피크 미터와 순정 음량 노브](docs/images/car-audio/mcintosh-ko.png)
 
 좌우로 밀거나 **1~6번**을 눌러 [데크 6종](docs/CAR_AUDIO.md)을 바꿔 보세요. 기본은 **NIGHTWAVE 990**입니다. USB·Bluetooth·iPod에서 재생 중인 음악 신호가 들어오면 분석창이 움직입니다. 분석창을 눌러 32밴드 막대, 상하 대칭 막대, 바늘 미터 중 하나를 고르세요. 마지막으로 쓴 데크와 데크별 표시 방식·조명색을 기억합니다.
 
-순정 음량은 왼쪽 큰 노브를 돌리거나 Kenwood의 왼쪽 위·아래 버튼으로 조절합니다. 조명색은 분석창을 0.6초 이상 눌렀다가 떼면 바뀝니다. 순정 음량 연동은 실차 검증 전입니다.
+왼쪽 큰 노브 가장자리를 따라 돌리거나 가운데를 위아래로 끌어 순정 미디어 음량을 조절하세요. Kenwood에서는 왼쪽 위·아래 버튼을 씁니다. **VOL --**는 미디어 음량을 읽을 수 없는 상태, **MUTE**는 순정 음소거 상태입니다. 조명색은 분석창을 0.6초 이상 눌렀다가 떼면 바뀝니다. 순정 음량 연동은 실차 검증 전입니다.
 
 ### 레트로오디오
 
@@ -309,7 +312,7 @@ _안내문 전체를 보여 주기 위해 이 세 장은 에뮬레이터 높이�
 2. 순정 블루투스 설정에서 휴대폰을 페어링하고, iPhone은 **설정 → 개인용 핫스팟 → 다른 사람의 연결 허용**, Android는 **블루투스 테더링**을 켭니다. 계기판의 **연결 설정**에서 휴대폰을 선택한 뒤 **인터넷 연결됨**을 확인하세요. 선택한 휴대폰은 시동 때 자동 연결하며, 연결 설정에서 끌 수 있습니다. 데이터 요금이 발생할 수 있습니다.
 3. **연결 설정 → 앱 업데이트**에서 새 버전과 변경 내역을 확인하고 **다운로드**합니다. 다 받으면 정차·시동 켠 상태에서 **지금 설치**를 누르세요. 자동 받기를 켜도 설치는 직접 선택해야 합니다. 인터넷을 쓸 수 없으면 **내 앱 → USB 업데이트**로 업데이트할 수 있습니다.
 
-v1.15.0 이상은 **내 앱 → USB 업데이트**에서 [오프라인 업데이트](docs/USB_UPDATE.md)도 할 수 있습니다. Windows·맥 USB 도구는 [전체 설치판](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10)에 있습니다. v1.20.10 설치기로 처음 설치했다면 두 앱 모두 이미 최신입니다.
+v1.15.0 이상은 **내 앱 → USB 업데이트**에서 [오프라인 업데이트](docs/USB_UPDATE.md)도 할 수 있습니다. Windows·맥 USB 도구는 [전체 설치판](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10)에 있습니다. 직접 준비하려면 [v1.20.11](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.11)의 세 파일 중 `vn-usb-update.zip`만 받으세요. `vn-release-notes.bin`은 차량용 업데이트 안내이고 `SHA256SUMS.txt`는 파일 검증용입니다.
 
 지우기, 진단 기록, 안 될 때: [차주용 설치 안내](INSTALL.md) · [ADB 연결](docs/ADB.md) · [설치기 자세히](installer/README.md)
 
