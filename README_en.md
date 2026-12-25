@@ -98,7 +98,7 @@ Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](
 
 The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
 
-The 26 screens below use the **800×480 Android emulator** and the app’s host renderer. Car Audio, the screen list and My Apps home show the v1.20.11 interface. Driving, music and standings use sample data. Fonts may differ in the car.
+The 26 screens below use the **800×480 Android emulator** and the app’s host renderer. Car Audio shows the development build. The screen list and My Apps home show v1.20.11. Driving, music and standings use sample data. Fonts may differ in the car.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -218,9 +218,12 @@ Open the [Audio group](docs/CAR_AUDIO.md#english) in the screen list for Cassett
 
 ![Blue McIntosh RMS and peak meters and the factory volume control](docs/images/car-audio/mcintosh-en.png)
 
-Swipe horizontally or tap **1–6** to try [six designs](docs/CAR_AUDIO.md#english), starting with **NIGHTWAVE 990**. The analyzer responds to live audio from USB, Bluetooth or iPod when the vehicle provides a signal. Tap it to cycle through 32-band bars, mirrored bars and twin meters. The dashboard remembers your last deck and each deck’s display mode and lighting color.
+Swipe horizontally or tap **1–6** to try [six designs](docs/CAR_AUDIO.md#english), starting with **NIGHTWAVE 990**. The meters respond to live audio from USB, Bluetooth or iPod when the vehicle provides a signal. The dashboard remembers your last deck and each deck’s display mode and lighting color.
 
-Turn the left knob by tracing its rim or drag vertically from its centre to adjust the factory media volume. Kenwood uses the left up/down keys. **VOL --** means the media volume is unavailable. **MUTE** indicates factory mute. Hold the analyzer for at least 0.6 seconds and release to change the illumination. Volume control is pending in-car testing.
+- **In the v1.20.11 release**, tap the analyzer on any deck to cycle through 32-band bars, mirrored bars and twin meters.
+- **In the development build**, [each deck has its own display options](docs/CAR_AUDIO.md#changing-displays-in-the-development-build). Choose from ten patterns on the left of NIGHTWAVE, or select S.A Scan on Kenwood to cycle automatically. McIntosh keeps its twin meters while the lower display switches between track information and the clock.
+
+Turn the left knob by tracing its rim or drag vertically from its centre to adjust the factory media volume. Kenwood uses the left up/down keys. **VOL --** means the media volume is unavailable. **MUTE** indicates factory mute. Hold the display for at least 0.6 seconds and release to change the illumination. Volume control is pending in-car testing.
 
 ### Retro Audio
 

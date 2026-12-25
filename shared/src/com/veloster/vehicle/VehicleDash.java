@@ -505,7 +505,9 @@ public final class VehicleDash extends View implements Runnable {
                 loadFormulaFields();
                 break;
             case DashboardPage.CAR_AUDIO:
-                try{renderer.carAudio().restore(prefs.getInt("car_audio_layout",0));}
+                try{renderer.carAudio().restore(prefs.contains("car_audio_layout_v2")
+                        ?prefs.getLong("car_audio_layout_v2",0)
+                        :CarAudioCluster.legacyLayout(prefs.getInt("car_audio_layout",0)));}
                 catch(ClassCastException ignored){renderer.carAudio().restore(0);}
                 break;
             case DashboardPage.RACER:
@@ -1004,13 +1006,13 @@ public final class VehicleDash extends View implements Runnable {
     }
     private void carAudioRelease(float x,float y,boolean tap,boolean held){
         CarAudioCluster audio=renderer.carAudio();
-        int previous=audio.layout();
+        long previous=audio.layout();
         if(tap){
             if(!(held&&audio.illuminationHold(downX,downY))&&!renderer.screenTap(page,x,y,downX,downY))return;
             int command=audio.consume();
             if(command!=NAmpCluster.NONE)requestMedia(command);
         }else if(!audio.swipe(x-downX,y-downY))return;
-        if(previous!=audio.layout())ui().edit().putInt("car_audio_layout",audio.layout()).apply();
+        if(previous!=audio.layout())ui().edit().putLong("car_audio_layout_v2",audio.layout()).apply();
         invalidate();
     }
     private boolean overviewCovered(float y){return y>=347&&mediaState.snapshot(SystemClock.elapsedRealtime()).notice;}
