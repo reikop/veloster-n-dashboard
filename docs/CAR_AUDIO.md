@@ -4,11 +4,11 @@
 
 **전체 목록 → 오디오 → 26 카오디오**에서 USB·Bluetooth·iPod 음악을 재생해 보세요. 첫 화면은 NIGHTWAVE 990입니다.
 
-**정식판 v1.20.11**에서는 여섯 데크 모두 분석창을 누를 때마다 32밴드 막대 → 상하 대칭 막대 → 바늘 미터 순으로 바뀝니다. NIGHTWAVE의 SPEC과 McIntosh의 A.S/RPT도 같은 동작을 합니다. **아래의 데크별 표시 방식은 개발판에서만 쓸 수 있습니다.**
+**v1.20.12**에서는 여섯 데크에 총 39가지 표시가 있습니다. v1.20.11의 공통 3가지 표시를 데크별로 나눴습니다.
 
 **왼쪽으로 밀면 다음 데크**, **오른쪽으로 밀면 이전 데크**로 넘어갑니다. 각 데크의 **1~6번** 버튼으로 바로 골라도 됩니다. Blaupunkt에서는 위쪽 번호를 쓰세요. 앱을 다시 열면 마지막 데크와 데크별 표시 방식·조명색을 불러옵니다.
 
-개발판에서는 카오디오 화면이 열린 상태에서 **상단 카오디오 탭을 다시 누르면** 다음 데크로 넘어갑니다. 6번 다음은 1번입니다. 다른 화면에서 카오디오로 돌아오면 마지막으로 선택한 데크가 열립니다.
+카오디오 화면이 열린 상태에서 **상단 카오디오 탭을 다시 누르면** 다음 데크로 넘어갑니다. 6번 다음은 1번입니다. 다른 화면에서 카오디오로 돌아오면 마지막으로 선택한 데크가 열립니다.
 
 ### 순정 미디어 음량
 
@@ -19,7 +19,7 @@
 
 사용자가 조작할 때만 차량에 음량 변경을 요청합니다. 앱이 음량을 따로 저장하거나 시작할 때 복원하지 않습니다. 휴대폰 음량은 직접 조절하지 않습니다. 순정 음소거 중에는 **MUTE**를 표시하며 음량 변경을 보내지 않습니다. 순정 음량 연동은 실차 검증 전입니다.
 
-### 개발판에서 표시 바꾸기
+### 표시 바꾸기
 
 **표시창을 짧게 누르면** 현재 데크에서 다음 표시로 넘어갑니다. 버튼으로 바꿀 때는 아래 표를 참고하세요.
 
@@ -69,7 +69,7 @@
 
 ### 데크와 참고 자료
 
-전면 패널은 AI로 생성하고, 곡 정보와 막대·바늘은 앱에서 실시간으로 그립니다. 제조사와 제휴 없이 만든 비공식 디자인입니다. 실제 기기와 글자·버튼 배치가 다를 수 있으며, 위에 안내한 조작만 지원합니다. 아래는 개발판의 800×480 호스트 렌더러에 시험 신호를 넣은 예시입니다.
+전면 패널은 AI로 생성하고, 곡 정보와 막대·바늘은 앱에서 실시간으로 그립니다. 제조사와 제휴 없이 만든 비공식 디자인입니다. 실제 기기와 글자·버튼 배치가 다를 수 있으며, 위에 안내한 조작만 지원합니다. 아래는 v1.20.12의 800×480 호스트 렌더러에 시험 신호를 넣은 예시입니다.
 
 | 1 · [NIGHTWAVE 990][night] | 2 · [Pioneer carrozzeria DEH-P940][pioneer] |
 | --- | --- |
@@ -88,11 +88,11 @@
 
 Play music over USB, Bluetooth or iPod. The dashboard opens on NIGHTWAVE 990 the first time.
 
-**In the v1.20.11 release**, tapping the analyzer cycles through 32-band bars, mirrored bars and twin meters on all six decks. SPEC on NIGHTWAVE and A.S/RPT on McIntosh do the same. **The deck-specific displays below are available in the development build only.**
+**v1.20.12** offers 39 display modes across six receivers. Each deck now has its own options in place of the three modes shared in v1.20.11.
 
 **Swipe left for the next deck** or **right for the previous one**. Tap **1–6** to jump directly to a deck. On Blaupunkt, use the upper row of numbers. The dashboard remembers the last deck and each deck’s display mode and lighting color across restarts.
 
-In the development build, **tap the active Car Audio tab again** to switch to the next deck. Deck 6 wraps around to deck 1. Returning to Car Audio from another screen opens the last deck you selected.
+**Tap the active Car Audio tab again** to switch to the next deck. Deck 6 wraps around to deck 1. Returning to Car Audio from another screen opens the last deck you selected.
 
 ### Factory media volume
 
@@ -103,7 +103,7 @@ In the development build, **tap the active Car Audio tab again** to switch to th
 
 The dashboard sends volume commands only when you operate these controls. It never saves or restores volume and does not control phone volume directly. While the head unit is muted, **MUTE** appears and the controls send no volume changes. In-car verification of volume control is pending.
 
-### Changing displays in the development build
+### Changing displays
 
 **Tap the display** to advance to the next mode for the current deck. You can also use the buttons listed below.
 
@@ -153,7 +153,7 @@ These are the original controls described in the manuals. Use the shortcuts abov
 
 ### Decks and design references
 
-The dashboard draws track details, bars and needles live over AI-generated faceplates. These unofficial designs have no manufacturer affiliation. Lettering and button positions may differ from the hardware. Only the controls listed above are active. The screenshots show the development build with a test signal in the 800×480 host renderer.
+The dashboard draws track details, bars and needles live over AI-generated faceplates. These unofficial designs have no manufacturer affiliation. Lettering and button positions may differ from the hardware. Only the controls listed above are active. The screenshots show v1.20.12 with a test signal in the 800×480 host renderer.
 
 | 1 · [NIGHTWAVE 990][night] | 2 · [Pioneer carrozzeria DEH-P940][pioneer] |
 | --- | --- |

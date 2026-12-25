@@ -12,15 +12,15 @@
 
 N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
-## v1.20.11 · 카오디오 6종과 플로팅 창 주행 집계
+## v1.20.12 · 카세트 데크 7종과 카오디오 표시 39가지
 
-[차량 업데이트](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.11) · [v1.20.11 변경 내역](docs/releases/v1.20.11.md) · [첫 설치 및 USB 도구](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.10 변경 내역](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6](docs/releases/v1.20.6.md) · [v1.20.5](docs/releases/v1.20.5.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 26개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
+[차량 업데이트](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.12) · [v1.20.12 변경 내역](docs/releases/v1.20.12.md) · [첫 설치 및 USB 도구](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.11](docs/releases/v1.20.11.md) · [v1.20.10 변경 내역](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6](docs/releases/v1.20.6.md) · [v1.20.5](docs/releases/v1.20.5.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 26개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
 
-- **전체 목록 → 오디오**에서 [26 카오디오](docs/CAR_AUDIO.md)를 열고 데크 6종 중 하나를 골라 보세요. 순정 미디어 음량에 따라 화면의 노브가 돌아갑니다.
-- **플로팅 창만 켜져 있어도** 즐겨찾기에 둔 택시·ECO·주행 기록은 창이 시작될 때부터 집계합니다. 계기판에서 홈으로 나간 뒤에도 플로팅 창이 실행 중이면 택시 시간·거리·요금이 이어집니다.
-- **내 앱**에서 내비 키보드 설정을 삭제했습니다. 기존 순정 내비의 자판 설정은 유지됩니다.
+- **전체 목록 → 오디오 → 17 카세트**에서 테이프나 덮개를 눌러 보세요. 기본 화면과 새 데크 6종을 오갑니다. 같은 앨범에서는 오토리버스 소리가 나고, 새 데크에서 앨범이 바뀌면 덮개가 열리며 테이프 교체음이 납니다.
+- [26 카오디오](docs/CAR_AUDIO.md)의 표시창을 짧게 눌러 데크별 패턴을 고르세요. 6종을 합쳐 39가지입니다.
+- 열린 화면의 **카세트** 또는 **카오디오** 탭을 다시 누르면 다음 데크가 열립니다. 두 화면은 마지막 선택을 따로 기억합니다.
 
-**처음 설치할 때**는 [v1.20.10 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) 하나로 두 앱을 설치하세요. 계기판을 열면 블루투스 패치, 휴대폰 인터넷 공유, OTA 업데이트를 차례로 안내합니다. 처음 설치했거나 **v1.19.3 이상**을 사용 중이라면 **휴대폰 아이콘 → 연결 설정 → 앱 업데이트**에서 v1.20.11을 받으세요. v1.20.0부터는 계기판 변경분을 먼저 받고 복원이 어려우면 전체 파일을 받습니다. 데이터 요금이 발생할 수 있습니다.
+**처음 설치할 때**는 [v1.20.10 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) 하나로 두 앱을 설치하세요. 계기판을 열면 블루투스 패치, 휴대폰 인터넷 공유, OTA 업데이트를 차례로 안내합니다. 처음 설치했거나 **v1.19.3 이상**을 사용 중이라면 **휴대폰 아이콘 → 연결 설정 → 앱 업데이트**에서 v1.20.12를 받으세요. v1.20.0부터는 계기판 변경분을 먼저 받고 복원이 어려우면 전체 파일을 받습니다. 데이터 요금이 발생할 수 있습니다.
 
 **휴대폰 아이콘 → 연결 설정**에서 페어링한 기기를 고르면 시동 시 블루투스 인터넷 연결과 복구를 시도합니다. 자동 연결을 끄거나 이번 연결의 계기판 인터넷 사용량 추정치를 볼 수 있습니다. 순정 블루투스는 인터넷 공유(PAN)가 꺼져 있어서, 같은 화면에서 차에 있는 순정 블루투스로 만드는 블루투스 패치를 설치하고 되돌릴 수 있습니다. [연결과 업데이트 안내](pan/README.md)
 
@@ -90,7 +90,7 @@ Special thanks to Threads [@trigger.1997](https://www.threads.com/@trigger.1997)
 
 ## 화면
 
-v1.20.11에는 화면 26개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
+v1.20.12에는 화면 26개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
 
 즐겨찾기 줄 위에 보이는 화면만 앱 시작과 주행 모드 자동 전환 때 열립니다. 즐겨찾기를 모두 숨기면 전체 목록에서 시작합니다. 줄 아래의 화면은 전체 목록에서 직접 열 때만 작동하며, 다른 화면으로 이동하거나 계기판을 나가면 임시 집계를 지웁니다. 저장한 설정과 기록실 기록은 유지됩니다.
 
@@ -98,7 +98,7 @@ v1.20.11에는 화면 26개가 있습니다. 상단 바에서 즐겨찾기를 �
 
 계기판과 플로팅 창은 새 신호가 1분간 없어도 마지막 정상 수치를 표시합니다. 수신이 멈추면 실제 상태와 다를 수 있습니다. 오류 신호나 연결 초기화 뒤에는 새 값을 기다립니다. 타이어 온도는 30초가 지나도, TCS·ESC·ABS 작동과 경고등은 2초가 지나도 마지막 상태를 유지합니다. 실시간 계산은 원래 수신 시각을 씁니다. **내 차**로 다시 켤 때 로딩에 멈추던 문제도 고쳤습니다.
 
-대표 화면 26개는 **800×480 Android 에뮬레이터**와 앱의 호스트 렌더러로 확인했습니다. 카오디오는 개발판, 전체 목록과 내 앱 홈은 v1.20.11의 화면입니다. 주행·음악·순위는 예시 데이터이며 실차에서는 글꼴이 다를 수 있습니다.
+대표 화면 26개는 **800×480 Android 에뮬레이터**와 앱의 호스트 렌더러로 확인했습니다. 카세트와 카오디오는 v1.20.12로 다시 그렸습니다. 전체 목록과 내 앱 홈은 구성이 같은 v1.20.11 캡처입니다. 주행·음악·순위는 예시 데이터이며 실차에서는 글꼴이 다를 수 있습니다.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/01-overview.png" alt="전체 조망" width="100%"><br><b>1. 전체 조망</b> · 모든 값 한눈에</td><td width="50%" valign="top"><img src="docs/images/screens/ko/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · 페라리 배치 · 하단 로고를 눌러 핸들 선택</td></tr>
@@ -109,7 +109,7 @@ v1.20.11에는 화면 26개가 있습니다. 상단 바에서 즐겨찾기를 �
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/11-neon.png" alt="네온 드라이브" width="100%"><br><b>11. 네온 드라이브</b> · 도트 드라이브 화면</td><td width="50%" valign="top"><img src="docs/images/screens/ko/12-night.png" alt="나이트" width="100%"><br><b>12. 나이트</b> · 밤용 최소 화면</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/14-hud.png" alt="HUD" width="100%"><br><b>13. HUD</b> · 전투기 HUD</td><td width="50%" valign="top"><img src="docs/images/screens/ko/15-gcircle.png" alt="G 원" width="100%"><br><b>14. G 원</b> · 마찰원·G 꼬리</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/16-warp.png" alt="워프" width="100%"><br><b>15. 워프</b> · 우주선 워프</td><td width="50%" valign="top"><img src="docs/images/screens/ko/17-drag.png" alt="드래그" width="100%"><br><b>16. 드래그</b> · 출발등·0–100 km/h·RPM과 변속 기록</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/18-cassette.png" alt="카세트" width="100%"><br><b>17. 카세트</b> · 앨범 표지와 재생 시간에 맞춰 감기는 테이프 · 32밴드 스펙트럼과 VU·피크 미터</td><td width="50%" valign="top"><img src="docs/images/screens/ko/19-show.png" alt="쇼" width="100%"><br><b>18. 쇼</b> · 출력 곡선·부스트·G 원</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/screens/ko/18-cassette.png" alt="카세트" width="100%"><br><b>17. 카세트</b> · 데크 7종과 앨범 표지, 오토리버스·교체음</td><td width="50%" valign="top"><img src="docs/images/screens/ko/19-show.png" alt="쇼" width="100%"><br><b>18. 쇼</b> · 출력 곡선·부스트·G 원</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/20-circuit.png" alt="서킷" width="100%"><br><b>19. 서킷</b> · 서킷 지도·랩 타임</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 3D 모델·램프·핸들 연동</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-doors.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 문·후드 열림(시험 버튼)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/21-car3d-hatch.png" alt="내 차" width="100%"><br><b>20. 내 차</b> · 오른쪽 문 2개·트렁크 열림(시험 버튼)</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-1.png" alt="트윈 포드" width="100%"><br><b>21. 레트로</b> · 트윈 포드 (오른쪽을 누르면 다음, 왼쪽은 이전 스타일)</td><td width="50%" valign="top"><img src="docs/images/screens/ko/22-retro-2.png" alt="그린 아크" width="100%"><br><b>21. 레트로</b> · 그린 아크</td></tr>
@@ -120,7 +120,7 @@ v1.20.11에는 화면 26개가 있습니다. 상단 바에서 즐겨찾기를 �
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-engine.png" alt="N 에이펙스 · 엔진" width="100%"><br><b>22. N 에이펙스</b> · 엔진</td><td width="50%" valign="top"><img src="docs/images/screens/ko/23-apex-tyres.png" alt="N 에이펙스 · 타이어" width="100%"><br><b>22. N 에이펙스</b> · 타이어</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/24-racer.png" alt="DF게이지" width="100%"><br><b>23. DF게이지</b> · 게이지 1~3개를 전체 화면에 배치</td><td width="50%" valign="top"><img src="docs/images/screens/ko/24-racer-editor.png" alt="DF게이지" width="100%"><br><b>23. DF게이지</b> · 스타일·조명·세레모니 설정</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/ko/25-eco.png" alt="ECO" width="100%"><br><b>24. ECO</b> · 평균 대비 연비와 주행 연료비</td><td width="50%" valign="top"><img src="docs/images/screens/ko/26-namp.png" alt="레트로오디오" width="100%"><br><b>25. 레트로오디오</b> · 음악 파형·스펙트럼, 재생 목록과 10밴드 EQ</td></tr>
-<tr><td width="50%" valign="top"><img src="docs/images/car-audio/night-ko.png" alt="카오디오" width="100%"><br><b>26. 카오디오</b> · 6가지 데크와 순정 음량 조절</td><td width="50%" valign="top"><img src="docs/images/car-audio/menu-ko.png" alt="카오디오를 선택한 전체 목록" width="100%"><br><b>전체 목록 · 오디오 그룹</b></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/car-audio/night-ko.png" alt="카오디오" width="100%"><br><b>26. 카오디오</b> · 6종, 표시 39가지와 순정 음량 조절</td><td width="50%" valign="top"><img src="docs/images/car-audio/menu-ko.png" alt="카오디오를 선택한 전체 목록" width="100%"><br><b>전체 목록 · 오디오 그룹</b></td></tr>
 </table>
 
 목록의 두 자리 번호는 화면 순서를 바꿔도 유지됩니다. **퍼포먼스**는 회전계와 속도계를 양옆에 표시합니다. **나이트**는 속도 둘레의 빛으로 회전수를 보여 줍니다. **레트로**는 1980년대 디지털 계기판 9종에 월넛과 황동, 스모크 글라스 등 스타일마다 다른 내장재를 조합했습니다. 본문 오른쪽을 누르면 다음 스타일로, 왼쪽을 누르면 이전 스타일로 바뀝니다.
@@ -218,10 +218,10 @@ v1.20.11에는 화면 26개가 있습니다. 상단 바에서 즐겨찾기를 �
 
 ![McIntosh의 파란색 RMS·피크 미터와 순정 음량 노브](docs/images/car-audio/mcintosh-ko.png)
 
-좌우로 밀거나 **1~6번**을 눌러 [데크 6종](docs/CAR_AUDIO.md)을 바꿔 보세요. 기본은 **NIGHTWAVE 990**입니다. USB·Bluetooth·iPod에서 재생 중인 음악 신호가 들어오면 미터가 움직입니다. 마지막으로 쓴 데크와 데크별 표시 방식·조명색을 기억합니다.
+열린 카오디오 탭을 다시 누르거나, 좌우로 밀거나 **1~6번**을 눌러 [데크 6종](docs/CAR_AUDIO.md)을 바꿔 보세요. 기본은 **NIGHTWAVE 990**입니다. USB·Bluetooth·iPod에서 재생 중인 음악 신호가 들어오면 미터가 움직입니다. 마지막으로 쓴 데크와 데크별 표시 방식·조명색을 기억합니다.
 
-- **정식판 v1.20.11**에서는 모든 데크에서 분석창을 누르면 32밴드 막대 → 상하 대칭 막대 → 바늘 미터 순으로 바뀝니다.
-- **개발판**에서는 [데크마다 다른 표시](docs/CAR_AUDIO.md#개발판에서-표시-바꾸기)를 고릅니다. NIGHTWAVE는 왼쪽에서 10가지 패턴을 바로 고를 수 있고 Kenwood는 S.A Scan으로 자동 전환합니다. McIntosh는 바늘 미터를 유지한 채 아래 창의 곡 정보와 시계를 바꿉니다.
+- 표시창을 짧게 누를 때마다 해당 데크의 다음 표시로 넘어갑니다. v1.20.11의 공통 3가지 표시는 비슷한 패턴 또는 각 데크의 첫 표시로 옮겨집니다.
+- [데크마다 다른 표시](docs/CAR_AUDIO.md#표시-바꾸기)를 고릅니다. NIGHTWAVE는 왼쪽에서 10가지 패턴을 바로 고를 수 있고 Kenwood는 S.A Scan으로 자동 전환합니다. McIntosh는 바늘 미터를 유지한 채 아래 창의 곡 정보와 시계를 바꿉니다.
 
 왼쪽 큰 노브 가장자리를 따라 돌리거나 가운데를 위아래로 끌어 순정 미디어 음량을 조절하세요. Kenwood에서는 왼쪽 위·아래 버튼을 씁니다. `VOL --`는 미디어 음량을 읽을 수 없는 상태, **MUTE**는 순정 음소거 상태입니다. 조명색은 표시창을 0.6초 이상 눌렀다가 떼면 바뀝니다. 순정 음량 연동은 실차 검증 전입니다.
 
@@ -255,9 +255,19 @@ Windows Media Player와 곰플레이어는 **영상 영역**을 누르면 다음
 
 ### 카세트와 택시
 
-**카세트**는 화면을 열거나 다시 돌아올 때 현재 재생 중인 곡을 조회합니다. 표지를 받으면 14가지 색 계열에서 테이프 색을 고릅니다. 같은 앨범에서 곡이 바뀌면 테이프는 제자리에 있고 릴이 잠깐 멈춥니다. 곡명과 A/B 표시가 바뀐 뒤 반대 방향으로 돌기 시작합니다. A면은 오른쪽 릴에, B면은 왼쪽 릴에 감깁니다. 이 오토리버스 효과는 화면에만 적용되며 음악은 계속 재생됩니다. 앨범이 바뀌면 테이프가 위로 빠지고, 새 표지가 준비되면 새 테이프가 A면으로 내려옵니다. 앨범명이 없으면 표지를 비교합니다. 내비에서 표지가 없다고 알리거나 표지를 읽을 수 없으면 기본 테이프를 씁니다.
+**17 카세트**에서 테이프·덮개나 열린 카세트 탭을 누르면 다음 데크로 바뀝니다. 왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전 데크입니다. 처음에는 기존 화면이 열리고 이후에는 마지막 선택을 기억합니다. 새 데크 6종의 하단에는 음원에서 받은 앨범 표지와 곡 정보가 나옵니다.
 
-오른쪽에는 32밴드 스펙트럼과 두 개의 바늘이 있습니다. USB·Bluetooth·iPod의 재생 신호를 받을 때 왼쪽 바늘은 평균 레벨(RMS), 오른쪽은 피크를 0.1초간 유지해 보여 줍니다. 피크 미터의 오른쪽 절반은 −6~0 dB 구간입니다. 빨간 램프는 RMS −6 dB, 피크 −1 dB부터 켜집니다. dB는 내비에서 받은 단일 파형을 기준으로 한 상대값입니다. 파형이 없으면 두 미터에 `— dB`가 표시됩니다.
+같은 앨범에서 곡이 바뀌면 릴이 잠시 멈추고 오토리버스 소리와 함께 A/B 표시와 방향이 바뀝니다. 음악은 계속 재생됩니다. 앨범이 바뀌면 새 데크는 덮개를 앞으로 열고 테이프를 꺼냅니다. 새 표지가 준비되면 A면으로 넣고 덮개를 닫습니다. 이 네 동작에 맞춰 교체음이 납니다. 기본 화면은 테이프가 위아래로 움직입니다. **설정 → 사운드 → 효과음 볼륨**에서 소리를 조절하세요. 기본 70%이며 0%는 다른 효과음도 함께 끕니다.
+
+표지에 맞춰 14가지 색 계열에서 테이프 색을 고릅니다. 앨범명이 없으면 표지를 비교하고, 표지를 읽을 수 없으면 기본 테이프를 씁니다.
+
+<table>
+<tr><td width="50%"><img src="docs/images/cassette/KD-A7-ko.png" alt="KD-A7" width="100%"><br><b>JVC KD-A7</b></td><td width="50%"><img src="docs/images/cassette/KD-65-ko.png" alt="KD-65" width="100%"><br><b>JVC KD-65</b></td></tr>
+<tr><td width="50%"><img src="docs/images/cassette/KD-85-ko.png" alt="KD-85" width="100%"><br><b>JVC KD-85</b></td><td width="50%"><img src="docs/images/cassette/KD-D4-ko.png" alt="KD-D4" width="100%"><br><b>JVC KD-D4</b></td></tr>
+<tr><td width="50%"><img src="docs/images/cassette/TC-RX80ES-ko.png" alt="TC-RX80ES" width="100%"><br><b>Sony TC-RX80ES</b></td><td width="50%"><img src="docs/images/cassette/KX-W602-ko.png" alt="KX-W602" width="100%"><br><b>Yamaha KX-W602</b></td></tr>
+</table>
+
+기본 화면 오른쪽에는 32밴드 스펙트럼과 두 개의 바늘이 있습니다. USB·Bluetooth·iPod의 재생 신호를 받을 때 왼쪽 바늘은 평균 레벨(RMS), 오른쪽은 피크를 0.1초간 유지해 보여 줍니다. 피크 미터의 오른쪽 절반은 −6~0 dB 구간입니다. 빨간 램프는 RMS −6 dB, 피크 −1 dB부터 켜집니다. dB는 내비에서 받은 단일 파형을 기준으로 한 상대값입니다. 파형이 없으면 두 미터에 `— dB`가 표시됩니다.
 
 **택시**를 즐겨찾기에 두면 앱 실행과 함께 첫 운행을 시작합니다. 자동 운행을 끄려면 **설정 → 화면**에서 택시를 즐겨찾기 줄 아래로 옮기거나 숨기세요. 미터기와 요금 구역 조회가 멈춥니다. 서킷이나 휴대폰의 실시간 서킷 화면도 사용하지 않으면 계기판 앱의 GPS 수신도 중단됩니다. 줄 아래의 택시는 열 때마다 새 운행으로 시작합니다. 한 번 출발하면 한국의 출발 지역 요금과 일본 도쿄 요금을 함께 계산합니다. KR과 JP를 바꿔도 거리·시간·요금이 이어집니다. 지불하면 양쪽 요금이 확정되고, 빈차나 취소를 누르면 둘 다 초기화됩니다. 한국형은 1990년대 전자식 미터기를 참고했습니다. 하단의 다섯 번째 키로 일본형으로 전환합니다. 색상 키와 바로 위 글자 중 어느 쪽을 눌러도 됩니다. N Performance 아래에 영수증과 같은 기준으로 기본요금과 추가요금이 표시됩니다. 한국형 미터의 말은 차량 속도에 맞춰 다섯 자세로 달립니다. 꺼진 다리와 발굽, 꼬리의 선도 희미하게 남습니다. 요금은 참고용입니다.
 
@@ -315,7 +325,7 @@ _안내문 전체를 보여 주기 위해 이 세 장은 에뮬레이터 높이�
 2. 순정 블루투스 설정에서 휴대폰을 페어링하고, iPhone은 **설정 → 개인용 핫스팟 → 다른 사람의 연결 허용**, Android는 **블루투스 테더링**을 켭니다. 계기판의 **연결 설정**에서 휴대폰을 선택한 뒤 **인터넷 연결됨**을 확인하세요. 선택한 휴대폰은 시동 때 자동 연결하며, 연결 설정에서 끌 수 있습니다. 데이터 요금이 발생할 수 있습니다.
 3. **연결 설정 → 앱 업데이트**에서 새 버전과 변경 내역을 확인하고 **다운로드**합니다. 다 받으면 정차·시동 켠 상태에서 **지금 설치**를 누르세요. 자동 받기를 켜도 설치는 직접 선택해야 합니다. 인터넷을 쓸 수 없으면 **내 앱 → USB 업데이트**로 업데이트할 수 있습니다.
 
-v1.15.0 이상은 **내 앱 → USB 업데이트**에서 [오프라인 업데이트](docs/USB_UPDATE.md)도 할 수 있습니다. Windows·맥 USB 도구는 [전체 설치판](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10)에 있습니다. 직접 준비하려면 [v1.20.11](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.11)의 세 파일 중 `vn-usb-update.zip`만 받으세요. `vn-release-notes.bin`은 차량용 업데이트 안내이고 `SHA256SUMS.txt`는 파일 검증용입니다.
+v1.15.0 이상은 **내 앱 → USB 업데이트**에서 [오프라인 업데이트](docs/USB_UPDATE.md)도 할 수 있습니다. Windows·맥 USB 도구는 [전체 설치판](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10)에 있습니다. 직접 준비하려면 [v1.20.12](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.12)의 세 파일 중 `vn-usb-update.zip`만 받으세요. `vn-release-notes.bin`은 차량용 업데이트 안내이고 `SHA256SUMS.txt`는 파일 검증용입니다.
 
 지우기, 진단 기록, 안 될 때: [차주용 설치 안내](INSTALL.md) · [ADB 연결](docs/ADB.md) · [설치기 자세히](installer/README.md)
 

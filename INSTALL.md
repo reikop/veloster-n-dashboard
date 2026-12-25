@@ -17,7 +17,7 @@
   - `vn-installer-windows.zip` (Windows), `vn-installer-mac.zip` (맥), `vn-installer-linux.zip` (리눅스), `vn-installer-android.apk` (안드로이드 폰)
   - 릴리스의 `SHA256SUMS.txt`와 받은 파일이 같은지 확인할 수 있습니다: Windows `certutil -hashfile 파일 SHA256`, 맥·리눅스 `shasum -a 256 파일`
   - 설치기는 안에 든 두 APK가 함께 든 `bundle.txt`의 SHA-256과 다르면 설치하지 않습니다.
-  - 첫 설치판에 두 앱 v1.20.10이 포함됩니다. **내 앱 → N 계기판**에서 블루투스 패치, 휴대폰 연결, OTA 순서로 안내합니다. **설정 → 정보 → 첫 설치 후 안내**에서도 다시 볼 수 있습니다. 설치 후 차량의 **휴대폰 아이콘 → 연결 설정 → 앱 업데이트** 또는 [USB 업데이트](docs/USB_UPDATE.md)로 [v1.20.11](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.11)을 받으세요. 이미 v1.19.3 이상을 사용 중이면 설치기를 다시 실행할 필요가 없습니다.
+  - 첫 설치판에 두 앱 v1.20.10이 포함됩니다. **내 앱 → N 계기판**에서 블루투스 패치, 휴대폰 연결, OTA 순서로 안내합니다. **설정 → 정보 → 첫 설치 후 안내**에서도 다시 볼 수 있습니다. 설치 후 차량의 **휴대폰 아이콘 → 연결 설정 → 앱 업데이트** 또는 [USB 업데이트](docs/USB_UPDATE.md)로 [v1.20.12](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.12)를 받으세요. 이미 v1.19.3 이상을 사용 중이면 설치기를 다시 실행할 필요가 없습니다.
 
 ## 설치 프로그램으로 하기 (쉬운 방법)
 

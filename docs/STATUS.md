@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-25**. Both car apps use **1.20.11**. The installers and USB tools remain at **1.20.10**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-26**. Both car apps use **1.20.12**. The installers and USB tools remain at **1.20.10**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -18,6 +18,8 @@ Reviewed **2026-12-25**. Both car apps use **1.20.11**. The installers and USB t
 The installer checks the live product and SDK. A different build number triggers a warning and installation continues. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.20.12 (64) and My Apps 1.20.12 (50)](releases/v1.20.12.md) include seven cassette designs, transport sounds, 39 display modes across six [Car Audio decks](CAR_AUDIO.md#english) and RGB565 panels. The dashboard remembers each screen’s deck when you tap its active tab. Host tests covered display modes and tape motion. An API 36 emulator verified selection, restoration, decoded pixels and illumination. In-car audio timing, artwork delivery, installation and restart remain untested.
 
 [N Dashboard 1.20.11 (63) and My Apps 1.20.11 (49)](releases/v1.20.11.md) add six [Car Audio decks](CAR_AUDIO.md#english) on screen 26 and remove the navigation keyboard control. Host and emulator tests covered simulated volume changes and floating-only taxi trips. Actual media volume sync, fuel readings for ECO and startup with only the floating window need in-car testing.
 
@@ -86,6 +88,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-26 · [1.20.12 변경 내역](releases/v1.20.12.md)**
+
+N 계기판 1.20.12(64)와 내 앱 1.20.12(50)입니다. 카세트 7종과 효과음, 카오디오 6종의 표시 39가지, 탭 재터치와 RGB565 전면판을 반영했습니다. 표시와 테이프 동작은 호스트에서, 전환·복원과 픽셀·조명은 API 36 에뮬레이터에서 확인했습니다. 실차 음향 지연과 표지 수신, 설치·재시동은 미확인입니다.
 
 **2026-12-25 · [1.20.11 변경 내역](releases/v1.20.11.md)**
 
