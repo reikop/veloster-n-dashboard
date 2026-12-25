@@ -2,7 +2,7 @@
 
 [English](#english) · [계기판 안내](../README.md)
 
-**다음 OTA 미리보기** · 전체 목록 → 오디오 → 26 카오디오
+**v1.20.11** · 전체 목록 → 오디오 → 26 카오디오
 
 USB·Bluetooth·iPod로 음악을 틀고 **분석창**을 눌러 보세요. 32밴드 막대 → 상하 대칭 막대 → 바늘 미터 순으로 바뀝니다. 기본 데크는 NIGHTWAVE 990이고, McIntosh는 처음에 바늘 미터로 열립니다.
 
@@ -64,7 +64,7 @@ USB·Bluetooth·iPod로 음악을 틀고 **분석창**을 눌러 보세요. 32�
 
 ## English
 
-[Dashboard guide](../README_en.md) · **Next OTA preview** · Screen list → Audio → 26 Car Audio
+[Dashboard guide](../README_en.md) · **v1.20.11** · Screen list → Audio → 26 Car Audio
 
 Play music over USB, Bluetooth or iPod. Tap the **analyzer** to cycle through 32-band bars, mirrored bars and twin meters. The first deck is NIGHTWAVE 990. McIntosh opens with twin meters on first use.
 

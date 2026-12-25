@@ -4,7 +4,7 @@
 
 A standalone dashboard for the Veloster N factory head unit, with **My Apps** for opening your dashboard and installed apps. Korean and English included. Installs alongside factory N Mode.
 
-**[Preview all 25 dashboards and follow the installation guide (Korean)](https://reikop.github.io/veloster-n-dashboard/)**
+**[Preview all 26 dashboards and follow the installation guide (Korean)](https://reikop.github.io/veloster-n-dashboard/)**
 
 [Install](#install) · [Compatibility & status](docs/STATUS.md) · [Documentation](docs/README.md) · [Security & verification](SECURITY.md)
 
@@ -12,15 +12,17 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.10 · First installation, speed sources and cassette auto-reverse
+## v1.20.11 · Six Car Audio decks and trip tracking from the floating window
 
-[Installers, USB tools and car update](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.10 notes (Korean)](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 25 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Car update](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.11) · [v1.20.11 notes (Korean)](docs/releases/v1.20.11.md) · [Installers and USB tools](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.10 notes (Korean)](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 26 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
 
-Choose a speed source in **Settings → Speed**. Swipe left or right in Retro Audio to switch skins. All five skins share the 10-band EQ. The cassette reverses in place on the same album. **If you use brightness profiles, check My Apps → Brightness after updating.** The corrected 0–100 scale may make your display brighter.
+- Open **Screen list → Audio → [26 Car Audio](docs/CAR_AUDIO.md#english)** to choose from six decks. The on-screen knob follows the factory media volume.
+- **Even when only the floating window opens at startup**, the app begins tracking the Taxi meter, ECO totals and drive stats for screens in your favourites. Taxi time, distance and fare keep counting after you tap Home while the floating window runs.
+- **My Apps** no longer offers a navigation keyboard selector. The factory keyboard settings stay as they were.
 
-**New users** can install both apps with one [v1.20.10 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). The dashboard walks you through the Bluetooth patch, phone tethering and OTA updates. **Existing users** on v1.19.3 or later can update from the phone icon. From v1.20.0 the dashboard requests changed sections first and falls back to a full download if necessary. Mobile data charges may apply.
+**New users** can install both apps with one [v1.20.10 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). The dashboard walks you through the Bluetooth patch, phone tethering and OTA updates. After setup, or if you already have v1.19.3 or later, get v1.20.11 under **Phone icon → Settings → App update**. From v1.20.0 the dashboard requests changed sections first and falls back to a full download if necessary. Mobile data charges may apply.
 
-Choose a paired device under **phone icon → 연결 설정** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The factory Bluetooth has PAN switched off; the same panel offers a Bluetooth patch made on the car from its own factory Bluetooth, removable at any time. [Setup and updates](pan/README.md#english)
+Choose a paired device under **Phone icon → Settings** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The factory Bluetooth has PAN switched off; the same panel offers a Bluetooth patch made on the car from its own factory Bluetooth, removable at any time. [Setup and updates](pan/README.md#english)
 
 Scan the **N Drive QR** under the phone icon and add N Drive to the home screen. The five Korean-language tabs offer destination search, nine gauge layouts, circuits, a logbook with on-device fuel receipt recognition and encrypted record backups.
 
@@ -74,7 +76,7 @@ Owner-provided in-car photo. Missing readings display a dash. Location/camera me
 
 | N Dashboard | My Apps |
 | --- | --- |
-| 25 screens with entry animations, N APEX, 12 F1 wheels and nine Retro interiors | Dashboard tile, four apps per page and an editable list |
+| 26 screens with entry animations, N APEX, 12 F1 wheels and nine Retro interiors | Dashboard tile, four apps per page and an editable list |
 | 3D My Car, five Korean plate styles, automatic camera and lap timer for six Korean tracks | Default apps, tools, Bluetooth pairing and connection checks |
 | Editable gauges and graphs, 20 themes, favourites, screen order and drive-mode switching | Classic, Wide and Mini edge buttons and notification shortcut |
 | RPM, temperatures, TPMS, TCS/ESC/ABS, floating instruments, navigation and media controls | Star button status and USB update |
@@ -88,7 +90,7 @@ On supported vehicles, the dashboard requests tyre temperatures by default from 
 
 ## Screens
 
-Version 1.20.10 includes 25 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+Version 1.20.11 includes 26 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
 Only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.
 
@@ -96,7 +98,7 @@ Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](
 
 The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
 
-The 25 views show the current interface using the **800×480 Android emulator** and the app’s host renderer. The Cassette and five Retro Audio screenshots show v1.20.10. The My Apps home screen shows the next OTA build. Driving, music and standings use sample data. Fonts may differ in the car.
+The 26 screens below use the **800×480 Android emulator** and the app’s host renderer. Car Audio, the screen list and My Apps home show the v1.20.11 interface. Driving, music and standings use sample data. Fonts may differ in the car.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -118,6 +120,7 @@ The 25 views show the current interface using the **800×480 Android emulator** 
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/23-apex-engine.png" alt="N APEX · Engine" width="100%"><br><b>22. N APEX</b> · Engine</td><td width="50%" valign="top"><img src="docs/images/screens/en/23-apex-tyres.png" alt="N APEX · Tyres" width="100%"><br><b>22. N APEX</b> · Tyres</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/24-racer.png" alt="DF Gauge" width="100%"><br><b>23. DF Gauge</b> · One to three full-screen dials</td><td width="50%" valign="top"><img src="docs/images/screens/en/24-racer-editor.png" alt="DF Gauge" width="100%"><br><b>23. DF Gauge</b> · Style, lighting and ceremony</td></tr>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/25-eco.png" alt="ECO" width="100%"><br><b>24. ECO</b> · Relative economy and trip fuel cost</td><td width="50%" valign="top"><img src="docs/images/screens/en/26-namp.png" alt="Retro Audio" width="100%"><br><b>25. Retro Audio</b> · Spectrum, playlist and ten-band EQ</td></tr>
+<tr><td width="50%" valign="top"><img src="docs/images/car-audio/night-en.png" alt="Car Audio" width="100%"><br><b>26. Car Audio</b> · Six decks with factory volume control</td><td width="50%" valign="top"><img src="docs/images/car-audio/menu-en.png" alt="Screen list with Car Audio selected" width="100%"><br><b>Screen list · Audio group</b></td></tr>
 </table>
 
 Two-digit screen numbers stay the same when you reorder the list. **Performance** pairs a tachometer with a speedometer. **Night** shows engine speed as a dim arc around the speed readout. **Retro** pairs nine digital clusters with period interiors, from walnut and brass to smoked glass. Tap the right half for the next style or the left half for the previous one.
@@ -209,15 +212,15 @@ An explicit choice applies to dashboard, floating and Neon Drive speed displays,
 
 ![Speed source selection](docs/images/speed-source-en.png)
 
-### Car Audio · next OTA preview
+### Car Audio
 
-The development build adds **Car Audio** as screen 26. Open the [Audio group](docs/CAR_AUDIO.md#english) in the screen list for Cassette, Retro Audio and Car Audio. The published v1.20.10 release still has 25 screens.
+Open the [Audio group](docs/CAR_AUDIO.md#english) in the screen list for Cassette, Retro Audio and **26 Car Audio**.
 
-![NIGHTWAVE 990 with a silver two-piece faceplate and spectrum analyzer](docs/images/car-audio/night-en.png)
+![Blue McIntosh RMS and peak meters and the factory volume control](docs/images/car-audio/mcintosh-en.png)
 
 Swipe horizontally or tap **1–6** to try [six designs](docs/CAR_AUDIO.md#english), starting with **NIGHTWAVE 990**. The analyzer responds to live audio from USB, Bluetooth or iPod when the vehicle provides a signal. Tap it to cycle through 32-band bars, mirrored bars and twin meters. The dashboard remembers your last deck and each deck’s display mode and lighting color.
 
-Turn the left knob or use the left up/down keys on Kenwood to adjust the factory media volume. Hold the analyzer for at least 0.6 seconds and release to change the illumination. Volume control is pending in-car testing.
+Turn the left knob by tracing its rim or drag vertically from its centre to adjust the factory media volume. Kenwood uses the left up/down keys. **VOL --** means the media volume is unavailable. **MUTE** indicates factory mute. Hold the analyzer for at least 0.6 seconds and release to change the illumination. Volume control is pending in-car testing.
 
 ### Retro Audio
 
@@ -311,7 +314,7 @@ _The 800×624 emulator captures show the full scrollable text._
 2. Pair your phone in the factory Bluetooth settings. On iPhone, enable **Settings → Personal Hotspot → Allow Others to Join**; on Android, enable **Bluetooth tethering**. Select the phone in the dashboard's **connection settings** and check that the internet is connected. The selected phone connects at ignition; automatic connection can be turned off there. Mobile data charges may apply.
 3. Open **connection settings → App update**, read the release notes and choose **Download**. Once downloaded, park with the engine running and tap **Install now**. Automatic download still requires you to choose installation. Without internet, use **My Apps → USB update**.
 
-Use **My Apps → USB update** for an offline [USB update](docs/USB_UPDATE.md) from v1.15.0 or later. Get the Windows or macOS USB tool from the [full release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). The v1.20.10 installer already includes both current apps.
+Use **My Apps → USB update** for an offline [USB update](docs/USB_UPDATE.md) from v1.15.0 or later. Get the Windows or macOS USB tool from the [full release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). To prepare the stick manually, download only `vn-usb-update.zip` from [v1.20.11](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.11). The other two files are signed notes for the car (`vn-release-notes.bin`) and checksums (`SHA256SUMS.txt`).
 
 Removing, diagnostics files and troubleshooting: [owner install guide (Korean)](INSTALL.md) · [ADB connection](docs/ADB_EN.md) · [installer details](installer/README.md)
 

@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-24**. Both car apps and the first-install packages use **1.20.10**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-25**. Both car apps use **1.20.11**. The installers and USB tools remain at **1.20.10**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
 
 ## Supported target
 
@@ -15,9 +15,11 @@ Reviewed **2026-12-24**. Both car apps and the first-install packages use **1.20
 | Incremental build | `eng.vmadmin.20250902.081552` |
 | Platform | Telechips `tcc893x`, factory `automotive` library |
 
-The installer checks the live product, SDK and incremental build. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
+The installer checks the live product and SDK. A different build number triggers a warning and installation continues. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.20.11 (63) and My Apps 1.20.11 (49)](releases/v1.20.11.md) add six [Car Audio decks](CAR_AUDIO.md#english) on screen 26 and remove the navigation keyboard control. Host and emulator tests covered simulated volume changes and floating-only taxi trips. Actual media volume sync, fuel readings for ECO and startup with only the floating window need in-car testing.
 
 [N Dashboard 1.20.10 (62) and My Apps 1.20.10 (48)](releases/v1.20.10.md) include the setup guide, speed source selection, Retro Audio swipes and a shared EQ, cassette auto-reverse and corrected brightness levels. Host and emulator checks do not establish in-car operation.
 
@@ -84,6 +86,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-25 · [1.20.11 변경 내역](releases/v1.20.11.md)**
+
+N 계기판 1.20.11(63)에 [26번 카오디오 6종](CAR_AUDIO.md)을 추가하고 내 앱 1.20.11(49)에서 내비 키보드 설정을 삭제했습니다. 모의 음량 조절과 플로팅 창으로 시작한 택시 집계를 호스트와 에뮬레이터에서 확인했습니다. 순정 음량 연동, ECO 연료 수치와 시동 시 플로팅 창 단독 실행은 실차 확인 전입니다. 첫 설치기와 USB 도구는 v1.20.10을 사용합니다.
 
 **2026-12-24 · [1.20.10 변경 내역](releases/v1.20.10.md)**
 
