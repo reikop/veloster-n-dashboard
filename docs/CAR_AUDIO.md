@@ -10,7 +10,7 @@ USB·Bluetooth·iPod로 음악을 틀고 **분석창**을 눌러 보세요. 32�
 
 ### 순정 미디어 음량
 
-**VOL**은 순정 내비에서 읽은 미디어 음량입니다. 음량이 바뀌면 화면의 노브도 그 값에 맞춰 돌아갑니다. 미디어 이외의 음량이 활성화됐거나 값을 읽을 수 없으면 **VOL --**로 표시합니다.
+**VOL**은 순정 내비에서 읽은 미디어 음량입니다. 음량이 바뀌면 화면의 노브도 그 값에 맞춰 돌아갑니다. 미디어 이외의 음량이 활성화됐거나 값을 읽을 수 없으면 `VOL --`로 표시합니다.
 
 - **왼쪽 큰 노브**의 가장자리를 따라 손가락을 돌리거나, 가운데에서 위아래로 드래그하세요. 한 단계씩 조절하려면 노브 왼쪽 절반(−)이나 오른쪽 절반(+)을 짧게 누르세요.
 - **Kenwood**는 왼쪽의 위(+)·아래(−) 버튼을 누르세요.
@@ -72,7 +72,7 @@ Play music over USB, Bluetooth or iPod. Tap the **analyzer** to cycle through 32
 
 ### Factory media volume
 
-**VOL** shows the media volume reported by the vehicle’s head unit. The on-screen knob turns to match that reading. **VOL --** appears when another audio channel is active or the reading is unavailable.
+**VOL** shows the media volume reported by the vehicle’s head unit. The on-screen knob turns to match that reading. `VOL --` appears when another audio channel is active or the reading is unavailable.
 
 - Trace the rim of the **large left knob**, or drag up or down from its center. Tap the left half (−) or right half (+) for a single step.
 - On **Kenwood**, use the up (+) and down (−) buttons on the left.
