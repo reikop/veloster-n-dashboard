@@ -15,7 +15,7 @@ final class RearPipInput extends VehicleInfoListener {
     private final Method reverse=pgs.api.getMethod("isReverseStatus");
     private final Method front=pgs.api.getMethod("isFrontViewOn");
     private final Runnable stop;
-    private volatile int gear=-1,brake=-1;
+    private volatile int gear=-1;
     private volatile boolean interrupted;
 
     RearPipInput(Context context,Runnable stop) throws Exception {
@@ -28,11 +28,10 @@ final class RearPipInput extends VehicleInfoListener {
     void release(){vehicle.removeListener(this);}
     private void interrupt(){interrupted=true;stop.run();}
     public void onGearStatus(int value){gear=value;if(value!=0)interrupt();}
-    public void onParkingStatus(boolean on){brake=on?1:0;if(!on)interrupt();}
     public void onVehicleSpeedChanged(int value){if(value!=0)interrupt();}
-    boolean ready(){return brake>=0&&gear>=0;}
+    boolean ready(){return gear>=0;}
     boolean allowed(boolean otherRear) throws Exception {
-        return !interrupted&&RearPipPolicy.allowed(brake==1,gear,(Integer)speed.invoke(system.proxy),
+        return !interrupted&&RearPipPolicy.allowed(gear,(Integer)speed.invoke(system.proxy),
                 (Boolean)reverse.invoke(pgs.proxy),(Boolean)front.invoke(pgs.proxy),otherRear);
     }
 

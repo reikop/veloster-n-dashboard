@@ -28,7 +28,7 @@ final class RearPip implements TextureView.SurfaceTextureListener {
         void released();
     }
     private static final String UNAVAILABLE="후방 영상을 사용할 수 없습니다";
-    private static final String PARK="정차 후 주차 브레이크를 걸어 주세요";
+    private static final String STOP_IN_NEUTRAL="정차 후 기어를 중립에 놓아 주세요";
     private final Activity activity;
     private final Host host;
     private final FrameLayout parent,panel;
@@ -164,7 +164,7 @@ final class RearPip implements TextureView.SurfaceTextureListener {
             if(input==null){
                 requested=SystemClock.elapsedRealtime();
                 input=new RearPipInput(activity.getApplicationContext(),new Runnable(){
-                    public void run(){stop(PARK);}
+                    public void run(){stop(STOP_IN_NEUTRAL);}
                 });
                 input.listen();
             }
@@ -173,19 +173,19 @@ final class RearPip implements TextureView.SurfaceTextureListener {
                 else worker.postDelayed(this,40);
                 return;
             }
-            if(!safe()){stop(PARK);return;}
+            if(!safe()){stop(STOP_IN_NEUTRAL);return;}
             if(camera==null){
                 Camera.CameraInfo info=new Camera.CameraInfo();
                 Camera.getCameraInfo(0,info);
                 if(info.facing!=Camera.CameraInfo.CAMERA_FACING_BACK){stop(UNAVAILABLE);return;}
                 camera=Camera.open(0);
                 if(camera==null){stop(UNAVAILABLE);return;}
-                if(!safe()){stop(PARK);return;}
+                if(!safe()){stop(STOP_IN_NEUTRAL);return;}
                 camera.setErrorCallback(new Camera.ErrorCallback(){
                     public void onError(int error,Camera source){stop(UNAVAILABLE);}
                 });
                 camera.setPreviewTexture(texture);
-                if(!safe()){stop(PARK);return;}
+                if(!safe()){stop(STOP_IN_NEUTRAL);return;}
                 camera.startPreview();
                 preview=true;
             }
