@@ -401,8 +401,11 @@ public final class Telemetry {
             .append("/").append(seen[i]?now-times[i]:-1).append("ms/").append(sample(i,now).valid?"valid":"unknown");
         return s.toString();
     }
-    /** The rear camera is showing (PGS view 1 or 3). */
-    public synchronized boolean rearCamera(){return rearView==1||rearView==3;}
+    // The local preview also defers web backups, but never changes a gear or a PGS event.
+    private boolean previewActive;
+    synchronized void rearPreview(boolean visible){previewActive=visible;}
+    public synchronized boolean rearCamera(){return previewActive||rearView==1||rearView==3;}
+    public synchronized boolean factoryView(){return rearView!=0;}
     public synchronized void rearView(int view) {
         rearView=view;
         if(view==1 || view==3) { valid[8]=false;changed[8]=false; }

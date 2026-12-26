@@ -19,6 +19,7 @@ final class VehicleDataClient implements Runnable {
     private final Context context;
     private final Handler handler=new Handler();
     private volatile boolean active,ignition;
+    boolean cameraPower(){return active&&ignition;}
     private boolean webViewer,updateScreen;
     synchronized void updateScreen(boolean visible,boolean local){
         updateScreen=visible;

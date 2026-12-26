@@ -374,11 +374,12 @@ public final class PitRenderer {
         if(tabScroll>0.5f)edgeHint(c,DashboardPage.STRIP_LEFT,true);
         if(tabScroll<DashboardPage.maxScroll()-0.5f)edgeHint(c,DashboardPage.STRIP_RIGHT,false);
         box(c,DashboardPage.STRIP_RIGHT+4,13,DashboardPage.STRIP_RIGHT+5,40,LINE);
-        for(int j=0;j<4;j++)soft(c,DashboardPage.LIST_LEFT+2+j*48,7,DashboardPage.LIST_LEFT+42+j*48,46,8,0xff14222c);
+        for(int j=0;j<5;j++)soft(c,DashboardPage.REAR_LEFT+2+j*48,7,DashboardPage.REAR_LEFT+42+j*48,46,8,0xff14222c);
         if(settingsOpen||listOpen){
             float l=settingsOpen?DashboardPage.GEAR_LEFT:DashboardPage.LIST_LEFT;
             soft(c,l+1,6,l+43,47,10,0xff1c303b);
         }
+        rearIcon(c,DashboardPage.REAR_LEFT+22,27,rearOpen?BLUE:MUTED);
         listIcon(c,DashboardPage.LIST_LEFT+22,27,listOpen?BLUE:MUTED);
         if(phone!=null)phone.icon(c,DashboardPage.PHONE_LEFT+22,27,now);
         gearIcon(c,DashboardPage.GEAR_LEFT+22,27,settingsOpen?BLUE:MUTED);
@@ -499,6 +500,30 @@ public final class PitRenderer {
         for(int i=0;i<10;i++){double a=-Math.PI/2+i*Math.PI/5;float q=i%2==0?r:r*0.42f,x=cx+(float)Math.cos(a)*q,y=cy+(float)Math.sin(a)*q;if(i==0)shape.moveTo(x,y);else shape.lineTo(x,y);}
         shape.close();c.drawPath(shape.kept(),paint);
     }
+    boolean rearOpen;
+    /** Interior mirror with a short mounting stem and reflected lane markings. */
+    private void rearIcon(Canvas c,float x,float y,int color){
+        soft(c,x-4,y-12,x+4,y-9,1.5f,color);
+        box(c,x-1.5f,y-10,x+1.5f,y-6,color);
+        shape.reset();
+        shape.moveTo(x-11,y-6);
+        shape.lineTo(x+11,y-6);
+        shape.quadTo(x+15,y-6,x+14,y-2);
+        shape.lineTo(x+12.5f,y+6);
+        shape.quadTo(x+12,y+9,x+9,y+9);
+        shape.lineTo(x-9,y+9);
+        shape.quadTo(x-12,y+9,x-12.5f,y+6);
+        shape.lineTo(x-14,y-2);
+        shape.quadTo(x-15,y-6,x-11,y-6);
+        shape.close();
+        paint.setColor(color);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.4f);
+        c.drawPath(shape.kept(),paint);paint.setStyle(Paint.Style.FILL);
+        stroke(c,x-8,y+8,x-3,y-1,color,2);
+        stroke(c,x+8,y+8,x+3,y-1,color,2);
+        box(c,x-1,y+4,x+1,y+7,color);
+        box(c,x-.75f,y,x+.75f,y+2,color);
+        if(rearOpen)box(c,x-12,43,x+12,45,color);
+    }
     /** The list of every screen: nine squares. */
     private void listIcon(Canvas c,float cx,float cy,int color){
         for(int i=0;i<9;i++){float l=cx-10+(i%3)*8,t=cy-11+(i/3)*8;box(c,l,t,l+5,t+5,color);}
@@ -515,15 +540,27 @@ public final class PitRenderer {
     // One width per tab. Scrolling can clip a label to many different widths.
     private final String[] tabNames=new String[DashboardPage.ID_LIMIT];
     private final float[] tabWidths=new float[DashboardPage.ID_LIMIT];
+    private final String[] edgeNames=new String[DashboardPage.ID_LIMIT];
+    private final int[] edgeRooms=new int[DashboardPage.ID_LIMIT];
     private void drawTabLabel(Canvas c,int tab,float cx,float room,int color){
         String name=tabLabel(tab);
         if(!name.equals(tabNames[tab])){
             paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(16);
             tabWidths[tab]=paint.measureText(name);
-            tabNames[tab]=name;
+            tabNames[tab]=name;edgeNames[tab]=null;
         }
         float w=tabWidths[tab];
-        if(w>room)centered(c,name,cx,32,16*room/w,color,true);
+        // The camera button takes one slot from the strip. Keep a partially visible tab legible.
+        if(w*.75f>room&&room<DashboardPage.width(tab)-10){
+            if(edgeNames[tab]==null||edgeRooms[tab]!=(int)room){
+                paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(12);
+                int n=name.length();
+                String label;
+                do{label=name.substring(0,--n)+"…";}while(n>0&&paint.measureText(label)>room);
+                edgeNames[tab]=label;edgeRooms[tab]=(int)room;
+            }
+            centered(c,edgeNames[tab],cx,32,12,color,true);
+        }else if(w>room)centered(c,name,cx,32,16*room/w,color,true);
         else text(c,name,cx-w/2,32,16,color,true);
     }
     private static String tabLabel(int page){

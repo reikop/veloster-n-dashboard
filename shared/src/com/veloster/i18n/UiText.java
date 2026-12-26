@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1542);
+        static final Map<String,String> EN=new HashMap<String,String>(1550);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -894,6 +894,7 @@ public final class UiText {
             EN.put("정지 유지 · 곧 트리 시작","Hold still · tree starting");
             EN.put("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다.","Check while parked. Opening this screen alone does not change wireless settings.");
             EN.put("정차 중","Stopped");
+            EN.put("정차 후 주차 브레이크를 걸어 주세요","Stop and apply the parking brake");
             EN.put("정차 후 출발하면 측정","starts when you pull away from a stop");
             EN.put("정차하고 시동을 켠 상태에서 순서대로 진행하세요.","Follow these steps while parked with the engine running.");
             EN.put("정차하면 트리가 켜집니다","Stop to light the tree");
@@ -1154,6 +1155,11 @@ public final class UiText {
             EN.put("후드","Hood");
             EN.put("후드 열림","Hood open");
             EN.put("후면 추적","Rear tracking");
+            EN.put("후방 보기","Rear view");
+            EN.put("후방 보기 닫기","Close rear view");
+            EN.put("후방 영상 신호가 끊겼습니다","Rear video signal lost");
+            EN.put("후방 영상을 사용할 수 없습니다","Rear view unavailable");
+            EN.put("후방 영상을 여는 중…","Opening rear view…");
             EN.put("후진","Reverse");
             EN.put("후진 중이거나 RPM이 없으면 조용합니다","Silent in reverse or without rpm");
             EN.put("휠 미리보기","Wheel preview");

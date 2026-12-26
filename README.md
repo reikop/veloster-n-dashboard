@@ -12,6 +12,8 @@
 
 N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
+**개발판 후방 보기** · 정차 후 주차 브레이크를 걸고 계기판 상단 화면 목록 왼쪽의 룸미러 버튼을 누릅니다. 영상을 끌어 옮기고, 한 번 눌러 크기를 바꾸세요. ×, 같은 버튼, 뒤로 가기로 닫습니다. 주차선을 포함한 영상은 내비에만 표시합니다. 순정 후진 화면을 우선하며 주차 해제, 이동, 화면 이탈 시 자동으로 닫습니다. JSN 후방 단독 사양에서 작은 창을 확인했습니다. v1.20.12에는 포함되지 않습니다.
+
 ## v1.20.12 · 카세트 데크 7종과 카오디오 표시 39가지
 
 [차량 업데이트](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.12) · [v1.20.12 변경 내역](docs/releases/v1.20.12.md) · [첫 설치 및 USB 도구](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.11](docs/releases/v1.20.11.md) · [v1.20.10 변경 내역](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6](docs/releases/v1.20.6.md) · [v1.20.5](docs/releases/v1.20.5.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 26개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)

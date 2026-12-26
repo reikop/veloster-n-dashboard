@@ -20,6 +20,30 @@ public final class DashboardActivity extends Activity {
     private boolean startupOffered;
     /** On screen: the floating window (FloatService) stays down while true. */
     static volatile boolean resumed;
+    private RearPip rear;
+
+    public void toggleRear(){
+        if(rear!=null){rear.close();return;}
+        if(!hasWindowFocus()||VehicleDash.rearCovered())return;
+        try{
+            rear=new RearPip(this,new RearPip.Host(){
+                public boolean covered(){return VehicleDash.rearCovered();}
+                public boolean yieldCamera(){return !client.cameraPower()||VehicleDash.factoryCamera();}
+                public void released(){
+                    rear=null;
+                    VehicleDash.rearIndicator(DashboardActivity.this,false);
+                }
+            });
+            VehicleDash.rearIndicator(this,true);
+        }catch(RuntimeException e){
+            android.widget.Toast.makeText(this,com.veloster.i18n.UiText.t("후방 영상을 사용할 수 없습니다"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+    @Override public void onWindowFocusChanged(boolean focus){
+        if(!focus&&rear!=null)rear.close();
+        super.onWindowFocusChanged(focus);
+    }
     protected void onCreate(Bundle saved){
         super.onCreate(saved);
         DriveSync.attach(this);
@@ -56,9 +80,14 @@ public final class DashboardActivity extends Activity {
         super.onPostResume();
         if(!startupOffered){startupOffered=true;VehicleDash.offerStartup(this);}
     }
-    protected void onPause(){resumed=false;dashboardVisible(false);logs.pause();naviOsd.stop();naviTurn.stop();VehicleDash.pauseStandalone(this);FloatService.startIfOn(this);if(!FloatService.wanted)client.stop();super.onPause();}
+    protected void onPause(){
+        if(rear!=null)rear.close();
+        resumed=false;dashboardVisible(false);logs.pause();naviOsd.stop();naviTurn.stop();VehicleDash.pauseStandalone(this);FloatService.startIfOn(this);if(!FloatService.wanted)client.stop();super.onPause();
+    }
     @Override protected void onStop(){VehicleDash.stopStandalone(this);super.onStop();}
-    /** The back key closes the settings first; otherwise the activity goes back as before. */
-    @Override public void onBackPressed(){if(!VehicleDash.back(this))super.onBackPressed();}
+    @Override public void onBackPressed(){
+        if(rear!=null){rear.close();return;}
+        if(!VehicleDash.back(this))super.onBackPressed();
+    }
     protected void onDestroy(){if(client!=null&&!FloatService.wanted&&!resumed)client.stop();super.onDestroy();}
 }
