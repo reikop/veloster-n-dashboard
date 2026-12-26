@@ -170,6 +170,12 @@ public final class AmpPreview {
             check(android.graphics.BitmapFactory.reads==reads);
             check(!renderer.screenTap(page,318,442));
             active.write(folder+"/cassette-"+deck.face.model+".png");
+            UiText.configure("en","en");
+            try {
+                frame(renderer,state,480,time+21).write(folder+"/cassette-"+deck.face.model+"-en.png");
+            } finally {
+                UiText.configure("ko","ko");
+            }
             int[] key=keys[i];
             check(!renderer.screenTap(page,key[2],key[3],key[0],key[1]));
             for(int k=0;k<6;k++){

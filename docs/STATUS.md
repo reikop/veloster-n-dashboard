@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-26**. Both car apps use **1.20.12**. The installers and USB tools remain at **1.20.10**. The last in-car navigation patch check was on 2026-12-10 with an earlier build.
+Reviewed **2026-12-27**. Both car apps use **1.20.13**. The installers and USB tools remain at **1.20.10**. Map timing was measured with an experimental navigation build on a parked JSN. Patch v4 was built from archived navigation data on a host.
 
 ## Supported target
 
@@ -18,6 +18,8 @@ Reviewed **2026-12-26**. Both car apps use **1.20.12**. The installers and USB t
 The installer checks the live product and SDK. A different build number triggers a warning and installation continues. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.20.13 (65) and My Apps 1.20.13 (51)](releases/v1.20.13.md) add parked rear preview, optional map timing in navigation patch v4, taxi resume under one hour, and audio meter and cassette fixes. The dashboard uses CAMERA for local display. Video is never stored or sent. In-car OTA, restart, sustained load and transitions into reverse remain unverified.
 
 [N Dashboard 1.20.12 (64) and My Apps 1.20.12 (50)](releases/v1.20.12.md) include seven cassette designs, transport sounds, 39 display modes across six [Car Audio decks](CAR_AUDIO.md#english) and RGB565 panels. The dashboard remembers each screen’s deck when you tap its active tab. Host tests covered display modes and tape motion. An API 36 emulator verified selection, restoration, decoded pixels and illumination. In-car audio timing, artwork delivery, installation and restart remain untested.
 
@@ -88,6 +90,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-27 · [1.20.13 변경 내역](releases/v1.20.13.md)**
+
+N 계기판 1.20.13(65)과 내 앱 1.20.13(51)입니다. 정차 후방 보기, 내비 패치 v4의 전체 지도 갱신 개선, 1시간 미만 택시 운행 복원과 오디오 수정을 담았습니다. 카메라 권한은 내비 안에서 미리보기에만 사용합니다. 정차 중 임시 앱의 후방 영상과 시험판의 지도 갱신을 확인했고, v4 생성은 보관 자료로 시험했습니다. 이번 OTA 설치·재시동, 후진 전환과 장시간 부하는 실차 확인 전입니다.
 
 **2026-12-26 · [1.20.12 변경 내역](releases/v1.20.12.md)**
 

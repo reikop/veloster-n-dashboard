@@ -4,7 +4,7 @@
 
 **전체 목록 → 오디오 → 26 카오디오**에서 USB·Bluetooth·iPod 음악을 재생해 보세요. 첫 화면은 NIGHTWAVE 990입니다.
 
-**v1.20.12**에서는 여섯 데크에 총 39가지 표시가 있습니다. v1.20.11의 공통 3가지 표시를 데크별로 나눴습니다.
+**v1.20.13**에서는 6종 모두 새 신호에 따라 미터를 더 빠르게 갱신합니다. v1.20.12부터 여섯 데크에 총 39가지 표시가 있습니다. v1.20.11의 공통 3가지 표시를 데크별로 나눴습니다.
 
 **왼쪽으로 밀면 다음 데크**, **오른쪽으로 밀면 이전 데크**로 넘어갑니다. 각 데크의 **1~6번** 버튼으로 바로 골라도 됩니다. Blaupunkt에서는 위쪽 번호를 쓰세요. 앱을 다시 열면 마지막 데크와 데크별 표시 방식·조명색을 불러옵니다.
 
@@ -69,7 +69,7 @@
 
 ### 데크와 참고 자료
 
-전면 패널은 AI로 생성하고, 곡 정보와 막대·바늘은 앱에서 실시간으로 그립니다. 제조사와 제휴 없이 만든 비공식 디자인입니다. 실제 기기와 글자·버튼 배치가 다를 수 있으며, 위에 안내한 조작만 지원합니다. 아래는 v1.20.12의 800×480 호스트 렌더러에 시험 신호를 넣은 예시입니다.
+전면 패널은 AI로 생성하고, 곡 정보와 막대·바늘은 앱에서 실시간으로 그립니다. 제조사와 제휴 없이 만든 비공식 디자인입니다. 실제 기기와 글자·버튼 배치가 다를 수 있으며, 위에 안내한 조작만 지원합니다. 아래는 v1.20.13의 800×480 호스트 렌더러에 시험 신호를 넣은 예시입니다.
 
 | 1 · [NIGHTWAVE 990][night] | 2 · [Pioneer carrozzeria DEH-P940][pioneer] |
 | --- | --- |
@@ -88,7 +88,7 @@
 
 Play music over USB, Bluetooth or iPod. The dashboard opens on NIGHTWAVE 990 the first time.
 
-**v1.20.12** offers 39 display modes across six receivers. Each deck now has its own options in place of the three modes shared in v1.20.11.
+**v1.20.13** updates the meters more quickly across all six decks. Since v1.20.12 the app has offered 39 display modes across six receivers. Each deck now has its own options in place of the three modes shared in v1.20.11.
 
 **Swipe left for the next deck** or **right for the previous one**. Tap **1–6** to jump directly to a deck. On Blaupunkt, use the upper row of numbers. The dashboard remembers the last deck and each deck’s display mode and lighting color across restarts.
 
