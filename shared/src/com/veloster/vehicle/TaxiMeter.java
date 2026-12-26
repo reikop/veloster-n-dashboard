@@ -1,5 +1,11 @@
 package com.veloster.vehicle;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+
 /**
  * Taxi fare meter for the dashboard's taxi page, with Korean regional tariffs (17 시·도, TaxiTariff) and a Japanese
  * (Tokyo) tariff. Both fares run on the same trip, regardless of which meter is displayed.
@@ -77,6 +83,23 @@ public final class TaxiMeter {
 
         Fare(Tariff tariff) { this.tariff = tariff; }
 
+        void write(DataOutputStream out) throws IOException {
+            out.writeDouble(meterM); out.writeDouble(stepProgress);
+            out.writeDouble(fareRaw); out.writeDouble(baseCharged);
+            out.writeLong(slowMs); out.writeInt(steps);
+            out.writeBoolean(manual); out.writeBoolean(autoOut);
+        }
+
+        boolean read(DataInputStream in, long elapsed) throws IOException {
+            meterM=in.readDouble(); stepProgress=in.readDouble();
+            fareRaw=in.readDouble(); baseCharged=in.readDouble();
+            slowMs=in.readLong(); steps=in.readInt();
+            manual=in.readBoolean(); autoOut=in.readBoolean();
+            return meterM>=0 && meterM<Double.POSITIVE_INFINITY && stepProgress>=0 && stepProgress<1
+                    && baseCharged>=0 && fareRaw>=baseCharged && fareRaw<=Integer.MAX_VALUE
+                    && slowMs>=0 && slowMs<=elapsed && steps>=0;
+        }
+
         void clear() {
             meterM = stepProgress = fareRaw = baseCharged = 0;
             slowMs = 0; steps = 0; autoOut = false;
@@ -135,6 +158,45 @@ public final class TaxiMeter {
     private int zone = -1, startZone = -1, flip;
     private boolean zoneFresh, waitStop;
 
+    // Keep both unrounded fares, including the fraction of the next step. Replaying
+    // the total distance at the current hour would change an earlier surcharge.
+    synchronized byte[] snapshot() {
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream(160);
+        DataOutputStream out=new DataOutputStream(bytes);
+        try {
+            out.writeByte(1);
+            out.writeByte(state); out.writeByte(region()); out.writeUTF(area);
+            out.writeDouble(distanceM); out.writeLong(elapsedMs);
+            out.writeLong(startWall); out.writeLong(endWall); out.writeInt(receiptNo);
+            out.writeBoolean(waitStop); out.writeInt(startZone);
+            korean.write(out); japanese.write(out);
+        } catch (IOException impossible) { throw new AssertionError(impossible); }
+        return bytes.toByteArray();
+    }
+
+    static TaxiMeter restore(byte[] data) {
+        if (data==null || data.length>256) return null;
+        DataInputStream in=new DataInputStream(new ByteArrayInputStream(data));
+        try {
+            if (in.readUnsignedByte()!=1) return null;
+            TaxiMeter m=new TaxiMeter();
+            int state=in.readUnsignedByte(),region=in.readUnsignedByte();
+            String area=in.readUTF();
+            if (state>OFF_DUTY || region>JAPAN || !area.equals(TaxiTariff.of(area).region)) return null;
+            m.setArea(area); m.setRegion(region); m.state=state;
+            m.distanceM=in.readDouble(); m.elapsedMs=in.readLong();
+            m.startWall=in.readLong(); m.endWall=in.readLong(); m.receiptNo=in.readInt();
+            m.waitStop=in.readBoolean(); m.startZone=in.readInt();
+            // A saved origin is still useful. A fresh fix and the three border
+            // confirmations must come from the current drive.
+            if (!(m.distanceM>=0 && m.distanceM<Double.POSITIVE_INFINITY) || m.elapsedMs<0
+                    || m.startWall<0 || m.endWall<0 || m.receiptNo<0 || m.startZone< -1
+                    || !m.korean.read(in,m.elapsedMs) || !m.japanese.read(in,m.elapsedMs)
+                    || in.read()!=-1) return null;
+            return m;
+        } catch (IOException malformed) { return null; }
+    }
+
     /** Pace the five Pro-1 frames in multiples of the meter tick, up to the original 10 fps. */
     public static int horseStepMs(float kmh) {
         if (Float.isNaN(kmh) || Float.isInfinite(kmh) || kmh < 1f) return 0;
@@ -181,6 +243,7 @@ public final class TaxiMeter {
     public synchronized boolean autoOutside() { return selected.autoOut; }
     /** The car has a fresh GPS area. */
     public synchronized boolean located() { return zoneFresh; }
+    synchronized void pauseLocation() { zoneFresh=false; flip=0; }
 
     /** Only the three pre-trip states can be changed by tapping the Korean sign. */
     public synchronized void cycleAvailability() {
@@ -237,7 +300,7 @@ public final class TaxiMeter {
     /** Ends the ride and holds the fare for payment (the receipt). */
     public synchronized void stop() { stop(System.currentTimeMillis()); }
     public synchronized void stop(long wallMs) { if (state == HIRED) { state = PAID; endWall = wallMs; receiptNo++; waitStop = true; } }
-    /** Receipt number, counting paid rides since the app started. */
+    /** Receipt number, counting paid rides in the current meter session. */
     public synchronized int receiptNo() { return receiptNo; }
 
     /** Receipt figures: wall-clock start/end (ms, 0 unknown), surcharged base fare, distance/time steps charged. */
