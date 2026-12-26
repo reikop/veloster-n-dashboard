@@ -204,13 +204,9 @@ public final class VehicleDash extends View implements Runnable {
     /** 설정: a drag on the category column (only once it scrolls) and the scroll it started from. */
     private boolean catDrag;private float catDownScroll;
     /** Taxi meter: process-wide so a ride survives the view being recreated; advanced from received speed. */
-    private static TaxiMeter taxi;
+    private static volatile TaxiSession taxi;
     private boolean attached;
     private int activePages;
-    /** The meter's last advance and GPS area check: shared by the dashboard and the floating window, so neither counts a stretch twice. */
-    private static long taxiTick=-1,taxiPlaceAt;
-    /** Paper receipt shown after paying, until tapped. */
-    private static boolean taxiReceipt;
     /** Taxi button held down (TaxiRenderer.slot), for the pressed look. */
     private int taxiPressed=-1;
     private float downX,downY;
@@ -269,7 +265,7 @@ public final class VehicleDash extends View implements Runnable {
         loadSpeedSource(p);
         try{loadScreens(p);}catch(ClassCastException invalid){DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);}
         int pages=DashboardPage.pinnedMask();
-        syncBackground(c,pages);
+        syncBackground(c,pages,true);
         Gps.dashboard(c.getApplicationContext(),has(pages,DashboardPage.TAXI),false);
     }
     /** Every floating tick, window up or not: the meter keeps running while the dashboard is away. The stats follow the window's
@@ -281,7 +277,10 @@ public final class VehicleDash extends View implements Runnable {
     /** FloatService stopped: the GPS stays only for a dashboard view that still uses it. The counted values are kept. */
     public static void floatStop(android.content.Context c){
         floatService=false;
-        if(!dashboardAttached())Gps.dashboard(c.getApplicationContext(),false,false);
+        if(!dashboardAttached()){
+            if(taxi!=null)taxi.suspend(false);
+            Gps.dashboard(c.getApplicationContext(),false,false);
+        }
     }
     private VehicleDash(Activity a) { super(a); activity=a; artwork=new ArtworkLoader(a,this);
         android.content.SharedPreferences prefs=ui();
@@ -406,7 +405,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         renderer.activePages(next);
         mediaState.recentEnabled(uses(DashboardPage.NAMP));
-        syncBackground(activity,next);
+        syncBackground(activity,next,!showing&&page==DashboardPage.TAXI);
         renderer.setRecords(stats);
         if(!uses(DashboardPage.TAXI))taxiPressed=-1;
         if(attached)Gps.dashboard(activity.getApplicationContext(),uses(DashboardPage.TAXI),uses(DashboardPage.CIRCUIT));
@@ -426,8 +425,7 @@ public final class VehicleDash extends View implements Runnable {
     /** The pages' work that does not need the dashboard on screen: ECO and graph recording, drive stats and 기록실, the taxi meter.
      *  The dashboard passes its pages; the floating window started without it (boot) passes the favourites, so the
      *  favourites count from the app's start either way. */
-    private static void syncBackground(android.content.Context c,int pages){
-        appContext=c.getApplicationContext();
+    private static void syncBackground(android.content.Context c,int pages,boolean keepTaxi){
         DATA.recording(has(pages,DashboardPage.GRAPHS),has(pages,DashboardPage.APEX),has(pages,DashboardPage.GCIRCLE),has(pages,DashboardPage.ECO));
         learnGears=has(pages,DashboardPage.LAMBDA)||has(pages,DashboardPage.TACHO);
         trackBoost=(pages&BOOST_PAGES)!=0;
@@ -439,32 +437,19 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(has(pages,DashboardPage.RECORDS)||has(pages,DashboardPage.CIRCUIT))initRecords(c);
         if(has(pages,DashboardPage.TAXI)){
-            if(taxi==null)startTaxi();
-        }else{
-            taxi=null;taxiTick=-1;taxiPlaceAt=0;taxiReceipt=false;
+            if(taxi==null)taxi=new TaxiSession(c,hour());
+        }else if(taxi!=null){
+            // A manual exit from a one-off page ends it. Powering down with
+            // that page open can resume it next time the driver selects Taxi.
+            taxi.close(keepTaxi);
+            taxi=null;
         }
     }
     private static boolean has(int pages,int id){return (pages&(1<<id))!=0;}
-    private static android.content.Context appContext;
-    /** Advances the meter from the received speed: the dashboard's tick and the floating window's, whichever runs. */
     private static void tickTaxi(long tick){
         if(taxi==null)return;
-        int taxiHour=hour();
-        if(tick-taxiPlaceAt>=1000){taxiPlaceAt=tick;taxiPlace();}
-        float kmh=taxiSpeed(tick);
-        if(taxi.autoStart(kmh,taxiHour)){taxiReceipt=false;taxiTick=tick;}
-        if(taxiTick>=0)taxi.update(kmh,tick-taxiTick,taxiHour);
-        taxiTick=tick;
-    }
-    private static void startTaxi(){
-        taxi=new TaxiMeter();
-        android.content.SharedPreferences prefs=appContext.getSharedPreferences("pit_vehicle_ui",0);
-        try{taxi.setArea(prefs.getString("taxi_area","서울"));}catch(ClassCastException ignored){}
-        try{taxi.setRegion(prefs.getInt("taxi_region",TaxiMeter.KOREA));}catch(ClassCastException ignored){}
-        taxiPlace();
-        taxiPlaceAt=taxiTick=SystemClock.elapsedRealtime();
-        long wall=System.currentTimeMillis();
-        taxi.startOnLaunch(hour(),wall);
+        Telemetry.Sample s=DATA.travelSpeed(tick);
+        taxi.tick(tick,s.valid?s.value:Float.NaN,s.ageMs,hour());
     }
     private void loadTiles(int layout){
         android.content.SharedPreferences prefs=ui();
@@ -545,7 +530,7 @@ public final class VehicleDash extends View implements Runnable {
         if(page==DashboardPage.DRAG)renderer.loadDrag(activity);
         if(page==DashboardPage.CASSETTE){renderer.loadDeck(activity);ShiftBeep.loadTransport(activity);}
         if(page==DashboardPage.CAR_AUDIO)renderer.carAudio().load(activity.getAssets());
-        if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,taxi.region());
+        if(page==DashboardPage.TAXI)renderer.loadTaxi(activity,taxi.meter.region());
     }
     private void setPage(int value,boolean save){
         int before=page;
@@ -677,6 +662,7 @@ public final class VehicleDash extends View implements Runnable {
             d.setPage(DashboardPage.startup(d.page),false);
         }else d.preparePage();
         d.standaloneStopped=false;
+        if(taxi!=null)taxi.wake(SystemClock.elapsedRealtime(),hour());
         if(d.settings&&d.settingsState.cat==SettingsPanel.FONT)d.fontFirstScan();
         if(d.page==DashboardPage.RACER)d.renderer.racer().enter();
         if(d.phone!=null)d.phone.resume();
@@ -687,6 +673,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
+        if(taxi!=null)taxi.suspend(false);
         d.stopAmp();mediaReceiver.cassetteVisible(false);   // the floating music window may keep the subscription
         if(d.phone!=null)d.phone.pause();
         d.resumed=false;d.cancelTapeFrame();d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.stopRetroFeed();
@@ -769,6 +756,15 @@ public final class VehicleDash extends View implements Runnable {
     /** Only actual BCM transitions drive the animation. A subscription reset is not ignition off. */
     public static void ignition(final boolean on){
         resetSamples();
+        // The BCM listener may be off the UI thread, including floating-only drives.
+        final TaxiSession session=taxi;
+        if(session!=null)new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){
+            public void run(){
+                if(taxi!=session)return;
+                if(on)session.wake(SystemClock.elapsedRealtime(),hour());
+                else session.suspend(false);
+            }
+        });
         final VehicleDash d=current.get();
         if(d!=null)d.post(new Runnable(){public void run(){
             if(d==current.get()&&d.resumed&&d.page==DashboardPage.RACER){
@@ -890,7 +886,7 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setRecords(stats);renderer.setSettingsOpen(settings);
         renderer.setPerformancePage(performance);
         renderer.setTabScroll(tabScroll);renderer.setClock12(clock12);renderer.setListOpen(listOpen);
-        if(taxiPage&&taxi!=null)renderer.setTaxi(taxi,taxiSpeed(now),hour(),taxiReceipt,taxiPressed);
+        if(taxiPage&&taxi!=null)renderer.setTaxi(taxi.meter,taxiSpeed(now),hour(),taxi.receipt,taxiPressed);
         else renderer.setTaxi(null,Float.NaN,0,false,-1);
         boolean coverLoading=page==DashboardPage.CASSETTE&&artwork.loading();
         renderer.setArtwork(artwork.bitmap(),coverLoading);
@@ -982,16 +978,10 @@ public final class VehicleDash extends View implements Runnable {
     }
     private static long hourSecond=-1;private static int hourNow;
     /** The wall-clock hour for the taxi tariff, read once a second: a Calendar is costly to build every tick and frame. */
-    private static int hour(){
+    static int hour(){
         long second=System.currentTimeMillis()/1000;
         if(second!=hourSecond){hourSecond=second;hourNow=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);}
         return hourNow;
-    }
-    /** Once a second: the GPS business area for the meter's table and out-of-area surcharge; a new area table is saved. */
-    private static void taxiPlace(){
-        // Built-in and external GPS share this fix. Placement also advances the 3-second border check.
-        int z=GpsFix.fresh()?TaxiZones.at(GpsFix.lat,GpsFix.lon):-1;
-        if(taxi.place(z,z>=0?TaxiZones.tariff(z):null))appContext.getSharedPreferences("pit_vehicle_ui",0).edit().putString("taxi_area",taxi.area()).apply();
     }
     /**
      * Speed for the taxi meter, km/h: the mean of the two rear wheel speeds (WHL_SPD11, about every 40 ms and
@@ -1117,7 +1107,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!blocked&&DashboardPage.inStrip(x,y))postDelayed(stripHold,700);
             catDrag=settings&&SettingsPanel.inCats(x,y)&&SettingsPanel.catMaxScroll()>0;catDownScroll=settingsState.catScroll;
             if((settings||listOpen)&&y>52){taxiPressed=-1;overviewDown=-1;return true;}
-            taxiPressed=taxiPage&&!blocked&&!taxiReceipt?TaxiRenderer.slot(x,y,taxi.region()):-1;if(taxiPressed>=0)invalidate();
+            taxiPressed=taxiPage&&!blocked&&!taxi.receipt?TaxiRenderer.slot(x,y,taxi.meter.region()):-1;if(taxiPressed>=0)invalidate();
             overviewDown=page==DashboardPage.OVERVIEW&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
             if(!blocked&&((gauges&&gaugeEditor.hit(x,y)>=0)||(graphs&&graphLayout.hit(x,y)>=0)))postDelayed(editHold,600);
             if(!blocked&&!settings&&tileAt(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
@@ -1222,24 +1212,26 @@ public final class VehicleDash extends View implements Runnable {
             invalidate();return true;
         }
         if(taxiPressed>=0){taxiPressed=-1;invalidate();}
-        if(tap&&!blocked&&taxiPage&&taxiReceipt&&y>52&&downY>52){taxiReceipt=false;playSoundEffect(android.view.SoundEffectConstants.CLICK);invalidate();return true;}   // any tap closes the receipt
+        if(tap&&!blocked&&taxiPage&&taxi.receipt&&y>52&&downY>52){taxi.receipt=false;taxi.checkpoint();playSoundEffect(android.view.SoundEffectConstants.CLICK);invalidate();return true;}   // any tap closes the receipt
         if(tap&&!blocked&&taxiPage){
-            int region=taxi.region(),button=TaxiRenderer.hit(x,y,region);
-            if(button>=0&&button==TaxiRenderer.hit(downX,downY,region)&&TaxiRenderer.enabled(button,taxi)){
+            TaxiMeter meter=taxi.meter;
+            int region=meter.region(),button=TaxiRenderer.hit(x,y,region);
+            if(button>=0&&button==TaxiRenderer.hit(downX,downY,region)&&TaxiRenderer.enabled(button,meter)){
                 renderer.cancelEntry();
                 playSoundEffect(android.view.SoundEffectConstants.CLICK);
                 int hour=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-                if(button==TaxiRenderer.VACANT_BUTTON){taxi.reset();taxiReceipt=false;}
-                else if(button==TaxiRenderer.SIGN_BUTTON)taxi.cycleAvailability();
-                else if(button==TaxiRenderer.HIRE_BUTTON){if(taxi.state()!=TaxiMeter.HIRED){taxi.start(hour);taxiReceipt=false;}}
-                else if(button==TaxiRenderer.SURCHARGE_BUTTON)taxi.toggleOutOfCity();
-                else if(button==TaxiRenderer.PAY_BUTTON){if(taxi.state()==TaxiMeter.HIRED)taxi.stop();if(taxi.state()==TaxiMeter.PAID&&TaxiRenderer.payShowsReceipt(region))taxiReceipt=true;}   // pressing again re-opens the receipt
-                else if(button==TaxiRenderer.RECEIPT_BUTTON){if(taxi.state()==TaxiMeter.PAID)taxiReceipt=true;}
-                else if(button==TaxiRenderer.REGION_BUTTON&&taxi.setRegion(taxi.region()==TaxiMeter.JAPAN?TaxiMeter.KOREA:TaxiMeter.JAPAN)){
-                    renderer.loadTaxi(activity,taxi.region());
+                if(button==TaxiRenderer.VACANT_BUTTON){meter.reset();taxi.receipt=false;}
+                else if(button==TaxiRenderer.SIGN_BUTTON)meter.cycleAvailability();
+                else if(button==TaxiRenderer.HIRE_BUTTON){if(meter.state()!=TaxiMeter.HIRED){meter.start(hour);taxi.receipt=false;}}
+                else if(button==TaxiRenderer.SURCHARGE_BUTTON)meter.toggleOutOfCity();
+                else if(button==TaxiRenderer.PAY_BUTTON){if(meter.state()==TaxiMeter.HIRED)meter.stop();if(meter.state()==TaxiMeter.PAID&&TaxiRenderer.payShowsReceipt(region))taxi.receipt=true;}   // pressing again re-opens the receipt
+                else if(button==TaxiRenderer.RECEIPT_BUTTON){if(meter.state()==TaxiMeter.PAID)taxi.receipt=true;}
+                else if(button==TaxiRenderer.REGION_BUTTON&&meter.setRegion(meter.region()==TaxiMeter.JAPAN?TaxiMeter.KOREA:TaxiMeter.JAPAN)){
+                    renderer.loadTaxi(activity,meter.region());
                     renderer.enter(DashboardPage.TAXI);
-                    taxiReceipt=false;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("taxi_region",taxi.region()).apply();
+                    taxi.receipt=false;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("taxi_region",meter.region()).apply();
                 }
+                taxi.checkpoint();
                 invalidate();return true;
             }
         }
@@ -1733,14 +1725,17 @@ public final class VehicleDash extends View implements Runnable {
         catch(RuntimeException e){settingsState.backupTime="";}
     }
     static void backupSave(android.content.Context context){backupSave(context,null);}
-    /** Writes every preference file when something changed, off the main thread. Not before the restore question is
+    /** Writes settings when something changed, excluding the temporary taxi trip. Not before the restore question is
      *  settled (ASKED): a fresh install would overwrite the backup with its defaults. */
     static void backupSave(android.content.Context context,final Runnable done){
         final android.content.Context c=context.getApplicationContext();
         if(!c.getSharedPreferences(SettingsBackup.PREFS,0).getBoolean(SettingsBackup.ASKED,false)){if(done!=null)done.run();return;}
         java.util.Map<String,java.util.Map<String,?>> all=new java.util.TreeMap<String,java.util.Map<String,?>>();
         String[] files=new java.io.File(c.getApplicationInfo().dataDir,"shared_prefs").list();
-        if(files!=null)for(String n:files)if(n.endsWith(".xml")){String name=n.substring(0,n.length()-4);all.put(name,c.getSharedPreferences(name,0).getAll());}
+        if(files!=null)for(String n:files)if(n.endsWith(".xml")){
+            String name=n.substring(0,n.length()-4);
+            if(!TaxiSession.PREFS.equals(name))all.put(name,c.getSharedPreferences(name,0).getAll());
+        }
         final String text=SettingsBackup.text(all);if(text.equals(backupWritten)){if(done!=null)done.run();return;}
         new Thread(new Runnable(){public void run(){
             try{SettingsBackup.write(backupFile(),text);backupWritten=text;}
@@ -1751,6 +1746,7 @@ public final class VehicleDash extends View implements Runnable {
     private static boolean backupRestore(android.content.Context c){
         try{java.util.Map<String,java.util.Map<String,Object>> all=SettingsBackup.values(SettingsBackup.read(backupFile()));if(all.isEmpty())return false;
             for(java.util.Map.Entry<String,java.util.Map<String,Object>> f:all.entrySet()){
+                if(TaxiSession.PREFS.equals(f.getKey()))continue;
                 android.content.SharedPreferences.Editor ed=c.getSharedPreferences(f.getKey(),0).edit().clear();
                 for(java.util.Map.Entry<String,Object> v:f.getValue().entrySet()){Object o=v.getValue();
                     if(o instanceof Integer)ed.putInt(v.getKey(),(Integer)o);else if(o instanceof Boolean)ed.putBoolean(v.getKey(),(Boolean)o);
