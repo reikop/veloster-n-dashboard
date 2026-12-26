@@ -14,9 +14,9 @@ final class EngineAudioRoute {
     private final int type;
     private boolean refused;
 
-    private EngineAudioRoute(Context context){
+    private EngineAudioRoute(Context context,String client){
         manager=new MicomAudioManager(context);
-        owner=context.getPackageName()+".engine";
+        owner=context.getPackageName()+"."+client;
         type=manager.createStreamType(owner,CHANNEL,REQUEST_TYPE);
         // Allocated IDs start at 0x44. Never configure or close a built-in music/navigation source.
         if(type<0x44||type>0x43+1000)throw new IllegalStateException("No private audio channel");
@@ -30,9 +30,16 @@ final class EngineAudioRoute {
     }
 
     static EngineAudioRoute prepare(Context context){
-        try{return new EngineAudioRoute(context);}
+        return prepare(context,"engine");
+    }
+    // A short effect can finish after the user enables engine sound. It must only close its own route.
+    static EngineAudioRoute prepareCassette(Context context){
+        return prepare(context,"cassette");
+    }
+    private static EngineAudioRoute prepare(Context context,String client){
+        try{return new EngineAudioRoute(context,client);}
         catch(RuntimeException|LinkageError e){
-            android.util.Log.w("VehicleDash","Engine sound: private mix unavailable",e);return null;
+            android.util.Log.w("VehicleDash",client+": private mix unavailable",e);return null;
         }
     }
     int type(){return type;}
@@ -41,7 +48,7 @@ final class EngineAudioRoute {
     private StreamTypeParameter parameters(){
         StreamTypeParameter p=manager.getStreamTypeParameter(type);
         if(p==null||!owner.equals(p.getName())||p.getChannel()!=CHANNEL||p.getType()!=TYPE||p.getTypeGroup()!=GROUP)
-            throw new IllegalStateException("Engine channel identity changed");
+            throw new IllegalStateException(owner+": channel identity changed");
         return p;
     }
     private boolean configured(StreamTypeParameter p){
@@ -51,22 +58,22 @@ final class EngineAudioRoute {
         if(refused)return false;
         boolean started=false;
         try{
-            if(!configured(parameters()))throw new IllegalStateException("Engine mix changed");
+            if(!configured(parameters()))throw new IllegalStateException(owner+": mix changed");
             started=manager.startAudio(type);
             if(!started){refused=true;return false;}
-            if(!configured(parameters()))throw new IllegalStateException("Engine mix changed during start");
+            if(!configured(parameters()))throw new IllegalStateException(owner+": mix changed during start");
             return true;
         }catch(RuntimeException|LinkageError e){
             // A confirmed start belongs to us; a false/ambiguous start must never end another route.
             if(started)close();
-            refused=true;android.util.Log.w("VehicleDash","Engine sound: mix start refused",e);return false;
+            refused=true;android.util.Log.w("VehicleDash",owner+": mix start refused",e);return false;
         }
     }
     void close(){
         if(refused)return;
         try{parameters();manager.endAudio(type);}
         catch(RuntimeException|LinkageError e){
-            refused=true;android.util.Log.w("VehicleDash","Engine sound: mix close refused",e);
+            refused=true;android.util.Log.w("VehicleDash",owner+": mix close refused",e);
         }
     }
 }

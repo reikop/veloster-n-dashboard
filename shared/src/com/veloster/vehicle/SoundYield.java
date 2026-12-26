@@ -89,6 +89,12 @@ final class SoundYield {
 
     private final int mode;
     SoundYield(int mode){this.mode=mode;}
+    /** A one-shot owns the path only until it finishes or MICOM takes it back. No tick/regrab loop. */
+    static SoundYield oneShot(){
+        SoundYield y=new SoundYield(OFF);
+        y.open=true;
+        return y;
+    }
 
     // ---- the glue (VesCore)
 
