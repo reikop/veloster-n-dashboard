@@ -69,7 +69,7 @@ import android.os.ServiceManager;
 public class MicomAudioManager {
  public static final java.util.List<Integer> starts=new java.util.concurrent.CopyOnWriteArrayList<Integer>();
  public static final java.util.List<Integer> ends=new java.util.concurrent.CopyOnWriteArrayList<Integer>();
- public static boolean allow=true,dropSettings,denyGroup,resetOnStart,badIdentity;
+ public static boolean allowAlarm,allow=true,dropSettings,denyGroup,resetOnStart,badIdentity;
  public static int allocated=0x44,created,configured,mainSource=15,mainVolume=17;
  public static StreamTypeParameter state;
  public MicomAudioManager(android.content.Context c){}
@@ -90,10 +90,12 @@ public class MicomAudioManager {
   if(denyGroup)return false;state.volumeGroup=group;return true;
  }
  public boolean startAudio(int type){
-  starts.add(type);if(type!=allocated)throw new AssertionError("no built-in navigation/alarm/music fallback");
+  starts.add(type);if(allowAlarm&&type==0x41)return true;
+  if(type!=allocated)throw new AssertionError("no built-in navigation/alarm/music fallback");
   if(!allow)return false;if(resetOnStart)state.priority=1;event(true,type);return true;
  }
  public boolean endAudio(int type){
+  if(allowAlarm&&type==0x41){ends.add(type);return true;}
   if(type!=allocated)throw new AssertionError("never close music or another navigation source");
   ends.add(type);event(false,type);return true;
  }
@@ -105,7 +107,7 @@ public class MicomAudioManager {
     'com/hkmc/media/StreamTypeParameter.java': '''package com.hkmc.media;
 public class StreamTypeParameter {
  public String name;public int channel=4,type=0x3c,group=0x32,priority=1,volumeGroup=-1,position=-1;
- public boolean muteMain;
+ public boolean muteMain=true;
  public StreamTypeParameter copy(){StreamTypeParameter p=new StreamTypeParameter();p.name=name;p.channel=channel;p.type=type;p.group=group;p.priority=priority;p.volumeGroup=volumeGroup;p.position=position;p.muteMain=muteMain;return p;}
  public String getName(){return name;}public int getChannel(){return channel;}public int getType(){return type;}
  public int getTypeGroup(){return group;}public int getVolumeGroup(){return volumeGroup;}

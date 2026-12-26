@@ -993,7 +993,6 @@
   "순정 내비 데이터는 먼저 저장소의 vndashboard 폴더에 백업합니다": "The navigation's data is backed up to the vndashboard folder on the storage first",
   "내비 패치 작업이 진행 중입니다": "The navigation patch is in progress",
   "이미 순정 내비입니다": "The factory navigation is already in use",
-  "이 차의 순정 내비를 고쳐 설치합니다. 내비 데이터를 먼저 백업하고, 설치하는 동안 내비가 잠시 다시 시작됩니다. 원래대로로 되돌릴 수 있습니다.": "Patches and installs this car's factory navigation. Its data is backed up first, and the navigation restarts briefly. Restore factory undoes it.",
   "순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다.": "Go back to the factory navigation? Only the patch is removed; the navigation's data stays.",
   "되돌리기": "Restore",
   "시작합니다": "Starting",
@@ -1028,7 +1027,6 @@
   "패치됨 · 업데이트 필요": "Patched · update available",
   "순정 내비가 바뀌었습니다 · 다시 설치하세요": "The stock navigation changed · install again",
   "패치 업데이트": "Update patch",
-  "지금 패치로 알림·회전 안내는 그대로 동작합니다 · 업데이트하면 새 기능(앞길 지도 등)이 켜집니다": "Alerts and turn guidance keep working on this patch · update it for the newer parts (road-ahead map and more)",
   "순정 내비가 업데이트되어 패치가 맞지 않습니다 · 다시 설치하면 새 순정 내비로 패치합니다": "The stock navigation was updated and the patch no longer matches · install again to patch the new one",
   "불필요한 로그 발견, 삭제하시겠습니까?": "Unneeded logs found. Delete them?",
   "삭제": "Delete",
@@ -1160,5 +1158,9 @@
   "차량이 제공하는 순정 차속을 사용합니다": "Use the vehicle's OEM speed signal",
   "뒤 왼쪽·오른쪽 바퀴 속도의 평균을 사용합니다": "Use the average speed of both rear wheels",
   "뒷바퀴 신호가 없으면 순정 차속으로 전환합니다": "Missing rear-wheel input falls back to OEM speed",
-  "새로 집계하는 데이터에 적용됩니다": "Applies to new measurements"
+  "새로 집계하는 데이터에 적용됩니다": "Applies to new measurements",
+  "전체 지도 갱신 간격 자동 조절 · 3D 화질 유지": "Adaptive full-screen map timing · original 3D quality",
+  "이 내비에서는 순정 지도 갱신 간격을 유지합니다": "This unit uses the original map timing",
+  "패치 업데이트 시 지원 내비의 전체 지도 갱신 간격을 줄입니다 · 3D 화질 유지": "Update for faster full-screen maps on supported units · same 3D quality",
+  "내비 데이터를 백업하고 패치를 설치합니다. 내비가 잠시 다시 시작됩니다. 지원 내비에서는 3D 화질을 유지하며 전체 지도 갱신 간격을 줄입니다. CPU 사용량이 늘 수 있습니다. 원래대로를 누르면 내비 패치 전체가 해제됩니다.": "Navigation data will be backed up and navigation will restart briefly. On supported units the full-screen map refreshes faster at the same 3D quality. CPU use may rise. Restore factory removes the entire navigation patch."
 }

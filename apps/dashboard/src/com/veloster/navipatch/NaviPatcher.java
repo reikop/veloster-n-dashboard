@@ -42,13 +42,13 @@ import org.jf.dexlib2.writer.pool.DexPool;
  * baksmali deodex does it), the OSD and cluster entry points are renamed vnOrig* and get wrappers into VnOsdBridge
  * (the dashboard's own code, merged from bridge.dex), and one standard classes.dex comes out.
  *
- * Wrappers only: no instruction is inserted into a factory method, so no code offset, branch, try block or debug item
+ * The optional map patch replaces two calls with calls of identical width. No code offset, branch, try block or debug item
  * moves. Deodexing swaps optimised instructions for their standard forms of the same size; that is checked per method.
  * Plain Java with dexlib2 (no Android): the same code runs on the head unit and in host tests.
  */
 public final class NaviPatcher {
     /** Bumped when the bridge or the wrapped methods change: an older patched navigation is offered an update. */
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
 
     /** Our backups (navi-data-yyyyMMdd-HHmmss.tar / .tgz, nothing else) beyond the newest `keep`, by the time in the name. */
     static java.util.List<String> oldBackups(String[] names, int keep) {
@@ -145,6 +145,9 @@ public final class NaviPatcher {
         int classes = 0, deodexed = 0;
         List<String> wrapped = new ArrayList<String>();
         boolean bridgeClash = false;
+        DexFile bridge = new DexBackedDexFile(opcodes, bridgeDex);
+        boolean canPace = NaviMapPatch.available(input, bridge.getClasses());
+        boolean paced = false;
         int total = 0;
         for (ClassDef ignored : input) total++;
         for (ClassDef c : input) {
@@ -155,6 +158,7 @@ public final class NaviPatcher {
             for (Method m : c.getDirectMethods()) direct.add(deodex(classPath, inline, m, count));
             for (Method m : c.getVirtualMethods()) virtual.add(deodex(classPath, inline, m, count));
             deodexed += count[0];
+            if (canPace && NaviMapPatch.GL.equals(c.getType())) paced = NaviMapPatch.apply(direct);
             for (Wrap w : WRAPS) {
                 if (!w.cls.equals(c.getType())) continue;
                 int at = find(direct, w);
@@ -173,9 +177,13 @@ public final class NaviPatcher {
         }
         if (bridgeClash) throw new Refused("the navigation already contains VnOsdBridge (already patched?)");
         if (wrapped.size() != WRAPS.size()) throw new Refused("wrapped " + wrapped.size() + " of " + WRAPS.size() + " methods");
-        DexFile bridge = new DexBackedDexFile(opcodes, bridgeDex);
+        log.line(paced ? "Map pacing enabled" : "Factory map timing retained");
         int bridgeClasses = 0;
         for (ClassDef c : bridge.getClasses()) {
+            if (NaviMapPatch.PACE.equals(c.getType())) {
+                if (paced) pool.internClass(c);
+                continue;
+            }
             if (!c.getType().startsWith("Lcom/mnsoft/navi/popup/VnOsdBridge")) throw new Refused("unexpected bridge class " + c.getType());
             pool.internClass(c);
             bridgeClasses++;
@@ -188,6 +196,14 @@ public final class NaviPatcher {
         log.progress(100);
         log.line(classes + " classes, " + deodexed + " methods deodexed, " + wrapped.size() + " wrapped, " + bridgeClasses + " bridge classes, " + data.length + " bytes");
         return new Result(data, classes, deodexed, Collections.unmodifiableList(wrapped));
+    }
+
+    static boolean hasMapPace(byte[] dex) {
+        for (ClassDef c : new DexBackedDexFile(Opcodes.forApi(API), dex).getClasses())
+            if (NaviMapPatch.GL.equals(c.getType()))
+                for (Method m : c.getDirectMethods())
+                    if (NaviMapPatch.ref(NaviMapPatch.GL,"vnDrawInterval","I","I").equals(m)) return true;
+        return false;
     }
 
     /** The method with its optimised instructions replaced (MethodAnalyzer), or itself when it has none. */

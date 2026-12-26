@@ -88,6 +88,7 @@ public final class AmpPreview {
         cassetteResponse();
         spectro(folder);
         hingedExchange(folder);
+        bluetoothExchange();
         exchange(folder);
         DashboardPage.setCurrent(DashboardPage.NAMP);
     }
@@ -169,6 +170,12 @@ public final class AmpPreview {
             check(android.graphics.BitmapFactory.reads==reads);
             check(!renderer.screenTap(page,318,442));
             active.write(folder+"/cassette-"+deck.face.model+".png");
+            UiText.configure("en","en");
+            try {
+                frame(renderer,state,480,time+21).write(folder+"/cassette-"+deck.face.model+"-en.png");
+            } finally {
+                UiText.configure("ko","ko");
+            }
             int[] key=keys[i];
             check(!renderer.screenTap(page,key[2],key[3],key[0],key[1]));
             for(int k=0;k<6;k++){
@@ -244,6 +251,48 @@ public final class AmpPreview {
             check(door[k]==bounds[0]);return;
         }
         throw new AssertionError("missing hinge");
+    }
+    // The Bluetooth widget can send a title, a default picture and the actual cover separately.
+    private static void bluetoothExchange(){
+        PitRenderer r=new PitRenderer();
+        r.setPage(DashboardPage.CASSETTE);
+        r.loadDeck(new android.content.Context());r.deck().restore(4);
+        MediaState s=new MediaState();
+        android.graphics.Bitmap red=new android.graphics.Bitmap(24,24),blue=new android.graphics.Bitmap(24,24);
+        red.eraseColor(0xffcd262b);blue.eraseColor(0xff2467dd);
+        s.update(1,true,"First",true,"Band",true,35000,true,200000,false,1000);
+        s.playback(1,0);r.setArtwork(red);frame(r,s,480,1000);
+        s.update(1,true,"Second",true,"Band",true,0,true,180000,false,1100);
+        s.artwork(1,false,null,null,true);r.setArtwork(null);
+        frame(r,s,480,1100);frame(r,s,480,1400);
+        check(r.tapeNeedsFrame()&&r.deck().takeTransportCue()==0);
+        s.artwork(1,false,null,new byte[]{1},false);r.setArtwork(blue);
+        frame(r,s,480,1550);
+        check(r.deck().takeTransportCue()==ShiftBeep.EJECT);
+        check(frame(r,s,480,2030).meshes.size()==2&&r.deck().takeTransportCue()==ShiftBeep.WITHDRAW);
+        frame(r,s,480,2510);frame(r,s,480,2750);frame(r,s,480,3790);
+        // A confirmed album match still reverses even with no image for the next song.
+        s.album(1,"Sky");frame(r,s,480,4000);
+        s.update(1,true,"Third",true,"Band",true,0,true,180000,false,4050);
+        r.setArtwork(null);frame(r,s,480,4050);
+        s.album(1,"Sky");frame(r,s,480,4150);
+        check(frame(r,s,480,4310).meshes.isEmpty()&&r.deck().takeTransportCue()==ShiftBeep.REVERSE);
+        frame(r,s,480,4700);
+        // Album name only. No picture broadcast must not leave the door open forever.
+        s.update(1,true,"Fourth",true,"Band",true,0,true,180000,false,5000);
+        s.album(1,"Sea");frame(r,s,480,5000);
+        check(r.deck().takeTransportCue()==ShiftBeep.EJECT);
+        check(frame(r,s,480,5480).meshes.size()==2);
+        frame(r,s,480,5960);frame(r,s,480,6200);
+        check(frame(r,s,480,7240).meshes.isEmpty()&&!r.tapeNeedsFrame());
+        // No album or cover, and a pause in widget title delivery during the skip.
+        s.update(1,true,"",false,null,false,0,false,0,true,7400);
+        frame(r,s,480,7400);frame(r,s,480,8300);
+        s.update(1,true,"Fifth",true,"Other",true,0,true,180000,false,8500);
+        frame(r,s,480,8500);frame(r,s,480,9300);
+        check(r.deck().takeTransportCue()==ShiftBeep.EJECT);
+        check(frame(r,s,480,9780).meshes.size()==2);
+        r.trim(-1);
     }
     private static void hingedExchange(String folder)throws Exception{
         int[][] doors={{479,129,709,301},{484,108,762,276},{458,106,710,267},

@@ -48,12 +48,13 @@ def main():
     # 휴대폰 OTA: rebuilding the new APK from the installed one with only the changed ranges fetched.
     sources += [ROOT / "pan/src/ApkDelta.java", ROOT / "pan/src/ReleaseFile.java", ROOT / "apps/hub/src/com/veloster/carplayhub/usb/UsbUpdateKey.java"]
     # 내비 패치: the patch maker and the V1 signer, with dexlib2 (third_party/dexlib2)
-    sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "ApkV1Signer", "ManifestVersion", "BluetoothPatcher", "ArscBools", "QrCode", "DiagReport")]
+    sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "NaviMapPatch", "ApkV1Signer", "ManifestVersion", "BluetoothPatcher", "ArscBools", "QrCode", "DiagReport")]
     sources += [ROOT / "webapp/src/LocalQr.java"]   # DiagReportTest compares the two QR encoders
     sources += [ROOT / "apps/dashboard/src/com/veloster/dashboard/NaviRecord.java"]
     libs = os.pathsep.join(str(ROOT / "third_party/dexlib2" / n) for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar"))
     sources += [ROOT / "apps/dashboard/src/com/veloster/dashboard/WebVault.java"]
     sources += [ROOT / "apps/dashboard/src/com/veloster/dashboard/RearPipPolicy.java"]
+    sources += [ROOT / "apps/dashboard/navi-bridge/src/com/mnsoft/navi/VnMapPace.java", ROOT / "tests/map-pace/NaviConfig.java"]
     sources += tests
     with tempfile.TemporaryDirectory(prefix="vn-public-tests-") as temporary:
         subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary,

@@ -3,12 +3,12 @@ package com.veloster.vehicle;
 import android.content.Context;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.os.SystemClock;
 
 /**
- * A short chime (삐빅 by default, SOUNDS) when the shift cue lights (rpm at the target), on the one app audio path that plays in the
- * car (2026-11-03): STREAM_NAVI with the micom SYSTEM_ALARM type 0x41, EngineSound's route 0 (front speakers, no
- * bass, which suits a chime). When the engine sound already holds that micom path the beep only mixes in; otherwise it
- * opens the path for the beep and closes it after. ShiftGuide.Beep decides when.
+ * Shift and speed alerts retain the car's alarm path. Cassette keys and transport sounds use a
+ * separate, equal-priority mix so they do not mute music. When engine sound is running, both
+ * types of sound ride on its existing PCM stream.
  */
 final class ShiftBeep implements Runnable {
     static final int RATE=22050;
@@ -54,7 +54,7 @@ final class ShiftBeep implements Runnable {
     void play(EngineSound onPath,int sound,float vol){
         int s=Math.max(0,Math.min(SOUNDS.length-1,sound));
         if(onPath!=null){onPath.mixBeep(pcmMix(s),vol);return;}
-        if(busy){interruptTransport(pcm(s),vol);return;}
+        if(busy){interruptCassette(pcm(s),vol);return;}
         busy=true;this.sound=s;this.own=pcm(s);this.vol=Math.max(0,Math.min(2,vol));new Thread(this,"shift-beep").start();
     }
     /** A coin hitting the road on the 에코 screen: 10, 100 or 500 won, light to heavy. Same paths as play(); a clink
@@ -75,7 +75,7 @@ final class ShiftBeep implements Runnable {
     private static final String[] CASSETTE_RAW={null,"cassette_latch","cassette_up","cassette_tap",
         "cassette_eject","cassette_withdraw","cassette_insert","cassette_shut","cassette_reverse"};
     private static final short[][] CASSETTE=new short[CASSETTE_RAW.length][],CASSETTE_MIX=new short[CASSETTE_RAW.length][];
-    /** Loads the samples once (the own-track copy with the 60 ms lead the alarm path needs, and an 11.025 kHz copy for the mix). */
+    /** Loads the samples once (the own-track copy with the 60 ms lead for the amplifier, and an 11.025 kHz copy for the mix). */
     static void loadCassette(Context c){loadSamples(c,LATCH,TAP);}
     static void loadTransport(Context c){loadSamples(c,EJECT,REVERSE);}
     private static synchronized void loadSamples(Context c,int first,int last){
@@ -92,30 +92,23 @@ final class ShiftBeep implements Runnable {
                 CASSETTE[k]=own;CASSETTE_MIX[k]=mix;
             }catch(Exception e){android.util.Log.w("VehicleDash","Cassette sound "+CASSETTE_RAW[k]+" not loaded",e);}}
     }
-    private Thread transportWorker;
+    private Thread cassetteWorker;
     private short[] alert;
     private float alertGain;
-    // The same hardware path carries alerts. Cut a transport effect short and hand
-    // the path to the alert only after the old AudioTrack has been released.
-    private synchronized boolean interruptTransport(short[] pcm,float gain){
-        if(transportWorker==null||alert!=null)return false;
+    // Release the cassette track and its private mix before starting a priority alert.
+    private synchronized boolean interruptCassette(short[] pcm,float gain){
+        if(cassetteWorker==null||alert!=null)return false;
         alert=pcm;alertGain=Math.max(0,Math.min(2,gain));
-        transportWorker.interrupt();
+        cassetteWorker.interrupt();
         return true;
     }
     synchronized void playCassette(EngineSound onPath,int kind,float vol){
         if(kind<1||kind>=CASSETTE.length||CASSETTE[kind]==null||vol<=0)return;
-        boolean transport=kind>=EJECT;
-        if(onPath!=null){
-            if(transport)onPath.mixTransport(CASSETTE_MIX[kind],vol);
-            else onPath.mixBeep(CASSETTE_MIX[kind],vol);
-            return;
-        }
+        if(onPath!=null){onPath.mixTransport(CASSETTE_MIX[kind],vol);return;}
         if(busy)return;
         busy=true;own=CASSETTE[kind];this.vol=Math.min(2,vol);
-        Thread worker=new Thread(this,transport?"cassette-transport":"cassette-key");
-        if(transport)transportWorker=worker;
-        worker.start();
+        cassetteWorker=new Thread(this,kind>=EJECT?"cassette-transport":"cassette-key");
+        cassetteWorker.start();
     }
     // Separate from the configurable shift alert list. Amber, green, then the two-note red light.
     private static final double[][][] DRAG_NOTES={
@@ -172,7 +165,7 @@ final class ShiftBeep implements Runnable {
     boolean playChime(EngineSound onPath,int sound,float vol){
         int s=Math.max(0,Math.min(CHIMES.length-1,sound));
         if(onPath!=null){onPath.mixBeep(chimePcm(s,true),vol);return true;}
-        if(busy)return interruptTransport(chimePcm(s,false),vol);
+        if(busy)return interruptCassette(chimePcm(s,false),vol);
         busy=true;this.own=chimePcm(s,false);this.vol=Math.max(0,Math.min(2,vol));new Thread(this,"speed-chime").start();return true;
     }
     /** Inharmonic partials (Hz, amplitude, decay ms) per coin, one strike per contact: the small
@@ -228,14 +221,14 @@ final class ShiftBeep implements Runnable {
     }
     /** Band-limited square: odd harmonics up to the 9th. */
     private static double square(double ph){double s=0;for(int k=1;k<=9;k+=2)s+=Math.sin(k*ph)/k;return s*4/Math.PI*.9;}
-    /** Own-track path (the engine sound is not on the alarm channel): open the alarm path, play the static PCM at vol, close it. */
+    /** A queued alert starts on a new worker after the cassette worker releases its route. */
     public void run(){
         short[] clip=own;float gain=vol;
         try{
-            if(!Thread.interrupted())playTrack(clip,gain);
+            if(!Thread.interrupted())playTrack(clip,gain,Thread.currentThread()==cassetteWorker);
         }finally{
             synchronized(this){
-                transportWorker=null;
+                cassetteWorker=null;
                 if(alert!=null){
                     own=alert;vol=alertGain;alert=null;
                     new Thread(this,"cassette-alert").start();
@@ -243,22 +236,38 @@ final class ShiftBeep implements Runnable {
             }
         }
     }
-    private void playTrack(short[] pcm,float v){
+    private void playTrack(short[] pcm,float v,boolean cassette){
         AudioTrack track=null;Object router=null;
+        EngineAudioRoute mix=null;EngineSound.MicomListener listener=null;
+        SoundYield ownership=null;boolean started=false;
         if(v>1){short[] c=new short[pcm.length];   // AudioTrack gain stops at 1: scale a copy (the PCM is shared) and clip, like the engine stream
             for(int i=0;i<c.length;i++)c[i]=(short)Math.max(-32768,Math.min(32767,Math.round(pcm[i]*v)));pcm=c;v=1;}
         try{
-            track=new AudioTrack(STREAM_NAVI,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,pcm.length*2,AudioTrack.MODE_STATIC);
+            int stream=cassette?EngineAudioRoute.PCM_STREAM:STREAM_NAVI;
+            track=new AudioTrack(stream,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,pcm.length*2,AudioTrack.MODE_STATIC);
             if(track.write(pcm,0,pcm.length)!=pcm.length||track.getState()!=AudioTrack.STATE_INITIALIZED){
                 android.util.Log.w("VehicleDash","Shift beep: AudioTrack not ready");return;}
             track.setStereoVolume(v,v);
-            router=EngineSound.startMicom(context,MICOM_ALARM);
+            if(cassette){
+                // SYSTEM_ALARM can silence the selected source. If mixing fails, drop just this cue.
+                mix=EngineAudioRoute.prepareCassette(context);
+                if(mix==null)return;
+                ownership=SoundYield.oneShot();
+                listener=EngineSound.MicomListener.register(ownership,mix.type());
+                if(listener==null||Thread.currentThread().isInterrupted())return;
+                ownership.ownStartCalled(SystemClock.uptimeMillis());
+                started=mix.start();
+                if(!started||Thread.currentThread().isInterrupted()||ownership.skipEnd(SystemClock.uptimeMillis()))return;
+            }else router=EngineSound.startMicom(context,MICOM_ALARM);
             track.play();
+            if(cassette)android.util.Log.i("VehicleDash","Cassette sound: playing on private mix "+mix.type());
             Thread.sleep(pcm.length*1000L/RATE+80);
         }catch(InterruptedException e){Thread.currentThread().interrupt();}
         catch(RuntimeException e){android.util.Log.w("VehicleDash","Shift beep failed",e);}
         finally{
             if(track!=null){try{track.stop();}catch(IllegalStateException ignored){/* never started */}track.release();}
+            if(listener!=null)listener.unregister();
+            if(started&&!ownership.skipEnd(SystemClock.uptimeMillis()))mix.close();
             if(router!=null)EngineSound.endMicom(router,MICOM_ALARM);
         }
     }

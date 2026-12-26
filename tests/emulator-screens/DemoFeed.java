@@ -31,6 +31,14 @@ final class DemoFeed {
     static byte[] be16(byte[] b,int at,int v){b[at]=(byte)(v>>8);b[at+1]=(byte)v;return b;}
 
     static synchronized void start(final Activity a){
+        // Phones with a display cutout and gesture navigation otherwise letterbox the 800x480 panel.
+        android.view.Window window = a.getWindow();
+        android.view.WindowManager.LayoutParams params = window.getAttributes();
+        try {
+            params.getClass().getField("layoutInDisplayCutoutMode").setInt(params, 3);
+            window.setAttributes(params);
+        } catch (Exception olderEmulator) { /* No cutout setting. */ }
+        window.getDecorView().setSystemUiVisibility(0x1706);
         // Gallery captures show the gauges; first-install help is exercised separately.
         a.getSharedPreferences("setup_guide",0).edit().putBoolean("seen",true).apply();
         a.getApplicationContext().registerReceiver(new BroadcastReceiver(){public void onReceive(Context c,Intent i){

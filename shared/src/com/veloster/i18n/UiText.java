@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1550);
+        static final Map<String,String> EN=new HashMap<String,String>(1553);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -285,6 +285,7 @@ public final class UiText {
             EN.put("내 코스 기록 중 · %d m · 출발점으로 돌아오면 저장","Recording course · %d m · saved back at the start");
             EN.put("내비","Navigation");
             EN.put("내비 데이터 백업","Backing up the navigation's data");
+            EN.put("내비 데이터를 백업하고 패치를 설치합니다. 내비가 잠시 다시 시작됩니다. 지원 내비에서는 3D 화질을 유지하며 전체 지도 갱신 간격을 줄입니다. CPU 사용량이 늘 수 있습니다. 원래대로를 누르면 내비 패치 전체가 해제됩니다.","Navigation data will be backed up and navigation will restart briefly. On supported units the full-screen map refreshes faster at the same 3D quality. CPU use may rise. Restore factory removes the entire navigation patch.");
             EN.put("내비 시스템 공간이 부족합니다","Not enough system space on the head unit");
             EN.put("내비 알림","Navigation alerts");
             EN.put("내비 알림과 회전 안내에 함께 적용됩니다","Applies to the navigation alerts and the turn guidance");
@@ -815,8 +816,8 @@ public final class UiText {
             EN.put("이 글꼴을 열지 못했습니다","This font could not be opened");
             EN.put("이 기기는 페어링을 진행 중입니다.","This device is already pairing.");
             EN.put("이 기기에서 재시작 기능을 사용할 수 없습니다.","Restart is unavailable on this device.");
+            EN.put("이 내비에서는 순정 지도 갱신 간격을 유지합니다","This unit uses the original map timing");
             EN.put("이 시스템에서 바로가기 서비스를 시작할 수 없습니다.","This system cannot start the shortcut service.");
-            EN.put("이 차의 순정 내비를 고쳐 설치합니다. 내비 데이터를 먼저 백업하고, 설치하는 동안 내비가 잠시 다시 시작됩니다. 원래대로로 되돌릴 수 있습니다.","Patches and installs this car's factory navigation. Its data is backed up first, and the navigation restarts briefly. Restore factory undoes it.");
             EN.put("이 헤드유닛용 업데이트가 아닙니다. 벨로스터 N용 파일을 받으세요.","This update is not for this head unit. Get the Veloster N file.");
             EN.put("이 화면에서 시작한 검색을 종료했습니다.","Stopped discovery started from this screen.");
             EN.put("이동식 단속","Mobile speed camera");
@@ -881,6 +882,7 @@ public final class UiText {
             EN.put("전체 기본 배치로 복원","Reset all gauges");
             EN.put("전체 보기","Overview");
             EN.put("전체 조망","Overview");
+            EN.put("전체 지도 갱신 간격 자동 조절 · 3D 화질 유지","Adaptive full-screen map timing · original 3D quality");
             EN.put("전체 화면","Full screen");
             EN.put("전체 화면 종료","Exit full screen");
             EN.put("전투기 HUD","Fighter HUD");
@@ -945,7 +947,6 @@ public final class UiText {
             EN.put("지금 설치","Install now");
             EN.put("지금 재부팅","Reboot now");
             EN.put("지금 저장","Save now");
-            EN.put("지금 패치로 알림·회전 안내는 그대로 동작합니다 · 업데이트하면 새 기능(앞길 지도 등)이 켜집니다","Alerts and turn guidance keep working on this patch · update it for the newer parts (road-ahead map and more)");
             EN.put("지금 화면","On screen");
             EN.put("지금 화면의 글꼴과 같습니다","Same as the font on screen now");
             EN.put("지리산제일문","Jirisan Gate");
@@ -1078,6 +1079,7 @@ public final class UiText {
             EN.put("틸","Teal");
             EN.put("파일","File");
             EN.put("패치 업데이트","Update patch");
+            EN.put("패치 업데이트 시 지원 내비의 전체 지도 갱신 간격을 줄입니다 · 3D 화질 유지","Update for faster full-screen maps on supported units · same 3D quality");
             EN.put("패치 화면 열기","Open patch screen");
             EN.put("패치됨 · 업데이트 필요","Patched · update available");
             EN.put("퍼포먼스","Performance");

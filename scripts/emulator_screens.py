@@ -18,13 +18,16 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # File prefixes use the persistent page IDs plus one. Retire slot 12 without shifting saved IDs.
 SLUGS = ["overview", "f1", "gauges", "graphs", "performance", "taxi", "records", "race", "lambda", "tacho", "neon",
-         "night", None, "hud", "gcircle", "warp", "drag", "cassette", "show", "circuit", "car3d", "retro", "apex", "racer"]
+         "night", None, "hud", "gcircle", "warp", "drag", "cassette", "show", "circuit", "car3d", "retro", "apex", "racer", "eco", "namp", "car-audio"]
 PATCHES = [
+    ("apps/dashboard/src/com/veloster/dashboard/DashboardActivity.java", "WebSession.ensure(this);", "// Screenshot build has no PAN service."),
+    ("apps/dashboard/AndroidManifest.xml", 'android:targetSdkVersion="17"', 'android:targetSdkVersion="28"'),
     ("apps/dashboard/AndroidManifest.xml",
      '<uses-library android:name="automotive" android:required="true" />',
      '<uses-library android:name="automotive" android:required="false" />'),
@@ -32,10 +35,10 @@ PATCHES = [
      "client=VehicleDataClient.shared(this);",
      "client=VehicleDataClient.shared(this);\n        DemoFeed.start(this);   // SCREENSHOT BUILD ONLY"),
     ("shared/src/com/veloster/vehicle/VehicleDash.java",
-     "    public static void resetSamples(){DATA.clear();}",
+     "    public static void resetSamples(){DATA.restartSamples();DriveFeed.signals().clear();}",
      "    /** SCREENSHOT BUILD ONLY: show a page (and redraw after a language change). */\n"
-     "    public static void demoPage(final int p){final VehicleDash d=current.get();if(d==null)return;d.post(new Runnable(){public void run(){if(d.settings)d.closeSettings();d.setPage(p,true);d.invalidate();}});}\n"
-     "    public static void resetSamples(){DATA.clear();}"),
+     "    public static void demoPage(final int p){final VehicleDash d=current.get();if(d==null)return;d.post(new Runnable(){public void run(){if(d.settings)d.closeSettings();d.listOpen=false;if(p==101){d.openSettings(SettingsPanel.NAVI);d.settingsState.naviPatch=2;d.settingsState.naviPatchVersion=4;d.settingsState.naviMapPace=true;d.settingsState.naviPatchPath=\"/data/app/com.mnsoft.navi-1.apk\";}else if(p==100)d.openList();else d.setPage(p,true);d.invalidate();}});}\n"
+     "    public static void resetSamples(){DATA.restartSamples();DriveFeed.signals().clear();}"),
 ]
 
 
@@ -55,12 +58,16 @@ def main():
     ap.add_argument("--java", default="java")
     ap.add_argument("--out", type=Path, default=ROOT / "docs/images/screens")
     args = ap.parse_args()
+    if not args.serial.startswith("emulator-"):
+        ap.error("Select a dedicated Android emulator")
     adb = lambda *a, **kw: run(args.adb, "-s", args.serial, *a, **kw)
     tap = lambda x, y: adb("shell", "input", "tap", str(x), str(y))   # 800x480 screen points
 
     with tempfile.TemporaryDirectory(prefix="vn-emu-screens-") as tmp:
         src = Path(tmp) / "src"
         shutil.copytree(ROOT, src, ignore=shutil.ignore_patterns(".git", "build", "images"))
+        if (ROOT / "build/receipt").is_dir():
+            shutil.copytree(ROOT / "build/receipt", src / "build/receipt")
         for rel, old, new in PATCHES:
             p = src / rel
             text = p.read_text(encoding="utf-8")
@@ -72,7 +79,14 @@ def main():
         run(sys.executable, src / "scripts/build.py", "dashboard", "--android-jar", args.android_jar, "--r8-jar", args.r8_jar,
             "--aapt2", args.aapt2, "--java", args.java, "--out", out)
         apk = Path(tmp) / "dashboard-SCREENSHOTS-ONLY.apk"
-        run(sys.executable, ROOT / "scripts/sign_apk_v1_legacy.py", "--key", args.key, "--cert", args.cert, out / "dashboard-UNSIGNED.apk", apk)
+        # The arm64-only emulator cannot load the car's 32-bit PAN library. Only the
+        # disposable screenshot copy omits it. Leave the release APK and builder alone.
+        preview = out / "preview.apk"
+        with zipfile.ZipFile(out / "dashboard-UNSIGNED.apk") as source, zipfile.ZipFile(preview, "w") as dest:
+            for entry in source.infolist():
+                if entry.filename != "lib/armeabi-v7a/libvnnet.so":
+                    dest.writestr(entry, source.read(entry))
+        run(sys.executable, ROOT / "scripts/sign_apk_v1_legacy.py", "--key", args.key, "--cert", args.cert, preview, apk)
         subprocess.run([args.adb, "-s", args.serial, "uninstall", "com.veloster.dashboard"], capture_output=True)
         adb("install", "-r", apk)
 
@@ -92,6 +106,10 @@ def main():
         (args.out / lang).mkdir(parents=True, exist_ok=True)
         adb("shell", "am", "broadcast", "-a", "com.veloster.dashboard.DEMO", "--es", "lang", lang, "--ei", "page", "0")
         time.sleep(2)
+        for special, name in ((100, "list"), (101, "map-patch")):
+            adb("shell", "am", "broadcast", "-a", "com.veloster.dashboard.DEMO", "--ei", "page", str(special))
+            time.sleep(1)
+            (args.out / lang / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
         for i, slug in enumerate(SLUGS):
             if slug is None:
                 continue
