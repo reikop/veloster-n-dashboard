@@ -12,7 +12,7 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-**Development build · Rear view** · While stopped with the parking brake engaged, tap the rearview mirror to the left of the screen list in the dashboard header. Drag the video to move it or tap it to resize. Close with ×, the camera button or Back. Video and parking lines stay on the head unit. The window yields to the factory reverse view and closes on brake release, motion or leaving the dashboard. The preview was tested on a JSN with a single rear camera. This feature is absent from v1.20.12.
+**Development build · Rear view** · While stopped with the parking brake engaged, tap the rearview mirror to the left of the screen list in the dashboard header. The window opens small. Tap the mirror again to cycle through medium, large and small. Drag the video to move it. Tap the video, × or Back to close it. Video and parking lines stay on the head unit. The window yields to the factory reverse view and closes on brake release, motion or leaving the dashboard. The preview was tested on a JSN with a single rear camera. This feature is absent from v1.20.12.
 
 ## v1.20.12 · Seven cassette decks and 39 Car Audio display modes
 

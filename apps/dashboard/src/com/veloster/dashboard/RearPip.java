@@ -33,15 +33,12 @@ final class RearPip implements TextureView.SurfaceTextureListener {
     private final Host host;
     private final FrameLayout parent,panel;
     private final TextureView video;
-    private final TextView status,title;
+    private final TextView status,title,size;
     private final Handler ui=new Handler();
     private final HandlerThread thread=new HandlerThread("DashboardRear");
     private final Handler worker;
     private final int slop;
-    private RearPipPolicy box;
-    private boolean large,dragging;
-    private float downX,downY;
-    private int x,y,fromX,fromY;
+    private final RearPipPolicy box;
     private long frame,started;
     private volatile boolean stopping;
     private SurfaceTexture texture;
@@ -57,7 +54,7 @@ final class RearPip implements TextureView.SurfaceTextureListener {
         if(!parent.isHardwareAccelerated()||parent.getWidth()==0||parent.getHeight()==0)
             throw new IllegalStateException("Texture unavailable");
         slop=ViewConfiguration.get(a).getScaledTouchSlop();
-        box=new RearPipPolicy(parent.getWidth(),parent.getHeight(),false);
+        box=new RearPipPolicy(parent.getWidth(),parent.getHeight());
         panel=new FrameLayout(a);
         GradientDrawable bg=new GradientDrawable();
         bg.setColor(0xff101f2a);
@@ -74,18 +71,19 @@ final class RearPip implements TextureView.SurfaceTextureListener {
         title.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
         title.setPadding(box.bar/3,0,0,0);
         panel.addView(title,new FrameLayout.LayoutParams(-1,box.bar));
-        TextView grip=label("• • •",.36f);
-        grip.setTextColor(0xff83a9bd);
-        panel.addView(grip,new FrameLayout.LayoutParams(-1,box.bar));
+        size=label(box.sizeLabel(),.36f);
+        size.setTextColor(0xff83a9bd);
+        panel.addView(size,new FrameLayout.LayoutParams(-1,box.bar));
         TextView close=label("×",.72f);
         close.setContentDescription(UiText.t("후방 보기 닫기"));
-        close.setOnClickListener(new View.OnClickListener(){public void onClick(View v){close();}});
+        View.OnClickListener dismiss=new View.OnClickListener(){public void onClick(View v){close();}};
+        close.setOnClickListener(dismiss);
+        panel.setOnClickListener(dismiss);
         panel.addView(close,new FrameLayout.LayoutParams(box.bar+8,box.bar,Gravity.RIGHT));
         panel.setOnTouchListener(gesture);
         thread.start();
         worker=new Handler(thread.getLooper());
         started=SystemClock.elapsedRealtime();
-        x=box.right;y=box.bottom;
         parent.addView(panel,position());
         ui.post(watch);
     }
@@ -104,28 +102,26 @@ final class RearPip implements TextureView.SurfaceTextureListener {
     }
     private FrameLayout.LayoutParams position(){
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(box.width,box.height,Gravity.TOP|Gravity.LEFT);
-        lp.leftMargin=x;lp.topMargin=y;
+        lp.leftMargin=box.x;lp.topMargin=box.y;
         return lp;
+    }
+    /** Resize the existing texture in place. The mirror button never reopens the camera. */
+    void nextSize(){
+        if(stopping)return;
+        box.nextSize();
+        size.setText(box.sizeLabel());
+        panel.setLayoutParams(position());
     }
     private final View.OnTouchListener gesture=new View.OnTouchListener(){
         public boolean onTouch(View v,MotionEvent e){
             int action=e.getActionMasked();
-            if(action==MotionEvent.ACTION_DOWN){
-                fromX=x;fromY=y;downX=e.getRawX();downY=e.getRawY();dragging=false;
-            }else if(action==MotionEvent.ACTION_POINTER_DOWN||action==MotionEvent.ACTION_CANCEL){
-                dragging=true;
+            if(stopping||action==MotionEvent.ACTION_CANCEL||e.getPointerCount()!=1){
+                box.cancel();
+            }else if(action==MotionEvent.ACTION_DOWN){
+                box.down(e.getRawX(),e.getRawY());
             }else if(action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_UP){
-                int dx=Math.round(e.getRawX()-downX),dy=Math.round(e.getRawY()-downY);
-                if(Math.abs(dx)>slop||Math.abs(dy)>slop)dragging=true;
-                if(dragging){
-                    x=box.x(fromX+dx);y=box.y(fromY+dy);
-                }else if(action==MotionEvent.ACTION_UP){
-                    large=!large;
-                    RearPipPolicy next=new RearPipPolicy(parent.getWidth(),parent.getHeight(),large);
-                    x=next.x(x+(box.width-next.width)/2);y=next.y(y+(box.height-next.height)/2);
-                    box=next;
-                }
-                panel.setLayoutParams(position());
+                if(box.move(e.getRawX(),e.getRawY(),slop))panel.setLayoutParams(position());
+                if(action==MotionEvent.ACTION_UP&&box.finishTap())v.performClick();
             }
             return true;
         }

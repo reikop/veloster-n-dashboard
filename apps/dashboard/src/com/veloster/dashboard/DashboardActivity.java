@@ -23,7 +23,7 @@ public final class DashboardActivity extends Activity {
     private RearPip rear;
 
     public void toggleRear(){
-        if(rear!=null){rear.close();return;}
+        if(rear!=null){rear.nextSize();return;}
         if(!hasWindowFocus()||VehicleDash.rearCovered())return;
         try{
             rear=new RearPip(this,new RearPip.Host(){
