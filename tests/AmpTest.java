@@ -81,37 +81,44 @@ public final class AmpTest {
         assert s.copyDeck(levels,caps,meters,950)!=null&&meters[1]==Float.NEGATIVE_INFINITY;
         assert s.copyDeck(levels,caps,meters,1251)==null;
 
-        // A slow display sees the newest sample, with at most one frame requested.
-        AmpSpectrum car=new AmpSpectrum(15,AmpSpectrum.Mode.CAR_AUDIO);
-        AmpSpectrum tape=new AmpSpectrum(15,AmpSpectrum.Mode.CASSETTE);
-        assert car.accept(fft,pcm,44100,0);
+        for(AmpSpectrum.Mode mode:new AmpSpectrum.Mode[]{AmpSpectrum.Mode.CASSETTE,AmpSpectrum.Mode.CAR_AUDIO}){
+            // A slow display sees the newest sample, with at most one frame requested.
+            AmpSpectrum deck=new AmpSpectrum(15,mode);
+            assert deck.accept(fft,pcm,44100,0);
+            fft[2]=fft[3]=127;
+            assert !deck.accept(fft,pcm,44100,12);
+            assert deck.copyDeck(levels,caps,meters,12)[0].equals("43")&&levels[0]==1&&caps[0]==1;
+            fft[2]=fft[3]=0;
+            assert deck.accept(fft,pcm,44100,24);
+            assert !deck.accept(fft,pcm,44100,60);
+            assert deck.copyDeck(levels,caps,meters,60)!=null&&levels[0]==.5f&&caps[0]==1;
+            assert deck.accept(fft,pcm,44100,108);
+            assert deck.copyDeck(levels,caps,meters,108)!=null&&levels[0]==0&&caps[0]==1;
+            assert deck.accept(fft,pcm,44100,120);
+            assert deck.copyDeck(levels,caps,meters,120)!=null&&Math.abs(caps[0]-(1-8/180f))<.001f;
+            assert deck.accept(fft,pcm,44100,310);
+            assert deck.copyDeck(levels,caps,meters,310)!=null&&caps[0]==0;
+            assert !deck.accept(fft,pcm,44100,322); // settled silence
+            pcm[0]=0;
+            assert deck.accept(fft,pcm,44100,334); // wave-only change
+            assert deck.copyDeck(levels,caps,meters,334)!=null&&meters[1]==0;
+            assert deck.accept(fft,null,44100,346);
+            assert deck.copyDeck(levels,caps,meters,346)!=null&&Float.isNaN(meters[1]);
+            assert deck.copyDeck(levels,caps,meters,647)==null;
+            assert deck.accept(fft,null,44100,648); // signal returns even at the same level
+            pcm[0]=(byte)128;
+        }
+
+        // Retro Audio keeps its own fall control and never requests deck redraws.
+        AmpSpectrum retro=new AmpSpectrum(15);
         fft[2]=fft[3]=127;
-        assert !car.accept(fft,pcm,44100,12);
-        assert !tape.accept(fft,pcm,44100,12);
-        assert car.copyDeck(levels,caps,meters,12)[0].equals("43")&&levels[0]==1&&caps[0]==1;
+        assert !retro.accept(fft,pcm,44100,12);
         fft[2]=fft[3]=0;
-        assert car.accept(fft,pcm,44100,24);
-        assert !car.accept(fft,pcm,44100,60);
-        assert car.copyDeck(levels,caps,meters,60)!=null&&levels[0]==.5f&&caps[0]==1;
-        assert car.accept(fft,pcm,44100,108);
-        assert car.copyDeck(levels,caps,meters,108)!=null&&levels[0]==0&&caps[0]==1;
-        assert car.accept(fft,pcm,44100,120);
-        assert car.copyDeck(levels,caps,meters,120)!=null&&Math.abs(caps[0]-(1-8/180f))<.001f;
-        assert !tape.accept(fft,pcm,44100,120);
-        assert tape.copyDeck(levels,caps,meters,120)!=null&&levels[0]>.69f&&caps[0]==1;
-        assert car.accept(fft,pcm,44100,310);
-        assert car.copyDeck(levels,caps,meters,310)!=null&&caps[0]==0;
-        assert !car.accept(fft,pcm,44100,322); // settled silence
-        pcm[0]=0;
-        assert car.accept(fft,pcm,44100,334); // wave-only change
-        assert car.copyDeck(levels,caps,meters,334)!=null&&meters[1]==0;
-        assert car.accept(fft,null,44100,346);
-        assert car.copyDeck(levels,caps,meters,346)!=null&&Float.isNaN(meters[1]);
-        assert car.copyDeck(levels,caps,meters,647)==null;
-        assert car.accept(fft,null,44100,648); // signal returns even at the same level
-        pcm[0]=(byte)128;
+        assert !retro.accept(fft,pcm,44100,120);
+        assert retro.copy(levels,caps,wave,120)==44100&&levels[0]>.69f&&caps[0]==1;
 
         // The same capture can feed the seven- and five-band faces after a swipe.
+        AmpSpectrum tape=new AmpSpectrum(15,AmpSpectrum.Mode.CASSETTE);
         AmpSpectrum.Bank seven=new AmpSpectrum.Bank(40,150,400,1000,2400,6000,12500);
         AmpSpectrum.Bank five=new AmpSpectrum.Bank(100,300,1000,3000,10000);
         for(int rate:new int[]{44100,48000}){
@@ -120,13 +127,13 @@ public final class AmpTest {
                 byte[] tone=new byte[1024];
                 tone[2*Math.round(hz*1024f/rate)]=127;
                 long now=2000+500*i+(rate-44100);
-                s.accept(tone,pcm,rate,now);
-                assert s.copyDeck(levels,caps,meters,now,seven)!=null;
-                assert s.copyDeck(levels,caps,meters,now,five)!=null;
+                assert tape.accept(tone,pcm,rate,now);
+                assert tape.copyDeck(levels,caps,meters,now,seven)!=null;
+                assert tape.copyDeck(levels,caps,meters,now,five)!=null;
                 for(int b=0;b<7;b++)assert b==i?seven.levels[b]>.99f:seven.levels[b]==0;
                 int group=new int[]{0,0,1,2,3,4,4}[i];
                 for(int b=0;b<5;b++)assert b==group?five.levels[b]>.99f:five.levels[b]==0;
-                assert s.copyDeck(levels,caps,meters,now+301,seven)==null;
+                assert tape.copyDeck(levels,caps,meters,now+301,seven)==null;
             }
         }
     }

@@ -35,7 +35,7 @@ public final class AmpPreview {
         MediaState state=new MediaState();
         state.update(2,true,"Night Drive",true,"네온시티",true,93000,true,228000,false,1000);
         state.playback(2,1);
-        AmpSpectrum input=new AmpSpectrum(15);
+        AmpSpectrum input=new AmpSpectrum(15,AmpSpectrum.Mode.CASSETTE);
         input.accept(fft,wave,44100,1050);
         PitRenderer deck=new PitRenderer();
         deck.setPage(DashboardPage.CASSETTE);DashboardPage.setCurrent(DashboardPage.CASSETTE);
@@ -85,10 +85,43 @@ public final class AmpPreview {
         check(frame(deck,state,480,1740).texts.contains("— dB")&&deck.deck().session()==0);
         deck.trim(-1);
         check(deck.deck().spectrum==null);
+        cassetteResponse();
         spectro(folder);
         hingedExchange(folder);
         exchange(folder);
         DashboardPage.setCurrent(DashboardPage.NAMP);
+    }
+    private static void cassetteResponse(){
+        PitRenderer r=new PitRenderer();
+        r.setPage(DashboardPage.CASSETTE);
+        r.loadDeck(new android.content.Context());
+        MediaState media=new MediaState();
+        media.update(2,true,"Night Drive",true,"Band",true,93000,true,228000,false,1000);
+        media.playback(2,1);
+        // First bass cell on each face, or the RMS strip on the KX-W602.
+        int[][] pixels={{441,321},{258,222},{283,225},{289,220},{101,204},{401,246},{531,158}};
+        byte[] fft=new byte[1024],pcm=new byte[1024];
+        AmpSpectrum input=new AmpSpectrum(15,AmpSpectrum.Mode.CASSETTE);
+        r.deck().spectrum=input;
+        for(int i=0;i<pixels.length;i++){
+            r.deck().restore(i);
+            long now=2000+500*i;
+            int x=pixels[i][0],y=pixels[i][1];
+            fft[2]=fft[3]=0;
+            java.util.Arrays.fill(pcm,(byte)128);
+            check(input.accept(fft,pcm,44100,now));
+            Canvas quiet=frame(r,media,480,now);
+            if(i==6)java.util.Arrays.fill(pcm,(byte)32);
+            else fft[2]=fft[3]=127;
+            check(input.accept(fft,pcm,44100,now+12));
+            Canvas hit=frame(r,media,480,now+13);
+            check(hit.pixel(x,y)!=quiet.pixel(x,y));
+            fft[2]=fft[3]=0;
+            java.util.Arrays.fill(pcm,(byte)128);
+            check(input.accept(fft,pcm,44100,now+108));
+            check(frame(r,media,480,now+109).pixel(x,y)==quiet.pixel(x,y));
+        }
+        r.trim(-1);
     }
     private static void spectro(String folder)throws Exception{
         PitRenderer renderer=new PitRenderer();

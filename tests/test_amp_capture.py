@@ -1,4 +1,4 @@
-"""Exercise the shared audio worker, Bluetooth recovery and receiver redraws."""
+"""Exercise the shared audio worker, Bluetooth recovery and deck redraws."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -52,7 +52,7 @@ public class Visualizer {
 
 HARNESS = """package com.veloster.vehicle;
 import android.media.audiofx.Visualizer;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 public class AmpCaptureHarness {
     static void awaitRate(AmpSpectrum s,int expected)throws Exception{
@@ -65,16 +65,17 @@ public class AmpCaptureHarness {
         assert bars[0]>0&&wave[0]>.99f;
     }
     public static void main(String[] args)throws Exception{
-        assert AmpCapture.carWaitMs(0)==12&&AmpCapture.carWaitMs(5)==7;
-        assert AmpCapture.carWaitMs(12)==2&&AmpCapture.carWaitMs(35)==2;
-        final CountDownLatch redraw=new CountDownLatch(1);
+        assert AmpCapture.deckWaitMs(0)==12&&AmpCapture.deckWaitMs(5)==7;
+        assert AmpCapture.deckWaitMs(12)==2&&AmpCapture.deckWaitMs(35)==2;
+        final Semaphore redraw=new Semaphore(0);
         AmpCapture worker=new AmpCapture(new Runnable(){
-            public void run(){redraw.countDown();}
+            public void run(){redraw.release();}
         });
         try{
             AmpSpectrum s=worker.select(AmpSpectrum.BLUETOOTH,AmpSpectrum.Mode.CASSETTE);
             assert Visualizer.opened.await(2,TimeUnit.SECONDS);
             awaitRate(s,44100);
+            assert redraw.tryAcquire(2,TimeUnit.SECONDS);
             assert Visualizer.attempts==2&&worker.select(13,AmpSpectrum.Mode.CASSETTE)==s&&Visualizer.scalingCalls==0;
             Visualizer.loseSession=true;
             awaitRate(s,48000);
@@ -83,13 +84,13 @@ public class AmpCaptureHarness {
             AmpSpectrum retro=worker.select(13);
             assert retro!=s;
             awaitRate(retro,48000);
-            assert Visualizer.scalingCalls==1;
+            assert Visualizer.scalingCalls==1&&!redraw.tryAcquire();
             AmpSpectrum tape=worker.select(13,AmpSpectrum.Mode.CASSETTE);
             awaitRate(tape,48000);
             assert Visualizer.scalingCalls==2;
-            assert redraw.getCount()==1;
+            assert redraw.tryAcquire(2,TimeUnit.SECONDS);
             AmpSpectrum car=worker.select(13,AmpSpectrum.Mode.CAR_AUDIO);
-            assert car!=tape&&redraw.await(2,TimeUnit.SECONDS);
+            assert car!=tape&&redraw.tryAcquire(2,TimeUnit.SECONDS);
             assert worker.select(13,AmpSpectrum.Mode.CAR_AUDIO)==car&&Visualizer.scalingCalls==3;
             awaitRate(car,48000);
         }finally{worker.select(0);}

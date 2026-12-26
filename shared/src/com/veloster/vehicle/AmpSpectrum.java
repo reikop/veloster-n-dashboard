@@ -70,9 +70,10 @@ final class AmpSpectrum {
     private long stamp=-1;
     AmpSpectrum(int id){this(id,Mode.RETRO);}
     AmpSpectrum(int id,Mode mode){session=id;this.mode=mode;}
+    boolean isDeck(){return mode==Mode.CASSETTE||mode==Mode.CAR_AUDIO;}
 
     // Visualizer stores DC and Nyquist in bytes 0 and 1, then signed real/imaginary pairs.
-    // Return true once per outstanding Car Audio redraw. Later samples replace the
+    // Return true once per outstanding deck redraw. Later samples replace the
     // data in place until the renderer takes the latest snapshot in copyDeck.
     synchronized boolean accept(byte[] fft,byte[] wave,int hz,long now){
         if(hz<8000||fft==null||fft.length<128){stamp=-1;return false;}
@@ -89,7 +90,7 @@ final class AmpSpectrum {
         boolean reset=stamp<0||now-stamp>300;
         long dt=reset?0:Math.max(0,now-stamp);
         stamp=now;
-        boolean car=mode==Mode.CAR_AUDIO;
+        boolean deck=isDeck();
         boolean hadWave=hasWave;
         float oldRms=rmsDb,oldPeak=peakDb;
         hasWave=wave!=null&&wave.length>=128;
@@ -110,8 +111,8 @@ final class AmpSpectrum {
             }
         }else peakUntil=0;
         boolean changed=reset||hadWave!=hasWave||hasWave&&(rmsDb!=oldRms||peakDb!=oldPeak);
-        // Immediate attack. Release a full-scale column over 96 ms on the receiver.
-        float drop=car?dt/96f:dt*.0028f*fall;
+        // Decks respond immediately and release a full-scale column over 96 ms.
+        float drop=deck?dt/96f:dt*.0028f*fall;
         float peakDrop=dt*.0018f*fall;
         for(int i=0;i<BANDS;i++){
             int power=0;
@@ -122,14 +123,14 @@ final class AmpSpectrum {
             float level=power==0?0:Math.min(1,(float)(Math.log1p(power)/9.7));
             float bar=bars[i],peak=peaks[i];
             bars[i]=reset?level:Math.max(level,bar-drop);
-            if(reset||bars[i]>=peak){peaks[i]=bars[i];hold[i]=now+(car?100:230);}
+            if(reset||bars[i]>=peak){peaks[i]=bars[i];hold[i]=now+(deck?100:230);}
             else if(now>=hold[i]){
-                float step=car?Math.min(dt,now-hold[i])/180f:peakDrop;
+                float step=deck?Math.min(dt,now-hold[i])/180f:peakDrop;
                 peaks[i]=Math.max(bars[i],peak-step);
             }
             if(bars[i]!=bar||peaks[i]!=peak)changed=true;
         }
-        if(!car||!changed||framePending)return false;
+        if(!deck||!changed||framePending)return false;
         framePending=true;
         return true;
     }
