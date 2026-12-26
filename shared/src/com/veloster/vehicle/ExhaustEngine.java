@@ -4,12 +4,12 @@ import java.io.IOException;
 import java.util.Properties;
 
 /**
- * 차분한 순정+ (SettingsLayout.SOUND_CALM, owner 12-22, picked by ear from the PC sketches and to stay exactly that sound).
+ * 차분한 순정+ (SoundSettings.CALM).
  * The timbre is baked on the PC (scripts/exhaust_loop_pack.py: firing pulses through a stock pipe / muffler model, no
  * recording) as crank-aligned loops, 20 rpm x off-load / on-load; LoopEngine plays them. Only what must react lives here:
  * level by pedal, throttle tip-in, an upshift's torque cut and soft thump, a slow rpm wander so a steady rpm never freezes.
  * Its own level range (idle about 8 dB, a steady 2000 rpm about 10 dB under full throttle) is the point: nothing after it
- * may drive or limit it (EngineSound.flat). No filter and no trig per sample; one thread, no allocation while playing.
+ * may drive or limit it. No filter and no trig per sample; one thread, no allocation while playing.
  */
 public final class ExhaustEngine {
     public static final String ASSETS="engineexhaust",ID="calm";

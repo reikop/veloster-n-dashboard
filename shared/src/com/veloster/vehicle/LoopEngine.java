@@ -1,5 +1,5 @@
 /*
- * LoopEngine: crank-aligned loop player for the 4기통 터보 · 물리 모델 engine sound.
+ * LoopEngine: crank-aligned loop player for the built-in exhaust sound.
  * The playback method (loops on one shared engine-cycle phase, log-rpm crossfade, smoothstep load layers, worked out
  * every SEG samples) follows de22ev-ves ves.core.PackVoice, https://github.com/jihoon-seo/de22ev-ves,
  * Copyright (c) 2026 Jihoon Seo, MIT License (the full notice is in NOTICE.md). Rewritten here for 11.025 kHz and the
@@ -11,17 +11,11 @@ import java.io.IOException;
 import java.util.Properties;
 
 /**
- * Plays the built-in loop pack (apps/dashboard/assets/engineloops, baked on the PC by scripts/engine_loop_pack.py from
- * de22ev-ves tools/render, the DasEtwas/enginesound model, CC0): an on-load and an off-load layer of loops at fixed rpm,
- * each loop whole engine cycles starting at crank phase 0. Every loop is read at the same engine-cycle phase, so two
- * neighbouring loops sum in phase and the rpm crossfade is linear with no comb-filter dips; its pitch follows from the
- * phase (rpm / the loop's rpm). Already 11.025 kHz: nothing is resampled at run time.
- * EngineSynth calls next() once per sample in place of its own orders (rpm already smoothed and latency-compensated,
- * load = its smoothed pedal); its pops, brap, turbo whistle, blow-off and limiter stay on top.
+ * Plays the off-load and on-load layers of the built-in exhaust model at a common engine-cycle
+ * phase. Neighbouring loops crossfade without comb-filter dips. The sample rate is 11.025 kHz.
  * No allocation after the constructor; one thread (the audio thread).
  */
 public final class LoopEngine {
-    public static final String ASSETS="engineloops",ID="i4t";
     static final int SEG=16;
     /** [layer: 0 off-load, 1 on-load][loop by rpm] */
     private final short[][][] pcm;
@@ -47,9 +41,6 @@ public final class LoopEngine {
     LoopEngine(LoopEngine o){pcm=o.pcm;rpm=o.rpm;spc=o.spc;cycles=o.cycles;rate=o.rate;}
 
     /** The built-in pack (EngineSamplePack's format: every file by its SHA-256). */
-    public static LoopEngine open(EngineSamplePack.Files files)throws IOException{
-        return open(files,EngineSamplePack.manifest(files),ID);
-    }
     static LoopEngine open(EngineSamplePack.Files files,Properties p,String id)throws IOException{
         return new LoopEngine(EngineSamplePack.layers(files,p,p.getProperty(id+".off")),EngineSamplePack.layers(files,p,p.getProperty(id+".on")),EngineSynth.RATE);
     }

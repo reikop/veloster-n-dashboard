@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1602);
+        static final Map<String,String> EN=new HashMap<String,String>(1606);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -77,6 +77,7 @@ public final class UiText {
             EN.put("DiPlay와 iPhone에 입력","Enter in DiPlay and iPhone");
             EN.put("EMS 기어","EMS gear");
             EN.put("F1 스타일 계기판","F1-style cluster");
+            EN.put("F1 연동","Follow F1");
             EN.put("F1 핸들 스킨","F1 wheel skins");
             EN.put("G 원","G circle");
             EN.put("GPS 끊김","GPS lost");
@@ -101,6 +102,7 @@ public final class UiText {
             EN.put("OTA는 휴대폰 인터넷으로 받는 앱 업데이트입니다","OTA updates the apps over your phone's internet");
             EN.put("R · 부스트","R · boost");
             EN.put("RED ALERT · 급제동","RED ALERT · hard braking");
+            EN.put("RPM 기준","RPM mode");
             EN.put("RPM 막대","RPM bar");
             EN.put("USB · 제목순","USB · By title");
             EN.put("USB 디버깅","USB debugging");
@@ -246,7 +248,6 @@ public final class UiText {
             EN.put("기본요금","Base fare");
             EN.put("기본형","Classic");
             EN.put("기어","Gear");
-            EN.put("기어를 내린 뒤 울립니다","Sounds after the gear changes");
             EN.put("기존 AP 설정 복원 요청 실패. 백업 보존.","Could not request restoration of the original AP settings. Backup retained.");
             EN.put("기존 AP 설정 읽기 검증 실패. 백업 보존.","Could not verify the restored AP settings. Backup retained.");
             EN.put("기존 AP 설정과 Wi-Fi 꺼짐 상태는 복구했습니다. AP 드라이버 실패 상태14가 남아 백업을 유지합니다. 다음 정상 시작 후 복구를 다시 확인하세요.","Original AP settings and Wi-Fi off state restored. AP driver failure state 14 remains, so the backup is retained. Check restoration after the next normal startup.");
@@ -472,6 +473,7 @@ public final class UiText {
             EN.put("변속 후 RPM","RPM after");
             EN.put("변속·구동","Transmission");
             EN.put("변속등","Shift lights");
+            EN.put("변속음 RPM","Beep RPM");
             EN.put("변속음 미리 듣기","Test the shift beep");
             EN.put("변속음·차임","Shift & chime");
             EN.put("보정 토크","Corrected torque");
@@ -991,6 +993,7 @@ public final class UiText {
             EN.put("직접 고르기","Pick myself");
             EN.put("직접 기록한 코스는 순위가 없습니다","No rankings for custom courses");
             EN.put("직접 선택","Chosen by you");
+            EN.put("직접 설정","Manual");
             EN.put("직진","Straight");
             EN.put("진하게","Solid");
             EN.put("짧은 펄스 · 낮게","Short pulse · low");

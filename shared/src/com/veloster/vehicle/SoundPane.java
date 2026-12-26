@@ -9,7 +9,8 @@ final class SoundPane {
     static final int TAB=1100,ENGINE=1103,FLOAT_ENGINE=1105,REV=1106,RESET=1107,
         VOICE=1110,EXHAUST=1122,ADJUST=1126,BASS=1156,LOUD=1159,YIELD=1160,BOOST=1161,
         BEEP=1162,BEEP_SOUND=1164,BEEP_VOL=1165,FLOAT_BEEP=1168,DOWN_SCOPE=1169,DOWN_SOUND=1170,
-        CHIME=1173,CHIME_SOUND=1176,FX_VOL=1177,TEST_BEEP=1180,TEST_CHIME=1181;
+        CHIME=1173,CHIME_SOUND=1176,FX_VOL=1177,TEST_BEEP=1180,TEST_CHIME=1181,
+        BEEP_RPM=1182,FOLLOW=1185,MANUAL=1186;
     static final int ALERTS=0,ENGINES=1,TUNING=2;
     private static final String[] TABS={"변속음·차임","엔진 사운드","소리 조절"};
     private static final int LEFT=180,RIGHT=490,W=292,H=38;
@@ -58,18 +59,19 @@ final class SoundPane {
     }
     private void alerts(){
         toggle(LEFT,0,"변속 알림음",BEEP,s.beepOn);
-        choice(LEFT,1,"알림 소리",BEEP_SOUNDS[s.beep],BEEP_SOUND,false);
-        step(LEFT,2,"알림 볼륨",s.beepVol+"%",BEEP_VOL);
-        cell(FLOAT_BEEP,t("플로팅 중 변속 알림")+(s.floatBeep?"  ON":"  OFF"),LEFT,top(3),W,s.floatBeep);
+        label(LEFT,1,"RPM 기준");
+        cell(FOLLOW,t("F1 연동"),LEFT+96,top(1),95,s.beepRpm==ShiftGuide.Beep.FOLLOW);
+        cell(MANUAL,t("직접 설정"),LEFT+197,top(1),95,s.beepRpm!=ShiftGuide.Beep.FOLLOW);
+        step(LEFT,2,"변속음 RPM",ShiftGuide.Beep.target(s.beepRpm,s.shiftTarget)+"  ›",BEEP_RPM);
+        choice(LEFT,3,"알림 소리",BEEP_SOUNDS[s.beep],BEEP_SOUND,false);
+        step(LEFT,4,"알림 볼륨",s.beepVol+"%",BEEP_VOL);
         step(LEFT,5,"과속 차임",s.chimeKmh<=0?t("끔"):s.chimeKmh+" km/h",CHIME);
         choice(LEFT,6,"차임 소리",SpeedChime.NAMES[s.chime],CHIME_SOUND,false);
         step(LEFT,7,"효과음 볼륨",s.fxVol+"%",FX_VOL);
         choice(RIGHT,0,"다운시프트음",DOWN_SCOPES[s.downScope+1],DOWN_SCOPE,s.downScope>=0);
         for(int k=0;k<3;k++)choice(RIGHT,1+k,DOWN_NAMES[k],s.downSounds[k]<0?"끔":BEEP_SOUNDS[s.downSounds[k]],DOWN_SOUND+k,false);
-        if(canvas!=null){
-            panel.fitted(canvas,t("기어를 내린 뒤 울립니다"),RIGHT+2,top(4)+23,13,W-4,MUTED);
-            panel.fitted(canvas,t("차임 속도를 누르면 끔 ↔ 105 km/h"),RIGHT+2,top(7)+24,13,W-4,MUTED);
-        }
+        cell(FLOAT_BEEP,t("플로팅 중 변속 알림")+(s.floatBeep?"  ON":"  OFF"),RIGHT,top(4),W,s.floatBeep);
+        if(canvas!=null)panel.fitted(canvas,t("차임 속도를 누르면 끔 ↔ 105 km/h"),RIGHT+2,top(7)+24,13,W-4,MUTED);
         cell(TEST_BEEP,t("변속음 미리 듣기"),RIGHT,top(5),W,false);
         cell(TEST_CHIME,t("차임 미리 듣기"),RIGHT,top(6),W,false);
     }

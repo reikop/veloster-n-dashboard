@@ -210,6 +210,7 @@ public final class SettingsPanel {
         public boolean modeColor,modeScreen,tyreTemperature;public String tyreStatus="";
         /** 사운드: switches, voices and volumes (percent). */
         public boolean engineOn,beepOn,floatEngine,floatBeep;
+        public int shiftTarget=ShiftGuide.DEFAULT,beepRpm=ShiftGuide.Beep.FOLLOW;
         public int soundTab,yield,boost,beep,beepVol=70,chimeKmh,chime,fxVol=70,downScope=-1;
         public int[] downSounds={0,5,6};
         public SoundSettings tuning=new SoundSettings();

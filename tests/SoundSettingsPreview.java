@@ -19,6 +19,18 @@ public final class SoundSettingsPreview {
                 for(int i=0;i<3;i++)check(SettingsPanel.hit(s,230+203*i,79)==SoundPane.TAB+i,"sound tab "+i);
                 if(tab==0){
                     check(SettingsPanel.hit(s,301,132)==SoundPane.BEEP,"upshift on");
+                    check(SettingsPanel.hit(s,301,177)==SoundPane.FOLLOW,"follow F1");
+                    check(SettingsPanel.hit(s,441,177)==SoundPane.MANUAL,"manual");
+                    check(c.texts.contains("6000  ›"),"linked F1 RPM");
+                    for(int i=0;i<3;i++)check(SettingsPanel.hit(s,299+75*i,221)==SoundPane.BEEP_RPM+i,"beep RPM action "+i);
+                    check(SettingsPanel.hit(s,441,264)==SoundPane.BEEP_SOUND,"tone picker");
+                    check(SettingsPanel.hit(s,441,310)==SoundPane.BEEP_VOL+2,"beep volume");
+                    check(SettingsPanel.hit(s,623,310)==SoundPane.FLOAT_BEEP,"floating alerts");
+                    s.beepRpm=5100;s.shiftTarget=6400;
+                    Canvas manual=new Canvas(800,480);panel.draw(manual,s,1000);
+                    check(manual.texts.contains("5100  ›"),"manual RPM");
+                    manual.write(folder+"/sound-manual-"+lang+".png");
+                    s.beepRpm=0;s.shiftTarget=ShiftGuide.DEFAULT;
                     check(SettingsPanel.hit(s,620,133)==SoundPane.DOWN_SCOPE,"downshift screens");
                     check(SettingsPanel.hit(s,393,354)==SoundPane.CHIME+1,"chime default/off");
                     check(SettingsPanel.hit(s,641,354)==SoundPane.TEST_BEEP,"preview beep");

@@ -137,7 +137,9 @@ Open **Settings → Sound → Engine sound** to enable sound and choose a voice.
 
 **Tuning** adjusts engine mix, pops, turbo, RPM lead, limiter, shift crack, downshift burble and bass. Tap a value to reset it. Only controls supported by the selected engine are active.
 
-Under **Shift & chime**, set up the shift beep and downshift tones. Beep volume ranges from 0 to 300% and defaults to 70%. Downshift tones are off by default. Select the screens where they should play after a confirmed drop of one, two or three gears while moving. Adjust the speed chime in 5 km/h steps from 50 to 250 km/h. Tap the speed to switch between off and 105 km/h.
+Under **Settings → Sound → Shift & chime**, enable **Shift beep** (off by default). **Follow F1** uses the shift light threshold. Tap the **Beep RPM** number to choose 3,000–6,700 RPM, or use **− / +** for 100 RPM steps. Either change selects **Manual** and saves the beep threshold separately. The shift lights keep their own setting. Tap **Follow F1** to link them again. While moving in gears 1–5, the beep sounds once when RPM reaches the threshold, with at least 1.5 seconds between alerts.
+
+Beep volume ranges from 0 to 300% and defaults to 70%. Downshift tones are off by default. Select the screens where they should play after a confirmed drop of one, two or three gears while moving. Adjust the speed chime in 5 km/h steps from 50 to 250 km/h. Tap the speed to switch between off and 105 km/h.
 
 ### F1 wheels and instrument editing
 

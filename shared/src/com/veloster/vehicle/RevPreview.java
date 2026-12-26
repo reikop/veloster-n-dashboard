@@ -10,7 +10,7 @@ package com.veloster.vehicle;
  */
 public final class RevPreview {
     /** The preview is on. Set by a tap on 미리듣기; cleared by the next tap, on leaving the pane or the app, and as soon as the car
-     *  moves or its speed is not known (VehicleDash.revCheck, and EngineSound on its own: the real values take over at once). */
+     *  moves or its speed is not known (VehicleDash.previewAllowed, and EngineSound on its own: the real values take over at once). */
     public static volatile boolean held;
     static final double IDLE=720,PEDAL=.6;
     /** i30 PD 6MT (1st 3.308; the rest close to the published set): only their steps matter here. */
@@ -18,7 +18,7 @@ public final class RevPreview {
     public double rpm=IDLE,pedal,boost=-.5;public int gear=1;
     private double shiftLeft,shiftFrom,shiftTo,hold;
     /** Standing still by the car's own speed (the dashboard's, never the navi's), fresh: the only time a preview may play. */
-    public static boolean still(boolean valid,long ageMs,float kmh){return valid&&ageMs<=2000&&kmh<0.5f;}
+    public static boolean still(boolean valid,long ageMs,float kmh){return valid&&ageMs>=0&&ageMs<=2000&&kmh>=0&&kmh<0.5f;}
     private boolean foot=true;private double idle;
     /** The virtual foot after dt seconds: on the pedal? */
     public boolean foot(double dt){

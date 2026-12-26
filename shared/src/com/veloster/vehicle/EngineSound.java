@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * Silent in reverse and without fresh rpm. Music mixing verified on JSN V141.
  */
 final class EngineSound implements Runnable {
-    /** Android stream and micom stream type per route (SettingsLayout.SOUND_ROUTES names them). */
+    /** Android stream and micom stream type per route. JSN uses route zero. */
     private static final int STREAM_NAVI=12;   // android.media.AudioSystem.STREAM_NAVI on this firmware
     private static final int[] ROUTE_STREAM={EngineAudioRoute.PCM_STREAM,STREAM_NAVI,AudioManager.STREAM_MUSIC,AudioManager.STREAM_MUSIC};
     private static final int[] ROUTE_MICOM={-1,SoundYield.NAVI_SOUNDEFFECT,0x31,-1};
@@ -32,7 +32,7 @@ final class EngineSound implements Runnable {
     private final Telemetry data;
     private volatile Thread thread;
     private volatile SoundSettings.Voice voice=new SoundSettings.Voice(new SoundSettings());
-    private int route=-1;
+    private volatile int route=-1;
     // i30 PD: the worker owns the cursor of a single clip. Completing an old clip
     // must never advance or clear a newer alert queued on the main thread.
     private static final class Beep {
@@ -74,7 +74,9 @@ final class EngineSound implements Runnable {
     public void run(){
         // Keep the drawing responsive; the private mix's smaller buffer is checked on the real head unit.
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
-        int r=route,micom=ROUTE_MICOM[r],mode=yieldMode;
+        int r=route;
+        if(r<0||thread!=Thread.currentThread())return; // playback cancelled before the worker started
+        int micom=ROUTE_MICOM[r],mode=yieldMode;
         Object router=null;AudioTrack track=null;EngineAudioRoute mix=null;
         SoundYield yield=new SoundYield(mode);MicomListener ears=null;boolean open=false;double lastGain=0;
         try{

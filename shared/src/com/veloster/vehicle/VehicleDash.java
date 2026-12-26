@@ -145,11 +145,11 @@ public final class VehicleDash extends View implements Runnable {
         }
     }
     private static String modeKey(int k){return "mode_screen_"+DriveModes.NAMES[k].toLowerCase(java.util.Locale.US).replace(' ','_');}
-    // ---- 사운드 (from the i30 PD build): engine sound, shift beep and speed chime on the car's alarm path (front speakers) ----
+    // ---- i30 PD sounds with the JSN private engine mix and standalone alert path ----
     private static EngineSound sound;private static ShiftBeep beep;
     private static SoundSettings tuning=new SoundSettings();
     private static boolean soundOn,beepOn,floatSound,floatBeep;
-    private static int beepSound,beepVol=70,fxVol=70;
+    private static int beepSound,beepRpm=ShiftGuide.Beep.FOLLOW,beepVol=70,fxVol=70;
     private static final ShiftGuide.Beep beepEdge=new ShiftGuide.Beep();private static final SpeedChime chime=new SpeedChime();
     private static final RevMatch.Downshift downEdge=new RevMatch.Downshift();
     private static final int[] DOWN_DEFAULT={0,5,6},downSounds=DOWN_DEFAULT.clone(); // i30 PD defaults: two, three and four beeps
@@ -160,7 +160,10 @@ public final class VehicleDash extends View implements Runnable {
     private static void loadSound(android.content.Context c,android.content.SharedPreferences p){
         if(sound==null){sound=new EngineSound(c.getApplicationContext(),DATA);beep=new ShiftBeep(c);}
         try{soundOn=p.getBoolean("engine_sound",false);beepOn=p.getBoolean("shift_beep",false);floatSound=p.getBoolean("float_sound",false);floatBeep=p.getBoolean("float_beep",false);
-            tuning=SoundSettings.read(p.getAll());
+            java.util.Map<String,?> prefs=p.getAll();
+            tuning=SoundSettings.read(prefs);
+            Object rpm=prefs.get("shift_beep_rpm");
+            beepRpm=rpm instanceof Integer?ShiftGuide.Beep.clean((Integer)rpm):ShiftGuide.Beep.FOLLOW;
             beepSound=clampI(p.getInt("shift_beep_sound",0),0,SettingsPanel.BEEP_SOUNDS.length-1);
             beepVol=clampI(p.getInt("shift_beep_vol",70),0,ShiftGuide.Beep.MAX_VOL);fxVol=clampI(p.getInt("fx_vol",70),0,200);
             SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));SpeedChime.sound=clampI(p.getInt("speed_chime_sound",0),0,SpeedChime.NAMES.length-1);
@@ -180,6 +183,7 @@ public final class VehicleDash extends View implements Runnable {
         e.putInt("engine_sound_engine",tuning.engine).putInt("engine_sound_exhaust",tuning.exhaust)
          .putInt("engine_sound_hpf",SoundSettings.BASS_HZ[tuning.bass]).putBoolean("engine_sound_loud",tuning.loud)
          .putBoolean("engine_sound",soundOn).putBoolean("shift_beep",beepOn).putBoolean("float_sound",floatSound).putBoolean("float_beep",floatBeep)
+         .putInt("shift_beep_rpm",beepRpm)
          .putInt("shift_beep_sound",beepSound).putInt("shift_beep_vol",beepVol).putInt("fx_vol",fxVol).putInt("speed_chime_kmh",SpeedChime.kmh).putInt("speed_chime_sound",SpeedChime.sound)
          .putInt("engine_sound_yield",EngineSound.yieldMode).putInt("engine_sound_boost",EngineSound.boostLevel).apply();
     }
@@ -202,7 +206,7 @@ public final class VehicleDash extends View implements Runnable {
         if(beepOn||down){
             Telemetry.Sample rpm=DATA.sample(0,now),gear=DATA.sample(8,now);
             int steps=down?downEdge.update(rpm,sp,gear,now):0;
-            boolean up=beepOn&&beepEdge.fire(ShiftGuide.evaluate(rpm,sp,gear,shiftTarget).shift,now);
+            boolean up=beepOn&&beepEdge.fire(rpm,sp,gear,beepRpm,shiftTarget,now);
             int tone=steps>0?downSounds[steps-1]:up?beepSound:-1;
             if(tone>=0&&beep.play(mix(),tone,beepVol/100f))return;
         }
@@ -1379,6 +1383,7 @@ public final class VehicleDash extends View implements Runnable {
         st.engineOn=soundOn;st.beepOn=beepOn;st.downScope=downScope;st.downSounds=downSounds;
         st.floatEngine=floatSound;st.floatBeep=floatBeep;st.tuning=tuning;
         st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.beep=beepSound;
+        st.beepRpm=beepRpm;st.shiftTarget=shiftTarget;
         st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;
     }
     /** Only fetch state for the visible pane. In particular the navigation check can read the whole ODEX. */
@@ -1388,7 +1393,7 @@ public final class VehicleDash extends View implements Runnable {
         syncTyreArt();
         if(resumed)syncMedia();
         if(cat!=SettingsPanel.FONT)releaseFontPreview();
-        watchPatch(cat==SettingsPanel.NAVI||cat==SettingsPanel.SOUND);
+        watchPatch(cat==SettingsPanel.NAVI);
         if(cat!=SettingsPanel.NAVI)settingsState.naviSample=null;
         switch(cat){
             case SettingsPanel.FLOAT:
@@ -1686,6 +1691,10 @@ public final class VehicleDash extends View implements Runnable {
         if(a==SoundPane.TEST_CHIME){beep.playChime(mix(),SpeedChime.sound,fxVol/100f);return;}
         if(a==SoundPane.ENGINE||a==SoundPane.ENGINE+1)soundOn=a==SoundPane.ENGINE;
         else if(a==SoundPane.BEEP||a==SoundPane.BEEP+1)beepOn=a==SoundPane.BEEP;
+        else if(a==SoundPane.FOLLOW)beepRpm=ShiftGuide.Beep.FOLLOW;
+        else if(a==SoundPane.MANUAL)beepRpm=ShiftGuide.Beep.target(beepRpm,shiftTarget);
+        else if(a==SoundPane.BEEP_RPM||a==SoundPane.BEEP_RPM+2)
+            beepRpm=ShiftGuide.Beep.step(beepRpm,shiftTarget,a==SoundPane.BEEP_RPM?-1:1);
         else if(a==SoundPane.FLOAT_ENGINE)floatSound=!floatSound;
         else if(a==SoundPane.FLOAT_BEEP)floatBeep=!floatBeep;
         else if(a>=SoundPane.VOICE&&a<SoundPane.EXHAUST)tuning.engine=SoundSettings.engineAt(a-SoundPane.VOICE);
@@ -1701,6 +1710,12 @@ public final class VehicleDash extends View implements Runnable {
             SpeedChime.kmh=SpeedChime.step(SpeedChime.kmh,a==SoundPane.CHIME+1?0:a==SoundPane.CHIME?1:2);
         else{
             if(a==SoundPane.BEEP_SOUND)pickSound(a,"알림 소리",SettingsPanel.BEEP_SOUNDS,beepSound);
+            else if(a==SoundPane.BEEP_RPM+1){
+                int min=ShiftGuide.Beep.MIN_RPM,step=ShiftGuide.Beep.STEP;
+                String[] names=new String[(ShiftGuide.MAX-min)/step+1];
+                for(int i=0;i<names.length;i++)names[i]=(min+i*step)+" RPM";
+                pickSound(a,"변속음 RPM",names,(ShiftGuide.Beep.target(beepRpm,shiftTarget)-min)/step);
+            }
             else if(a==SoundPane.DOWN_SCOPE)pickSound(a,"다운시프트음",SettingsPanel.DOWN_SCOPES,downScope+1);
             else if(a>=SoundPane.DOWN_SOUND&&a<SoundPane.DOWN_SOUND+3){
                 int k=a-SoundPane.DOWN_SOUND;
@@ -1720,6 +1735,7 @@ public final class VehicleDash extends View implements Runnable {
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t(title)).setSingleChoiceItems(UiText.list(names),at,new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
             d.dismiss();
             if(action==SoundPane.BEEP_SOUND){beepSound=w;beep.play(mix(),w,beepVol/100f);}
+            else if(action==SoundPane.BEEP_RPM+1)beepRpm=ShiftGuide.Beep.MIN_RPM+w*ShiftGuide.Beep.STEP;
             else if(action==SoundPane.DOWN_SCOPE)downScope=w-1;
             else if(action>=SoundPane.DOWN_SOUND&&action<SoundPane.DOWN_SOUND+3){
                 downSounds[action-SoundPane.DOWN_SOUND]=w-1;if(w>0)beep.play(mix(),w-1,beepVol/100f);
