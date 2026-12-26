@@ -45,17 +45,17 @@ final class ShiftBeep implements Runnable {
     private static final short[][] PCM=new short[SOUNDS.length][];
     private static final short[][] PCM_MIX=new short[SOUNDS.length][];
     private final Context context;
-    private volatile boolean busy;private volatile int sound;private volatile float vol=1;private volatile short[] own;
+    private volatile boolean busy;private volatile float vol=1;private volatile short[] own;
     ShiftBeep(Context context){this.context=context.getApplicationContext();}
 
-    /** Plays a beep at volume vol (0..1). onPath = the engine sound that holds the alarm path: the beep is then mixed
-     *  into its stream, the one way it is heard over the engine sound (the single alarm path carries only one track).
-     *  Otherwise the beep opens the alarm path itself on its own track. Does nothing if its own-track beep is still playing. */
-    void play(EngineSound onPath,int sound,float vol){
+    /** A shift alert can interrupt a cassette effect. A muted alert must not open the alarm path. */
+    synchronized boolean play(EngineSound onPath,int sound,float vol){
+        if(vol<=0)return false;
         int s=Math.max(0,Math.min(SOUNDS.length-1,sound));
-        if(onPath!=null){onPath.mixBeep(pcmMix(s),vol);return;}
-        if(busy){interruptCassette(pcm(s),vol);return;}
-        busy=true;this.sound=s;this.own=pcm(s);this.vol=Math.max(0,Math.min(2,vol));new Thread(this,"shift-beep").start();
+        if(onPath!=null){onPath.mixBeep(pcmMix(s),vol);return true;}
+        if(busy)return interruptCassette(pcm(s),vol);
+        busy=true;own=pcm(s);this.vol=Math.min(ShiftGuide.Beep.MAX_VOL/100f,vol);
+        new Thread(this,"shift-beep").start();return true;
     }
     /** A coin hitting the road on the 에코 screen: 10, 100 or 500 won, light to heavy. Same paths as play(); a clink
      *  while the last own-track one still sounds is dropped (at most about three a second). */
@@ -98,7 +98,7 @@ final class ShiftBeep implements Runnable {
     // Release the cassette track and its private mix before starting a priority alert.
     private synchronized boolean interruptCassette(short[] pcm,float gain){
         if(cassetteWorker==null||alert!=null)return false;
-        alert=pcm;alertGain=Math.max(0,Math.min(2,gain));
+        alert=pcm;alertGain=Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,gain));
         cassetteWorker.interrupt();
         return true;
     }
@@ -120,7 +120,7 @@ final class ShiftBeep implements Runnable {
     static synchronized short[] dragPcm(int cue,boolean mix){
         int slot=(cue-1)*2+(mix?1:0);
         if(DRAG_PCM[slot]==null)
-            DRAG_PCM[slot]=build(DRAG_NOTES[cue-1],mix?RecordedEngine.RATE:RATE,mix?0:60);
+            DRAG_PCM[slot]=build(DRAG_NOTES[cue-1],mix?EngineSynth.RATE:RATE,mix?0:60);
         return DRAG_PCM[slot];
     }
     boolean playDrag(EngineSound onPath,int cue,float volume){
@@ -147,7 +147,7 @@ final class ShiftBeep implements Runnable {
     private static final short[][] CHIME_PCM=new short[CHIMES.length*2][];
     static synchronized short[] chimePcm(int sound,boolean mix){
         int slot=sound*2+(mix?1:0);if(CHIME_PCM[slot]!=null)return CHIME_PCM[slot];
-        int rate=mix?RecordedEngine.RATE:RATE,lead=mix?0:Math.round(rate*0.06f),n=lead+rate*CHIME_MS[sound]/1000;double[] w=new double[n];
+        int rate=mix?EngineSynth.RATE:RATE,lead=mix?0:Math.round(rate*0.06f),n=lead+rate*CHIME_MS[sound]/1000;double[] w=new double[n];
         java.util.Random r=new java.util.Random(7);
         for(double[] h:CHIMES[sound]){int start=lead+(int)Math.round(rate*h[0]/1000);
             for(int i=start;i<n;i++){double tm=(i-start)/(double)rate,ms=tm*1000,v=0;
@@ -162,9 +162,10 @@ final class ShiftBeep implements Runnable {
     }
     /** One ring of 과속 차임 sound `sound` on the same paths as playCoin(); false (not played) while the last own-track
      *  sound still plays, so the caller can try again on the next frame. */
-    boolean playChime(EngineSound onPath,int sound,float vol){
+    synchronized boolean playChime(EngineSound onPath,int sound,float vol){
+        if(vol<=0)return false;
         int s=Math.max(0,Math.min(CHIMES.length-1,sound));
-        if(onPath!=null){onPath.mixBeep(chimePcm(s,true),vol);return true;}
+        if(onPath!=null)return onPath.mixChime(chimePcm(s,true),vol);
         if(busy)return interruptCassette(chimePcm(s,false),vol);
         busy=true;this.own=chimePcm(s,false);this.vol=Math.max(0,Math.min(2,vol));new Thread(this,"speed-chime").start();return true;
     }
@@ -178,7 +179,7 @@ final class ShiftBeep implements Runnable {
     private static final short[][] COIN_PCM=new short[6][];
     static synchronized short[] coinPcm(int k,boolean mix){
         int slot=k*2+(mix?1:0);if(COIN_PCM[slot]!=null)return COIN_PCM[slot];
-        int rate=mix?RecordedEngine.RATE:RATE,lead=mix?0:Math.round(rate*0.06f),n=lead+rate*COIN_MS[k]/1000;double[] w=new double[n];
+        int rate=mix?EngineSynth.RATE:RATE,lead=mix?0:Math.round(rate*0.06f),n=lead+rate*COIN_MS[k]/1000;double[] w=new double[n];
         double[][] parts=COIN[k];java.util.Random r=new java.util.Random(k);
         for(int hit=0;hit<1;hit++){int start=lead;double g=1;   // one strike; the screen's bounce asks for a second, softer one
             for(int i=start;i<n;i++){double tm=(i-start)/(double)rate,ms=tm*1000,v=0;
@@ -192,7 +193,7 @@ final class ShiftBeep implements Runnable {
     /** 60 ms of silence (the amplifier path opens), then the sound's notes, each with 5 ms fades; built once per sound. */
     static synchronized short[] pcm(int sound){return PCM[sound]!=null?PCM[sound]:(PCM[sound]=build(sound,RATE,60));}
     /** The same notes at the engine stream's rate with no lead, for mixing into an already-open EngineSound stream. */
-    static synchronized short[] pcmMix(int sound){return PCM_MIX[sound]!=null?PCM_MIX[sound]:(PCM_MIX[sound]=build(sound,RecordedEngine.RATE,0));}
+    static synchronized short[] pcmMix(int sound){return PCM_MIX[sound]!=null?PCM_MIX[sound]:(PCM_MIX[sound]=build(sound,EngineSynth.RATE,0));}
     private static short[] build(int sound,int rate,int leadMs){
         return build(SOUNDS[sound],rate,leadMs);
     }
@@ -240,8 +241,8 @@ final class ShiftBeep implements Runnable {
         AudioTrack track=null;Object router=null;
         EngineAudioRoute mix=null;EngineSound.MicomListener listener=null;
         SoundYield ownership=null;boolean started=false;
-        if(v>1){short[] c=new short[pcm.length];   // AudioTrack gain stops at 1: scale a copy (the PCM is shared) and clip, like the engine stream
-            for(int i=0;i<c.length;i++)c[i]=(short)Math.max(-32768,Math.min(32767,Math.round(pcm[i]*v)));pcm=c;v=1;}
+        if(v>1){short[] c=new short[pcm.length];   // AudioTrack gain stops at 1: scale a copy (the PCM is shared) through the soft limiter
+            for(int i=0;i<c.length;i++)c[i]=(short)Math.round(ShiftGuide.Beep.soft(pcm[i]/32767f*v)*32767);pcm=c;v=1;}
         try{
             int stream=cassette?EngineAudioRoute.PCM_STREAM:STREAM_NAVI;
             track=new AudioTrack(stream,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,pcm.length*2,AudioTrack.MODE_STATIC);

@@ -42,6 +42,7 @@ final class EngineAudioRoute {
             android.util.Log.w("VehicleDash",client+": private mix unavailable",e);return null;
         }
     }
+    boolean refused(){return refused;}
     int type(){return type;}
     Object router(){return manager;}
 

@@ -63,6 +63,26 @@ public final class RevMatch {
             lastDowns=downs;lastAt=now;return downs;
         }
     }
+    /** JSN supplies the selected forward gear but no clutch switch. Confirm the actual
+     *  change instead of guessing the driver's intended gear from an i30 ratio table. */
+    public static final class Downshift {
+        private final Cue cue=new Cue();
+        private int previous;
+        private long received;
+        public void reset(){previous=0;}
+        public int update(Telemetry.Sample rpm,Telemetry.Sample speed,Telemetry.Sample gear,long now){
+            if(!speed.valid||speed.ageMs>500||!(speed.value>=10)||!rpm.valid||rpm.ageMs>500||!(rpm.value>0)){
+                reset();return cue.fire(0,now);
+            }
+            if(!gear.valid||gear.ageMs>500||gear.value<1||gear.value>6)return cue.fire(0,now);
+            int next=(int)gear.value;
+            long at=now-gear.ageMs;
+            int steps=previous-next;
+            boolean change=at>received&&at-received<=1500&&steps>=1&&steps<=3;
+            previous=next;received=at;
+            return cue.fire(change?steps:0,now);
+        }
+    }
     /** With the clutch in: the lower gear whose target the rpm is within MATCH_RPM of, or 0. */
     public static int matched(float rpm,float kmh,float current,float redline){
         int[] g=new int[3];float[] t=new float[3];int n=targets(kmh,current,redline,g,t);

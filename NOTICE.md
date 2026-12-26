@@ -24,6 +24,10 @@ ECO 화면의 순간 연비, 주행 연료비 계기와 2분 막대그래프는 
 
 N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMusic`·`FloatService`), 설정 백업(`SettingsBackup`), 기록실(`Records`·`RecordsDialog`·`DriveStats`), 레이스·람다·타코 화면(`RaceRenderer`·`LambdaCluster`·`TachoCluster`·`ClusterKit`·`RevMatch`·`ShiftCoach`·`GearRatios`·`MilLamp`), 환영 화면, 주행 모드 화면 전환(`DriveModes`), 소리(`EngineSound`·`EngineSynth`·`SoundYield`·`ShiftBeep`·`SpeedChime`), 도형 재사용(`KeyPath`), 테마(`Theme`·`ThemeShapes`), 화면 목록 개념, 상단 바(시계 `HeaderClock`·즐겨찾기 탭·전체 목록·집 버튼), 주야간 판단(`DayNight`·`DayPhase`), 신호 목록(`Tiles`·`TilePicker`), 소유자용 설치기(`installer/`)는 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)(이 저장소의 i30 PD 포크, MIT)에서 가져와 벨로스터 N JSN에 맞게 고쳤습니다. `LICENSE`의 두 저작권 표시는 MIT 조건이므로 지우지 마세요.
 
+엔진 사운드 12종과 배기 4종, 미리듣기, 소리 조절, 변속음·차임과 플로팅 재생은 [i30 PD 공개판 ce8e254b](https://github.com/sung9155/i30-pd-dashboard/tree/ce8e254b23accdbe0002b6c0c14fcd4342bae3af)(MIT)에서 가져와 벨로스터 N의 신호와 오디오 출력에 맞췄습니다. ‘차분한 순정+’의 내장 소리 조각(`apps/dashboard/assets/engineexhaust`)은 `scripts/exhaust_loop_pack.py`로 점화 펄스와 배기관을 모델링해 만든 것입니다.
+
+`LoopEngine`의 루프 재생 방식과 `SoundYield`의 채널 관리·음량 조절은 [jihoon-seo/de22ev-ves](https://github.com/jihoon-seo/de22ev-ves)의 `PackVoice`, `AudioPolicy`, `SharedChannel`, `GainEnvelope`를 바탕으로 합니다. Copyright (c) 2026 Jihoon Seo. [MIT 허가문](LICENSE)이 적용됩니다.
+
 안드로이드 휴대폰 설치 앱(`installer/android/`: `Adb`·`Flow`·`MainActivity`·`DiagProvider`, 가짜 adbd 시험)도 같은 포크의 `i30pd_port/installer/android/`(MIT)에서 가져와 벨로스터 N(`jsn_kr`·검증 빌드·이 저장소 릴리스)에 맞게 고쳤습니다. 주행 기록과 ☆ 버튼 변경은 넣지 않았습니다.
 
 '내 앱'의 화면 모양(`Look`, `HubActivity` 2단 카드 배치), 가장자리 버튼 얼굴(`DashBadge`), 아이콘(`ic_launcher.png`), USB 업데이트 화면(`UsbUpdateActivity`)과 진행 표시·1회 표시·사본 정리(`UsbInstaller`·`UsbUpdateDone`)도 같은 포크(MIT, 2026-11-29 `0cfc806`)에서 가져와 `vn-update`·versionCode 비교에 맞게 고쳤습니다.

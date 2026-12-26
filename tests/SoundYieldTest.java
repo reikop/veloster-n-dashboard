@@ -8,6 +8,11 @@ public final class SoundYieldTest {
     private static boolean near(double a,double b){return Math.abs(a-b)<0.02;}
 
     public static void main(String[] args){
+        // dashboard -> floating window: no cut in the ~0.7 s before the window is up (car 2026-12-04), none without 항상 or the window
+        check(SoundYield.wanted(true,false,false,false,true,true,700),"handover gap: keeps playing");
+        check(!SoundYield.wanted(true,false,false,false,true,true,SoundYield.FLOAT_HANDOVER_MS),"window never came: stops");
+        check(!SoundYield.wanted(true,false,false,false,false,true,700)&&!SoundYield.wanted(true,false,false,false,true,false,700),"엔진 사운드 계기판만 or window 끔: stops at once");
+        check(SoundYield.wanted(true,false,false,true,true,true,60000)&&!SoundYield.wanted(false,true,true,false,true,true,0),"window up plays; sound off never");
         // duck: a navigation prompt lowers the sound to 30 % and keeps the path
         SoundYield y=new SoundYield(SoundYield.DUCK);long t=1000;
         check(y.tick(t,true,1)==SoundYield.ACT_CLOSE,"first tick cleans up");
@@ -51,6 +56,11 @@ public final class SoundYieldTest {
         // a yield without an end expires
         y=new SoundYield(SoundYield.STOP);y.source("vr",true,0);
         check(y.yielding(1000)&&!y.yielding(SoundYield.EXPIRY_MS+SoundYield.HOLDOFF_MS+1),"a lost end expires");
+        y=new SoundYield(SoundYield.STOP);y.source("btvoice",true,0);   // a call: one start, one end, and longer than a minute
+        check(y.yielding(SoundYield.EXPIRY_MS+SoundYield.HOLDOFF_MS+1)&&y.yielding(30*60000L),"a phone call still yields after a minute");
+        check(!y.yielding(SoundYield.CALL_EXPIRY_MS+SoundYield.HOLDOFF_MS+1),"a call whose end was lost expires too, hours on");
+        y=new SoundYield(SoundYield.STOP);y.source("dipo_call",true,0);y.source("dipo_call",false,90000);
+        check(!y.yielding(90000+SoundYield.HOLDOFF_MS+1),"the call's end ends it");
 
         // listener table (V141): every source has one start and one end code
         java.util.Map<String,int[]> seen=new java.util.HashMap<String,int[]>();

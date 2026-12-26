@@ -12,7 +12,7 @@ package com.veloster.vehicle;
  * <li>ACT_OPEN only when wantSound and not yielding; never two OPENs without a CLOSE in between.</li>
  * <li>Yield: gain() fades to 0 within FADE_MS, then the next tick returns ACT_CLOSE. Sources are tracked separately.
  *     After the last end the gain stays 0 for HOLDOFF_MS, then ramps back over RAMP_MS. A yield without an end
- *     expires EXPIRY_MS after its start.</li>
+ *     expires EXPIRY_MS after its start (a call or its ringing, which last longer than that: CALL_EXPIRY_MS).</li>
  * <li>Duck (duck mode and a source that only speaks, see duckable()): the gain drops to DUCK_GAIN, the path stays
  *     open; a non-duck source (a call ...) turns it into a full yield.</li>
  * <li>Someone else's AudioEnd of our own type while open: silent, then ACT_REGRAB (a fresh startAudio).</li>
@@ -22,12 +22,18 @@ package com.veloster.vehicle;
  */
 final class SoundYield {
     static final int ACT_NONE=0,ACT_OPEN=1,ACT_CLOSE=2,ACT_REGRAB=3;
+    /** Leaving the dashboard for the floating window: the window comes up ~0.7 s after onPause (car 2026-12-04: endAudio
+     *  then startAudio, the sound cut once). With 엔진 사운드 = 항상 and the window switched on, the sound rides over that gap. */
+    static final long FLOAT_HANDOVER_MS=2000;
+    /** VehicleDash.soundWanted: on = 엔진 사운드, shown = the dashboard in view, floatOn = the window's shape is not 끔. */
+    static boolean wanted(boolean on,boolean shown,boolean resumed,boolean floatUp,boolean floatSound,boolean floatOn,long sincePause){
+        return on&&(shown||!resumed&&floatSound&&(floatUp||floatOn&&sincePause>=0&&sincePause<FLOAT_HANDOVER_MS));}
     static final int OURS=0,FOREIGN_START=1,FOREIGN_END=2,RESTORE=3;
-    static final long SHARED_EXPIRY_MS=5000,FADE_MS=120,HOLDOFF_MS=500,RAMP_MS=200,EXPIRY_MS=60000,SILENCE_CLOSE_MS=2000;
+    static final long SHARED_EXPIRY_MS=5000,FADE_MS=120,HOLDOFF_MS=500,RAMP_MS=200,EXPIRY_MS=60000,CALL_EXPIRY_MS=2*3600000L,SILENCE_CLOSE_MS=2000;
     static final long REGRAB_WAIT_MS=100,REGRAB_RAMP_MS=50,REGRAB_GUARD_MS=1500,RETRY_MS=1000,RETRY_MAX_MS=30000;
     static final double SILENT_GAIN=1e-4;
-    /** 안내·통화 양보 modes (SettingsLayout.SOUND_YIELDS): off = no optional voice yielding; duck = prompts at
-     *  DUCK_GAIN; stop = silent for prompts too. Same-channel ownership is protected in every mode. */
+    /** 안내·통화 양보 modes (SettingsLayout.SOUND_YIELDS): off = only protect channel ownership; duck = prompts at
+     *  DUCK_GAIN; stop = silent for prompts too. In duck and stop mode, calls, ringing and voice recognition silence it. */
     static final int OFF=0,DUCK=1,STOP=2;
     static final double DUCK_GAIN=0.3;
 
@@ -100,7 +106,7 @@ final class SoundYield {
 
     /** a listener start / end of another source */
     void source(String src,boolean start,long now){
-        if(mode==OFF)return;
+        if(mode==OFF)return;   // 양보 끔 on the private mix (EngineAudioRoute): only its own channel is followed (from upstream f2f5d343)
         if(start){onYieldStart(src,now,mode==DUCK&&duckable(src));return;}
         onYieldEnd(src,now);
         if(!"shared".equals(src))synchronized(channel){channel.yieldEnded(now);}
@@ -239,12 +245,14 @@ final class SoundYield {
         return t<0?0:t>=RAMP_MS?1:t/(double)RAMP_MS;
     }
     private void endEpisode(long t,boolean duck,double g){episode=false;hadEnd=true;lastEnd=t;lastEpisodeDuck=duck;endGain=g;}
+    /** A phone call and its ringing: one start, one end, minutes or hours apart (2026-12-04: at 60 s the engine sound came back into the call). */
+    static boolean call(String s){return "btvoice".equals(s)||"ring".equals(s)||"dipo_call".equals(s)||"dipo_ring".equals(s);}
     private void expire(long now){
         if(!episode)return;
         long latest=Long.MIN_VALUE;boolean any=false,duck=allDuck();double g0=gainAt(now);
         for(int i=0;i<MAX_SOURCES;i++){
             if(!srcActive[i])continue;
-            long exp=srcStart[i]+("shared".equals(srcName[i])?SHARED_EXPIRY_MS:EXPIRY_MS);
+            long exp=srcStart[i]+("shared".equals(srcName[i])?SHARED_EXPIRY_MS:call(srcName[i])?CALL_EXPIRY_MS:EXPIRY_MS);
             if(now>=exp){srcActive[i]=false;if(exp>latest)latest=exp;}else any=true;
         }
         if(!any)endEpisode(latest==Long.MIN_VALUE?now:latest,duck,g0);
