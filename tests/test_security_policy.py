@@ -11,7 +11,7 @@ P = "android.permission."
 PERMISSIONS = {
     "apps/dashboard/AndroidManifest.xml": {
         "INTERNET", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "SYSTEM_ALERT_WINDOW", "RECEIVE_BOOT_COMPLETED",
-        "RECORD_AUDIO", "ACCESS_FINE_LOCATION", "REBOOT", "BLUETOOTH", "BLUETOOTH_ADMIN", "INSTALL_PACKAGES"},
+        "RECORD_AUDIO", "CAMERA", "ACCESS_FINE_LOCATION", "REBOOT", "BLUETOOTH", "BLUETOOTH_ADMIN", "INSTALL_PACKAGES"},
     "apps/hub/AndroidManifest.xml": {
         "MODIFY_AUDIO_SETTINGS", "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "ACCESS_NETWORK_STATE", "BLUETOOTH", "BLUETOOTH_ADMIN",
         "WRITE_EXTERNAL_STORAGE", "REBOOT", "RECEIVE_BOOT_COMPLETED", "SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE",
@@ -137,6 +137,16 @@ class SecurityPolicyTest(unittest.TestCase):
         hosts = set(re.findall(r'"https?://([^/"]+)', src))
         self.assertTrue(hosts)
         self.assertLessEqual(hosts, {"github.com", "api.github.com", "raw.githubusercontent.com"}, hosts)
+
+    def test_rear_preview_is_local_and_optional(self):
+        app = ROOT / "apps/dashboard"
+        manifest = (app / "AndroidManifest.xml").read_text()
+        self.assertIn('android:name="android.hardware.camera" android:required="false"', manifest)
+        files = sorted((app / "src/com/veloster/dashboard").glob("RearPip*.java"))
+        source = "\n".join(p.read_text() for p in files)
+        self.assertIn("camera.setPreviewTexture(", source)
+        self.assertNotRegex(source, r"takePicture|[pP]reviewCallback|getBitmap|MediaRecorder|AudioRecord|"
+                                    r"java\.(net|io)\.|android\.net\.|startService|sendBroadcast")
 
     def test_security_docs_list_the_same_permissions(self):
         for doc in ("SECURITY.md", "SECURITY_ko.md"):

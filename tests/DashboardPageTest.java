@@ -15,13 +15,14 @@ public class DashboardPageTest {
   check(DashboardPage.maxScroll()>0,"seven tabs overflow the strip, so it scrolls");
   check(DashboardPage.clampScroll(-50)==0&&DashboardPage.clampScroll(9999)==DashboardPage.maxScroll(),"scroll is clamped");
   check(DashboardPage.hit(40,20,0)==-1,"the clock is not a tab");
-  check(DashboardPage.inStrip(568,20)&&DashboardPage.hit(568,20,0)>=0,"former language button is available to page tabs");
+  check(!DashboardPage.inStrip(568,20)&&DashboardPage.hit(568,20,0)==-1&&DashboardPage.rear(568,20),"rear view owns the leftmost button");
+  check(!DashboardPage.rear(545,20)&&DashboardPage.rear(546,8)&&DashboardPage.rear(590,46)&&!DashboardPage.rear(591,20)&&!DashboardPage.rear(568,47),"rear touch bounds");
   check(DashboardPage.hit(616,20,0)==-1&&DashboardPage.list(616,20),"the list is not a tab");
   check(DashboardPage.hit(664,20,0)==-1&&DashboardPage.phone(664,20)&&!DashboardPage.phone(664,52),"phone is not a tab or body");
   check(DashboardPage.hit(712,20,0)==-1&&DashboardPage.gear(712,20),"the gear is not a tab");
   check(DashboardPage.hit(760,20,0)==-1&&DashboardPage.home(760,20),"home is not a tab");
-  check(DashboardPage.LIST_LEFT==DashboardPage.STRIP_RIGHT+8&&DashboardPage.PHONE_LEFT>=DashboardPage.LIST_LEFT+DashboardPage.BTN_W&&DashboardPage.GEAR_LEFT>=DashboardPage.PHONE_LEFT+DashboardPage.BTN_W
-   &&DashboardPage.HOME_LEFT>=DashboardPage.GEAR_LEFT+DashboardPage.BTN_W&&DashboardPage.HOME_LEFT+DashboardPage.BTN_W<=782,"the four buttons do not overlap the expanded strip or each other");
+  check(DashboardPage.REAR_LEFT==DashboardPage.STRIP_RIGHT+8&&DashboardPage.LIST_LEFT>=DashboardPage.REAR_LEFT+DashboardPage.BTN_W&&DashboardPage.PHONE_LEFT>=DashboardPage.LIST_LEFT+DashboardPage.BTN_W&&DashboardPage.GEAR_LEFT>=DashboardPage.PHONE_LEFT+DashboardPage.BTN_W
+   &&DashboardPage.HOME_LEFT>=DashboardPage.GEAR_LEFT+DashboardPage.BTN_W&&DashboardPage.HOME_LEFT+DashboardPage.BTN_W<=782,"the five buttons do not overlap the strip or each other");
   check(DashboardPage.tap(150,20,260,20,0)==-1,"drag between tabs rejected");
   check(DashboardPage.normalize(-1)==DashboardPage.OVERVIEW&&DashboardPage.normalize(99)==DashboardPage.OVERVIEW,"invalid stored page returns overview");
   // screen list: hide, order, last shown stays

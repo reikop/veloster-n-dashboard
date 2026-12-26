@@ -607,6 +607,7 @@ public final class VehicleDash extends View implements Runnable {
     /** Independent APK entry: no OEM view or disappearing entry button is involved. */
     public static void attachStandalone(Activity a){
         FrameLayout parent=(FrameLayout)a.findViewById(android.R.id.content);
+        DATA.rearPreview(false);
         VehicleDash dash=new VehicleDash(a);dash.standalone=true;dash.blocked=false;
         a.getWindow().setBackgroundDrawable(null);   // the dashboard and its pages cover the window: no full-screen fill under them each frame
         current=new WeakReference<VehicleDash>(dash);
@@ -633,6 +634,15 @@ public final class VehicleDash extends View implements Runnable {
     public static boolean drawFullEntry(Canvas c,int target,int width,int height,long now){
         VehicleDash d=current.get();
         return d!=null&&d.resumed&&d.page==target&&d.renderer.fullEntry(c,target,width,height,now);
+    }
+    public static void rearIndicator(Activity a,boolean on){
+        VehicleDash d=current.get();
+        if(d!=null&&d.activity==a){DATA.rearPreview(on);d.renderer.rearOpen=on;d.invalidate();}
+    }
+    public static boolean rearCovered(){
+        VehicleDash d=current.get();
+        return d==null||!d.resumed||d.blocked||settingsOpen()||d.page==DashboardPage.NEON
+            ||d.page==DashboardPage.CAR3D||dfFull()||d.getVisibility()!=VISIBLE;
     }
     /** 설정 is open (the turn card steps aside). */
     public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&(d.settings||d.listOpen||d.renderer.racerPicking()||d.cellPicker.active()||d.phone!=null&&d.phone.showing());}
@@ -1161,6 +1171,14 @@ public final class VehicleDash extends View implements Runnable {
             int pick=DashboardPage.tileAt(x,y);
             if(pick>=0&&pick==DashboardPage.tileAt(downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);setPage(pick,true);}
             closeList();return true;
+        }
+        if(tap&&!blocked&&DashboardPage.rear(x,y)&&DashboardPage.rear(downX,downY)){
+            if(activity instanceof com.veloster.dashboard.DashboardActivity){
+                if(settings)closeSettings();
+                if(listOpen)closeList();
+                ((com.veloster.dashboard.DashboardActivity)activity).toggleRear();
+            }
+            return true;
         }
         if(tap&&!blocked&&DashboardPage.list(x,y)&&DashboardPage.list(downX,downY)){if(listOpen)closeList();else openList();return true;}   // again to close it
         if(settings&&tap&&!blocked&&y>52&&downY>52){
@@ -1885,6 +1903,7 @@ public final class VehicleDash extends View implements Runnable {
     public static android.graphics.Bitmap floatArtwork(){return floatArt==null?null:floatArt.bitmap();}
     /** The rear camera is showing: the floating window steps aside. */
     public static boolean rearCamera(){return DATA.rearCamera();}
+    public static boolean factoryCamera(){return DATA.factoryView();}
     /** Keeps feeding this drive's runs while only the floating window is up. */
     public static void floatTick(){feedStats(SystemClock.elapsedRealtime());VehicleDash d=current.get();soundTick(d!=null&&d.resumed);}
     /** The floating window went away: the engine sound stops with it unless the dashboard is back. */
