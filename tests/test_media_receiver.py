@@ -45,7 +45,23 @@ public class IntentFilter {public void addAction(String a){}}''',
 public abstract class BroadcastReceiver {public boolean sticky;
  public boolean isInitialStickyBroadcast(){return sticky;}
  public abstract void onReceive(Context c,Intent i);}''',
-    'android/os/IBinder.java': 'package android.os; public interface IBinder {}',
+    'android/os/IBinder.java': '''package android.os; public class IBinder {
+ public String getInterfaceDescriptor(){return "com.broadcom.bt.avrcp.IBluetoothAvrcpController";}
+}''',
+    'com/broadcom/bt/avrcp/IBluetoothAvrcpController.java': '''package com.broadcom.bt.avrcp;
+public class IBluetoothAvrcpController {
+ public static boolean skip;
+ public static class Stub {
+  public static IBluetoothAvrcpController asInterface(android.os.IBinder service){return new IBluetoothAvrcpController();}
+ }
+ private int titles;
+ public String getBTAudioMetaData(int key){
+  if(key==1)return "Group";
+  if(key==2)return ++titles>1&&skip?"Next":"Track";
+  if(key==3)return "Album";
+  throw new AssertionError();
+ }
+}''',
     'android/content/ComponentName.java': 'package android.content; public class ComponentName {}',
     'android/content/ServiceConnection.java': '''package android.content;
 public interface ServiceConnection {
@@ -178,6 +194,29 @@ public class MediaReceiverHarness {
  }
  public static void main(String[] args)throws Exception{
   checkIpodBindings();
+  Context player=new Context();
+  assert BluetoothAlbum.read(player,"Track","Group").equals("Album");
+  assert BluetoothAlbum.read(player,"Track","Wrong")==null;
+  com.broadcom.bt.avrcp.IBluetoothAvrcpController.skip=true;
+  assert BluetoothAlbum.read(player,"Track","Group")==null;
+  com.broadcom.bt.avrcp.IBluetoothAvrcpController.skip=false;
+  player.bindResult="unavailable";
+  assert BluetoothAlbum.read(player,"Track","Group")==null;
+  assert player.registered==null&&player.unbinds==4;
+  player.bindResult=null;
+  BluetoothAlbum lookup=new BluetoothAlbum();
+  MediaState bt=new MediaState();bt.mode(54);
+  bt.update(1,true,"Track",true,"Group",true,0,true,100000,false,10);
+  lookup.update(player,bt,bt.snapshot(10));
+  for(int i=0;i<100&&bt.snapshot(10).album.isEmpty();i++)Thread.sleep(5);
+  assert bt.snapshot(10).album.equals("Album");
+  lookup.clear();
+  bt.update(1,true,"New",true,"Group",true,0,true,100000,false,20);
+  bt.bluetoothAlbum("Track","Group","Old");
+  assert bt.snapshot(20).album.isEmpty();
+  bt.album(1,"Widget");
+  bt.bluetoothAlbum("New","Group","Old");
+  assert bt.snapshot(20).album.equals("Widget");
   Context boot=new Context();MediaState startup=new MediaState();MediaReceiver receiver=new MediaReceiver(startup);
   receiver.start(boot);
   assert boot.requests==1&&boot.target.equals("com.daudio.av.app.btaudio.ui");
@@ -256,7 +295,7 @@ class MediaReceiverTests(unittest.TestCase):
     def test_cassette_refresh(self):
         java, javac = java_tools()
         with tempfile.TemporaryDirectory() as tmp:
-            files = [VEHICLE / name for name in ('MediaReceiver.java', 'MediaState.java', 'IpodQueueReader.java', 'AmpQueue.java', 'AmpLibrary.java', 'AmpSpectrum.java')]
+            files = [VEHICLE / name for name in ('BluetoothAlbum.java', 'MediaReceiver.java', 'MediaState.java', 'IpodQueueReader.java', 'AmpQueue.java', 'AmpLibrary.java', 'AmpSpectrum.java')]
             files.append(Path(__file__).with_name('AmpTest.java'))
             for name, text in {**STUBS, 'MediaReceiverHarness.java': HARNESS}.items():
                 path = Path(tmp) / name

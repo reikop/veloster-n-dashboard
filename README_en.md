@@ -261,7 +261,9 @@ On **17 Cassette**, tap the tape, door or active Cassette tab for the next deck.
 
 On the same album, the reels pause and reverse with a mechanical click as the side changes. On the six new decks, an album change opens the door toward you and removes the tape. When artwork is ready, the next tape goes in on side A and the door closes. Each of the four movements has its own sound. The original deck keeps its vertical animation.
 
-Key clicks, tape changes and auto-reverse sounds mix with the music. If the head unit cannot mix them, the deck skips the effect. **Settings → Sound → Effects volume** defaults to 70%. Setting it to zero silences other effects too.
+For Bluetooth, the deck checks the current album in the vehicle’s player and compares covers when album names are missing. If neither comparison is possible 0.65 seconds after a title change, the six hinged decks change tapes. A cover already being decoded is allowed to finish.
+
+Tape changes and auto-reverse sounds mix with the music. If the head unit cannot mix them, the deck skips the effect. **Settings → Sound → Effects volume** defaults to 70%. Setting it to zero silences other effects too.
 
 The deck picks one of 14 colour families from the cover. It compares covers if album names are missing and uses a plain tape when artwork is unavailable.
 

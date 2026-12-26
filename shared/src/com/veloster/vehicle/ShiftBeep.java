@@ -260,6 +260,7 @@ final class ShiftBeep implements Runnable {
                 if(!started||Thread.currentThread().isInterrupted()||ownership.skipEnd(SystemClock.uptimeMillis()))return;
             }else router=EngineSound.startMicom(context,MICOM_ALARM);
             track.play();
+            if(cassette)android.util.Log.i("VehicleDash","Cassette sound: playing on private mix "+mix.type());
             Thread.sleep(pcm.length*1000L/RATE+80);
         }catch(InterruptedException e){Thread.currentThread().interrupt();}
         catch(RuntimeException e){android.util.Log.w("VehicleDash","Shift beep failed",e);}

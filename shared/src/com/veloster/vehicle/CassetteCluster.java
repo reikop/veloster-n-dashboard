@@ -96,6 +96,8 @@ final class CassetteCluster extends SpectroFace {
     private TapePalette palette;
     private static final int SEATED_TAPE=0,UP=1,EMPTY=2,DOWN=3;
     private static final long RAISE_MS=320,EMPTY_MS=240;
+    // BTAudio broadcasts the title separately, often followed by a temporary default image.
+    private static final long BT_SETTLE_MS=650;
     private int stage,transportCue;
     int takeTransportCue(){int value=transportCue;transportCue=0;return value;}
     // Edge triggers in the actual transport motion, including any wait for artwork.
@@ -374,10 +376,11 @@ final class CassetteCluster extends SpectroFace {
         Bitmap art=track==null||coverLoading?null:artwork;
         if(track==null||track.title.isEmpty()){
             // Some phones briefly clear the widget between tracks.
-            if(mounted!=null&&now-trackAt<800)return;
+            if(mounted!=null&&now-trackAt<("Bluetooth".equals(mounted.source)?2500:800))return;
             stage=SEATED_TAPE;lift=0;motion.newTape();mounted=track;selectTape(null);
             return;
         }
+        boolean bt="Bluetooth".equals(track.source);
         boolean named=mounted!=null&&!mounted.album.isEmpty()&&!track.album.isEmpty();
         boolean changed=!sameTrack(mounted,track);
         boolean requested=track.artworkBytes!=null||!track.artworkUri.isEmpty();
@@ -391,11 +394,23 @@ final class CassetteCluster extends SpectroFace {
         }
         if(stage!=UP&&stage!=EMPTY&&mounted!=null&&!mounted.title.isEmpty()){
             boolean different=named&&!mounted.album.equalsIgnoreCase(track.album);
-            if(changed&&!named&&tapeArt!=null){
+            boolean newSong=!mounted.source.equals(track.source)||!mounted.title.equals(track.title);
+            if(bt&&skin!=0&&newSong&&!named){
+                boolean comparable=art!=null&&tapeArt!=null;
+                // Keep the old print mounted until we can compare tags or decoded covers.
+                // An unknown album is not evidence that both tracks belong on the same tape.
+                different=comparable&&!sameCover(art);
+                if(!different&&(coverLoading||now-trackAt<BT_SETTLE_MS)){
+                    dropPending=!coverLoading;
+                    return;
+                }
+                if(!comparable)different=true;
+            }else if(changed&&!named&&tapeArt!=null){
                 if(!ready&&!untagged)return; // Compare decoded covers, never their reused URIs.
                 different=art!=null&&!sameCover(art);
             }
             if(different){
+                if(bt)android.util.Log.i("VehicleDash","Cassette BT exchange: "+(named?"album":art!=null&&tapeArt!=null?"cover":"no album information"));
                 motion.cancelReverse();
                 // Keep one timeline through a face change or another skip mid-insertion.
                 if(stage==SEATED_TAPE)hinged=skin!=0;
@@ -404,7 +419,6 @@ final class CassetteCluster extends SpectroFace {
                 liftFrom=lift;stageAt=now;
             }else if(stage==SEATED_TAPE){
                 // An album tag arriving late for the same title is not a new side.
-                boolean newSong=!mounted.source.equals(track.source)||!mounted.title.equals(track.title);
                 if(!motion.selectTrack(now,newSong,mountedPack))return;
             }
         }
@@ -415,6 +429,11 @@ final class CassetteCluster extends SpectroFace {
             stage=EMPTY;stageAt=now;
         }
         if(stage==EMPTY){
+            // Bluetooth may never send an image or a default. Finish on plain stock in that case.
+            if(bt&&!coverLoading&&!ready){
+                if(now-trackAt<BT_SETTLE_MS){dropPending=true;return;}
+                ready=true;
+            }
             if(!ready)return;
             // Paused playback still needs frames through the mechanical dwell.
             if(now-stageAt<EMPTY_MS||now-trackAt<180){dropPending=true;return;}

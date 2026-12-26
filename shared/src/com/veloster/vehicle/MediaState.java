@@ -169,6 +169,11 @@ public final class MediaState {
             else if(switched || !before.equals(t.title+"\n"+t.artist))pendingAt=now;
         }
     }
+    synchronized void bluetoothAlbum(String title,String artist,String value){
+        if(active!=1)return;
+        Track t=tracks[active];
+        if(t!=null&&t.album.isEmpty()&&t.title.equals(title)&&t.artist.equals(artist))album(active,value);
+    }
     synchronized void album(int source,String value){
         if(source<0||source>=tracks.length||tracks[source]==null)return;
         Track t=tracks[source];

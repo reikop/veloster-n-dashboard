@@ -23,6 +23,7 @@ public final class VehicleDash extends View implements Runnable {
     private final PitRenderer renderer=new PitRenderer();
     private AmpCapture ampCapture;
     private AmpLibrary ampQueue;
+    private final BluetoothAlbum bluetoothAlbum=new BluetoothAlbum();
     private AmpEq ampEq;
     private boolean adjustingAmp,ampActive,carAudioGesture,cassetteGesture,volumeGesture;
     private VehicleVolume avVolume;
@@ -41,6 +42,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     private void stopAmp(){
         if(!ampActive)return;
+        bluetoothAlbum.clear();
         ampActive=adjustingAmp=carAudioGesture=cassetteGesture=volumeGesture=false;
         volumeRoute=null;
         if(avVolume!=null)avVolume.show(false);
@@ -916,6 +918,8 @@ public final class VehicleDash extends View implements Runnable {
                 public void run(){postInvalidateOnAnimation();}
             });
             ampActive=true;
+            if(page==DashboardPage.CASSETTE)bluetoothAlbum.update(activity.getApplicationContext(),mediaState,track);
+            else bluetoothAlbum.clear();
             if(page==DashboardPage.NAMP){
                 if(ampQueue==null){ampQueue=new AmpLibrary();restoreAmp();}
                 NAmpCluster amp=renderer.amp();
