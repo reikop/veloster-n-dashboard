@@ -5,6 +5,8 @@ import android.os.SystemClock;
 
 /** All audio-effect calls run off the UI thread. Switching sources detaches the old buffer immediately. */
 final class AmpCapture implements Runnable {
+    private final Runnable requestFrame;
+    AmpCapture(Runnable requestFrame){this.requestFrame=requestFrame;}
     private volatile AmpSpectrum current;
     private Thread worker;
     // Worker-only. Retry quickly during Bluetooth handoff, then back off if it stays unavailable.
@@ -13,10 +15,10 @@ final class AmpCapture implements Runnable {
         return target.session==AmpSpectrum.BLUETOOTH?250:4000;
     }
 
-    AmpSpectrum select(int session){return select(session,false);}
-    synchronized AmpSpectrum select(int session,boolean cassette){
-        if(current==null?session!=0:current.session!=session||current.cassette!=cassette){
-            current=session==0?null:new AmpSpectrum(session,cassette);
+    AmpSpectrum select(int session){return select(session,AmpSpectrum.Mode.RETRO);}
+    synchronized AmpSpectrum select(int session,AmpSpectrum.Mode mode){
+        if(current==null?session!=0:current.session!=session||current.mode!=mode){
+            current=session==0?null:new AmpSpectrum(session,mode);
             notifyAll();
             if(worker==null&&current!=null){
                 worker=new Thread(this,"Retro Audio FFT");
@@ -29,6 +31,10 @@ final class AmpCapture implements Runnable {
         if(current==target)try{wait(ms);}catch(InterruptedException ignored){}
         return current==target;
     }
+    // About half a 1024-sample window at 44.1 kHz. Work from the scheduled
+    // read time so scheduler jitter and Visualizer calls don't accumulate.
+    // Rebase after a stall instead of spinning to replay missed samples.
+    static int carWaitMs(long lateMs){return (int)Math.max(2,12-lateMs);}
     public void run(){
         AmpSpectrum previous=null;
         for(;;){
@@ -63,7 +69,7 @@ final class AmpCapture implements Runnable {
             if(!running){
                 // Normalization can lift quiet passages into the peak meter's red zone.
                 // Leave running effects alone. Unsupported scaling keeps the default capture.
-                if(target.cassette){
+                if(target.mode!=AmpSpectrum.Mode.RETRO){
                     try{effect.setScalingMode(Visualizer.SCALING_MODE_AS_PLAYED);}
                     catch(RuntimeException unsupported){}
                     catch(LinkageError unsupported){}
@@ -74,13 +80,26 @@ final class AmpCapture implements Runnable {
             int hz=effect.getSamplingRate()/1000;
             if(hz<8000)throw new IllegalStateException();
             int misses=0;
+            boolean car=target.mode==AmpSpectrum.Mode.CAR_AUDIO;
+            long due=car?SystemClock.elapsedRealtime():0;
             while(current==target){
+                int delay=50;
                 if(effect.getFft(fft)==Visualizer.SUCCESS){
-                    target.accept(fft,effect.getWaveForm(wave)==Visualizer.SUCCESS?wave:null,hz,SystemClock.elapsedRealtime());
+                    byte[] samples=effect.getWaveForm(wave)==Visualizer.SUCCESS?wave:null;
+                    boolean redraw=target.accept(fft,samples,hz,SystemClock.elapsedRealtime());
+                    if(redraw&&current==target)requestFrame.run();
+                    if(car){
+                        long now=SystemClock.elapsedRealtime();
+                        delay=carWaitMs(now-due);
+                        due=now+delay;
+                    }
                     misses=0;
                     retryMs=initialRetry(target);
-                }else if(++misses>=3)throw new IllegalStateException();
-                if(!waitFor(target,50))return;
+                }else{
+                    if(++misses>=3)throw new IllegalStateException();
+                    if(car)due=SystemClock.elapsedRealtime()+delay;
+                }
+                if(!waitFor(target,delay))return;
             }
         }finally{
             try{if(enabled)effect.setEnabled(false);}finally{effect.release();}

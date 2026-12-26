@@ -81,6 +81,36 @@ public final class AmpTest {
         assert s.copyDeck(levels,caps,meters,950)!=null&&meters[1]==Float.NEGATIVE_INFINITY;
         assert s.copyDeck(levels,caps,meters,1251)==null;
 
+        // A slow display sees the newest sample, with at most one frame requested.
+        AmpSpectrum car=new AmpSpectrum(15,AmpSpectrum.Mode.CAR_AUDIO);
+        AmpSpectrum tape=new AmpSpectrum(15,AmpSpectrum.Mode.CASSETTE);
+        assert car.accept(fft,pcm,44100,0);
+        fft[2]=fft[3]=127;
+        assert !car.accept(fft,pcm,44100,12);
+        assert !tape.accept(fft,pcm,44100,12);
+        assert car.copyDeck(levels,caps,meters,12)[0].equals("43")&&levels[0]==1&&caps[0]==1;
+        fft[2]=fft[3]=0;
+        assert car.accept(fft,pcm,44100,24);
+        assert !car.accept(fft,pcm,44100,60);
+        assert car.copyDeck(levels,caps,meters,60)!=null&&levels[0]==.5f&&caps[0]==1;
+        assert car.accept(fft,pcm,44100,108);
+        assert car.copyDeck(levels,caps,meters,108)!=null&&levels[0]==0&&caps[0]==1;
+        assert car.accept(fft,pcm,44100,120);
+        assert car.copyDeck(levels,caps,meters,120)!=null&&Math.abs(caps[0]-(1-8/180f))<.001f;
+        assert !tape.accept(fft,pcm,44100,120);
+        assert tape.copyDeck(levels,caps,meters,120)!=null&&levels[0]>.69f&&caps[0]==1;
+        assert car.accept(fft,pcm,44100,310);
+        assert car.copyDeck(levels,caps,meters,310)!=null&&caps[0]==0;
+        assert !car.accept(fft,pcm,44100,322); // settled silence
+        pcm[0]=0;
+        assert car.accept(fft,pcm,44100,334); // wave-only change
+        assert car.copyDeck(levels,caps,meters,334)!=null&&meters[1]==0;
+        assert car.accept(fft,null,44100,346);
+        assert car.copyDeck(levels,caps,meters,346)!=null&&Float.isNaN(meters[1]);
+        assert car.copyDeck(levels,caps,meters,647)==null;
+        assert car.accept(fft,null,44100,648); // signal returns even at the same level
+        pcm[0]=(byte)128;
+
         // The same capture can feed the seven- and five-band faces after a swipe.
         AmpSpectrum.Bank seven=new AmpSpectrum.Bank(40,150,400,1000,2400,6000,12500);
         AmpSpectrum.Bank five=new AmpSpectrum.Bank(100,300,1000,3000,10000);

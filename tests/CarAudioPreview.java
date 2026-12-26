@@ -55,7 +55,7 @@ public final class CarAudioPreview {
         byte[] fft=new byte[1024],wave=new byte[1024];
         java.util.Random noise=new java.util.Random(730);
         for(int i=0;i<wave.length;i++)wave[i]=(byte)(128+noise.nextInt(111)-55+noise.nextInt(71)-35);
-        AmpSpectrum input=new AmpSpectrum(session,true);
+        AmpSpectrum input=new AmpSpectrum(session,AmpSpectrum.Mode.CAR_AUDIO);
         for(int pass=0;pass<2;pass++){
             for(int i=0;i<bins.length;i++){
                 int value=pass==0&&i%3!=1?gains[i]*2:gains[i];
@@ -100,6 +100,8 @@ public final class CarAudioPreview {
                 }
             }
             Canvas next=frame(r,media,now,480);
+            boolean meter=skin==0||skin==1&&i<4||skin==2&&i==0||skin==3&&i!=10||skin==4||skin==5&&i<2;
+            check(deck.session()==(meter?13:0),"capture only for visible meters "+skin+"/"+i);
             if(previous!=null)check(differences(previous,next)>15,"distinct display "+i+" on skin "+skin);
             if((skin==2||skin==5)&&i==3)check(next.texts.contains("END THEORY"),"album page");
             if(skin==4&&i==1){
@@ -114,7 +116,7 @@ public final class CarAudioPreview {
             deck.spectrum=null;
             Canvas missing=frame(r,media,now,480);
             check(differences(missing,foreign)==0,"lost signal on skin "+skin+" mode "+i);
-            if(skin==0||skin==1&&i<4||skin==2&&i==0||skin==3&&i!=10||skin==5&&i<2)
+            if(meter&&skin!=4)
                 check(missing.texts.contains("NO SIGNAL"),"no signal label on skin "+skin+" mode "+i);
             if(skin==3&&i==10)check(!missing.texts.contains("NO SIGNAL"),"S.A Off stays off");
             deck.spectrum=capture(13,now);
@@ -126,6 +128,7 @@ public final class CarAudioPreview {
         if(skin==0){
             for(int i=9;i>=0;i--)check(tap(r,57,49+11*i)&&deck.mode==i&&deck.light==0,"pattern key "+i);
             check(tap(r,57,115)&&deck.mode==6&&tap(r,DISPLAY[skin]),"SPEC off");
+            check(deck.session()==13,"lower RMS/PEAK stay live with SPEC off");
             long off=deck.layout();
             frame(r,media,now,480).write(path+"10.png");
             deck.restore(original);deck.restore(off);
@@ -169,6 +172,21 @@ public final class CarAudioPreview {
 
     private static void playbackChanges(PitRenderer r,MediaState media){
         CarAudioCluster deck=r.carAudio();
+        // NIGHTWAVE BLUE. Inspect the middle of the two lowest columns,
+        // clear of the peak dot, on the very first render after a bass hit.
+        deck.restore(0);
+        deck.spectrum=new AmpSpectrum(13,AmpSpectrum.Mode.CAR_AUDIO);
+        byte[] fft=new byte[1024];
+        check(deck.spectrum.accept(fft,null,44100,5000),"first receiver frame");
+        Canvas quiet=frame(r,media,5000,480);
+        fft[2]=fft[3]=127;
+        check(deck.spectrum.accept(fft,null,44100,5012),"request bass redraw");
+        Canvas hit=frame(r,media,5013,480);
+        check(hit.pixel(115,145)!=quiet.pixel(115,145)&&hit.pixel(133,145)==quiet.pixel(133,145),
+                "first render shows the new low bin only");
+        fft[2]=fft[3]=0;
+        check(deck.spectrum.accept(fft,null,44100,5108),"request release redraw");
+        check(frame(r,media,5108,480).pixel(115,145)==quiet.pixel(115,145),"receiver release");
         deck.restore(3);
         for(int i=1;i<=11;i++)check(tap(r,DISPLAY[3]),"reach scan");
         for(int i=0;i<=10;i++){

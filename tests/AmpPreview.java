@@ -98,7 +98,7 @@ public final class AmpPreview {
         renderer.loadDeck(new android.content.Context());
         CassetteCluster deck=renderer.deck();
         check(deck.skin()==0&&!deck.swipe(-63,0)&&!deck.swipe(90,70));
-        AmpSpectrum input=new AmpSpectrum(15,true);
+        AmpSpectrum input=new AmpSpectrum(15,AmpSpectrum.Mode.CASSETTE);
         deck.spectrum=input;
         MediaState state=new MediaState();
         state.update(2,true,"Night Drive",true,"네온시티",true,93000,true,228000,false,1000);

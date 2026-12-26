@@ -906,7 +906,9 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(spectrum&&resumed&&isShown()
                 &&getWindowVisibility()==VISIBLE&&!settings&&!listOpen&&!blocked){
-            if(ampCapture==null)ampCapture=new AmpCapture();
+            if(ampCapture==null)ampCapture=new AmpCapture(new Runnable(){
+                public void run(){postInvalidateOnAnimation();}
+            });
             ampActive=true;
             if(page==DashboardPage.NAMP){
                 if(ampQueue==null){ampQueue=new AmpLibrary();restoreAmp();}
@@ -934,10 +936,10 @@ public final class VehicleDash extends View implements Runnable {
                 beep.playCassette(mix(),cue,fxVol/100f);
         }
         if(ampActive){
-            if(page==DashboardPage.CASSETTE)renderer.deck().spectrum=ampCapture.select(renderer.deck().session(),true);
+            if(page==DashboardPage.CASSETTE)renderer.deck().spectrum=ampCapture.select(renderer.deck().session(),AmpSpectrum.Mode.CASSETTE);
             else if(page==DashboardPage.CAR_AUDIO){
                 CarAudioCluster audio=renderer.carAudio();
-                audio.spectrum=ampCapture.select(audio.session(),true);
+                audio.spectrum=ampCapture.select(audio.session(),AmpSpectrum.Mode.CAR_AUDIO);
             }else renderer.amp().spectrum=ampCapture.select(renderer.amp().session());
         }
         if(page==DashboardPage.DRAG){
