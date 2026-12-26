@@ -146,7 +146,8 @@ public final class NaviPatchService extends IntentService {
         report("서명", true, false);
         LinkedHashMap<String, ApkV1Signer.Entry> entries = entries(apk);
         entries.put("classes.dex", new ApkV1Signer.Entry(dex, ZipEntry.DEFLATED));
-        String marker = "version=" + NaviPatcher.VERSION + "\nsource_apk_sha256=" + NaviPatchStatus.sha256(apk)
+        String marker = "version=" + NaviPatcher.VERSION + "\nmap_pace=" + NaviPatcher.hasMapPace(dex)
+                + "\nsource_apk_sha256=" + NaviPatchStatus.sha256(apk)
                 + "\nsource_odex_sha256=" + NaviPatchStatus.sha256(odex) + "\nmade_by=com.veloster.dashboard\n";
         entries.put(NaviPatchStatus.MARKER, new ApkV1Signer.Entry(marker.getBytes("UTF-8"), ZipEntry.DEFLATED));
         // higher than the factory copy, or Android drops the update at the next boot (ManifestVersion)

@@ -1314,7 +1314,7 @@ public final class VehicleDash extends View implements Runnable {
         if(activity==null)return;
         SettingsPanel.State st=settingsState;
         com.veloster.navipatch.NaviPatchStatus p=com.veloster.navipatch.NaviPatchStatus.read(activity);
-        st.naviPatch=p.state;st.naviPatchVersion=p.version;st.naviPatchPath=p.path==null?"":p.path;st.naviFactory=com.veloster.navipatch.NaviPatchStatus.FACTORY_APK;SettingsPanel.naviPatchLatest=com.veloster.navipatch.NaviPatcher.VERSION;
+        st.naviPatch=p.state;st.naviMapPace=p.mapPace;st.naviPatchVersion=p.version;st.naviPatchPath=p.path==null?"":p.path;st.naviFactory=com.veloster.navipatch.NaviPatchStatus.FACTORY_APK;SettingsPanel.naviPatchLatest=com.veloster.navipatch.NaviPatcher.VERSION;
         st.naviBusy=com.veloster.navipatch.NaviPatchService.busy(activity);st.naviError=com.veloster.navipatch.NaviPatchService.failed(activity);
         st.naviStep=com.veloster.navipatch.NaviPatchService.step(activity);st.naviDetail=com.veloster.navipatch.NaviPatchService.detail(activity);
         st.naviPercent=com.veloster.navipatch.NaviPatchService.percent(activity);
@@ -1457,7 +1457,7 @@ public final class VehicleDash extends View implements Runnable {
             if(com.veloster.navipatch.NaviPatchService.busy(activity)){Toast.makeText(activity,UiText.t("내비 패치 작업이 진행 중입니다"),Toast.LENGTH_SHORT).show();return;}
             if(!install&&settingsState.naviPatch==com.veloster.navipatch.NaviPatchStatus.NOT_PATCHED){Toast.makeText(activity,UiText.t("이미 순정 내비입니다"),Toast.LENGTH_SHORT).show();return;}
             new android.app.AlertDialog.Builder(activity).setMessage(UiText.t(install
-                    ?"이 차의 순정 내비를 고쳐 설치합니다. 내비 데이터를 먼저 백업하고, 설치하는 동안 내비가 잠시 다시 시작됩니다. 원래대로로 되돌릴 수 있습니다."
+                    ?"내비 데이터를 백업하고 패치를 설치합니다. 내비가 잠시 다시 시작됩니다. 지원 내비에서는 3D 화질을 유지하며 전체 지도 갱신 간격을 줄입니다. CPU 사용량이 늘 수 있습니다. 원래대로를 누르면 내비 패치 전체가 해제됩니다."
                     :"순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다."))
                 .setPositiveButton(UiText.t(install?"설치":"되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                     com.veloster.navipatch.NaviPatchService.start(activity,install);syncPatchState();invalidate();}})

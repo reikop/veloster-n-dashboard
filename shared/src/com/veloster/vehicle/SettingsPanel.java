@@ -227,7 +227,7 @@ public final class SettingsPanel {
         public boolean naviOsd=true,naviTurn=true,naviMini=true,naviSafety=true;public int naviAlpha;public Bitmap naviSample;
         /** 내비 패치: state (NAVI_PATCH_STATES), version, the navigation's APK in use, the factory APK, and the install in
          *  progress (step: a UiText key; detail: an error) — set by VehicleDash from NaviPatchStatus / NaviPatchService. */
-        public int naviPatch=1,naviPatchVersion;public String naviPatchPath="",naviFactory="",naviStep="",naviDetail="";public boolean naviBusy,naviError;
+        public int naviPatch=1,naviPatchVersion;public String naviPatchPath="",naviFactory="",naviStep="",naviDetail="";public boolean naviBusy,naviError,naviMapPace;
         /** 0..100 of the install in progress, -1 unknown. */
         public int naviPercent=-1;}
 
@@ -347,10 +347,13 @@ public final class SettingsPanel {
             }
             if(s.naviDetail.length()>0)fitted(c,s.naviDetail,PANE_L+4,y8+(s.naviBusy?28:16),11,full,MUTED);
         }else if(st==3){   // still patched and working: the update only adds the newer patch's parts
-            fitted(c,UiText.t("지금 패치로 알림·회전 안내는 그대로 동작합니다 · 업데이트하면 새 기능(앞길 지도 등)이 켜집니다"),PANE_L+4,y8,12,full,MUTED);
+            fitted(c,UiText.t("패치 업데이트 시 지원 내비의 전체 지도 갱신 간격을 줄입니다 · 3D 화질 유지"),PANE_L+4,y8,12,full,MUTED);
             fitted(c,UiText.t("설치 위치")+": "+s.naviPatchPath,PANE_L+4,y8+16,12,full,MUTED);
         }else if(st==5){
             fitted(c,UiText.t("순정 내비가 업데이트되어 패치가 맞지 않습니다 · 다시 설치하면 새 순정 내비로 패치합니다"),PANE_L+4,y8,12,full,MUTED);
+            fitted(c,UiText.t("설치 위치")+": "+s.naviPatchPath,PANE_L+4,y8+16,12,full,MUTED);
+        }else if(st==2 && s.naviPatchVersion>=4){
+            fitted(c,UiText.t(s.naviMapPace?"전체 지도 갱신 간격 자동 조절 · 3D 화질 유지":"이 내비에서는 순정 지도 갱신 간격을 유지합니다"),PANE_L+4,y8,12,full,MUTED);
             fitted(c,UiText.t("설치 위치")+": "+s.naviPatchPath,PANE_L+4,y8+16,12,full,MUTED);
         }else if(st==2||st==4){
             fitted(c,UiText.t("설치 위치")+": "+s.naviPatchPath,PANE_L+4,y8,12,full,MUTED);
