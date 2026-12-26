@@ -45,7 +45,13 @@ final class CarAudioCluster extends CarAudioFace {
 
     @Override boolean showsMusic(){return true;}
     @Override boolean ownsMediaToggle(){return true;}
-    int session(){return playing?AmpSpectrum.session(input):0;}
+    int session(){
+        // Skip text-only pages. NIGHTWAVE with SPEC off and the MX406
+        // clock both keep their meters visible.
+        if(!playing||skin==PIONEER&&mode==4||skin==ALPINE&&mode!=0
+                ||skin==KENWOOD&&mode==KenwoodDisplay.OFF||skin==BREMEN&&mode>=2)return 0;
+        return AmpSpectrum.session(input);
+    }
     int consume(){int next=command;command=NAmpCluster.NONE;return next;}
     long layout(){return settings;}
 

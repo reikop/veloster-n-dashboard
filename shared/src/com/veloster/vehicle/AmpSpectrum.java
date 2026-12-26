@@ -6,8 +6,10 @@ final class AmpSpectrum {
     static int session(String source){
         return "USB".equals(source)?11:"Bluetooth".equals(source)?BLUETOOTH:"iPod".equals(source)?15:0;
     }
+    enum Mode { RETRO, CASSETTE, CAR_AUDIO }
     final int session;
-    final boolean cassette;
+    final Mode mode;
+    private boolean framePending;
     volatile float fall=1;
     private final float[] bars=new float[BANDS],peaks=new float[BANDS];
     private final long[] hold=new long[BANDS];
@@ -48,6 +50,7 @@ final class AmpSpectrum {
         return copyDeck(levels,caps,db,now,null);
     }
     synchronized String[] copyDeck(float[] levels,float[] caps,float[] db,long now,Bank bank){
+        framePending=false;
         if(stamp<0||now-stamp>300)return null;
         if(bank!=null){
             java.util.Arrays.fill(bank.levels,0);
@@ -65,12 +68,14 @@ final class AmpSpectrum {
         return labels;
     }
     private long stamp=-1;
-    AmpSpectrum(int id){this(id,false);}
-    AmpSpectrum(int id,boolean cassette){session=id;this.cassette=cassette;}
+    AmpSpectrum(int id){this(id,Mode.RETRO);}
+    AmpSpectrum(int id,Mode mode){session=id;this.mode=mode;}
 
     // Visualizer stores DC and Nyquist in bytes 0 and 1, then signed real/imaginary pairs.
-    synchronized void accept(byte[] fft,byte[] wave,int hz,long now){
-        if(hz<8000||fft==null||fft.length<128){stamp=-1;return;}
+    // Return true once per outstanding Car Audio redraw. Later samples replace the
+    // data in place until the renderer takes the latest snapshot in copyDeck.
+    synchronized boolean accept(byte[] fft,byte[] wave,int hz,long now){
+        if(hz<8000||fft==null||fft.length<128){stamp=-1;return false;}
         if(length!=fft.length||rate!=hz){
             length=fft.length;rate=hz;stamp=-1;
             int stop=Math.max(BANDS+1,Math.min(length/2,Math.round(18000f*length/hz)));
@@ -84,6 +89,9 @@ final class AmpSpectrum {
         boolean reset=stamp<0||now-stamp>300;
         long dt=reset?0:Math.max(0,now-stamp);
         stamp=now;
+        boolean car=mode==Mode.CAR_AUDIO;
+        boolean hadWave=hasWave;
+        float oldRms=rmsDb,oldPeak=peakDb;
         hasWave=wave!=null&&wave.length>=128;
         if(hasWave){
             // Preserve the full capture. A shared Visualizer may use a smaller buffer.
@@ -101,6 +109,10 @@ final class AmpSpectrum {
                 peakDb=instantDb;peakUntil=now+100;
             }
         }else peakUntil=0;
+        boolean changed=reset||hadWave!=hasWave||hasWave&&(rmsDb!=oldRms||peakDb!=oldPeak);
+        // Immediate attack. Release a full-scale column over 96 ms on the receiver.
+        float drop=car?dt/96f:dt*.0028f*fall;
+        float peakDrop=dt*.0018f*fall;
         for(int i=0;i<BANDS;i++){
             int power=0;
             for(int k=edge[i];k<edge[i+1];k++){
@@ -108,10 +120,18 @@ final class AmpSpectrum {
                 power=Math.max(power,re*re+im*im);
             }
             float level=power==0?0:Math.min(1,(float)(Math.log1p(power)/9.7));
-            bars[i]=reset?level:Math.max(level,bars[i]-dt*.0028f*fall);
-            if(reset||bars[i]>=peaks[i]){peaks[i]=bars[i];hold[i]=now+230;}
-            else if(now>=hold[i])peaks[i]=Math.max(bars[i],peaks[i]-dt*.0018f*fall);
+            float bar=bars[i],peak=peaks[i];
+            bars[i]=reset?level:Math.max(level,bar-drop);
+            if(reset||bars[i]>=peak){peaks[i]=bars[i];hold[i]=now+(car?100:230);}
+            else if(now>=hold[i]){
+                float step=car?Math.min(dt,now-hold[i])/180f:peakDrop;
+                peaks[i]=Math.max(bars[i],peak-step);
+            }
+            if(bars[i]!=bar||peaks[i]!=peak)changed=true;
         }
+        if(!car||!changed||framePending)return false;
+        framePending=true;
+        return true;
     }
     synchronized int copy(float[] levels,float[] caps,float[] samples,long now){
         if(stamp<0||now-stamp>300)return 0;

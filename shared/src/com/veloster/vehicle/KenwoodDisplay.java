@@ -9,7 +9,8 @@ import android.graphics.Paint;
  * matrix throughout, with two banks of seven columns as on the faceplate.
  */
 final class KenwoodDisplay {
-    private static final int WIDTH=14,HEIGHT=11,SHORE=9,OFF=10,SCAN=11;
+    static final int OFF=10;
+    private static final int WIDTH=14,HEIGHT=11,SHORE=9,SCAN=11;
     private static final long SCAN_MS=5000;
     private static final String[] LABEL={
         "SPEANA 1","SPEANA 2","SPEANA 3","SPEANA 4","SPEANA 5",

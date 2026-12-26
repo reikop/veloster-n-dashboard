@@ -1,4 +1,4 @@
-"""Exercise N-Amp's real worker against transient Bluetooth Visualizer failures."""
+"""Exercise the shared audio worker, Bluetooth recovery and receiver redraws."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -46,12 +46,13 @@ public class Visualizer {
         return SUCCESS;
     }
     public int getWaveForm(byte[] data){data[0]=(byte)255;return SUCCESS;}
-    public void release(){releaseCount++;if(releaseCount==4)closed.countDown();}
+    public void release(){releaseCount++;if(releaseCount==5)closed.countDown();}
 }
 """
 
 HARNESS = """package com.veloster.vehicle;
 import android.media.audiofx.Visualizer;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 public class AmpCaptureHarness {
     static void awaitRate(AmpSpectrum s,int expected)throws Exception{
@@ -64,12 +65,17 @@ public class AmpCaptureHarness {
         assert bars[0]>0&&wave[0]>.99f;
     }
     public static void main(String[] args)throws Exception{
-        AmpCapture worker=new AmpCapture();
+        assert AmpCapture.carWaitMs(0)==12&&AmpCapture.carWaitMs(5)==7;
+        assert AmpCapture.carWaitMs(12)==2&&AmpCapture.carWaitMs(35)==2;
+        final CountDownLatch redraw=new CountDownLatch(1);
+        AmpCapture worker=new AmpCapture(new Runnable(){
+            public void run(){redraw.countDown();}
+        });
         try{
-            AmpSpectrum s=worker.select(AmpSpectrum.BLUETOOTH,true);
+            AmpSpectrum s=worker.select(AmpSpectrum.BLUETOOTH,AmpSpectrum.Mode.CASSETTE);
             assert Visualizer.opened.await(2,TimeUnit.SECONDS);
             awaitRate(s,44100);
-            assert Visualizer.attempts==2&&worker.select(13,true)==s&&Visualizer.scalingCalls==0;
+            assert Visualizer.attempts==2&&worker.select(13,AmpSpectrum.Mode.CASSETTE)==s&&Visualizer.scalingCalls==0;
             Visualizer.loseSession=true;
             awaitRate(s,48000);
             assert Visualizer.attempts==3&&Visualizer.releaseCount==1&&Visualizer.disableCount==0;
@@ -78,11 +84,17 @@ public class AmpCaptureHarness {
             assert retro!=s;
             awaitRate(retro,48000);
             assert Visualizer.scalingCalls==1;
-            awaitRate(worker.select(13,true),48000);
+            AmpSpectrum tape=worker.select(13,AmpSpectrum.Mode.CASSETTE);
+            awaitRate(tape,48000);
             assert Visualizer.scalingCalls==2;
+            assert redraw.getCount()==1;
+            AmpSpectrum car=worker.select(13,AmpSpectrum.Mode.CAR_AUDIO);
+            assert car!=tape&&redraw.await(2,TimeUnit.SECONDS);
+            assert worker.select(13,AmpSpectrum.Mode.CAR_AUDIO)==car&&Visualizer.scalingCalls==3;
+            awaitRate(car,48000);
         }finally{worker.select(0);}
         assert Visualizer.closed.await(2,TimeUnit.SECONDS);
-        assert Visualizer.releaseCount==4&&Visualizer.disableCount==3;
+        assert Visualizer.releaseCount==5&&Visualizer.disableCount==4;
     }
 }
 """
