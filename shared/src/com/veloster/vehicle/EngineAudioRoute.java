@@ -49,7 +49,7 @@ final class EngineAudioRoute {
     }
     boolean refused(){return refused;}
     int type(){return type;}
-    Object router(){return manager;}
+    MicomAudioManager router(){return manager;}
 
     private StreamTypeParameter parameters(){
         StreamTypeParameter p=manager.getStreamTypeParameter(type);

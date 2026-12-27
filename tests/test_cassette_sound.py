@@ -26,7 +26,10 @@ public class Context {
     'android/media/AudioTrack.java': '''package android.media;
 import java.util.concurrent.*;
 public class AudioTrack {
- public static final int MODE_STATIC=0,MODE_STREAM=1,STATE_INITIALIZED=1;
+ public static final int MODE_STATIC=0,MODE_STREAM=1,STATE_INITIALIZED=1,STATE_NO_STATIC_DATA=2,SUCCESS=0;
+ public AudioTrack(int s,int r,int c,int e,int b,int mode,int id){throw new AssertionError("no media on cassette");}
+ public int getAudioSessionId(){return 0;}public int setLoopPoints(int a,int b,int c){return -1;}
+ public int getPlaybackHeadPosition(){return 0;}
  public static final BlockingQueue<AudioTrack> played=new LinkedBlockingQueue<>();
  public static int created,released;
  public final int stream;
@@ -160,7 +163,7 @@ class CassetteSoundTest(unittest.TestCase):
         java, javac = java_tools()
         with tempfile.TemporaryDirectory(prefix='vn-cassette-') as tmp:
             src = [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in
-                   ('ShiftBeep', 'ShiftGuide', 'VehicleProfile', 'EngineAudioRoute', 'SoundYield', 'EngineSound', 'RpmProjection', 'EngineSynth', 'SoundSettings', 'SourceTone', 'RevPreview', 'ExhaustEngine', 'LoopEngine', 'EngineSamplePack')]
+                   ('ShiftBeep', 'ShiftGuide', 'VehicleProfile', 'EngineAudioRoute', 'SoundYield', 'EngineSound', 'MusicEngineTrack', 'RpmProjection', 'EngineSynth', 'SoundSettings', 'SourceTone', 'RevPreview', 'ExhaustEngine', 'LoopEngine', 'EngineSamplePack')]
             for name, body in STUBS.items():
                 path = Path(tmp) / name
                 path.parent.mkdir(parents=True, exist_ok=True)

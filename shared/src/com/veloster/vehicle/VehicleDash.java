@@ -181,7 +181,7 @@ public final class VehicleDash extends View implements Runnable {
         for(int k=0;k<3;k++)e.putInt("downshift_sound_"+(k+1),downSounds[k]);
         for(int k=0;k<SoundSettings.KEYS.length;k++)e.putInt(SoundSettings.KEYS[k],tuning.values[k]);
         e.putInt("engine_sound_engine",tuning.engine).putInt("engine_sound_exhaust",tuning.exhaust)
-         .putBoolean("engine_sound_rear_only",tuning.rearOnly)
+         .putInt("engine_sound_speakers",tuning.speakers).remove("engine_sound_rear_only")
          .putInt("engine_sound_hpf",SoundSettings.BASS_HZ[tuning.bass]).putBoolean("engine_sound_loud",tuning.loud)
          .putBoolean("engine_sound",soundOn).putBoolean("shift_beep",beepOn).putBoolean("float_sound",floatSound).putBoolean("float_beep",floatBeep)
          .putInt("shift_beep_rpm",beepRpm)
@@ -1382,6 +1382,7 @@ public final class VehicleDash extends View implements Runnable {
     private void syncSoundState(){
         SettingsPanel.State st=settingsState;
         st.rearUnavailable=sound!=null&&sound.rearUnavailable();
+        st.splitFallback=sound!=null&&sound.splitFallback;
         st.engineOn=soundOn;st.beepOn=beepOn;st.downScope=downScope;st.downSounds=downSounds;
         st.floatEngine=floatSound;st.floatBeep=floatBeep;st.tuning=tuning;
         st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.beep=beepSound;
@@ -1700,7 +1701,7 @@ public final class VehicleDash extends View implements Runnable {
         else if(a>=SoundPane.BASS&&a<SoundPane.BASS+3)tuning.bass=a==SoundPane.BASS+1?SoundSettings.BASS_DEFAULT:
             clampI(tuning.bass+(a==SoundPane.BASS?-1:1),0,SoundSettings.BASS_HZ.length-1);
         else if(a==SoundPane.LOUD)tuning.loud=!tuning.loud;
-        else if(a==SoundPane.SPEAKERS||a==SoundPane.SPEAKERS+1)tuning.rearOnly=a==SoundPane.SPEAKERS+1;
+        else if(a>=SoundPane.SPEAKERS&&a<=SoundPane.SPEAKERS+SoundSettings.SPLIT)tuning.speakers=a-SoundPane.SPEAKERS;
         else if(a==SoundPane.RESET)tuning.reset();
         else if(a>=SoundPane.BEEP_VOL&&a<SoundPane.BEEP_VOL+3)beepVol=step(beepVol,a-SoundPane.BEEP_VOL,ShiftGuide.Beep.MAX_VOL);
         else if(a>=SoundPane.FX_VOL&&a<SoundPane.FX_VOL+3)fxVol=step(fxVol,a-SoundPane.FX_VOL,200);

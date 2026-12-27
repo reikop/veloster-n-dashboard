@@ -139,7 +139,13 @@ Open **Settings → Sound → Engine sound** to enable sound and choose a voice.
 
 **Tuning** adjusts engine mix, pops, turbo, RPM lead, limiter, shift crack, downshift burble and bass. Tap a value to reset it. Only controls supported by the selected engine are active.
 
-Under **Tuning → Speakers**, choose **Rear only** to request rear speaker output for the app’s engine and exhaust sounds together. Tap **Preview engine** and switch between **Default** and **Rear only** to compare. The app remembers the selection. **Reset tuning** restores the default route. Music and navigation fader settings stay unchanged. Shift beeps and chimes play separately in rear mode. If the head unit rejects the request, engine sound stops and a message appears. Some systems may accept the request but play through the front speakers or remain silent. Select **Default** to restore normal playback.
+Under **Tuning → Speakers**, tap **Preview engine** to compare the three settings. The app remembers your selection. **Reset tuning** restores the default route.
+
+- **Default** plays the engine and exhaust together on the normal route.
+- **Rear** requests the rear speakers for both sounds.
+- **Split** mixes the engine and turbo quietly with the selected music source and requests the rear speakers for exhaust resonance, pops and shift cracks. The engine follows the music speakers, so you may also hear it in the rear. Quiet stock+ adds a separate inline-four sound in sync with its exhaust loops.
+
+Split needs a shareable music output, such as Bluetooth, USB, internal music, iPod, DMB or Android Auto. If the output is unavailable, including on radio or CarPlay, the screen indicates that both sounds use the rear route. Split resumes when a supported source becomes available. The app leaves your source, volume and fader settings unchanged. If the head unit rejects the rear request, engine sound stops and a message appears. Rear placement and uninterrupted music playback still need in-car testing. Select **Default** if the sound is silent or exhaust plays in front.
 
 **Tuning → RPM lead** anticipates pitch changes during acceleration and deceleration. The default is 120 ms. Adjust it in 10 ms steps from 0 to 150 ms. Set it to 0 to turn prediction off. A steady RPM or a gear change clears the previous trend. The RPM display and shift beep still use measured RPM.
 
