@@ -265,7 +265,7 @@
     scenes.hidden = mode !== 11;
     apex.hidden = mode !== 22;
     note.textContent = normalNote;
-    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'car-audio' ? '?v=1.20.15' : clip === 'namp' ? '?v=1.20.10' : '');
+    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'car-audio' ? '?v=1.20.16' : clip === 'namp' ? '?v=1.20.10' : '');
     if (video.getAttribute('src') !== source) {
       cancelAnimationFrame(frame);
       pending = t;
