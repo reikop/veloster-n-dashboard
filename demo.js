@@ -17,7 +17,7 @@
   const params = new URLSearchParams(location.search);
   // Public screen order. Each file is a capture of the corresponding app renderer.
   const clips = [
-    ['overview', '속도와 엔진 회전수, 온도와 타이어를 비교하세요. 정차 중 후방 보기와 지도 패치 v4는 아래 업데이트 안내에서 확인하세요.'],
+    ['overview', '속도와 엔진 회전수, 온도와 타이어를 비교하세요. 중립 정차 중 룸미러로 후방 창을 여세요. 주차 브레이크 상태는 상관없습니다.'],
     ['f1', '목표 RPM에 다가가면 핸들 위쪽의 변속 표시등이 차례로 켜집니다.'],
     ['gauges', '엔진 회전수와 속도, 배터리 전압을 세 개의 원형 게이지로 읽어 보세요.'],
     [
@@ -267,7 +267,7 @@
     scenes.hidden = mode !== 11;
     apex.hidden = mode !== 22;
     note.textContent = normalNote;
-    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'car-audio' ? '?v=1.20.13' : clip === 'namp' ? '?v=1.20.10' : '');
+    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'car-audio' ? '?v=1.20.14' : clip === 'namp' ? '?v=1.20.10' : '');
     if (video.getAttribute('src') !== source) {
       cancelAnimationFrame(frame);
       pending = t;
