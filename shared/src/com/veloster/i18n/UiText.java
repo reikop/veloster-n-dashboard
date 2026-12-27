@@ -607,7 +607,7 @@ public final class UiText {
             EN.put("소형","Mini");
             EN.put("속도","Speed");
             EN.put("속도 km/h","Speed km/h");
-            EN.put("속도 따라 키우기","Louder with speed");
+            EN.put("속도 따라 키우기","Speed gain");
             EN.put("속도 표시·거리·연비·기록의 기준을 선택합니다","Choose the input for speed, distance, economy and records");
             EN.put("속도: 40~110 km/h에서 바람 소리만큼 키움","Speed: louder from 40 to 110 km/h, like wind noise");
             EN.put("속리산로","Songnisan-ro");
@@ -676,7 +676,7 @@ public final class UiText {
             EN.put("안내 마치기","Finish guide");
             EN.put("안내 카드","Guidance card");
             EN.put("안내 카드: 다음 회전·차선 · 앞길 지도: 카드 왼쪽의 앞쪽 길 모양(패치 v2) · 제한속도·카메라: 표지·거리·커브·합류","Guidance card: next turn and lanes · Road map: the road ahead on the card's left (patch v2) · Limits & cameras: sign, distance, curves, merges");
-            EN.put("안내·통화 양보","Give way to prompts and calls");
+            EN.put("안내·통화 양보","Nav & calls");
             EN.put("안드로이드 기본앱","Android utilities");
             EN.put("안드로이드 블루투스 어댑터가 없습니다.","No Android Bluetooth adapter is available.");
             EN.put("안드로이드 설정","Android settings");
