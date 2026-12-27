@@ -59,7 +59,7 @@ N Dashboard (`com.veloster.dashboard`)
 | `INTERNET` | N Drive and app updates |
 | `BLUETOOTH`, `BLUETOOTH_ADMIN` | List bonded devices and reconnect the selected PAN |
 | `INSTALL_PACKAGES` | Apply verified dashboard and My Apps updates after a local tap with the ignition on |
-| `CAMERA` | Local rear video in a movable dashboard window after a tap while parked. Only the dashboard requests this permission. No photos, recording, frame export or video streaming to N Drive. The preview closes when leaving the dashboard or selecting reverse. |
+| `CAMERA` | Local rear video in a movable dashboard window on demand, including while moving. The preview does not require speed, gear or parking brake data. Only the dashboard requests this permission. No photos, recording, frame export or video streaming to N Drive. The preview closes when leaving the dashboard or selecting reverse. |
 | `RECORD_AUDIO` | Android requires this for the Cassette and Retro Audio meters. The visible player reads waveform and frequency data from the selected playback session. It never opens a microphone, saves audio or sends audio over the network. |
 | `ACCESS_FINE_LOCATION` | Regional taxi fares, circuit lap timer, day/night |
 | `SYSTEM_ALERT_WINDOW` | Floating window |
