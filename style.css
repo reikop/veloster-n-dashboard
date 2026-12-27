@@ -2425,6 +2425,30 @@ dialog::backdrop {
   border-radius: 9px;
 }
 
+/* Show just the five controls at the top right of the 800 × 480 dashboard. */
+.mirror-guide {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 260 / 52;
+  border-radius: 9px;
+}
+.mirror-guide img {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: calc(100% * 800 / 260);
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+}
+.mirror-guide::after {
+  content: "";
+  position: absolute;
+  inset: 1px 80% 1px 1px;
+  border: 2px solid #55c6ec;
+  border-radius: 9px;
+}
+
 /* Header controls and the parked window demonstration share the 800 × 480 video bounds. */
 .monitor { position: relative; }
 #rear-demo { position: absolute; pointer-events: none; container-type: inline-size; }
