@@ -41,7 +41,7 @@ final class Ota {
     static boolean verified(){return recentlyVerified(SystemClock.elapsedRealtime());}
     static String netError="";
     static final InternetRecovery recovery=new InternetRecovery();
-    static boolean keepLink(){return busy()||state==State.FETCH||current!=null||probing||readingRanks||EnginePackService.running||DiagScreen.sending;}
+    static boolean keepLink(){return busy()||state==State.FETCH||current!=null||probing||readingRanks||DiagScreen.sending;}
     private static volatile int pathEpoch;
     private static boolean probing;
     private static long probeAfter;
@@ -263,7 +263,7 @@ final class Ota {
     }
     static Intent handoff;
     private static void execute(Task task){current=task;worker.execute(task);}
-    /** The current phone link's release client (the engine pack download), or ROUTE without one. */
+    /** The current phone link's release client, or ROUTE without one. */
     static ReleaseHttp linkClient()throws Exception{
         PanAddress p=address;
         need(p!=null&&context!=null,"ROUTE");

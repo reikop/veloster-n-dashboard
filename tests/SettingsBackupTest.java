@@ -8,6 +8,7 @@ public final class SettingsBackupTest {
     static void check(boolean ok,String m){checks++;if(!ok)throw new AssertionError(m);}
     public static void main(String[] a) throws Exception {
         Map<String,Object> ui=new TreeMap<String,Object>();
+        ui.put("shift_target",6300);ui.put("shift_beep_rpm",4900);
         ui.put("theme","n");ui.put("tile_classic_0",17);ui.put("mode_color",true);ui.put("speed_cal_ratio",0.9731f);ui.put("regen_odo",Float.NaN);
         ui.put("last",1234567890123L);ui.put("note","tab\there\nnew line \\ back");ui.put("empty","");ui.put("neg",-1);
         Map<String,Object> rec=new TreeMap<String,Object>();rec.put("run_0","5.36@2026-11-21,5.37@2026-11-21");

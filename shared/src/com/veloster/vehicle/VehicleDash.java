@@ -145,46 +145,72 @@ public final class VehicleDash extends View implements Runnable {
         }
     }
     private static String modeKey(int k){return "mode_screen_"+DriveModes.NAMES[k].toLowerCase(java.util.Locale.US).replace(' ','_');}
-    // ---- 사운드 (from the i30 PD build): engine sound, shift beep and speed chime on the car's alarm path (front speakers) ----
+    // ---- i30 PD sounds with the JSN private engine mix and standalone alert path ----
     private static EngineSound sound;private static ShiftBeep beep;
-    /** EnginePackService: a newly installed recording pack is used at once. */
-    public static void enginePackInstalled(){EngineSound s=sound;if(s!=null)s.reload();}
-    private static boolean soundOn,beepOn,floatSound,floatBeep;private static int soundEngine,soundVol=70,beepSound,beepVol=70,fxVol=70;
+    private static SoundSettings tuning=new SoundSettings();
+    private static boolean soundOn,beepOn,floatSound,floatBeep;
+    private static int beepSound,beepRpm=ShiftGuide.Beep.FOLLOW,beepVol=70,fxVol=70;
     private static final ShiftGuide.Beep beepEdge=new ShiftGuide.Beep();private static final SpeedChime chime=new SpeedChime();
-    private static int savedShift=ShiftGuide.DEFAULT;
+    private static final RevMatch.Downshift downEdge=new RevMatch.Downshift();
+    private static final int[] DOWN_DEFAULT={0,5,6},downSounds=DOWN_DEFAULT.clone(); // i30 PD defaults: two, three and four beeps
+    private static int downScope=-1,shiftTarget=ShiftGuide.DEFAULT;
+    private static long pausedAt=-SoundYield.FLOAT_HANDOVER_MS;
     /** The floating window is up (FloatService); with 플로팅 중 the sounds keep going while the dashboard is away. */
     public static volatile boolean floatUp;
     private static void loadSound(android.content.Context c,android.content.SharedPreferences p){
         if(sound==null){sound=new EngineSound(c.getApplicationContext(),DATA);beep=new ShiftBeep(c);}
         try{soundOn=p.getBoolean("engine_sound",false);beepOn=p.getBoolean("shift_beep",false);floatSound=p.getBoolean("float_sound",false);floatBeep=p.getBoolean("float_beep",false);
-            soundEngine=RecordedEngine.index(p.getString("engine_sound_recorded_profile","gt"));
-            soundVol=clampI(p.getInt("engine_sound_volume",70),10,200);beepSound=clampI(p.getInt("shift_beep_sound",0),0,SettingsPanel.BEEP_SOUNDS.length-1);
-            beepVol=clampI(p.getInt("shift_beep_vol",70),0,200);fxVol=clampI(p.getInt("fx_vol",70),0,200);
-            SpeedChime.kmh=p.getInt("speed_chime_kmh",0);SpeedChime.sound=clampI(p.getInt("speed_chime_sound",0),0,SpeedChime.NAMES.length-1);
-            savedShift=ShiftGuide.clamp(p.getInt("shift_target",ShiftGuide.DEFAULT));
+            java.util.Map<String,?> prefs=p.getAll();
+            tuning=SoundSettings.read(prefs);
+            Object rpm=prefs.get("shift_beep_rpm");
+            beepRpm=rpm instanceof Integer?ShiftGuide.Beep.clean((Integer)rpm):ShiftGuide.Beep.FOLLOW;
+            beepSound=clampI(p.getInt("shift_beep_sound",0),0,SettingsPanel.BEEP_SOUNDS.length-1);
+            beepVol=clampI(p.getInt("shift_beep_vol",70),0,ShiftGuide.Beep.MAX_VOL);fxVol=clampI(p.getInt("fx_vol",70),0,200);
+            SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));SpeedChime.sound=clampI(p.getInt("speed_chime_sound",0),0,SpeedChime.NAMES.length-1);
+            shiftTarget=ShiftGuide.clamp(p.getInt("shift_target",ShiftGuide.DEFAULT));
+            downScope=clampI(p.getInt("downshift_scope",-1),-1,2);
+            for(int k=0;k<3;k++)downSounds[k]=clampI(p.getInt("downshift_sound_"+(k+1),DOWN_DEFAULT[k]),-1,SettingsPanel.BEEP_SOUNDS.length-1);
             EngineSound.yieldMode=clampI(p.getInt("engine_sound_yield",0),0,SettingsPanel.SOUND_YIELDS.length-1);
             EngineSound.boostLevel=clampI(p.getInt("engine_sound_boost",0),0,SettingsPanel.SOUND_BOOSTS.length-1);}
-        catch(ClassCastException e){soundOn=beepOn=false;}
-        p.edit().remove("engine_sound_engine").remove("engine_sound_exhaust").putString("engine_sound_recorded_profile",RecordedEngine.IDS[soundEngine]).apply();
-        sound.volume(soundVol);sound.voice(soundEngine);
+        catch(ClassCastException e){soundOn=beepOn=false;downScope=-1;}
+        sound.configure(tuning);
     }
     private static int clampI(int v,int lo,int hi){return Math.max(lo,Math.min(hi,v));}
     private static void saveSound(android.content.SharedPreferences p){
-        p.edit().putBoolean("engine_sound",soundOn).putBoolean("shift_beep",beepOn).putBoolean("float_sound",floatSound).putBoolean("float_beep",floatBeep)
-         .remove("engine_sound_engine").remove("engine_sound_exhaust").putString("engine_sound_recorded_profile",RecordedEngine.IDS[soundEngine]).putInt("engine_sound_volume",soundVol)
+        android.content.SharedPreferences.Editor e=p.edit().putInt("downshift_scope",downScope);
+        for(int k=0;k<3;k++)e.putInt("downshift_sound_"+(k+1),downSounds[k]);
+        for(int k=0;k<SoundSettings.KEYS.length;k++)e.putInt(SoundSettings.KEYS[k],tuning.values[k]);
+        e.putInt("engine_sound_engine",tuning.engine).putInt("engine_sound_exhaust",tuning.exhaust)
+         .putInt("engine_sound_hpf",SoundSettings.BASS_HZ[tuning.bass]).putBoolean("engine_sound_loud",tuning.loud)
+         .putBoolean("engine_sound",soundOn).putBoolean("shift_beep",beepOn).putBoolean("float_sound",floatSound).putBoolean("float_beep",floatBeep)
+         .putInt("shift_beep_rpm",beepRpm)
          .putInt("shift_beep_sound",beepSound).putInt("shift_beep_vol",beepVol).putInt("fx_vol",fxVol).putInt("speed_chime_kmh",SpeedChime.kmh).putInt("speed_chime_sound",SpeedChime.sound)
          .putInt("engine_sound_yield",EngineSound.yieldMode).putInt("engine_sound_boost",EngineSound.boostLevel).apply();
     }
-    /** The engine stream when the beep should be mixed into its navigation path, else null. */
-    private static EngineSound mix(){return soundOn&&sound!=null?sound:null;}
-    /** Every tick, dashboard or floating window: the engine sound on or off, the shift beep on the cue's edge, the speed chime. */
-    private static void soundTick(boolean dashboardUp){
-        if(sound==null)return;long now=SystemClock.elapsedRealtime();
-        sound.play(soundOn&&(dashboardUp||floatUp&&floatSound)?0:-1);
-        if(!dashboardUp&&!(floatUp&&floatBeep)||!beepOn&&SpeedChime.kmh<=0)return;
+    /** Without a working engine stream, use the alert's own track. */
+    private static EngineSound mix(){return sound!=null&&sound.canMix()?sound:null;}
+    private static void soundTick(){
+        if(sound==null)return;
+        long now=SystemClock.elapsedRealtime();
+        VehicleDash d=current.get();
+        boolean active=d!=null&&d.resumed,shown=active&&d.getVisibility()==VISIBLE;
+        boolean floating=!active&&floatUp;
+        if(RevPreview.held&&(!shown||!d.settings||d.settingsState.cat!=SettingsPanel.SOUND))RevPreview.held=false;
+        sound.play(RevPreview.held||SoundYield.wanted(soundOn,shown,active,floating,floatSound,
+            FloatPanel.shape!=FloatPanel.OFF,now-pausedAt)?0:-1);
+        boolean enabled=shown||floating&&floatBeep;
+        boolean down=enabled&&SettingsPanel.downScreen(downScope,shown?d.page:FloatPanel.screen);
+        if(!down)downEdge.reset();
+        if(!enabled||!beepOn&&!down&&SpeedChime.kmh<=0)return;
         Telemetry.Sample sp=DATA.sample(7,now);
-        if(beepOn&&beepEdge.fire(ShiftGuide.evaluate(DATA.sample(0,now),sp,DATA.sample(8,now),savedShift).shift,now))beep.play(mix(),beepSound,beepVol/100f);
-        if(SpeedChime.kmh>0&&chime.due(sp.valid?sp.value:Float.NaN,now)&&beep.playChime(mix(),SpeedChime.sound,fxVol/100f))chime.rang(now);
+        if(beepOn||down){
+            Telemetry.Sample rpm=DATA.sample(0,now),gear=DATA.sample(8,now);
+            int steps=down?downEdge.update(gear,now):0;
+            boolean up=beepOn&&beepEdge.fire(rpm,sp,gear,beepRpm,shiftTarget,now);
+            int tone=steps>0?downSounds[steps-1]:up?beepSound:-1;
+            if(tone>=0&&beep.play(mix(),tone,beepVol/100f))return;
+        }
+        if(SpeedChime.kmh>0&&fxVol>0&&chime.due(sp.valid?sp.value:Float.NaN,now)&&beep.playChime(mix(),SpeedChime.sound,fxVol/100f))chime.rang(now);
     }
     /** Long press on the tab strip opens the list of every screen (as the list button does). */
     private final Runnable stripHold=new Runnable(){public void run(){
@@ -216,7 +242,6 @@ public final class VehicleDash extends View implements Runnable {
     private long lastPolicyCheck;
     private boolean resumed,standaloneStopped;
     private long entryRequestUntil;
-    private int shiftTarget;
     private final java.util.concurrent.atomic.AtomicBoolean mediaPending=new java.util.concurrent.atomic.AtomicBoolean();
     private Button entry;
     private boolean blocked;
@@ -264,7 +289,7 @@ public final class VehicleDash extends View implements Runnable {
         floatService=true;
         if(dashboardAttached())return;
         android.content.SharedPreferences p=c.getSharedPreferences("pit_vehicle_ui",0);
-        loadSpeedSource(p);
+        loadSpeedSource(p);loadSound(c,p);
         try{loadScreens(p);}catch(ClassCastException invalid){DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);}
         int pages=DashboardPage.pinnedMask();
         syncBackground(c,pages,true);
@@ -274,7 +299,7 @@ public final class VehicleDash extends View implements Runnable {
      *  tick (floatTick) while it is up; without it and without a dashboard view they are fed here. */
     public static void floatBackground(){
         long now=SystemClock.elapsedRealtime();
-        if(!dashboardAttached()){tickTaxi(now);if(!floatUp)feedStats(now);}
+        if(!dashboardAttached()){tickTaxi(now);if(!floatUp){feedStats(now);soundTick();}}
     }
     /** FloatService stopped: the GPS stays only for a dashboard view that still uses it. The counted values are kept. */
     public static void floatStop(android.content.Context c){
@@ -306,7 +331,7 @@ public final class VehicleDash extends View implements Runnable {
                 prefs.edit().putInt("dashboard_page",page).putInt("retro_style",RetroCluster.style).apply();
             }
         }catch(ClassCastException ignored){setPage(DashboardPage.startup(DashboardPage.OVERVIEW),false);}
-        shiftTarget=ShiftGuide.clamp(prefs.getInt("shift_target",ShiftGuide.DEFAULT)); setVisibility(GONE); }
+        setVisibility(GONE); }
     // ---- 네온 드라이브 (apps/neondrive) as a page: its own view over the dashboard, back button returns ----
     private com.veloster.neondrive.NeonDrivePage neon;
     private int neonBack=DashboardPage.OVERVIEW;
@@ -688,7 +713,14 @@ public final class VehicleDash extends View implements Runnable {
         if(taxi!=null)taxi.suspend(false);
         d.stopAmp();mediaReceiver.cassetteVisible(false);   // the floating music window may keep the subscription
         if(d.phone!=null)d.phone.pause();
-        d.resumed=false;d.cancelTapeFrame();d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.stopRetroFeed();
+        pausedAt=SystemClock.elapsedRealtime();
+        if(soundOn&&floatSound&&FloatPanel.shape!=FloatPanel.OFF){
+            // A failed overlay start must not leave the stream running after the view detaches.
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable(){
+                public void run(){if(!floatUp)soundTick();}
+            },SoundYield.FLOAT_HANDOVER_MS);
+        }
+        d.resumed=false;soundTick();d.cancelTapeFrame();d.touching=false;d.removeCallbacks(d.editHold);d.removeCallbacks(d.stripHold);backupSave(a);d.stopRetroFeed();
         // The outgoing window can still draw, and singleTop can resume without a stop.
         // Pause work now and keep all visible layers together through the transition.
         d.renderer.pauseDrag();
@@ -859,7 +891,7 @@ public final class VehicleDash extends View implements Runnable {
         // already owns the stats and sound tick while its panel is on screen.
         if(resumed||!floatUp){
             feedStats(tick);
-            savedShift=shiftTarget;soundTick(resumed&&getVisibility()==VISIBLE);
+            soundTick();
         }
         if(resumed)modeTick(tick);
         boolean covered=page==DashboardPage.NEON&&neon!=null||page==DashboardPage.CAR3D&&car!=null;   // their own full-screen views draw
@@ -1186,8 +1218,8 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(tap&&!blocked&&DashboardPage.list(x,y)&&DashboardPage.list(downX,downY)){if(listOpen)closeList();else openList();return true;}   // again to close it
         if(settings&&tap&&!blocked&&y>52&&downY>52){
-            float cs=settingsState.catScroll;int a=SettingsPanel.hit(settingsState.cat,cs,x,y);
-            if(a!=SettingsPanel.NONE&&a==SettingsPanel.hit(settingsState.cat,cs,downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);settingsAction(a);invalidate();}
+            int a=SettingsPanel.hit(settingsState,x,y);
+            if(a!=SettingsPanel.NONE&&a==SettingsPanel.hit(settingsState,downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);settingsAction(a);invalidate();}
             return true;
         }
         if(settings&&y>52)return true;
@@ -1325,16 +1357,10 @@ public final class VehicleDash extends View implements Runnable {
         if(on&&patchReceiver==null){
             patchReceiver=new android.content.BroadcastReceiver(){public void onReceive(android.content.Context c,android.content.Intent i){
                 if(!settings)return;
-                if(com.veloster.dashboard.EnginePackService.ACTION_STATUS.equals(i.getAction())){
-                    if(settingsState.cat!=SettingsPanel.SOUND)return;
-                    syncSoundState();
-                }else{
-                    if(settingsState.cat!=SettingsPanel.NAVI)return;
-                    syncPatchState();
-                }
+                if(settingsState.cat!=SettingsPanel.NAVI)return;
+                syncPatchState();
                 invalidate();}};
             android.content.IntentFilter f=new android.content.IntentFilter(com.veloster.navipatch.NaviPatchService.ACTION_STATUS);
-            f.addAction(com.veloster.dashboard.EnginePackService.ACTION_STATUS);
             activity.registerReceiver(patchReceiver,f);
         }else if(!on&&patchReceiver!=null){
             try{activity.unregisterReceiver(patchReceiver);}catch(RuntimeException ignored){}
@@ -1352,8 +1378,14 @@ public final class VehicleDash extends View implements Runnable {
             DATA.hasTyrePressure(now)?UiText.t("온도 응답 대기"):UiText.t("공기압 수신 대기");
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,now);settingsState.modeNow=m.valid?(int)m.value:-1;}
     private void syncSpeedState(){settingsState.speedSource=DATA.speedSource();}
-    private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;
-        st.engine=soundEngine;st.enginePack=sound!=null&&sound.packAvailable();st.packState=com.veloster.dashboard.EnginePackService.state();st.packPercent=com.veloster.dashboard.EnginePackService.percent();st.packSize=com.veloster.dashboard.EnginePackService.SIZE;st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.engineVol=soundVol;st.beep=beepSound;st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;}
+    private void syncSoundState(){
+        SettingsPanel.State st=settingsState;
+        st.engineOn=soundOn;st.beepOn=beepOn;st.downScope=downScope;st.downSounds=downSounds;
+        st.floatEngine=floatSound;st.floatBeep=floatBeep;st.tuning=tuning;
+        st.yield=EngineSound.yieldMode;st.boost=EngineSound.boostLevel;st.beep=beepSound;
+        st.beepRpm=beepRpm;st.shiftTarget=shiftTarget;
+        st.beepVol=beepVol;st.chimeKmh=SpeedChime.kmh;st.chime=SpeedChime.sound;st.fxVol=fxVol;
+    }
     /** Only fetch state for the visible pane. In particular the navigation check can read the whole ODEX. */
     private void prepareSettings(){
         if(settingsPanel==null)settingsPanel=new SettingsPanel();
@@ -1361,7 +1393,7 @@ public final class VehicleDash extends View implements Runnable {
         syncTyreArt();
         if(resumed)syncMedia();
         if(cat!=SettingsPanel.FONT)releaseFontPreview();
-        watchPatch(cat==SettingsPanel.NAVI||cat==SettingsPanel.SOUND);
+        watchPatch(cat==SettingsPanel.NAVI);
         if(cat!=SettingsPanel.NAVI)settingsState.naviSample=null;
         switch(cat){
             case SettingsPanel.FLOAT:
@@ -1393,6 +1425,7 @@ public final class VehicleDash extends View implements Runnable {
         cellPicker.dismiss();prepareSettings();invalidate();
     }
     private void closeSettings(){
+        stopPreview();
         releaseFontPreview();
         watchPatch(false);settings=false;settingsState.naviSample=null;cellPicker.dismiss();
         if(page==DashboardPage.PICKER)listOpen=true;
@@ -1421,7 +1454,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     private void settingsAction(int a){
         if(a>=SettingsPanel.CAT&&a<SettingsPanel.CAT+SettingsPanel.CATS){
-            settingsState.cat=a-SettingsPanel.CAT;
+            stopPreview();settingsState.cat=a-SettingsPanel.CAT;
             cellPicker.dismiss();prepareSettings();return;
         }
         if(a>=SettingsPanel.SPEED_PICK&&a<SettingsPanel.SPEED_PICK+SpeedSource.NAMES.length){
@@ -1449,7 +1482,7 @@ public final class VehicleDash extends View implements Runnable {
             floatAction(a);android.content.SharedPreferences.Editor e=ui().edit();
             if(a>=SettingsPanel.F_PRESET&&a<SettingsPanel.F_SIZE)forgetFloatOverride(e);
             saveFloat(e);e.apply();return;}
-        if(a>=1100&&a<1200){soundAction(a);saveSound(ui());syncSoundState();return;}
+        if(a>=1100&&a<1200){soundAction(a);return;}
         if(a==SettingsPanel.N_OSD_ON||a==SettingsPanel.N_OSD_OFF){naviOsd=a==SettingsPanel.N_OSD_ON;ui().edit().putBoolean("navi_osd",naviOsd).apply();syncNaviState();return;}
         if(a>=SettingsPanel.N_ALPHA&&a<SettingsPanel.N_ALPHA+SettingsPanel.NAVI_ALPHAS.length){naviAlpha=a-SettingsPanel.N_ALPHA;ui().edit().putInt("navi_alpha",naviAlpha).apply();syncNaviState();return;}
         if(a==SettingsPanel.N_PATCH_INSTALL||a==SettingsPanel.N_PATCH_REMOVE){
@@ -1631,37 +1664,80 @@ public final class VehicleDash extends View implements Runnable {
                 if(!activity.isFinishing())new android.app.AlertDialog.Builder(activity).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-usb-mode").start();
     }
-    private void soundAction(int a){
-        if(a==SettingsPanel.S_ENGINE_ON||a==SettingsPanel.S_ENGINE_OFF)soundOn=a==SettingsPanel.S_ENGINE_ON;
-        else if(a==SettingsPanel.S_BEEP_ON||a==SettingsPanel.S_BEEP_OFF)beepOn=a==SettingsPanel.S_BEEP_ON;
-        else if(a==SettingsPanel.S_FLOAT_ENGINE)floatSound=!floatSound;
-        else if(a==SettingsPanel.S_FLOAT_BEEP)floatBeep=!floatBeep;
-        else if(a>=SettingsPanel.S_VOL&&a<SettingsPanel.S_VOL+3)soundVol=step(soundVol,a-SettingsPanel.S_VOL,10,200);
-        else if(a>=SettingsPanel.S_BEEP_VOL&&a<SettingsPanel.S_BEEP_VOL+3)beepVol=step(beepVol,a-SettingsPanel.S_BEEP_VOL,0,200);
-        else if(a>=SettingsPanel.S_FX_VOL&&a<SettingsPanel.S_FX_VOL+3)fxVol=step(fxVol,a-SettingsPanel.S_FX_VOL,0,200);
-        else if(a==SettingsPanel.S_ENGINE)pickSound(UiText.t("엔진"),UiText.list(SettingsPanel.SOUND_ENGINES),soundEngine,0);
-        else if(a==SettingsPanel.S_BEEP_SOUND)pickSound(UiText.t("알림 소리"),UiText.list(SettingsPanel.BEEP_SOUNDS),beepSound,2);
-        else if(a==SettingsPanel.S_CHIME_KMH){String[] n=new String[SpeedChime.KMH.length];int at=0;for(int i=0;i<n.length;i++){n[i]=SpeedChime.KMH[i]<=0?UiText.t("끔"):SpeedChime.KMH[i]+" km/h";if(SpeedChime.KMH[i]==SpeedChime.kmh)at=i;}pickSound(UiText.t("과속 차임"),n,at,3);}
-        else if(a==SettingsPanel.S_CHIME_SOUND)pickSound(UiText.t("차임 소리"),UiText.list(SpeedChime.NAMES),SpeedChime.sound,4);
-        else if(a==SettingsPanel.S_YIELD)pickSound(UiText.t("안내·통화 양보"),UiText.list(SettingsPanel.SOUND_YIELDS),EngineSound.yieldMode,5);
-        else if(a==SettingsPanel.S_PACK){if(activity!=null&&sound!=null&&!sound.packAvailable()){com.veloster.dashboard.EnginePackService.start(activity);syncSoundState();}}
-        else if(a==SettingsPanel.S_BOOST)pickSound(UiText.t("속도 따라 키우기"),UiText.list(SettingsPanel.SOUND_BOOSTS),EngineSound.boostLevel,6);
-        else if(a==SettingsPanel.S_TEST_BEEP&&beep!=null)beep.play(mix(),beepSound,beepVol/100f);
-        else if(a==SettingsPanel.S_TEST_CHIME&&beep!=null)beep.playChime(mix(),SpeedChime.sound,fxVol/100f);
-        if(sound!=null){sound.volume(soundVol);sound.voice(soundEngine);}
+    private static void stopPreview(){
+        if(RevPreview.held){RevPreview.held=false;soundTick();}
     }
-    /** −, value (default), + chips: 10 % steps. */
-    private static int step(int v,int zone,int lo,int hi){return zone==0?Math.max(lo,v-10):zone==2?Math.min(hi,v+10):70;}
-    private void pickSound(String title,String[] names,int at,final int which){
+    private void applySound(){
+        sound.configure(tuning);
+        saveSound(ui());syncSoundState();invalidate();
+    }
+    private void soundAction(int a){
+        if(a>=SoundPane.TAB&&a<SoundPane.TAB+3){
+            settingsState.soundTab=a-SoundPane.TAB;
+            if(settingsState.soundTab==SoundPane.ALERTS)stopPreview();
+            return;
+        }
+        if(a==SoundPane.REV){
+            RevPreview.held=!RevPreview.held;
+            soundTick();
+            return;
+        }
+        if(a==SoundPane.TEST_BEEP){beep.play(mix(),beepSound,beepVol/100f);return;}
+        if(a==SoundPane.TEST_CHIME){beep.playChime(mix(),SpeedChime.sound,fxVol/100f);return;}
+        if(a==SoundPane.ENGINE||a==SoundPane.ENGINE+1)soundOn=a==SoundPane.ENGINE;
+        else if(a==SoundPane.BEEP||a==SoundPane.BEEP+1)beepOn=a==SoundPane.BEEP;
+        else if(a==SoundPane.FOLLOW)beepRpm=ShiftGuide.Beep.FOLLOW;
+        else if(a==SoundPane.MANUAL)beepRpm=ShiftGuide.Beep.target(beepRpm,shiftTarget);
+        else if(a==SoundPane.BEEP_RPM||a==SoundPane.BEEP_RPM+2)
+            beepRpm=ShiftGuide.Beep.step(beepRpm,shiftTarget,a==SoundPane.BEEP_RPM?-1:1);
+        else if(a==SoundPane.FLOAT_ENGINE)floatSound=!floatSound;
+        else if(a==SoundPane.FLOAT_BEEP)floatBeep=!floatBeep;
+        else if(a>=SoundPane.VOICE&&a<SoundPane.EXHAUST)tuning.engine=SoundSettings.engineAt(a-SoundPane.VOICE);
+        else if(a>=SoundPane.EXHAUST&&a<SoundPane.ADJUST)tuning.exhaust=a-SoundPane.EXHAUST;
+        else if(a>=SoundPane.ADJUST&&a<SoundPane.BASS)tuning.step((a-SoundPane.ADJUST)/3,(a-SoundPane.ADJUST)%3);
+        else if(a>=SoundPane.BASS&&a<SoundPane.BASS+3)tuning.bass=a==SoundPane.BASS+1?SoundSettings.BASS_DEFAULT:
+            clampI(tuning.bass+(a==SoundPane.BASS?-1:1),0,SoundSettings.BASS_HZ.length-1);
+        else if(a==SoundPane.LOUD)tuning.loud=!tuning.loud;
+        else if(a==SoundPane.RESET)tuning.reset();
+        else if(a>=SoundPane.BEEP_VOL&&a<SoundPane.BEEP_VOL+3)beepVol=step(beepVol,a-SoundPane.BEEP_VOL,ShiftGuide.Beep.MAX_VOL);
+        else if(a>=SoundPane.FX_VOL&&a<SoundPane.FX_VOL+3)fxVol=step(fxVol,a-SoundPane.FX_VOL,200);
+        else if(a>=SoundPane.CHIME&&a<SoundPane.CHIME+3)
+            SpeedChime.kmh=SpeedChime.step(SpeedChime.kmh,a==SoundPane.CHIME+1?0:a==SoundPane.CHIME?1:2);
+        else{
+            if(a==SoundPane.BEEP_SOUND)pickSound(a,"알림 소리",SettingsPanel.BEEP_SOUNDS,beepSound);
+            else if(a==SoundPane.BEEP_RPM+1){
+                int min=ShiftGuide.Beep.MIN_RPM,step=ShiftGuide.Beep.STEP;
+                String[] names=new String[(ShiftGuide.MAX-min)/step+1];
+                for(int i=0;i<names.length;i++)names[i]=(min+i*step)+" RPM";
+                pickSound(a,"변속음 RPM",names,(ShiftGuide.Beep.target(beepRpm,shiftTarget)-min)/step);
+            }
+            else if(a==SoundPane.DOWN_SCOPE)pickSound(a,"다운시프트음",SettingsPanel.DOWN_SCOPES,downScope+1);
+            else if(a>=SoundPane.DOWN_SOUND&&a<SoundPane.DOWN_SOUND+3){
+                int k=a-SoundPane.DOWN_SOUND;
+                String[] names=new String[SettingsPanel.BEEP_SOUNDS.length+1];
+                names[0]="끔";System.arraycopy(SettingsPanel.BEEP_SOUNDS,0,names,1,names.length-1);
+                pickSound(a,SettingsPanel.DOWN_NAMES[k],names,downSounds[k]+1);
+            }else if(a==SoundPane.CHIME_SOUND)pickSound(a,"차임 소리",SpeedChime.NAMES,SpeedChime.sound);
+            else if(a==SoundPane.YIELD)pickSound(a,"안내·통화 양보",SettingsPanel.SOUND_YIELDS,EngineSound.yieldMode);
+            else if(a==SoundPane.BOOST)pickSound(a,"속도 따라 키우기",SettingsPanel.SOUND_BOOSTS,EngineSound.boostLevel);
+            return;
+        }
+        applySound();
+    }
+    private static int step(int v,int zone,int hi){return zone==0?Math.max(0,v-10):zone==2?Math.min(hi,v+10):70;}
+    private void pickSound(final int action,String title,String[] names,int at){
         if(activity.isFinishing())return;
-        new android.app.AlertDialog.Builder(activity).setTitle(title).setSingleChoiceItems(names,at,new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t(title)).setSingleChoiceItems(UiText.list(names),at,new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
             d.dismiss();
-            if(which==0)soundEngine=w;else if(which==2){beepSound=w;if(beep!=null)beep.play(mix(),w,beepVol/100f);}
-            else if(which==3)SpeedChime.kmh=SpeedChime.KMH[w];
-            else if(which==5){if(w!=EngineSound.yieldMode){EngineSound.yieldMode=w;if(sound!=null)sound.play(-1);}}   // read when the thread starts: the next tick starts it again
-            else if(which==6)EngineSound.boostLevel=w;
-            else{SpeedChime.sound=w;if(beep!=null)beep.playChime(mix(),w,fxVol/100f);}
-            if(sound!=null)sound.voice(soundEngine);saveSound(ui());syncSoundState();invalidate();}})
+            if(action==SoundPane.BEEP_SOUND){beepSound=w;beep.play(mix(),w,beepVol/100f);}
+            else if(action==SoundPane.BEEP_RPM+1)beepRpm=ShiftGuide.Beep.MIN_RPM+w*ShiftGuide.Beep.STEP;
+            else if(action==SoundPane.DOWN_SCOPE)downScope=w-1;
+            else if(action>=SoundPane.DOWN_SOUND&&action<SoundPane.DOWN_SOUND+3){
+                downSounds[action-SoundPane.DOWN_SOUND]=w-1;if(w>0)beep.play(mix(),w-1,beepVol/100f);
+            }else if(action==SoundPane.YIELD){if(w!=EngineSound.yieldMode){EngineSound.yieldMode=w;sound.play(-1);}}
+            else if(action==SoundPane.BOOST)EngineSound.boostLevel=w;
+            else if(action==SoundPane.CHIME_SOUND){SpeedChime.sound=w;beep.playChime(mix(),w,fxVol/100f);}
+            applySound();}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
     private void floatAction(int a){
@@ -1909,7 +1985,7 @@ public final class VehicleDash extends View implements Runnable {
     public static boolean rearCamera(){return DATA.rearCamera();}
     public static boolean factoryCamera(){return DATA.factoryView();}
     /** Keeps feeding this drive's runs while only the floating window is up. */
-    public static void floatTick(){feedStats(SystemClock.elapsedRealtime());VehicleDash d=current.get();soundTick(d!=null&&d.resumed);}
+    public static void floatTick(){feedStats(SystemClock.elapsedRealtime());soundTick();}
     /** The floating window went away: the engine sound stops with it unless the dashboard is back. */
-    public static void floatGone(){floatUp=false;VehicleDash d=current.get();soundTick(d!=null&&d.resumed);}
+    public static void floatGone(){floatUp=false;soundTick();}
 }

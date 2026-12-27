@@ -19,7 +19,12 @@ public final class SpeedChimeTest {
         check(c.due(105,10+5*p),"at the speed again: due");
         check(!c.due(Float.NaN,10+6*p),"unknown speed: quiet");
         check(SpeedChime.NAMES.length==SpeedChime.PERIOD_MS.length,"a period per sound");
-        check(SpeedChime.next(0)==100&&SpeedChime.next(105)==110&&SpeedChime.next(120)==0&&SpeedChime.next(7)==0,"speed cycle: off, 100, 105, 110, 120, off");
+        check(SpeedChime.step(0,0)==105&&SpeedChime.step(110,0)==0,"label: off <-> 105");
+        check(SpeedChime.step(105,2)==110&&SpeedChime.step(105,1)==100,"− / + 5 km/h");
+        check(SpeedChime.step(0,2)==50&&SpeedChime.step(50,1)==0&&SpeedChime.step(0,1)==0,"+ from off starts at 50, − under 50 is off");
+        check(SpeedChime.step(250,2)==250&&SpeedChime.step(245,2)==250,"tops out at 250 km/h");
+        for(int old:new int[]{100,105,110,120})check(SpeedChime.clean(old)==old,"old setting "+old+" still valid");
+        check(SpeedChime.clean(-3)==0&&SpeedChime.clean(999)==250&&SpeedChime.clean(7)==50,"stored junk made valid");
         System.out.println("PASS "+checks+" speed chime checks");
     }
 }

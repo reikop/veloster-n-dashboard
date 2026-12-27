@@ -12,7 +12,8 @@ STUBS = {
     **ENGINE_STUBS,
     'android/content/Context.java': '''package android.content;
 public class Context {
- public java.io.File getFilesDir(){throw new AssertionError("no engine pack needed");}
+ public Context getAssets(){throw new AssertionError("no engine needed");}
+ public java.io.InputStream open(String name){throw new AssertionError("no engine needed");}
  public Context getApplicationContext(){return this;}
  public String getPackageName(){return "demo";}
  public Context getResources(){return this;}
@@ -55,6 +56,10 @@ public class DoorSound {
   java.lang.reflect.Field f=obj.getClass().getDeclaredField(key);
   f.setAccessible(true);return f.get(obj);
  }
+ static short[] queued(EngineSound engine)throws Exception{
+  Object clip=((java.util.concurrent.atomic.AtomicReference<?>)field(engine,"beep")).get();
+  return clip==null?null:(short[])field(clip,"pcm");
+ }
  static void idle(ShiftBeep b)throws Exception{
   long until=System.nanoTime()+2000000000L;
   while((Boolean)field(b,"busy")&&System.nanoTime()<until)Thread.sleep(1);
@@ -81,15 +86,17 @@ public class DoorSound {
   for(int cue=ShiftBeep.LATCH;cue<=ShiftBeep.REVERSE;cue++){
    EngineSound engine=new EngineSound(ctx,null);
    b.playCassette(engine,cue,.7f);
-   short[] pcm=(short[])field(engine,"beepMix");
+   short[] pcm=queued(engine);
    check(pcm!=null);
    if(cue>=ShiftBeep.EJECT)check(Math.abs(1000*peak(pcm)/11025-offsets[cue-ShiftBeep.EJECT])<40);
    b.play(engine,1,.7f);
    b.playCassette(engine,cue,.7f);
-   check(field(engine,"beepMix")==ShiftBeep.pcmMix(1)); // never replace an alert
+   check(!b.playChime(engine,0,.7f));
+   check(queued(engine)==ShiftBeep.pcmMix(1)); // never replace an alert
   }
   b.playCassette(null,ShiftBeep.REVERSE,0);
   b.playCassette(null,ShiftBeep.INSERT,0);
+  check(!b.play(null,0,0)&&!b.playChime(null,1,0));
   check(AudioTrack.created==0&&MicomAudioManager.created==0);
   // The music source must never be displaced by a built-in alarm, including for keys.
   int channel=MicomAudioManager.allocated;
@@ -135,6 +142,14 @@ public class DoorSound {
    idle(b);check(MicomAudioManager.ends.get(ends+1)==0x41);
    MicomAudioManager.allowAlarm=false;
   }
+  MicomAudioManager.allowAlarm=true;
+  b.play(null,1,3);
+  AudioTrack loud=next();
+  short[] original=ShiftBeep.pcm(1);
+  check(loud.volume==1&&loud.pcm!=original);
+  for(int i=0;i<original.length;i++)
+   check(loud.pcm[i]==(short)Math.round(ShiftGuide.Beep.soft(original[i]/32767f*3)*32767));
+  idle(b);
  }
 }'''
 }
@@ -145,7 +160,7 @@ class CassetteSoundTest(unittest.TestCase):
         java, javac = java_tools()
         with tempfile.TemporaryDirectory(prefix='vn-cassette-') as tmp:
             src = [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in
-                   ('ShiftBeep', 'EngineAudioRoute', 'SoundYield', 'EngineSound', 'RecordedEngine', 'EngineSamplePack')]
+                   ('ShiftBeep', 'ShiftGuide', 'VehicleProfile', 'EngineAudioRoute', 'SoundYield', 'EngineSound', 'RpmProjection', 'EngineSynth', 'SoundSettings', 'SourceTone', 'RevPreview', 'ExhaustEngine', 'LoopEngine', 'EngineSamplePack')]
             for name, body in STUBS.items():
                 path = Path(tmp) / name
                 path.parent.mkdir(parents=True, exist_ok=True)

@@ -7,8 +7,9 @@ package com.veloster.vehicle;
  * AE86's every 1.15 s, as measured). No Android: host-tested.
  */
 public final class SpeedChime {
-    /** The speed choices, km/h; 0 = off. 105 is the old Japanese limit the original chime was set to. */
-    public static final int[] KMH={0,100,105,110,120};
+    /** The speed, km/h: 0 = off, else MIN..MAX in STEP with − / + (2026-12-01: the owner wanted up to 250; it used to
+     *  cycle 0, 100, 105, 110, 120, still valid). The row's label toggles off / DEFAULT, the old Japanese limit. */
+    public static final int MIN=50,MAX=250,STEP=5,DEFAULT=105;
     /** The sounds (ShiftBeep.CHIMES order) and how often each rings, ms. */
     public static final String[] NAMES={"AE86 킨콘","GR86 삐삐삐","기계식 종","딩","유리 톡톡","전자 부저"};
     public static final long[] PERIOD_MS={1150,2100,2000,2000,2000,2000};
@@ -25,6 +26,13 @@ public final class SpeedChime {
     }
     /** The ring asked for by due() actually played (a sound still playing makes the next frame try again). */
     public void rang(long now){last=now;}
-    /** The next speed choice after the current one (a tap on the settings row). */
-    public static int next(int current){for(int i=0;i<KMH.length;i++)if(KMH[i]==current)return KMH[(i+1)%KMH.length];return KMH[0];}
+    /** A stored speed made valid: off, or MIN..MAX. */
+    public static int clean(int v){return v<=0?0:Math.max(MIN,Math.min(MAX,v));}
+    /** The settings row: zone 1 = −, 2 = +, 0 = the label (off / DEFAULT). − under MIN turns it off, + from off starts at MIN. */
+    public static int step(int current,int zone){
+        int v=clean(current);
+        if(zone==0)return v>0?0:DEFAULT;
+        if(zone==1)return v-STEP<MIN?0:v-STEP;
+        return v<=0?MIN:Math.min(MAX,v+STEP);
+    }
 }
