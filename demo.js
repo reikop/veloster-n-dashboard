@@ -17,7 +17,7 @@
   const params = new URLSearchParams(location.search);
   // Public screen order. Each file is a capture of the corresponding app renderer.
   const clips = [
-    ['overview', '속도와 엔진 회전수, 온도와 타이어를 비교하세요. 중립 정차 중 룸미러로 후방 창을 여세요. 주차 브레이크 상태는 상관없습니다.'],
+    ['overview', '속도와 엔진 회전수, 온도와 타이어를 비교하세요. 주행 중에도 룸미러로 후방 창을 여세요. 데모는 창 크기와 조작을 보여 줍니다.'],
     ['f1', '목표 RPM에 다가가면 핸들 위쪽의 변속 표시등이 차례로 켜집니다.'],
     ['gauges', '엔진 회전수와 속도, 배터리 전압을 세 개의 원형 게이지로 읽어 보세요.'],
     [
@@ -142,7 +142,7 @@
     if (!video.paused) frame = requestAnimationFrame(tick);
   }
   // The video is an older synthetic drive. Show the current right-hand controls
-  // only on layouts that have a header. The parked example never opens a camera.
+  // only on layouts that have a header. The size example never opens a camera.
   const rear = byId('rear-demo'), mirror = byId('demo-mirror'), rearWindow = byId('demo-window');
   const rearToggle = byId('demo-rear-toggle');
   let rearSize = 0, drag = null;
@@ -159,7 +159,6 @@
     rearSize = size;
     drag = null;
     rearWindow.hidden = !size;
-    rear.classList.toggle('parked', !!size);
     mirror.setAttribute('aria-expanded', String(!!size));
     rearToggle.textContent = size ? '다음 크기 · ' + size + ' / 3' : '후방 창 크기 체험';
     if (size) {
@@ -196,7 +195,7 @@
     mirror.focus({ preventScroll: true });
   };
   function sync() {
-    const running = playing && !rearSize && !seeking && visible && !document.hidden && !viewer.open;
+    const running = playing && !seeking && visible && !document.hidden && !viewer.open;
     if (running) {
       video.play().catch((error) => {
         if (error.name !== 'AbortError') {
@@ -205,10 +204,10 @@
         }
       });
     } else video.pause();
-    player.classList.toggle('paused', !playing || !!rearSize);
-    pause.title = rearSize ? '체험 닫고 재생' : playing ? '일시정지' : '재생';
+    player.classList.toggle('paused', !playing);
+    pause.title = playing ? '일시정지' : '재생';
     pause.setAttribute('aria-label', pause.title);
-    pause.firstElementChild.innerHTML = icon(playing && !rearSize ? 'pause' : 'play');
+    pause.firstElementChild.innerHTML = icon(playing ? 'pause' : 'play');
   }
   video.onplaying = () => {
     cancelAnimationFrame(frame);
@@ -229,7 +228,6 @@
     sync();
   };
   function seek(t, play = false) {
-    if (rearSize) showRear(0);
     if (video.readyState >= 1) video.currentTime = t;
     else pending = t;
     update();
@@ -267,7 +265,7 @@
     scenes.hidden = mode !== 11;
     apex.hidden = mode !== 22;
     note.textContent = normalNote;
-    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'car-audio' ? '?v=1.20.14' : clip === 'namp' ? '?v=1.20.10' : '');
+    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'car-audio' ? '?v=1.20.15' : clip === 'namp' ? '?v=1.20.10' : '');
     if (video.getAttribute('src') !== source) {
       cancelAnimationFrame(frame);
       pending = t;
@@ -292,7 +290,6 @@
     if (!on) expand.focus({ preventScroll: true });
   }
   pause.onclick = () => {
-    if (rearSize) { playing = true; showRear(0); return; }
     playing = !playing;
     sync();
   };
