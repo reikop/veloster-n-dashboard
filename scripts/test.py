@@ -47,6 +47,8 @@ def main():
     sources += [ROOT / "apps/hub/src/com/veloster/carplayhub/usb/UsbBundle.java"]
     # 휴대폰 OTA: rebuilding the new APK from the installed one with only the changed ranges fetched.
     sources += [ROOT / "pan/src/ApkDelta.java", ROOT / "pan/src/ReleaseFile.java", ROOT / "apps/hub/src/com/veloster/carplayhub/usb/UsbUpdateKey.java"]
+    sources += [ROOT / "pan/src" / (name + ".java") for name in ("ReleaseHttp","ReleaseNotes","InternetUsage","InstallOrder")]
+    sources.append(ROOT / "pan/tests/OtaCheck.java")
     # 내비 패치: the patch maker and the V1 signer, with dexlib2 (third_party/dexlib2)
     sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "NaviMapPatch", "ApkV1Signer", "ManifestVersion", "BluetoothPatcher", "ArscBools", "QrCode", "DiagReport")]
     sources += [ROOT / "webapp/src/LocalQr.java"]   # DiagReportTest compares the two QR encoders
@@ -59,6 +61,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="vn-public-tests-") as temporary:
         subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary,
                         *map(str, sources)], check=True)
+        subprocess.run([str(java), "-ea", "-cp", temporary, "com.veloster.dashboard.OtaCheck",
+                        str(ROOT / "pan/tests/release-1.18.1-prefix.b64")], check=True)
         for test in tests:
             head = test.read_text(encoding="utf-8").lstrip()
             pkg = head.split(";", 1)[0].split()[1] + "." if head.startswith("package ") else ""
