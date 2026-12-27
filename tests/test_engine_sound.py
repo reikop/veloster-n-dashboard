@@ -69,6 +69,7 @@ import android.os.ServiceManager;
 public class MicomAudioManager {
  public static final java.util.List<Integer> starts=new java.util.concurrent.CopyOnWriteArrayList<Integer>();
  public static final java.util.List<Integer> ends=new java.util.concurrent.CopyOnWriteArrayList<Integer>();
+ public static boolean ignorePosition,resetPosition,missingPosition;
  public static boolean allowAlarm,allow=true,dropSettings,denyGroup,resetOnStart,badIdentity;
  public static int allocated=0x44,created,configured,mainSource=15,mainVolume=17;
  public static StreamTypeParameter state;
@@ -84,6 +85,7 @@ public class MicomAudioManager {
  public void setStreamTypeParameter(int type,StreamTypeParameter p){
   if(type<0x44||type!=allocated)throw new AssertionError("do not modify a built-in source");
   configured++;if(!dropSettings)state=p.copy();
+  if(ignorePosition)state.position=-1;
  }
  public boolean setStreamTypeVolumeGroup(int type,int group){
   if(type!=allocated||group!=0x26)throw new AssertionError("V141 voice group, not Gen5W 0x27");
@@ -92,7 +94,9 @@ public class MicomAudioManager {
  public boolean startAudio(int type){
   starts.add(type);if(allowAlarm&&type==0x41)return true;
   if(type!=allocated)throw new AssertionError("no built-in navigation/alarm/music fallback");
-  if(!allow)return false;if(resetOnStart)state.priority=1;event(true,type);return true;
+  if(state.name.endsWith(".engineRear")&&state.position!=4)throw new AssertionError("position required before startAudio");
+  if(!allow)return false;if(resetOnStart)state.priority=1;if(resetPosition)state.position=-1;
+  event(true,type);return true;
  }
  public boolean endAudio(int type){
   if(allowAlarm&&type==0x41){ends.add(type);return true;}
@@ -112,6 +116,8 @@ public class StreamTypeParameter {
  public String getName(){return name;}public int getChannel(){return channel;}public int getType(){return type;}
  public int getTypeGroup(){return group;}public int getVolumeGroup(){return volumeGroup;}
  public int getSoundPriority(){return priority;}public boolean isMuteMain(){return muteMain;}
+ public int getSoundPosition(){if(MicomAudioManager.missingPosition)throw new NoSuchMethodError();return position;}
+ public void setSoundPosition(int p){if(MicomAudioManager.missingPosition)throw new NoSuchMethodError();position=p;}
  public void setSoundPriority(int p){priority=p;}public void setMuteMain(boolean m){muteMain=m;}
 }''',
     'com/veloster/vehicle/PitRenderer.java': 'package com.veloster.vehicle; public class PitRenderer {}',
@@ -136,6 +142,7 @@ public class EngineSoundRuntime {
   AudioTrack.tracks.clear();AudioTrack.nativeFloor=512;AudioTrack.refuseSmall=false;android.util.Log.engineStart="";
   MicomAudioManager.starts.clear();MicomAudioManager.ends.clear();MicomAudioManager.allow=true;
   MicomAudioManager.dropSettings=MicomAudioManager.denyGroup=MicomAudioManager.resetOnStart=MicomAudioManager.badIdentity=false;
+  MicomAudioManager.ignorePosition=MicomAudioManager.resetPosition=MicomAudioManager.missingPosition=false;
   MicomAudioManager.allocated=0x44;MicomAudioManager.created=MicomAudioManager.configured=0;MicomAudioManager.state=null;
   check(MicomAudioManager.mainSource==15&&MicomAudioManager.mainVolume==17,"music source/volume preserved");
   ServiceManager.available=true;SystemClock.now+=10000;
@@ -231,7 +238,7 @@ public class EngineSoundRuntime {
   check(MicomAudioManager.ends.size()==1,"bad post-start settings close a confirmed own start");
  }
  static void lostIdentity()throws Exception{
-  reset();EngineAudioRoute r=EngineAudioRoute.prepare(new Context());check(r!=null&&r.start(),"route opened");
+  reset();EngineAudioRoute r=EngineAudioRoute.prepare(new Context(),false);check(r!=null&&r.start(),"route opened");
   MicomAudioManager.badIdentity=true;r.close();
   check(MicomAudioManager.ends.isEmpty(),"changed owner is never closed");music();cases++;
  }
@@ -275,6 +282,50 @@ public class EngineSoundRuntime {
    closed(sound,t);
   }
  }
+ static void speakerChange()throws Exception{
+  for(boolean preview:new boolean[]{false,true}){
+   reset();Telemetry data=new Telemetry();data.fresh=!preview;RevPreview.held=preview;
+   EngineSound sound=new EngineSound(new Context(),data);
+   SoundSettings cfg=new SoundSettings();if(preview)cfg.engine=SoundSettings.CALM;
+   sound.configure(cfg);check(AudioTrack.tracks.isEmpty(),"settings alone never enable the engine");
+   sound.play(0);AudioTrack original=track();block(original);
+   check(audible(next(original,50)),"active original route");
+   check(sound.canMix()&&MicomAudioManager.state.name.endsWith(".engine"),"normal engine can mix alerts");
+   AudioTrack.current=null;cfg.rearOnly=true;sound.configure(cfg);
+   AudioTrack rear=track();block(rear);
+   check(original.released&&MicomAudioManager.ends.size()==1,"release original before opening rear");
+   check(MicomAudioManager.state.name.endsWith(".engineRear")&&MicomAudioManager.state.position==4,"dedicated rear position");
+   check(!sound.canMix()&&!sound.rearUnavailable(),"keep alerts separate");
+   check(audible(next(rear,50)),"rear PCM during live playback and preview");
+   sound.configure(cfg);check(AudioTrack.tracks.size()==2,"same speaker selection keeps playing");
+   AudioTrack.current=null;cfg.reset();sound.configure(cfg);
+   AudioTrack normal=track();block(normal);
+   check(rear.released&&sound.canMix()&&MicomAudioManager.state.position==-1,"reset returns to firmware position");
+   check(MicomAudioManager.state.name.endsWith(".engine")&&audible(next(normal,50)),"normal path resumes");
+   RevPreview.held=false;closed(sound,normal);
+   check(MicomAudioManager.starts.size()==3&&MicomAudioManager.ends.size()==3,"balanced starts and ends");
+  }
+ }
+ static void speakerFailures()throws Exception{
+  for(int fault=0;fault<3;fault++){
+   reset();MicomAudioManager.ignorePosition=fault==0;MicomAudioManager.resetPosition=fault==1;MicomAudioManager.missingPosition=fault==2;
+   EngineSound sound=new EngineSound(new Context(),new Telemetry());SoundSettings cfg=new SoundSettings();
+   cfg.rearOnly=true;sound.configure(cfg);sound.play(0);
+   if(fault==1){
+    AudioTrack t=track();block(t);t.next.release();
+   }
+   long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(2);
+   while(!sound.rearUnavailable()&&System.nanoTime()<until)Thread.sleep(1);
+   check(sound.rearUnavailable()&&!sound.canMix(),"report rejected rear route");
+   if(fault==1)check(AudioTrack.current.blocks.isEmpty(),"no PCM on reset route");
+   int starts=fault==1?1:0;
+   check(MicomAudioManager.starts.size()==starts&&MicomAudioManager.ends.size()==starts,"no fallback to front or music");
+   AudioTrack.current=null;cfg.rearOnly=false;sound.configure(cfg);
+   AudioTrack normal=track();block(normal);
+   check(audible(next(normal,50))&&sound.canMix()&&!sound.rearUnavailable(),"default recovers without position API");
+   closed(sound,normal);
+  }
+ }
  static void preview()throws Exception{
   reset();Telemetry data=new Telemetry();data.fresh=false;data.speed=0;RevPreview.held=true;
   EngineSound sound=new EngineSound(new Context(),data);sound.play(0);AudioTrack t=track();block(t);
@@ -289,7 +340,7 @@ public class EngineSoundRuntime {
  public static void main(String[] args)throws Exception{
   try{
    defaultRoute();foreignNavigation();refused(true);refused(false);idleAndReverse();optionalYield();
-   navigationAlongside();configurationFailures();changedDuringStart();lostIdentity();bufferCompatibility();engineBank();preview();shiftMix();
+   navigationAlongside();configurationFailures();changedDuringStart();lostIdentity();bufferCompatibility();engineBank();preview();shiftMix();speakerChange();speakerFailures();
   }catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine audio lifecycle cases");
  }
@@ -316,7 +367,7 @@ class EngineSoundTests(unittest.TestCase):
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineSoundRuntime'],
                                     cwd=ROOT, capture_output=True, text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 36 engine audio lifecycle cases', result.stdout)
+            self.assertIn('PASS 41 engine audio lifecycle cases', result.stdout)
 
 
 if __name__ == '__main__':

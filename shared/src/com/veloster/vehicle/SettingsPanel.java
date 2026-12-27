@@ -209,7 +209,7 @@ public final class SettingsPanel {
         /** 주행 모드: accent follows the mode, the mode opens its screen, the screen per mode (-1 원래 화면), the mode now (-1 none). */
         public boolean modeColor,modeScreen,tyreTemperature;public String tyreStatus="";
         /** 사운드: switches, voices and volumes (percent). */
-        public boolean engineOn,beepOn,floatEngine,floatBeep;
+        public boolean engineOn,beepOn,floatEngine,floatBeep,rearUnavailable;
         public int shiftTarget=ShiftGuide.DEFAULT,beepRpm=ShiftGuide.Beep.FOLLOW;
         public int soundTab,yield,boost,beep,beepVol=70,chimeKmh,chime,fxVol=70,downScope=-1;
         public int[] downSounds={0,5,6};

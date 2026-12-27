@@ -10,7 +10,7 @@ final class SoundPane {
         VOICE=1110,EXHAUST=1122,ADJUST=1126,BASS=1156,LOUD=1159,YIELD=1160,BOOST=1161,
         BEEP=1162,BEEP_SOUND=1164,BEEP_VOL=1165,FLOAT_BEEP=1168,DOWN_SCOPE=1169,DOWN_SOUND=1170,
         CHIME=1173,CHIME_SOUND=1176,FX_VOL=1177,TEST_BEEP=1180,TEST_CHIME=1181,
-        BEEP_RPM=1182,FOLLOW=1185,MANUAL=1186;
+        BEEP_RPM=1182,FOLLOW=1185,MANUAL=1186,SPEAKERS=1187;
     static final int ALERTS=0,ENGINES=1,TUNING=2;
     private static final String[] TABS={"변속음·차임","엔진 사운드","소리 조절"};
     private static final int LEFT=180,RIGHT=490,W=292,H=38;
@@ -95,7 +95,14 @@ final class SoundPane {
     }
     private void tuning(){
         SoundSettings a=s.tuning;
-        if(canvas!=null)panel.fitted(canvas,t(SoundSettings.ENGINES[a.tile()]),LEFT+2,top(0)+24,16,W-4,BLUE);
+        if(canvas!=null){
+            if(a.rearOnly&&s.rearUnavailable){
+                panel.fitted(canvas,t("후방 출력 불가 · 기본을 선택하세요"),LEFT+2,top(0)+24,15,W-4,0xffffbb73);
+            }else{
+                panel.fitted(canvas,t(SoundSettings.ENGINES[a.tile()]),LEFT+2,top(0)+24,16,145,BLUE);
+                panel.fitted(canvas,t("숫자를 누르면 초기화"),LEFT+168,top(0)+24,13,W-170,MUTED);
+            }
+        }
         cell(RESET,t("소리 조절 초기화"),RIGHT,top(0),W,false);
         for(int k=0;k<a.values.length;k++){
             int col=k<5?LEFT:RIGHT,row=1+k%5;
@@ -108,6 +115,8 @@ final class SoundPane {
         }
         cell(LOUD,t("음악 중 크게")+(a.loud?"  ON":"  OFF"),RIGHT,top(6),W,a.loud);
         preview(LEFT);
-        if(canvas!=null)panel.fitted(canvas,t("수치를 누르면 기본값으로 돌아갑니다"),RIGHT+2,top(7)+24,13,W-4,MUTED);
+        label(RIGHT,7,"배기음 위치");
+        cell(SPEAKERS,t("기본"),RIGHT+96,top(7),95,!a.rearOnly);
+        cell(SPEAKERS+1,t("후방만"),RIGHT+197,top(7),95,a.rearOnly);
     }
 }

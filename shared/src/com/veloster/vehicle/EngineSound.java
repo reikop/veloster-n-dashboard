@@ -43,9 +43,23 @@ final class EngineSound implements Runnable {
     }
     private final AtomicReference<Beep> beep=new AtomicReference<Beep>();
     private volatile Thread playing;
-    boolean canMix(){Thread t=playing;return t!=null&&t==thread;}
+    private volatile boolean rearOnly;
+    // Alerts and cassette effects have their own playback paths. Never fold them into rear-only PCM.
+    boolean canMix(){Thread t=playing;return !rearOnly&&t!=null&&t==thread;}
+    boolean rearUnavailable(){
+        Thread t=thread;
+        return rearOnly&&route==0&&t!=null&&t.getState()==Thread.State.TERMINATED;
+    }
     EngineSound(Context context,Telemetry data){this.context=context;this.data=data;}
-    void configure(SoundSettings settings){voice=new SoundSettings.Voice(settings);}
+    synchronized void configure(SoundSettings settings){
+        voice=new SoundSettings.Voice(settings);
+        if(rearOnly==settings.rearOnly)return;
+        // Speaker position takes effect at startAudio, including during a live preview.
+        boolean restart=route==0;
+        if(restart)play(-1);
+        rearOnly=settings.rearOnly;
+        if(restart)play(0);
+    }
     void mixBeep(short[] pcm,float gain){beep.set(new Beep(pcm,gain,true));}
     boolean mixChime(short[] pcm,float gain){
         Beep old=beep.get();
@@ -88,7 +102,7 @@ final class EngineSound implements Runnable {
             SoundSettings.Voice applied=null;
             SourceTone tone=null;
             if(r==0){
-                mix=EngineAudioRoute.prepare(context);if(mix==null)return;
+                mix=EngineAudioRoute.prepare(context,rearOnly);if(mix==null)return;
                 router=mix.router();micom=mix.type();
             }
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
@@ -111,7 +125,7 @@ final class EngineSound implements Runnable {
                 else{router=micom>=0?newRouter(context):null;if(router==null)open=true;}
             }
             track.play();playing=Thread.currentThread();
-            android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+ROUTE_STREAM[r]+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B frames "+frames+" ahead "+aheadMs+" ms");
+            android.util.Log.i("VehicleDash","Engine sound on: route "+r+" rearOnly "+rearOnly+" stream "+ROUTE_STREAM[r]+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B frames "+frames+" ahead "+aheadMs+" ms");
             float[] f=new float[blk];short[] pcm=new short[blk];
             long cost=0;int made=0;   // the player's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             while(thread==Thread.currentThread()){

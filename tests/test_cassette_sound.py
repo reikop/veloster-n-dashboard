@@ -104,7 +104,7 @@ public class DoorSound {
    b.playCassette(null,cue,.7f);
    AudioTrack t=next();
    check(t.stream==5&&t.volume==.7f);
-   check("demo.cassette".equals(MicomAudioManager.state.name));
+   check("demo.cassette".equals(MicomAudioManager.state.name)&&MicomAudioManager.state.position==-1);
    check(MicomAudioManager.state.priority==3&&!MicomAudioManager.state.muteMain);
    check(MicomAudioManager.starts.size()==cue&&MicomAudioManager.starts.get(cue-1)==channel);
    if(cue>=ShiftBeep.EJECT)check(Math.abs(1000*peak(t.pcm)/22050-offsets[cue-ShiftBeep.EJECT])<40);

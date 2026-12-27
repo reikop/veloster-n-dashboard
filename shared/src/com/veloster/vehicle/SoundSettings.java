@@ -20,7 +20,7 @@ public final class SoundSettings {
     static final int[] BASS_HZ={225,200,175,150,135,120,105,90,75,60,30};
     static final int BASS_DEFAULT=3;
     int engine,exhaust,bass=BASS_DEFAULT;
-    boolean loud=true;
+    boolean loud=true,rearOnly;
     final int[] values=DEFAULT.clone();
 
     static int engineAt(int tile){return tile==ENGINES.length-1?CALM:tile;}
@@ -34,6 +34,7 @@ public final class SoundSettings {
         int saved=get(prefs,"engine_sound_engine",0);
         if(saved==CALM||saved>=0&&saved<EngineSynth.engines())s.engine=saved;
         s.exhaust=clamp(get(prefs,"engine_sound_exhaust",0),0,EXHAUSTS.length-1);
+        s.rearOnly=Boolean.TRUE.equals(prefs.get("engine_sound_rear_only"));
         s.loud=!Boolean.FALSE.equals(prefs.get("engine_sound_loud"));
         int hz=clamp(get(prefs,"engine_sound_hpf",BASS_HZ[BASS_DEFAULT]),30,225);
         for(int i=0;i<BASS_HZ.length;i++)if(Math.abs(hz-BASS_HZ[i])<Math.abs(hz-BASS_HZ[s.bass]))s.bass=i;
@@ -47,7 +48,7 @@ public final class SoundSettings {
     void step(int k,int zone){
         if(used(k))values[k]=zone==1?DEFAULT[k]:clamp(values[k]+(zone==0?-10:10),MIN[k],MAX[k]);
     }
-    void reset(){System.arraycopy(DEFAULT,0,values,0,values.length);exhaust=0;bass=BASS_DEFAULT;loud=true;}
+    void reset(){System.arraycopy(DEFAULT,0,values,0,values.length);exhaust=0;bass=BASS_DEFAULT;loud=true;rearOnly=false;}
     /** Snapshot on the UI thread. The audio worker reads a complete set at a block boundary. */
     static final class Voice {
         final EngineSynth.Voice voice;

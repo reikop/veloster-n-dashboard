@@ -9,12 +9,16 @@ final class EngineAudioRoute {
     static final int PCM_STREAM=5; // STREAM_NOTIFICATION, independent of the selected music source
     private static final int CHANNEL=4,REQUEST_TYPE=1000,TYPE=0x3c,GROUP=0x32;
     private static final int VOICE_VOLUME=0x26,PRIORITY_SAME=3; // V141; Gen5W's voice volume group differs
+    // V141 startAudioImplTTS maps POSITION_REAR to mode 4 on the allocated TTS channel.
+    private static final int POSITION_REAR=4;
+    private final boolean rearOnly;
     private final MicomAudioManager manager;
     private final String owner;
     private final int type;
     private boolean refused;
 
-    private EngineAudioRoute(Context context,String client){
+    private EngineAudioRoute(Context context,String client,boolean rearOnly){
+        this.rearOnly=rearOnly;
         manager=new MicomAudioManager(context);
         owner=context.getPackageName()+"."+client;
         type=manager.createStreamType(owner,CHANNEL,REQUEST_TYPE);
@@ -23,21 +27,22 @@ final class EngineAudioRoute {
         StreamTypeParameter p=parameters();
         p.setSoundPriority(PRIORITY_SAME);
         p.setMuteMain(false);
+        if(rearOnly)p.setSoundPosition(POSITION_REAR);
         manager.setStreamTypeParameter(type,p);
         if(!manager.setStreamTypeVolumeGroup(type,VOICE_VOLUME)||!configured(parameters()))
             throw new IllegalStateException("Audio mix settings were not accepted");
-        // Keep the firmware's speaker position and every global/source volume unchanged.
     }
 
-    static EngineAudioRoute prepare(Context context){
-        return prepare(context,"engine");
+    static EngineAudioRoute prepare(Context context,boolean rearOnly){
+        // MICOM can reuse parameters by client ID. Leave the normal engine and cassette clients untouched.
+        return prepare(context,rearOnly?"engineRear":"engine",rearOnly);
     }
     // A short effect can finish after the user enables engine sound. It must only close its own route.
     static EngineAudioRoute prepareCassette(Context context){
-        return prepare(context,"cassette");
+        return prepare(context,"cassette",false);
     }
-    private static EngineAudioRoute prepare(Context context,String client){
-        try{return new EngineAudioRoute(context,client);}
+    private static EngineAudioRoute prepare(Context context,String client,boolean rearOnly){
+        try{return new EngineAudioRoute(context,client,rearOnly);}
         catch(RuntimeException|LinkageError e){
             android.util.Log.w("VehicleDash",client+": private mix unavailable",e);return null;
         }
@@ -53,7 +58,8 @@ final class EngineAudioRoute {
         return p;
     }
     private boolean configured(StreamTypeParameter p){
-        return p.getSoundPriority()==PRIORITY_SAME&&!p.isMuteMain()&&p.getVolumeGroup()==VOICE_VOLUME;
+        return p.getSoundPriority()==PRIORITY_SAME&&!p.isMuteMain()&&p.getVolumeGroup()==VOICE_VOLUME
+            &&(!rearOnly||p.getSoundPosition()==POSITION_REAR);
     }
     boolean start(){
         if(refused)return false;
