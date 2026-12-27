@@ -28,7 +28,6 @@ final class RearPip implements TextureView.SurfaceTextureListener {
         void released();
     }
     private static final String UNAVAILABLE="후방 영상을 사용할 수 없습니다";
-    private static final String STOP_IN_NEUTRAL="정차 후 기어를 중립에 놓아 주세요";
     private final Activity activity;
     private final Host host;
     private final FrameLayout parent,panel;
@@ -42,11 +41,10 @@ final class RearPip implements TextureView.SurfaceTextureListener {
     private long frame,started;
     private volatile boolean stopping;
     private SurfaceTexture texture;
-    // Camera and subscriptions belong to the camera looper. UI removal waits for release.
+    // Camera and factory state queries belong to the camera looper. UI removal waits for release.
     private Camera camera;
     private RearPipInput input;
     private boolean preview;
-    private long requested;
 
     RearPip(Activity a,Host owner){
         activity=a;host=owner;
@@ -161,31 +159,20 @@ final class RearPip implements TextureView.SurfaceTextureListener {
     private final Runnable check=new Runnable(){public void run(){
         if(stopping)return;
         try{
-            if(input==null){
-                requested=SystemClock.elapsedRealtime();
-                input=new RearPipInput(activity.getApplicationContext(),new Runnable(){
-                    public void run(){stop(STOP_IN_NEUTRAL);}
-                });
-                input.listen();
-            }
-            if(!input.ready()){
-                if(SystemClock.elapsedRealtime()-requested>=1200)stop(UNAVAILABLE);
-                else worker.postDelayed(this,40);
-                return;
-            }
-            if(!safe()){stop(STOP_IN_NEUTRAL);return;}
+            if(input==null)input=new RearPipInput();
+            if(!safe()){stop(preview?null:UNAVAILABLE);return;}
             if(camera==null){
                 Camera.CameraInfo info=new Camera.CameraInfo();
                 Camera.getCameraInfo(0,info);
                 if(info.facing!=Camera.CameraInfo.CAMERA_FACING_BACK){stop(UNAVAILABLE);return;}
                 camera=Camera.open(0);
                 if(camera==null){stop(UNAVAILABLE);return;}
-                if(!safe()){stop(STOP_IN_NEUTRAL);return;}
+                if(!safe()){stop(UNAVAILABLE);return;}
                 camera.setErrorCallback(new Camera.ErrorCallback(){
                     public void onError(int error,Camera source){stop(UNAVAILABLE);}
                 });
                 camera.setPreviewTexture(texture);
-                if(!safe()){stop(STOP_IN_NEUTRAL);return;}
+                if(!safe()){stop(UNAVAILABLE);return;}
                 camera.startPreview();
                 preview=true;
             }
@@ -213,10 +200,7 @@ final class RearPip implements TextureView.SurfaceTextureListener {
                 try{camera.release();}catch(RuntimeException e){Log.w("DashboardRear","Release",e);}
                 camera=null;
             }
-            if(input!=null){
-                try{input.release();}catch(RuntimeException e){Log.w("DashboardRear","Listener",e);}
-                input=null;
-            }
+            input=null;
             thread.quit();
             ui.post(new Runnable(){public void run(){
                 video.setSurfaceTextureListener(null);

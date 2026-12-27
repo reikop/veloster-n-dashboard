@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.carplayhub" android:versionCode="52" android:versionName="1.20.14">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.carplayhub" android:versionCode="53" android:versionName="1.20.15">
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
