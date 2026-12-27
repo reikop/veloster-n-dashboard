@@ -8,7 +8,7 @@ import com.hkmc.media.MicomAudioManager;
 /**
  * The direct engine follows the selected media source. The pipe uses EngineAudioRoute's rear
  * request. These are independent PCM outputs, not two requests on the single NAVI stack.
- * The AV bus feeds the factory sound field (including the rear), so keep this stem quiet.
+ * The AV bus follows the factory sound field, including the rear speakers.
  *
  * As on i30 PD, use a prefilled static track. A starving streaming track on the music mixer
  * can stall the other tracks. Never select a source, request focus or change a session/volume.
@@ -93,7 +93,7 @@ final class MusicEngineTrack {
             }
             for(int i=0;i<direct.length;i++){
                 double g=from+(to-from)*(i+1)/direct.length;
-                ring[write]=(short)Math.round(12000*direct[i]*g);
+                ring[write]=(short)Math.round(EngineSound.PCM_SCALE*direct[i]*g);
                 write=(write+1)&MASK;
             }
             // API 17 static writes replace the buffer from frame zero, including at wrap.

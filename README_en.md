@@ -143,7 +143,7 @@ Under **Tuning → Speakers**, tap **Preview engine** to compare the three setti
 
 - **Default** plays the engine and exhaust together on the normal route.
 - **Rear** requests the rear speakers for both sounds.
-- **Split** mixes the engine and turbo quietly with the selected music source and requests the rear speakers for exhaust resonance, pops and shift cracks. The engine follows the music speakers, so you may also hear it in the rear. Quiet stock+ adds a separate inline-four sound in sync with its exhaust loops.
+- **Split** mixes engine and turbo sounds into the selected music source at your **Engine volume** setting and requests the rear speakers for exhaust resonance, pops and shift cracks. The engine follows the music speakers, so you may also hear it in the rear. Quiet stock+ adds a separate inline-four sound in sync with its exhaust loops.
 
 Split needs a shareable music output, such as Bluetooth, USB, internal music, iPod, DMB or Android Auto. If the output is unavailable, including on radio or CarPlay, the screen indicates that both sounds use the rear route. Split resumes when a supported source becomes available. The app leaves your source, volume and fader settings unchanged. If the head unit rejects the rear request, engine sound stops and a message appears. Rear placement and uninterrupted music playback still need in-car testing. Select **Default** if the sound is silent or exhaust plays in front.
 

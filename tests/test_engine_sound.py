@@ -354,6 +354,21 @@ public class EngineSoundRuntime {
   cfg.speakers=SoundSettings.SPLIT;cfg.engine=SoundSettings.engineAt(tile);
   sound.configure(cfg);sound.play(0);return sound;
  }
+ static void splitLevel()throws Exception{
+  reset();
+  MusicEngineTrack engine=new MusicEngineTrack(new MicomAudioManager(new Context()));
+  check(engine.ready(1000),"media session opened");
+  float[] direct=new float[256];direct[0]=1;direct[1]=-.5f;direct[2]=.25f;
+  engine.put(direct,1,1);
+  short[] samples=AudioTrack.media.samples;
+  int at=0;while(at<samples.length&&samples[at]==0)at++;
+  check(at+2<samples.length&&samples[at]==32000&&samples[at+1]==-16000&&samples[at+2]==8000,
+        "split preserves full PCM scale, sign and level");
+  check(engine.ready(1023),"media session still available");
+  engine.put(direct,.5,.5);
+  check(AudioTrack.media.samples[at+256]==16000,"prompt ducking still applies once");
+  engine.close();music();cases++;
+ }
  static void splitBank()throws Exception{
   for(int tile=0;tile<SoundSettings.ENGINES.length;tile++){
    reset();EngineSound sound=split(new Telemetry(),tile);
@@ -430,7 +445,7 @@ public class EngineSoundRuntime {
  public static void main(String[] args)throws Exception{
   try{
    defaultRoute();foreignNavigation();refused(true);refused(false);idleAndReverse();optionalYield();
-   navigationAlongside();configurationFailures();changedDuringStart();lostIdentity();bufferCompatibility();engineBank();preview();shiftMix();speakerChange();speakerFailures();splitBank();sourceSwitch();splitFailure();stemIsolation();
+   navigationAlongside();configurationFailures();changedDuringStart();lostIdentity();bufferCompatibility();engineBank();preview();shiftMix();speakerChange();speakerFailures();splitLevel();splitBank();sourceSwitch();splitFailure();stemIsolation();
   }catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine audio lifecycle cases");
  }
@@ -457,7 +472,7 @@ class EngineSoundTests(unittest.TestCase):
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineSoundRuntime'],
                                     cwd=ROOT, capture_output=True, text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 60 engine audio lifecycle cases', result.stdout)
+            self.assertIn('PASS 61 engine audio lifecycle cases', result.stdout)
 
 
 if __name__ == '__main__':

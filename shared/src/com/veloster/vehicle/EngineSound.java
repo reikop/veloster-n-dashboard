@@ -20,6 +20,8 @@ final class EngineSound implements Runnable {
     private static final int[] ROUTE_STREAM={EngineAudioRoute.PCM_STREAM,STREAM_NAVI,AudioManager.STREAM_MUSIC,AudioManager.STREAM_MUSIC};
     private static final int[] ROUTE_MICOM={-1,SoundYield.NAVI_SOUNDEFFECT,0x31,-1};
     private static final int BLOCK=512;
+    // Both paths use the same PCM scale after the user's engine volume and tone processing.
+    static final float PCM_SCALE=32000f;
     /** Retained for the legacy routes. The verified private mix always uses 256-sample blocks and asks for four
      *  blocks of PCM. V141 accepts 1024 B but repeatedly starves at that size; four short blocks (2048 B)
      *  retain more scheduling margin. getMinBufferSize advertises the music output's 4096 B instead. AudioTrack
@@ -211,10 +213,10 @@ final class EngineSound implements Runnable {
                 }
                 if(bm!=null){
                     for(int i=0;i<blk&&bm.pos<bm.pcm.length;i++)
-                        f[i]=ShiftGuide.Beep.soft(f[i]+(bm.pcm[bm.pos++]/32000f)*bm.gain);
+                        f[i]=ShiftGuide.Beep.soft(f[i]+(bm.pcm[bm.pos++]/PCM_SCALE)*bm.gain);
                     if(bm.pos>=bm.pcm.length)beep.compareAndSet(bm,null);
                 }
-                for(int i=0;i<blk;i++)pcm[i]=(short)Math.round(f[i]*32000);
+                for(int i=0;i<blk;i++)pcm[i]=(short)Math.round(f[i]*PCM_SCALE);
                 // MODE_STREAM write blocks on a full buffer and paces the loop; a negative return is an error, not
                 // back-pressure, so stop rather than spin the CPU rewriting a dead track.
                 int w=track.write(pcm,0,blk);
