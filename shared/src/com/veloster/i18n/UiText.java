@@ -896,7 +896,7 @@ public final class UiText {
             EN.put("정지 유지 · 곧 트리 시작","Hold still · tree starting");
             EN.put("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다.","Check while parked. Opening this screen alone does not change wireless settings.");
             EN.put("정차 중","Stopped");
-            EN.put("정차 후 주차 브레이크를 걸어 주세요","Stop and apply the parking brake");
+            EN.put("정차 후 기어를 중립에 놓아 주세요","Stop and shift to neutral");
             EN.put("정차 후 출발하면 측정","starts when you pull away from a stop");
             EN.put("정차하고 시동을 켠 상태에서 순서대로 진행하세요.","Follow these steps while parked with the engine running.");
             EN.put("정차하면 트리가 켜집니다","Stop to light the tree");

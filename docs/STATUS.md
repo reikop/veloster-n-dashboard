@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-27**. Both car apps use **1.20.13**. The installers and USB tools remain at **1.20.10**. Map timing was measured with an experimental navigation build on a parked JSN. Patch v4 was built from archived navigation data on a host.
+Reviewed **2026-12-27**. Both car apps use **1.20.14**. The installers and USB tools remain at **1.20.10**. Map timing was measured with an experimental navigation build on a parked JSN. Patch v4 was built from archived navigation data on a host.
 
 ## Supported target
 
@@ -18,6 +18,8 @@ Reviewed **2026-12-27**. Both car apps use **1.20.13**. The installers and USB t
 The installer checks the live product and SDK. A different build number triggers a warning and installation continues. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.20.14 (66) and My Apps 1.20.14 (52)](releases/v1.20.14.md) allow the rear preview to open and stay open while stopped in neutral, even if the parking brake is released or its signal is missing. The dashboard still yields to the factory camera. This change has been tested on the host. In-car verification is pending.
 
 [N Dashboard 1.20.13 (65) and My Apps 1.20.13 (51)](releases/v1.20.13.md) add parked rear preview, optional map timing in navigation patch v4, taxi resume under one hour, and audio meter and cassette fixes. The dashboard uses CAMERA for local display. Video is never stored or sent. In-car OTA, restart, sustained load and transitions into reverse remain unverified.
 
@@ -90,6 +92,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-27 · [1.20.14 변경 내역](releases/v1.20.14.md)**
+
+계기판 1.20.14(66)과 내 앱 1.20.14(52)입니다. 중립으로 정차 중이면 주차 브레이크 신호가 없거나 해제 상태여도 후방 보기 창을 열고 유지합니다. 후진 시 순정 카메라가 우선합니다. 호스트에서 확인했고 실차 검증은 남아 있습니다.
 
 **2026-12-27 · [1.20.13 변경 내역](releases/v1.20.13.md)**
 
