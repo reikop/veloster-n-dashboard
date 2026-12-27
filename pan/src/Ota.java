@@ -115,7 +115,7 @@ final class Ota {
             if(s==State.OFFER||s==State.READY){
                 PendingIntent show=PendingIntent.getActivity(context,0,new Intent(context,OtaScreen.class),0);
                 notifications().notify(ID,new Notification.Builder(context).setSmallIcon(android.R.drawable.stat_sys_download_done)
-                    .setContentTitle("N  ·  앱 업데이트   v"+file.bundle.release)
+                    .setContentTitle((betaOffer()?"N  ·  베타 업데이트   v":"N  ·  앱 업데이트   v")+file.bundle.release)
                     .setContentText(text).setContentIntent(show).setAutoCancel(true).build());
             }else notifications().cancel(ID);
         }catch(RuntimeException ignored){}
@@ -174,6 +174,20 @@ final class Ota {
     }
     static boolean busy(){return state==State.INSTALL||state==State.SYSTEM;}
     /** Background download of a found release; on unless the driver turns it off. Installing always waits for a tap. */
+    private static boolean betaOffer;
+    static boolean betaOffer(){return betaOffer&&file!=null;}
+    static boolean beta(){return context!=null&&context.getSharedPreferences("ota_settings",Context.MODE_PRIVATE).getBoolean("beta",false);}
+    static void attach(Context c){context=c.getApplicationContext();}
+    static void beta(boolean on){
+        if(context==null||busy()||beta()==on)return;
+        context.getSharedPreferences("ota_settings",Context.MODE_PRIVATE).edit().putBoolean("beta",on).apply();
+        // A stale callback or a ready download from the other channel cannot become installable.
+        if(current!=null)current.cancelled=true;
+        current=null;offer=null;file=null;notes=null;betaOffer=false;
+        received=bytes=next=0;percent=0;resume=false;
+        report(State.WAIT,"인터넷 연결 후 자동으로 버전을 확인합니다.");
+        if(address!=null)check();
+    }
     static boolean auto(){return context==null||context.getSharedPreferences("ota_settings",Context.MODE_PRIVATE).getBoolean("auto",true);}
     static void auto(boolean on){
         if(context==null)return;
@@ -237,7 +251,7 @@ final class Ota {
         if(address==null||busy()||state==State.FETCH||state==State.CHECK)return;
         offer=null;file=null;notes=null;bytes=0;percent=0;resume=false;
         netError="";verifiedUntil=0;
-        report(State.CHECK,"GitHub에서 정식 버전 확인 중…");
+        report(State.CHECK,beta()?"정식 · 베타 버전 확인 중…":"GitHub에서 정식 버전 확인 중…");
         execute(new Task(State.CHECK));
     }
     static void download(){
@@ -251,7 +265,7 @@ final class Ota {
         resume=true;report(State.OFFER,"다운로드를 멈췄습니다. 이어받을 수 있습니다.");
     }
     static void install(){
-        if(state!=State.READY||offer==null||!powered())return;
+        if(state!=State.READY||offer==null||!powered()||(betaOffer&&!beta()))return;
         percent=0;
         report(State.INSTALL,"설치 파일 재확인 중");
         execute(new Task(State.INSTALL));
@@ -320,6 +334,8 @@ final class Ota {
 
     private static class Task implements Runnable,Stop {
         final State action;
+        final boolean includeBeta=beta();
+        boolean preview=betaOffer(),betaUnavailable;
         final PanAddress pan=address;
         final InternetUsage meter=usage;
         volatile boolean cancelled;
@@ -343,7 +359,8 @@ final class Ota {
         void checkIndex(UsbInstaller installer)throws Exception{
             need(PRODUCT.equals(Build.PRODUCT)&&SDK==Build.VERSION.SDK_INT,"DEVICE");
             ReleaseHttp http=client(pan,meter);
-            release=http.check(this);
+            release=http.check(this,includeBeta);
+            preview=http.isBeta();betaUnavailable=http.betaUnavailable;
             active(this);
             File folder=release.prepare(root());
             plan=ordered(installer,folder);
@@ -387,6 +404,7 @@ final class Ota {
         }
         void getFiles()throws Exception{
             ReleaseHttp source=client(pan,meter);
+            if(preview)source.selectBeta(release);
             long base=0,needed=0;
             for(UsbBundle.App app:plan.apps){
                 long got=Math.max(new File(plan.folder,app.file).length(),new File(plan.folder,app.file+".part").length());
@@ -489,19 +507,19 @@ final class Ota {
                 report(State.ERROR,error(code));return;
             }
             if(action==State.CHECK){
-                file=release;offer=plan;bytes=0;notes=found;
+                file=release;offer=plan;bytes=0;notes=found;betaOffer=preview;
                 recovery.reset();netError="";probeAfter=probeFailures=0;verifiedUntil=SystemClock.elapsedRealtime()+65000;
                 next=SystemClock.elapsedRealtime()+6L*3600000;
                 for(UsbBundle.App app:plan.apps)bytes+=file.cost(app);
                 resume=cached;received=cachedBytes;installedNames=names;
                 if(!installed)report(State.CURRENT,"업데이트할 앱이 설치되어 있지 않습니다.");
-                else if(plan.apps.isEmpty())report(State.CURRENT,"설치할 새 버전이 없습니다");
+                else if(plan.apps.isEmpty())report(State.CURRENT,betaUnavailable?"베타 확인 실패 · 정식 업데이트 없음":"설치할 새 버전이 없습니다");
                 else{
-                    report(State.OFFER,"새 버전  v"+file.bundle.release+"   ·   "+mb(bytes));
+                    report(State.OFFER,(preview?"베타  v":"새 버전  v")+file.bundle.release+"   ·   "+mb(bytes));
                     if(auto())download();
                 }
             }else if(action==State.FETCH){
-                received=bytes;if(found!=null)notes=found;report(State.READY,"다운로드 완료 · 설치할 수 있습니다.");
+                received=bytes;if(found!=null)notes=found;report(State.READY,(preview?"베타 · ":"")+"다운로드 완료 · 설치할 수 있습니다.");
             }else if(fallback!=null){
                 handoff=fallback;report(State.SYSTEM,"내비 설치 화면에서 설치를 확인하세요.");
             }else{

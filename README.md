@@ -12,9 +12,13 @@
 
 N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한을 사용합니다. 내 앱에는 인터넷 권한이 없습니다. [권한과 릴리스 검증](SECURITY_ko.md)
 
-## v1.20.15 · 주행 중에도 후방 보기
+## v1.20.16 · 베타 업데이트 선택
 
-[차량 업데이트](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.15) · [v1.20.15 변경 내역](docs/releases/v1.20.15.md) · [첫 설치 및 USB 도구](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.14](docs/releases/v1.20.14.md) · [v1.20.13](docs/releases/v1.20.13.md) · [v1.20.12](docs/releases/v1.20.12.md) · [v1.20.11](docs/releases/v1.20.11.md) · [v1.20.10 변경 내역](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6](docs/releases/v1.20.6.md) · [v1.20.5](docs/releases/v1.20.5.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 26개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
+[차량 업데이트](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.16) · [v1.20.16 변경 내역](docs/releases/v1.20.16.md) · [첫 설치 및 USB 도구](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.15](docs/releases/v1.20.15.md) · [v1.20.14](docs/releases/v1.20.14.md) · [v1.20.13](docs/releases/v1.20.13.md) · [v1.20.12](docs/releases/v1.20.12.md) · [v1.20.11](docs/releases/v1.20.11.md) · [v1.20.10 변경 내역](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6](docs/releases/v1.20.6.md) · [v1.20.5](docs/releases/v1.20.5.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md) · [v1.19.8](docs/releases/v1.19.8.md) · [v1.19.7](docs/releases/v1.19.7.md) · [v1.19.6](docs/releases/v1.19.6.md) · [v1.19.5](docs/releases/v1.19.5.md) · [v1.19.4](docs/releases/v1.19.4.md) · [v1.19.2 전체 변경 내역](docs/releases/v1.19.2.md) · [계기판 26개 보기](#화면) · [USB 업데이트](docs/USB_UPDATE.md#한국어)
+
+**베타는 기본 꺼짐입니다.** 두 앱을 v1.20.16으로 올린 뒤 상단 휴대폰 아이콘 → 앱 업데이트 → **베타 끔 → 베타 켜기**를 누르면 더 높은 사전 릴리즈도 확인합니다. 휴대폰 데이터를 사용하고 자동 받기 설정을 따르며 설치는 직접 선택합니다. **베타 켬 → 베타 끄기**로 중단하면 설치한 버전은 유지하고 더 높은 정식판을 기다립니다. 새 계기판은 별도 베타에 포함됩니다.
+
+![앱 업데이트 상단의 베타 수신 선택](docs/images/ota-channel.png)
 
 **후방 보기** · 계기판 상단 화면 목록 왼쪽의 룸미러를 누르면 주행 중에도 오른쪽 아래에 작은 후방 영상이 열립니다. 출발하거나 전진 기어를 바꿔도 창이 유지됩니다. 차속·중립·주차 브레이크 신호를 요구하지 않습니다.
 
@@ -26,7 +30,7 @@ N 계기판은 Bluetooth PAN 웹 공유와 앱 업데이트에 인터넷 권한�
 
 택시 미터는 종료 후 **1시간 미만**이면 이어집니다. 카세트 7종과 [카오디오 6종](docs/CAR_AUDIO.md)의 미터가 더 빨리 반응합니다. 카세트는 음악에 효과음을 섞고 블루투스 앨범 전환 때 늦게 도착하는 표지를 기다립니다.
 
-**처음 설치할 때**는 [v1.20.10 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) 하나로 두 앱을 설치하세요. 계기판을 열면 블루투스 패치, 휴대폰 인터넷 공유, OTA 업데이트를 차례로 안내합니다. 처음 설치했거나 **v1.19.3 이상**을 사용 중이라면 **휴대폰 아이콘 → 연결 설정 → 앱 업데이트**에서 v1.20.15을 받으세요. v1.20.0부터는 계기판 변경분을 먼저 받고 복원이 어려우면 전체 파일을 받습니다. 데이터 요금이 발생할 수 있습니다.
+**처음 설치할 때**는 [v1.20.10 설치기](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) 하나로 두 앱을 설치하세요. 계기판을 열면 블루투스 패치, 휴대폰 인터넷 공유, OTA 업데이트를 차례로 안내합니다. 처음 설치했거나 **v1.19.3 이상**을 사용 중이라면 **휴대폰 아이콘 → 연결 설정 → 앱 업데이트**에서 v1.20.16을 받으세요. v1.20.0부터는 계기판 변경분을 먼저 받고 복원이 어려우면 전체 파일을 받습니다. 데이터 요금이 발생할 수 있습니다.
 
 **휴대폰 아이콘 → 연결 설정**에서 페어링한 기기를 고르면 시동 시 블루투스 인터넷 연결과 복구를 시도합니다. 자동 연결을 끄거나 이번 연결의 계기판 인터넷 사용량 추정치를 볼 수 있습니다. 순정 블루투스는 인터넷 공유(PAN)가 꺼져 있어서, 같은 화면에서 차에 있는 순정 블루투스로 만드는 블루투스 패치를 설치하고 되돌릴 수 있습니다. [연결과 업데이트 안내](pan/README.md)
 
@@ -96,7 +100,7 @@ Special thanks to Threads [@trigger.1997](https://www.threads.com/@trigger.1997)
 
 ## 화면
 
-v1.20.15에는 화면 26개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
+v1.20.16에는 화면 26개가 있습니다. 상단 바에서 즐겨찾기를 열고 점 9개 버튼으로 전체 목록을 봅니다. **설정 → 화면**에서 순서·즐겨찾기·숨김을 바꾸세요.
 
 즐겨찾기 줄 위에 보이는 화면만 앱 시작과 주행 모드 자동 전환 때 열립니다. 즐겨찾기를 모두 숨기면 전체 목록에서 시작합니다. 줄 아래의 화면은 전체 목록에서 직접 열 때만 작동하며, 다른 화면으로 이동하거나 계기판을 나가면 임시 집계를 지웁니다. 저장한 설정과 기록실 기록은 유지됩니다.
 
@@ -351,7 +355,7 @@ _안내문 전체를 보여 주기 위해 이 세 장은 에뮬레이터 높이�
 2. 순정 블루투스 설정에서 휴대폰을 페어링하고, iPhone은 **설정 → 개인용 핫스팟 → 다른 사람의 연결 허용**, Android는 **블루투스 테더링**을 켭니다. 계기판의 **연결 설정**에서 휴대폰을 선택한 뒤 **인터넷 연결됨**을 확인하세요. 선택한 휴대폰은 시동 때 자동 연결하며, 연결 설정에서 끌 수 있습니다. 데이터 요금이 발생할 수 있습니다.
 3. **연결 설정 → 앱 업데이트**에서 새 버전과 변경 내역을 확인하고 **다운로드**합니다. 다 받으면 정차·시동 켠 상태에서 **지금 설치**를 누르세요. 자동 받기를 켜도 설치는 직접 선택해야 합니다. 인터넷을 쓸 수 없으면 **내 앱 → USB 업데이트**로 업데이트할 수 있습니다.
 
-v1.15.0 이상은 **내 앱 → USB 업데이트**에서 [오프라인 업데이트](docs/USB_UPDATE.md)도 할 수 있습니다. Windows·맥 USB 도구는 [전체 설치판](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10)에 있습니다. 직접 준비하려면 [v1.20.15](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.15)의 세 파일 중 `vn-usb-update.zip`만 받으세요. `vn-release-notes.bin`은 차량용 업데이트 안내이고 `SHA256SUMS.txt`는 파일 검증용입니다.
+v1.15.0 이상은 **내 앱 → USB 업데이트**에서 [오프라인 업데이트](docs/USB_UPDATE.md)도 할 수 있습니다. Windows·맥 USB 도구는 [전체 설치판](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10)에 있습니다. 직접 준비하려면 [v1.20.16](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.16)의 세 파일 중 `vn-usb-update.zip`만 받으세요. `vn-release-notes.bin`은 차량용 업데이트 안내이고 `SHA256SUMS.txt`는 파일 검증용입니다.
 
 지우기, 진단 기록, 안 될 때: [차주용 설치 안내](INSTALL.md) · [ADB 연결](docs/ADB.md) · [설치기 자세히](installer/README.md)
 

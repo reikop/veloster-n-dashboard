@@ -117,7 +117,7 @@ final class OtaFace extends View {
             tick(c,x,y-16,17,accent);
             mid(c,"v"+Ota.file.bundle.release,x,y+36,24,WHITE,2,125);
         }else{
-            String caption=error?"확인 필요":running?(s==State.FETCH?"다운로드":"설치 진행"):"정식 버전";
+            String caption=error?"확인 필요":running?(s==State.FETCH?"다운로드":"설치 진행"):Ota.betaOffer()?"베타 버전":"정식 버전";
             mid(c,caption,x,y-37,16,SOFT,1,135);
             String value=error?"!":running?Ota.percent+"%":Ota.file==null?"—":Ota.file.bundle.release;
             mid(c,value,x,y+2,running?44:38,WHITE,2,146);

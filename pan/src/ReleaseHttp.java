@@ -8,6 +8,10 @@ import static com.veloster.dashboard.ReleaseFile.*;
 /** HTTPS byte ranges only. Every redirect is checked before starting the next process. */
 final class ReleaseHttp implements Source {
     static final String BASE="https://github.com/reikop/veloster-n-dashboard/releases/";
+    // An opt-in mirror of the signed ZIP prefix. Neither URLs nor APKs come from this host.
+    static final String BETA_INDEX="https://reikop.io/n-web/ota-beta.bin";
+    private String selectedBeta;
+    boolean betaUnavailable;
     static final String ASSET="/vn-usb-update.zip";
     /** A release's notes, signed with the update key (ReleaseNotes); read before the download. */
     static final String NOTES="/vn-release-notes.bin";
@@ -69,13 +73,51 @@ final class ReleaseHttp implements Source {
         need(f.bundle.release.equals(latestTag),"SIGNATURE");
         return f;
     }
+    static boolean newerPair(int dash,int hub,int oldDash,int oldHub){
+        return dash>=oldDash&&hub>=oldHub&&(dash>oldDash||hub>oldHub);
+    }
+    static String named(String release,String file,boolean beta)throws Exception{
+        String plain=BASE+"download/v"+release+file;
+        need(version(plain,file).equals(release),"HOST");
+        if(!beta)return plain;
+        need(ASSET.equals(file)||NOTES.equals(file),"HOST");
+        return BASE+"download/v"+release+"-beta"+file;
+    }
+    boolean isBeta(){return selectedBeta!=null;}
+    void selectBeta(ReleaseFile release){selectedBeta=release.bundle.release;}
+    ReleaseFile check(Stop stop,boolean optIn)throws Exception{
+        selectedBeta=null;betaUnavailable=false;
+        ReleaseFile stable=check(stop);
+        if(!optIn)return stable;
+        try{
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream(PREFIX);
+            request(BETA_INDEX,0,PREFIX,bytes,stop);
+            ReleaseFile candidate=ReleaseFile.parse(bytes.toByteArray());
+            active(stop);
+            if(newerPair(candidate.bundle.apps.get(0).version,candidate.bundle.apps.get(1).version,
+                    stable.bundle.apps.get(0).version,stable.bundle.apps.get(1).version)){
+                // Check the immutable tag before offering. A removed beta must not hide stable updates.
+                selectBeta(candidate);
+                bytes.reset();
+                get(selectedBeta,0,PREFIX,bytes,stop);
+                ReleaseFile tagged=ReleaseFile.parse(bytes.toByteArray());
+                need(Arrays.equals(tagged.data,candidate.data),"SIGNATURE");
+                return tagged;
+            }
+        }catch(Exception e){
+            active(stop);
+            betaUnavailable=true;
+        }
+        selectedBeta=null;
+        return stable;
+    }
     public void get(String release,long start,int length,OutputStream out,Stop stop)throws Exception{
         need(length>0&&length<=64*1024*1024&&start>=0&&start<=134217728,"RANGE");
-        String url=BASE+(release==null?"latest/download":"download/v"+release)+ASSET;
+        String url=release==null?BASE+"latest/download"+ASSET:named(release,ASSET,release.equals(selectedBeta));
         if(release==null){
             url=request(url,start,length,null,stop);
             latestTag=version(url);
-        }else need(version(url).equals(release),"HOST");
+        }
         String cdn=request(url,start,length,null,stop);
         asset(cdn);
         request(cdn,start,length,out,stop);
@@ -88,8 +130,7 @@ final class ReleaseHttp implements Source {
         return out.toByteArray();
     }
     private void range(String release,String file,long start,int length,OutputStream out,Stop stop)throws Exception{
-        String url=BASE+"download/v"+release+file;
-        need(version(url,file).equals(release),"HOST");
+        String url=named(release,file,release.equals(selectedBeta));
         String cdn=request(url,start,length,null,stop);
         asset(cdn);
         request(cdn,start,length,out,stop);
