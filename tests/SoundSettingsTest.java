@@ -13,6 +13,14 @@ public final class SoundSettingsTest {
         saved.put("engine_sound_volume",120);
         SoundSettings s=SoundSettings.read(saved);
         check(s.engine==0&&s.values[0]==120,"recordings retire without losing volume");
+        check(s.values[SoundSettings.LEAD]==120,"120 ms default lead");
+        for(int ms:new int[]{0,80,100,150}){
+            saved.put("engine_sound_lead_ms",ms);
+            s=SoundSettings.read(saved);
+            check(s.values[SoundSettings.LEAD]==ms,"preserve saved lead "+ms);
+        }
+        s.step(SoundSettings.LEAD,1);
+        check(s.values[SoundSettings.LEAD]==120,"tap to restore 120 ms");
         saved.put("engine_sound_engine",11);
         saved.put("engine_sound_mix",1200);
         saved.put("engine_sound_hpf",90);
@@ -32,15 +40,14 @@ public final class SoundSettingsTest {
             s.step(k,1);check(s.values[k]==SoundSettings.DEFAULT[k],"default "+k);
         }
         RevMatch.Downshift cue=new RevMatch.Downshift();
-        Telemetry.Sample rpm=sample(3300),speed=sample(65);
-        check(cue.update(rpm,speed,sample(6),0)==0,"initial");
-        check(cue.update(rpm,speed,sample(5),100)==1,"one down");
-        check(cue.update(rpm,speed,sample(5),200)==0,"held");
-        check(cue.update(rpm,speed,sample(3),300)==2,"two down");
-        check(cue.update(rpm,speed,sample(6),400)==0&&cue.update(rpm,speed,sample(3),500)==3,"three down");
-        check(cue.update(rpm,speed,sample(2),2500)==0,"stale gear");
-        cue.update(rpm,sample(0),sample(2),2600);
-        check(cue.update(rpm,speed,sample(1),2700)==0,"stop resets the gear");
+        check(cue.update(sample(6),0)==0,"initial");
+        check(cue.update(sample(5),100)==1,"one down");
+        check(cue.update(sample(5),200)==0,"held");
+        check(cue.update(sample(3),300)==2,"two down");
+        check(cue.update(sample(6),400)==0&&cue.update(sample(3),500)==3,"three down");
+        check(cue.update(sample(2),2500)==0,"stale gear");
+        cue.reset();
+        check(cue.update(sample(1),2700)==0,"fresh baseline after switching screens");
         System.out.println("PASS "+checks+" sound settings and gear transitions");
     }
 }

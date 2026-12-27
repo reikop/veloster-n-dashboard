@@ -196,11 +196,10 @@ public final class EngineSynth {
     private double flameHold;
     /** Latency compensation in seconds (0 = off). */
     public volatile double lead;
-    private double lastRaw=Double.NaN,slope,interval;
-    private double sinceNew;
+    private final RpmProjection projection;
 
     public EngineSynth(){this(RATE,voice(0,0));}
-    public EngineSynth(double rate,Voice v){this.rate=rate;interval=rate*.05;use(v);}
+    public EngineSynth(double rate,Voice v){this.rate=rate;projection=new RpmProjection(rate);use(v);}
 
     /** Switches the voice in place: inputs, phase and smoothing carry on, so there is no gap. */
     public void use(Voice v){
@@ -224,25 +223,20 @@ public final class EngineSynth {
     /** As set(rpm, pedal, boost), with the gear (1..8, anything else = unknown) and whether it is a DCT's own gear signal
      *  (an upshift there is the crack's cue; a 6MT's gear is worked out from rpm and speed, too late for it). */
     public void set(double rpm,double pedal,double boost,int gear,boolean dct){
+        set(rpm,pedal,boost,gear,dct,RpmProjection.GENERATED,0);
+    }
+    void set(double rpm,double pedal,double boost,int gear,boolean dct,long nowMs,long ageMs){
         running=!Double.isNaN(rpm)&&rpm>300;
         double pd0=Double.isNaN(pedal)?0:Math.max(0,Math.min(1,pedal));
         int g=gear>=1&&gear<=8?gear:0;boolean up=false,down=false;
         if(running&&g>0&&lastGear>0){up=g>lastGear;down=g<lastGear;}
         if(g>0||!running)lastGear=g;
-        if(running){
-            targetRpm=rpm;
-            if(rpm!=lastRaw){   // a new CAN sample (held values repeat between frames)
-                if(!Double.isNaN(lastRaw)&&sinceNew>0){
-                    // A step faster than 5000 rpm/s is a gear change or a clutch event, not a trend: hold it.
-                    double sl=(rpm-lastRaw)/sinceNew;
-                    slope=Math.abs(sl)*rate>5000?0:sl;interval=sinceNew;
-                    boolean drop=-sl*rate>5000&&lastPedal>.5&&lastRaw>3000;
-                    if(drop&&p.brap>0&&shiftHold<=0){brapT=.12;shiftCracks++;}   // a flat-out upshift: ignition cut
-                    if(drop&&!dct&&crackVol>0&&p.brap<=0&&shiftHold<=0)crack();   // 6MT: the same rpm drop is the upshift
-                }
-                lastRaw=rpm;sinceNew=0;
-            }
-        }else{lastRaw=Double.NaN;slope=0;}
+        boolean drop=projection.update(rpm,up||down,nowMs,ageMs);
+        if(running)targetRpm=rpm;
+        if(drop&&lastPedal>.5&&shiftHold<=0){
+            if(p.brap>0){brapT=.12;shiftCracks++;}
+            else if(!dct&&crackVol>0)crack();
+        }
         double pd=Double.isNaN(pedal)?0:Math.max(0,Math.min(1,pedal)),b=Double.isNaN(boost)?0:boost;
         if(lastPedal-pd>.25&&Math.max(b,peakBoost)>.3)blowoff=Math.min(1,Math.max(b,peakBoost));
         if(lastPedal>.2&&pd<.05)liftTimer=p.popWindow*popLen;
@@ -279,11 +273,7 @@ public final class EngineSynth {
         if(cutNow||crackN>0)cut=Math.min(cut,crackN>0?.15:.4);
         double lv=Math.min(2,limiterVol),cv=Math.min(2,crackVol),uv=Math.min(2,bubbleVol);
         for(int i=0;i<n;i++){
-            if(leadN>0&&running&&!Double.isNaN(lastRaw)){   // predicted rpm, never more than 400 rpm from the last sample
-                double ahead=Math.min(sinceNew+leadN,leadN+1.5*interval);
-                targetRpm=lastRaw+Math.max(-400,Math.min(400,slope*ahead));
-            }
-            sinceNew++;
+            if(leadN>0&&running)targetRpm=projection.target(leadN,i);
             rpm+=(targetRpm-rpm)*kr;pedal+=(targetPedal-pedal)*(targetPedal>pedal?ka:k);/* pressing follows in 25 ms, lifting eases off over 80 ms */boost+=(targetBoost-boost)*k;
             master+=((running?1:0)-master)*ke;
             double f=rpm/120;   // half-order frequency: one cycle per two revolutions
@@ -370,6 +360,7 @@ public final class EngineSynth {
             s+=(softclip((body*1.7+punch*PUNCH)*1.3)*.85+cr)*P.popGain*master*ev;
             out[off+i]=(float)(softclip(s*P.drive*(volume>1?volume:1))*(volume<1?volume:1));
         }
+        projection.advance(n);
     }
     public boolean running(){return running;}
     /** The rpm the sound follows right now (tests and the lag readout). */

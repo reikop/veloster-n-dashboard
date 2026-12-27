@@ -39,6 +39,8 @@ public final class SoundSettingsPreview {
                     check(SettingsPanel.hit(s,650,351)==SoundPane.EXHAUST+2,"exhaust");
                     check(SettingsPanel.hit(s,300,450)==SoundPane.REV,"preview");
                 }else{
+                    check(c.texts.contains("120 ms"),"default lead");
+                    check(SettingsPanel.hit(s,680,178)==SoundPane.ADJUST+3*SoundSettings.LEAD+1,"reset lead");
                     check(SettingsPanel.hit(s,452,312)==SoundPane.ADJUST+11,"turbo level up");
                     check(SettingsPanel.hit(s,452,403)==SoundPane.BASS+2,"bass up");
                     s.tuning.engine=SoundSettings.CALM;

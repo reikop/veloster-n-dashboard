@@ -70,10 +70,7 @@ public final class RevMatch {
         private int previous;
         private long received;
         public void reset(){previous=0;}
-        public int update(Telemetry.Sample rpm,Telemetry.Sample speed,Telemetry.Sample gear,long now){
-            if(!speed.valid||speed.ageMs>500||!(speed.value>=10)||!rpm.valid||rpm.ageMs>500||!(rpm.value>0)){
-                reset();return cue.fire(0,now);
-            }
+        public int update(Telemetry.Sample gear,long now){
             if(!gear.valid||gear.ageMs>500||gear.value<1||gear.value>6)return cue.fire(0,now);
             int next=(int)gear.value;
             long at=now-gear.ageMs;

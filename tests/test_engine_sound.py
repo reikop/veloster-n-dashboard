@@ -121,8 +121,7 @@ public class StreamTypeParameter {
   Sample(boolean v,float f){valid=v;value=f;}}
  public volatile float speed=60;
  public boolean factoryView(){return reverse;}
- public Sample stockSpeed(long now){return new Sample(true,speed);}
- public Sample sample(int i,long now){return new Sample(i==GEAR_SELECTOR||fresh,i==0?2500:i==9?40:i==7?60:i==BOOST?.5f:i==GEAR_SELECTOR?(reverse?1:3):3);}
+ public Sample sample(int i,long now){return new Sample(i==GEAR_SELECTOR||fresh,i==0?2500:i==9?40:i==7?speed:i==BOOST?.5f:i==GEAR_SELECTOR?(reverse?1:3):3);}
 }''',
 }
 
@@ -279,9 +278,12 @@ public class EngineSoundRuntime {
  static void preview()throws Exception{
   reset();Telemetry data=new Telemetry();data.fresh=false;data.speed=0;RevPreview.held=true;
   EngineSound sound=new EngineSound(new Context(),data);sound.play(0);AudioTrack t=track();block(t);
-  check(audible(next(t,50))&&RevPreview.held,"parked virtual rev without live rpm");
-  data.speed=3;next(t,50);check(!RevPreview.held,"motion stops preview");
-  data.speed=0;data.reverse=true;RevPreview.held=true;next(t,50);check(!RevPreview.held,"reverse cancels preview");
+  check(audible(next(t,50))&&RevPreview.held,"preview without live speed or rpm");
+  data.fresh=true;data.speed=60;
+  check(audible(next(t,50))&&RevPreview.held,"motion leaves the preview running");
+  data.reverse=true;
+  check(audible(next(t,50))&&RevPreview.held,"preview is independent of the vehicle data");
+  RevPreview.held=false;
   closed(sound,t);
  }
  public static void main(String[] args)throws Exception{
@@ -308,7 +310,7 @@ class EngineSoundTests(unittest.TestCase):
             harness = root / 'EngineSoundRuntime.java'
             harness.write_text(HARNESS)
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'ShiftGuide', 'VehicleProfile', 'EngineSynth', 'SoundSettings', 'SourceTone', 'RevPreview', 'ExhaustEngine', 'LoopEngine', 'EngineSamplePack', 'SoundYield', 'EngineAudioRoute')]
+                                    for name in ('EngineSound', 'ShiftGuide', 'VehicleProfile', 'RpmProjection', 'EngineSynth', 'SoundSettings', 'SourceTone', 'RevPreview', 'ExhaustEngine', 'LoopEngine', 'EngineSamplePack', 'SoundYield', 'EngineAudioRoute')]
             result = subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(root), *map(str, sources)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineSoundRuntime'],

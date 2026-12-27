@@ -133,13 +133,17 @@ Two-digit screen numbers stay the same when you reorder the list. **Performance*
 
 ### Sound settings
 
-Open **Settings → Sound → Engine sound** to enable sound and choose a voice. The 12 voices are built in. The old recording pack is no longer used. Your on/off setting and volume carry over. The default is the 1.6 Turbo I4 with stock exhaust. Eleven voices offer four exhaust choices. **Quiet stock+** has its own exhaust. Preview works with engine sound off when a fresh speed reading confirms a standstill. Moving or leaving Sound ends the preview.
+> The sound changes below are in development and are not included in v1.20.15.
+
+Open **Settings → Sound → Engine sound** to enable sound and choose a voice. The 12 voices are built in. The old recording pack is no longer used. Your on/off setting and volume carry over. The default is the 1.6 Turbo I4 with stock exhaust. Eleven voices offer four exhaust choices. **Quiet stock+** has its own exhaust. Tap **Preview engine** to hear simulated acceleration and shifts even with engine sound off. Tap again or leave the Engine sound and Tuning tabs to stop.
 
 **Tuning** adjusts engine mix, pops, turbo, RPM lead, limiter, shift crack, downshift burble and bass. Tap a value to reset it. Only controls supported by the selected engine are active.
 
+**Tuning → RPM lead** anticipates pitch changes during acceleration and deceleration. The default is 120 ms. Adjust it in 10 ms steps from 0 to 150 ms. Set it to 0 to turn prediction off. A steady RPM or a gear change clears the previous trend. The RPM display and shift beep still use measured RPM.
+
 Under **Settings → Sound → Shift & chime**, enable **Shift beep** (off by default). **Follow F1** uses the shift light threshold. Tap the **Beep RPM** number to choose 3,000–6,700 RPM, or use **− / +** for 100 RPM steps. Either change selects **Manual** and saves the beep threshold separately. The shift lights keep their own setting. Tap **Follow F1** to link them again. While moving in gears 1–5, the beep sounds once when RPM reaches the threshold, with at least 1.5 seconds between alerts.
 
-Beep volume ranges from 0 to 300% and defaults to 70%. Downshift tones are off by default. Select the screens where they should play after a confirmed drop of one, two or three gears while moving. Adjust the speed chime in 5 km/h steps from 50 to 250 km/h. Tap the speed to switch between off and 105 km/h.
+Beep volume ranges from 0 to 300% and defaults to 70%. Downshift tones are off by default. Select the screens where they should play after a confirmed drop of one, two or three gears. Adjust the speed chime in 5 km/h steps from 50 to 250 km/h. Tap the speed to switch between off and 105 km/h.
 
 ### F1 wheels and instrument editing
 

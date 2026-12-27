@@ -179,9 +179,7 @@ public final class EngineSynthTest {
             check(top>=3&&max<=6500&&runs>=2,"climbs, shifts, begins again: gear "+top+" max "+max+" runs "+runs);
             for(int i=0;i<15*86;i++)r.step(dt,false,6500);
             check(r.gear==1&&r.rpm<800&&r.pedal<.01,"stopped: idle in 1st ("+r.gear+", "+r.rpm+")");
-            check(!com.veloster.vehicle.RevPreview.still(false,100,0)&&!com.veloster.vehicle.RevPreview.still(true,2001,0)
-                &&!com.veloster.vehicle.RevPreview.still(true,100,-1),"preview requires valid and fresh speed");
-            check(com.veloster.vehicle.RevPreview.still(true,100,0)&&!com.veloster.vehicle.RevPreview.still(true,100,5),"at a standstill only");}
+        }
         System.out.println("PASS "+checks+" engine synth checks; lag "+Math.round(plain[0])+" -> "+Math.round(comp[0])+" rpm");
     }
 }

@@ -135,10 +135,6 @@ final class EngineSound implements Runnable {
                 Telemetry.Sample rpm=data.sample(0,now),pedal=data.sample(9,now),speed=data.sample(7,now),
                     gear=data.sample(8,now),boost=data.sample(Telemetry.BOOST,now);
                 boolean reverse=data.factoryView();
-                if(RevPreview.held){
-                    Telemetry.Sample stock=data.stockSpeed(now);
-                    if(reverse||!RevPreview.still(stock.valid,stock.ageMs,stock.value))RevPreview.held=false;
-                }
                 boolean demo=RevPreview.held;
                 if(demo){
                     if(!preview)rev.reset();
@@ -146,6 +142,7 @@ final class EngineSound implements Runnable {
                     rev.step(dt,rev.foot(dt),synth.redline);
                 }
                 preview=demo;
+                long sampleClock=demo?RpmProjection.GENERATED:now,age=demo?0:rpm.ageMs;
                 boolean live=demo||rpm.valid&&rpm.ageMs<=1000&&!reverse;
                 double rNow=demo?rev.rpm:live?rpm.value:Double.NaN;
                 double load=demo?rev.pedal:pedal.valid&&pedal.ageMs<=1000?pedal.value/100.0:0;
@@ -155,10 +152,10 @@ final class EngineSound implements Runnable {
                 long t0=android.os.Debug.threadCpuTimeNanos();
                 if(calm!=null){
                     calm.lead=cfg.v[SoundSettings.LEAD]/1000.0;calm.volume=vol*(cfg.loud?1:.5);
-                    calm.set(rNow,load,gearNow);calm.render(f,0,blk);
+                    calm.set(rNow,load,gearNow,sampleClock,age);calm.render(f,0,blk);
                 }else{
                     // JSN reports the actual gear via EMS, like the upstream direct gear input.
-                    synth.set(rNow,load,demo?rev.boost:boost.valid&&boost.ageMs<=1000?boost.value:0,gearNow,true);
+                    synth.set(rNow,load,demo?rev.boost:boost.valid&&boost.ageMs<=1000?boost.value:0,gearNow,true,sampleClock,age);
                     synth.render(f,0,blk,vol);
                     // The engine tone controls must not recolour the shift and speed alerts.
                     tone.process(f,0,blk);

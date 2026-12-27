@@ -148,7 +148,7 @@ def render(folder):
         sources.append(ROOT / "tests/SpeedSettingsPreview.java")
         sources.append(ROOT / "tests/SoundSettingsPreview.java")
         sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in
-                    ('SettingsPanel', 'SoundPane', 'EngineSamplePack', 'EngineSynth', 'SoundSettings', 'SourceTone', 'RevPreview', 'ExhaustEngine', 'LoopEngine', 'FloatBounds', 'DashboardPage', 'Theme', 'ThemedPaint', 'ThemeShapes', 'KeyPath', 'Fmt', 'DriveModes', 'SpeedChime', 'Records', 'DriveStats', 'VehicleProfile', 'ShiftGuide', 'Telemetry','SpeedSource', 'EcoReadings', 'GearRatios', 'ShiftCoach', 'RevMatch')]
+                    ('SettingsPanel', 'SoundPane', 'EngineSamplePack', 'RpmProjection', 'EngineSynth', 'SoundSettings', 'SourceTone', 'RevPreview', 'ExhaustEngine', 'LoopEngine', 'FloatBounds', 'DashboardPage', 'Theme', 'ThemedPaint', 'ThemeShapes', 'KeyPath', 'Fmt', 'DriveModes', 'SpeedChime', 'Records', 'DriveStats', 'VehicleProfile', 'ShiftGuide', 'Telemetry','SpeedSource', 'EcoReadings', 'GearRatios', 'ShiftCoach', 'RevMatch')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(root), *map(str, sources)], capture_output=True, text=True)
         if result.returncode:

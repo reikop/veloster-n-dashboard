@@ -160,7 +160,7 @@ class CassetteSoundTest(unittest.TestCase):
         java, javac = java_tools()
         with tempfile.TemporaryDirectory(prefix='vn-cassette-') as tmp:
             src = [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in
-                   ('ShiftBeep', 'ShiftGuide', 'VehicleProfile', 'EngineAudioRoute', 'SoundYield', 'EngineSound', 'EngineSynth', 'SoundSettings', 'SourceTone', 'RevPreview', 'ExhaustEngine', 'LoopEngine', 'EngineSamplePack')]
+                   ('ShiftBeep', 'ShiftGuide', 'VehicleProfile', 'EngineAudioRoute', 'SoundYield', 'EngineSound', 'RpmProjection', 'EngineSynth', 'SoundSettings', 'SourceTone', 'RevPreview', 'ExhaustEngine', 'LoopEngine', 'EngineSamplePack')]
             for name, body in STUBS.items():
                 path = Path(tmp) / name
                 path.parent.mkdir(parents=True, exist_ok=True)

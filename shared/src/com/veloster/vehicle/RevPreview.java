@@ -1,24 +1,18 @@
 package com.veloster.vehicle;
 
 /**
- * 미리듣기 (2026-12-03 as REV 미리 듣기, held down; owner 12-23: one tap on, another off): while 설정 → 엔진 사운드 is open and the
- * car stands still, the engine sound follows a virtual engine instead of the real one, so the settings can be heard without
- * driving, also with 엔진 사운드 off (nothing saved changes). foot() presses and lifts by itself: up through the gears to 4th,
- * off, down with a blip to idle, a second there, again. Pressed: the pedal eases to 60 %, the rpm climbs (faster in the low
- * gears) and shifts up near the redline; lifted: the pedal drops, the rpm falls and the gears come down.
+ * 미리듣기 plays a virtual engine while the sound pane is open, even with engine sound off.
+ * The model accelerates through fourth gear, downshifts with a blip, idles and repeats.
  * Our own model (i30 PD 6-speed ratios); no Android: host-tested. EngineSound steps it on its audio thread.
  */
 public final class RevPreview {
-    /** The preview is on. Set by a tap on 미리듣기; cleared by the next tap, on leaving the pane or the app, and as soon as the car
-     *  moves or its speed is not known (VehicleDash.previewAllowed, and EngineSound on its own: the real values take over at once). */
+    /** Toggled by a tap, cleared when leaving the engine and tuning tabs or the app. */
     public static volatile boolean held;
     static final double IDLE=720,PEDAL=.6;
     /** i30 PD 6MT (1st 3.308; the rest close to the published set): only their steps matter here. */
     static final double[] RATIO={0,3.308,1.962,1.257,0.976,0.778,0.643};
     public double rpm=IDLE,pedal,boost=-.5;public int gear=1;
     private double shiftLeft,shiftFrom,shiftTo,hold;
-    /** Standing still by the car's own speed (the dashboard's, never the navi's), fresh: the only time a preview may play. */
-    public static boolean still(boolean valid,long ageMs,float kmh){return valid&&ageMs>=0&&ageMs<=2000&&kmh>=0&&kmh<0.5f;}
     private boolean foot=true;private double idle;
     /** The virtual foot after dt seconds: on the pedal? */
     public boolean foot(double dt){

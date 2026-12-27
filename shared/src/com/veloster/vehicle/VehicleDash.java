@@ -195,7 +195,7 @@ public final class VehicleDash extends View implements Runnable {
         VehicleDash d=current.get();
         boolean active=d!=null&&d.resumed,shown=active&&d.getVisibility()==VISIBLE;
         boolean floating=!active&&floatUp;
-        if(RevPreview.held&&(!shown||!d.settings||d.settingsState.cat!=SettingsPanel.SOUND||!previewAllowed(now)))RevPreview.held=false;
+        if(RevPreview.held&&(!shown||!d.settings||d.settingsState.cat!=SettingsPanel.SOUND))RevPreview.held=false;
         sound.play(RevPreview.held||SoundYield.wanted(soundOn,shown,active,floating,floatSound,
             FloatPanel.shape!=FloatPanel.OFF,now-pausedAt)?0:-1);
         boolean enabled=shown||floating&&floatBeep;
@@ -205,7 +205,7 @@ public final class VehicleDash extends View implements Runnable {
         Telemetry.Sample sp=DATA.sample(7,now);
         if(beepOn||down){
             Telemetry.Sample rpm=DATA.sample(0,now),gear=DATA.sample(8,now);
-            int steps=down?downEdge.update(rpm,sp,gear,now):0;
+            int steps=down?downEdge.update(gear,now):0;
             boolean up=beepOn&&beepEdge.fire(rpm,sp,gear,beepRpm,shiftTarget,now);
             int tone=steps>0?downSounds[steps-1]:up?beepSound:-1;
             if(tone>=0&&beep.play(mix(),tone,beepVol/100f))return;
@@ -1664,10 +1664,6 @@ public final class VehicleDash extends View implements Runnable {
                 if(!activity.isFinishing())new android.app.AlertDialog.Builder(activity).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-usb-mode").start();
     }
-    private static boolean previewAllowed(long now){
-        Telemetry.Sample speed=DATA.stockSpeed(now);
-        return !DATA.factoryView()&&RevPreview.still(speed.valid,speed.ageMs,speed.value);
-    }
     private static void stopPreview(){
         if(RevPreview.held){RevPreview.held=false;soundTick();}
     }
@@ -1682,9 +1678,8 @@ public final class VehicleDash extends View implements Runnable {
             return;
         }
         if(a==SoundPane.REV){
-            if(RevPreview.held)stopPreview();
-            else if(previewAllowed(SystemClock.elapsedRealtime())){RevPreview.held=true;soundTick();}
-            else Toast.makeText(activity,UiText.t("차속이 확인된 정차 중에만 들을 수 있습니다"),Toast.LENGTH_SHORT).show();
+            RevPreview.held=!RevPreview.held;
+            soundTick();
             return;
         }
         if(a==SoundPane.TEST_BEEP){beep.play(mix(),beepSound,beepVol/100f);return;}

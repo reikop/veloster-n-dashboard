@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1605);
+        static final Map<String,String> EN=new HashMap<String,String>(1603);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -738,6 +738,7 @@ public final class UiText {
             EN.put("엔진 사운드","Engine sound");
             EN.put("엔진 사운드는 받은 RPM·페달·부스트로","Engine sound: from rpm, pedal, boost");
             EN.put("엔진 회전수","Engine speed");
+            EN.put("엔진음 미리듣기","Preview engine");
             EN.put("여기서 끝 · 구간 코스로 저장 (%d m)","End here · save as point-to-point (%d m)");
             EN.put("역대","All-time");
             EN.put("연결 설정 → 앱 업데이트에서 새 버전과 업데이트 내용을 확인하세요.\n다운로드 또는 이어받기로 파일을 받은 뒤 지금 설치를 직접 누르세요. 자동 받기와 설치는 별개이며 자동으로 설치하지 않습니다.","Open connection settings → App update to see the new version and release notes.\nChoose Download or Resume, then tap Install now yourself. Automatic download does not install updates automatically.");
@@ -924,7 +925,6 @@ public final class UiText {
             EN.put("정지 유지 · 곧 트리 시작","Hold still · tree starting");
             EN.put("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다.","Check while parked. Opening this screen alone does not change wireless settings.");
             EN.put("정차 중","Stopped");
-            EN.put("정차 중 미리듣기","Preview when stopped");
             EN.put("정차 후 출발하면 측정","starts when you pull away from a stop");
             EN.put("정차하고 시동을 켠 상태에서 순서대로 진행하세요.","Follow these steps while parked with the engine running.");
             EN.put("정차하면 트리가 켜집니다","Stop to light the tree");
@@ -1006,7 +1006,6 @@ public final class UiText {
             EN.put("차분한 순정+","Quiet stock+");
             EN.put("차속","Speed");
             EN.put("차속 기준","Speed source");
-            EN.put("차속이 확인된 정차 중에만 들을 수 있습니다","Preview requires a valid speed reading at a standstill.");
             EN.put("차의 알림 채널(앞 스피커)로 냅니다","On the car's alert channel (front)");
             EN.put("차임 미리 듣기","Test the chime");
             EN.put("차임 소리","Chime sound");

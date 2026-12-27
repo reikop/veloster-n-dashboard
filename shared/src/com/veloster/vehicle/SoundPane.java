@@ -76,7 +76,7 @@ final class SoundPane {
         cell(TEST_CHIME,t("차임 미리 듣기"),RIGHT,top(6),W,false);
     }
     private void preview(int left){
-        cell(REV,t(RevPreview.held?"미리듣기 정지":"정차 중 미리듣기"),left,top(7),W,RevPreview.held);
+        cell(REV,t(RevPreview.held?"미리듣기 정지":"엔진음 미리듣기"),left,top(7),W,RevPreview.held);
     }
     private void engines(){
         SoundSettings a=s.tuning;

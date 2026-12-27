@@ -15,7 +15,8 @@ public final class SoundSettings {
         "engine_sound_lead_ms","engine_sound_pop_len","engine_sound_limiter","engine_sound_crack","engine_sound_bubble"};
     static final String[] NAMES={"엔진 볼륨","엔진 비중","팝 빈도","터보 휘슬","블로오프","지연 보정","팝 연발 길이","리미터","변속 크랙","다운시프트 버블"};
     static final int[] MIN={10,0,0,0,0,0,30,0,0,0},MAX={200,100,200,200,200,150,300,200,200,200};
-    static final int[] DEFAULT={70,100,100,100,100,80,100,0,0,0};
+    static final int DEFAULT_LEAD_MS=120;
+    static final int[] DEFAULT={70,100,100,100,100,DEFAULT_LEAD_MS,100,0,0,0};
     static final int[] BASS_HZ={225,200,175,150,135,120,105,90,75,60,30};
     static final int BASS_DEFAULT=3;
     int engine,exhaust,bass=BASS_DEFAULT;
