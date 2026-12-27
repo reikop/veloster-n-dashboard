@@ -145,7 +145,9 @@ class SecurityPolicyTest(unittest.TestCase):
         files = sorted((app / "src/com/veloster/dashboard").glob("RearPip*.java"))
         source = "\n".join(p.read_text() for p in files)
         self.assertIn("camera.setPreviewTexture(", source)
-        self.assertNotRegex(source, r"onParkingStatus|PARK_BRAKE", "The preview must work without parking-brake feedback")
+        self.assertNotRegex(source, r"onParkingStatus|PARK_BRAKE|VehicleInfoListener|VehicleInfoManager|"
+                                    r"onGearStatus|onVehicleSpeedChanged|getVehicleSpeed|getGearStatus",
+                            "Rear preview must work in motion without speed, gear or brake feedback")
         self.assertNotRegex(source, r"takePicture|[pP]reviewCallback|getBitmap|MediaRecorder|AudioRecord|"
                                     r"java\.(net|io)\.|android\.net\.|startService|sendBroadcast")
 

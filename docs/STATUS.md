@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-27**. Both car apps use **1.20.14**. The installers and USB tools remain at **1.20.10**. Map timing was measured with an experimental navigation build on a parked JSN. Patch v4 was built from archived navigation data on a host.
+Reviewed **2026-12-27**. Both car apps use **1.20.15**. The installers and USB tools remain at **1.20.10**. Map timing was measured with an experimental navigation build on a parked JSN. Patch v4 was built from archived navigation data on a host.
 
 ## Supported target
 
@@ -18,6 +18,8 @@ Reviewed **2026-12-27**. Both car apps use **1.20.14**. The installers and USB t
 The installer checks the live product and SDK. A different build number triggers a warning and installation continues. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 1.20.15 (67) and My Apps 1.20.15 (53)](releases/v1.20.15.md) allow the rear window to open and remain visible in motion. The preview no longer reads speed or gear and still yields to the factory cameras. Host checks cover the camera service and UI policy. In-car operation while driving is unverified.
 
 [N Dashboard 1.20.14 (66) and My Apps 1.20.14 (52)](releases/v1.20.14.md) allow the rear preview to open and stay open while stopped in neutral, even if the parking brake is released or its signal is missing. The dashboard still yields to the factory camera. This change has been tested on the host. In-car verification is pending.
 
@@ -92,6 +94,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-27 · [1.20.15 변경 내역](releases/v1.20.15.md)**
+
+계기판 1.20.15(67)과 내 앱 1.20.15(53)입니다. 주행 중에도 룸미러로 후방 창을 열 수 있고 출발하거나 전진 기어를 바꿔도 유지합니다. 후진 시 순정 화면을 우선합니다. 호스트에서 확인했으며 실차 주행 중 동작은 확인 전입니다.
 
 **2026-12-27 · [1.20.14 변경 내역](releases/v1.20.14.md)**
 

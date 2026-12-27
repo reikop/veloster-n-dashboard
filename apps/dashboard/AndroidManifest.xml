@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.dashboard" android:versionCode="66" android:versionName="1.20.14">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.dashboard" android:versionCode="67" android:versionName="1.20.15">
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Local rear preview in the dashboard only. Other features need no camera hardware. -->

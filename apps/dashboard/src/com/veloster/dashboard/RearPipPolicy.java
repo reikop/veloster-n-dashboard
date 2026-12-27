@@ -60,8 +60,8 @@ final class RearPipPolicy {
         cancel();
         return tap;
     }
-    static boolean allowed(int gear,int speed,boolean reverse,boolean front,boolean otherRear){
-        return gear==0&&speed==0&&!reverse&&!front&&!otherRear;
+    static boolean allowed(boolean reverse,boolean front,boolean yieldCamera){
+        return !reverse&&!front&&!yieldCamera;
     }
     static boolean fresh(long now,long started,long frame){
         long age=now-(frame==0?started:frame);

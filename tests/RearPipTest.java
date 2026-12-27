@@ -2,13 +2,11 @@ package com.veloster.dashboard;
 
 public class RearPipTest {
     public static void main(String[] args){
-        for(int bits=0;bits<32;bits++){
-            boolean allowed=RearPipPolicy.allowed(bits&1,(bits&2)==0?0:1,
-                    (bits&4)!=0,(bits&8)!=0,(bits&16)!=0);
+        // A preview needs no speed, gear or parking-brake input. Factory views take priority.
+        for(int bits=0;bits<8;bits++){
+            boolean allowed=RearPipPolicy.allowed((bits&1)!=0,(bits&2)!=0,(bits&4)!=0);
             assert allowed==(bits==0):"Unexpected rear preview state "+bits;
         }
-        assert !RearPipPolicy.allowed(-1,0,false,false,false);
-        assert !RearPipPolicy.allowed(0,-1,false,false,false);
         assert RearPipPolicy.fresh(3099,100,0);
         assert !RearPipPolicy.fresh(3100,100,0);
         assert RearPipPolicy.fresh(9049,100,8200);
