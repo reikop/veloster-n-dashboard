@@ -163,6 +163,8 @@
   "가장자리 버튼을 표시할 수 없어 알림 바로가기를 유지합니다. 시스템의 다른 앱 위 표시 권한을 확인하세요.": "The floating button could not be shown. The notification remains. Check permission to display over other apps.",
   "버튼 위치를 갱신하지 못해 알림만 유지합니다.": "Could not update the button position. Only the notification remains.",
   "내 앱": "My Apps",
+  "내 앱 열기": "Open My Apps",
+  "내 앱을 열 수 없습니다. 설치 상태를 확인하세요.": "Could not open My Apps. Check that it is installed.",
   "연결 점검": "Connections",
   "닫기": "Close",
   "실행 바로가기 / Quick entry": "Quick entry",

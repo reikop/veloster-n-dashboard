@@ -73,6 +73,8 @@ My Apps reads back the mode and level from the factory service. Actual panel out
 
 ## Open it without a computer
 
+In N Dashboard, go to **Settings → About** and tap **Open My Apps** next to the version number. This works with both the edge shortcut and floating window turned off. Press Back on the My Apps home screen to return to About.
+
 After [installation and first ADB launch](INSTALL_EN.md), select **Shortcut button → Button + notification → Save**. Return to HOME and hold the gauge button to reopen My Apps. Tap it briefly for N Dashboard. Drag the edge button to move it. See the [full quick-entry guide](QUICK_ENTRY.md).
 
 The default is OFF. When enabled, My Apps requests restoration of the shortcut service after boot; it never automatically opens a full-screen app. It hides the floating button while the screen is off or keyguard is locked. Overlay denial keeps the notification fallback, but an OEM UI may also hide notification access. Force-stop and system policies can prevent restoration. Actual screen testing and a separate parked reboot check remain necessary.

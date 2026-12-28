@@ -72,7 +72,7 @@ public final class DashboardActivity extends Activity {
     // My Apps can leave a compact shortcut for the long press without laying a wide label across the gauges.
     private void dashboardVisible(boolean visible){
         try{sendBroadcast(new android.content.Intent("com.veloster.carplayhub.DASHBOARD_VISIBLE")
-            .setPackage(FloatService.HUB).putExtra("visible",visible));}
+            .setPackage(MyApps.PACKAGE).putExtra("visible",visible));}
         catch(RuntimeException ignored){/* the shortcut is optional */}
     }
     protected void onResume(){super.onResume();resumed=true;dashboardVisible(true);FloatService.stop(this);LanguageSettings.init(this);VehicleDash.resumeStandalone(this);client.start();naviOsd.start();naviTurn.start();logs.resume();}

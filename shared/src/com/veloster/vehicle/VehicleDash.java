@@ -1632,6 +1632,7 @@ public final class VehicleDash extends View implements Runnable {
                 Toast.makeText(activity,UiText.t(backupFile().isFile()?"설정을 저장했습니다":"설정을 저장하지 못했습니다"),Toast.LENGTH_SHORT).show();}});}});return;}
         if(a==SettingsPanel.U_ON||a==SettingsPanel.U_OFF){usbRequest(a==SettingsPanel.U_ON);return;}
         if(a==SettingsPanel.SETUP_GUIDE){com.veloster.dashboard.SetupGuide.open(activity);return;}
+        if(a==SettingsPanel.OPEN_MY_APPS){com.veloster.dashboard.MyApps.open(activity);return;}
         if(a>=SettingsPanel.FONT_UP&&a<SettingsPanel.FONT_PICK+SettingsPanel.FONT_ROWS){fontAction(a);return;}
         if(a==SettingsPanel.B_RESTORE){
             if(!backupFile().isFile()){Toast.makeText(activity,UiText.t("저장해 둔 설정이 없습니다"),Toast.LENGTH_SHORT).show();return;}

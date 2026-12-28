@@ -121,6 +121,13 @@ public class FontPanePreview {
      header.draw(screen,800,480,false,new Telemetry(),1000);
      new SettingsPanel().draw(screen,m,1000);
      screen.write(args[0]+"/menu-"+lang+"-"+k+"-"+i+".png");
+     if(k==SettingsPanel.INFO){
+      check(screen.texts.contains("ko".equals(lang)?"내 앱 열기":"Open My Apps"),"localized My Apps button");
+      check(SettingsPanel.hit(m,674,89)==SettingsPanel.OPEN_MY_APPS,"open My Apps from About");
+      check(SettingsPanel.hit(m,565,89)==SettingsPanel.NONE&&SettingsPanel.hit(m,674,118)==SettingsPanel.NONE,"outside My Apps");
+      check(SettingsPanel.hit(m,481,370)==SettingsPanel.SETUP_GUIDE,"installation guide");
+      check(SettingsPanel.hit(m,520,424)==SettingsPanel.U_ON&&SettingsPanel.hit(m,697,424)==SettingsPanel.U_OFF,"USB controls");
+     }
      if(k!=SettingsPanel.MENU)check(SettingsPanel.hit(m,40,77)==SettingsPanel.BACK,"settings back");
     }
    }

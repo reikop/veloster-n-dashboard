@@ -74,6 +74,11 @@ public class Context {
 }''',
 "android/content/DialogInterface.java": '''package android.content;public interface DialogInterface {interface OnClickListener {void onClick(DialogInterface d,int n);}}''',
 "android/app/Activity.java": '''package android.app;public class Activity extends android.content.Context {}''',
+"android/widget/Toast.java": '''package android.widget;public class Toast {
+ public static final int LENGTH_LONG=1;public static String shown;private String text;
+ public static Toast makeText(android.content.Context c,String text,int duration){Toast t=new Toast();t.text=text;return t;}
+ public void show(){shown=text;}
+}''',
 "android/app/AlertDialog.java": '''package android.app;import android.content.Context;import android.content.DialogInterface;
 public class AlertDialog {public static class Builder {
  public Builder(Context c){}public Builder setTitle(CharSequence s){return this;}public Builder setMessage(CharSequence s){return this;}
@@ -193,6 +198,18 @@ class FloatService {static int loads;static void startIfOn(Context c){loads++;}}
 class WebSession {static int starts;static void ensure(Context c){starts++;}}
 class Ota {static int checks;static void verifyRestart(Context c){checks++;}}
 public class BootHarness {
+ static void myAppsShortcut(){
+  MyApps.open(new android.app.Activity());
+  Intent i=Context.env.lastActivity;
+  assert Intent.ACTION_MAIN.equals(i.getAction()) && "com.veloster.carplayhub".equals(i.packageName);
+  assert "com.veloster.carplayhub.HubActivity".equals(i.className);
+  assert i.flags==Intent.FLAG_ACTIVITY_SINGLE_TOP : "Back should return to About";
+  MyApps.open(new android.app.Service(){public android.os.IBinder onBind(Intent i){return null;}});
+  assert Context.env.lastActivity.flags==(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+  com.veloster.i18n.UiText.configure("en","en");
+  MyApps.open(new android.app.Activity(){public void startActivity(Intent i){throw new SecurityException("denied");}});
+  assert android.widget.Toast.shown.startsWith("Could not open My Apps");
+ }
  public static void main(String[] args){
   BootReceiver receiver=new BootReceiver();
   Context c=new Context();
@@ -218,6 +235,7 @@ public class BootHarness {
   receiver.onReceive(c,reset);
   for(int i=0;i<FloatPanel.MAX_CELLS;i++)assert prefs.getInt("float_cell_"+i,0)==-1;
   assert FloatService.loads==loads+1 && WebSession.starts==calls && Ota.checks==calls;
+  myAppsShortcut();
  }
 }''',
 }
@@ -477,6 +495,7 @@ class QuickEntryRuntimeTests(unittest.TestCase):
             sources.append(harness)
             production = ROOT / "apps/hub/src/com/veloster/carplayhub"
             sources.append(ROOT / "apps/dashboard/src/com/veloster/dashboard/BootReceiver.java")
+            sources.append(ROOT / "apps/dashboard/src/com/veloster/dashboard/MyApps.java")
             sources.append(ROOT / "compile-stubs/src/com/hkmc/setup/VideoSetupListener.java")
             sources.append(ROOT / "shared/src/com/veloster/vehicle/DayPhase.java")
             sources.append(ROOT / "tests/BrightnessRuntimeHarness.java")

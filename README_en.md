@@ -104,6 +104,8 @@ On supported vehicles, the dashboard requests tyre temperatures by default from 
 >
 > Tap the nine dots or clock to open All screens. Tap a tile to go straight to that screen. Swipe the tabs or tap the arrows to reach more favourites.
 >
+> Choose **All screens → Settings → About → Open My Apps** even when the edge shortcut is off. Press Back on the My Apps home screen to return to About.
+>
 > In **All screens → Settings → Screens → Top bar**, pin one or two shortcuts. Rear view and Home are the defaults. With two pinned, tap a shortcut and its replacement in either order. Tap the same button again to cancel and keep both slots. All other actions are at the top of All screens.
 >
 > In **Manage screens**, use the star for favourites, the eye for visibility and arrows for order. **Theme** sets the highlight colour. Tap the **Floating** preview to drag the window at actual size. Preview positions are temporary. **Fonts** shows 12 families per page with category filters. For six or more pages, tap the page number to jump to a range.
