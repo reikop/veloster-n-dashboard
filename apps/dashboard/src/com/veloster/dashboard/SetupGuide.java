@@ -70,7 +70,7 @@ public final class SetupGuide extends Activity {
         String title,instructions,note,action;
         if(step==0){
             title=UiText.t("휴대폰 인터넷을 쓰려면 블루투스 패치가 필요합니다");
-            instructions=UiText.t("계기판 상단 휴대폰 아이콘 → 연결 설정 → 블루투스 패치 → 설치 시작.\n내비의 블루투스를 먼저 켜세요. 이미 패치를 사용 중이면 다음 단계로 넘어가세요.");
+            instructions=UiText.t("상단 시계 → 휴대폰 → 연결 설정 → 블루투스 패치 → 설치 시작.\n내비의 블루투스를 먼저 켜세요. 이미 패치를 사용 중이면 다음 단계로 넘어가세요.");
             note=UiText.t("약 2~3분 걸리며 통화와 음악이 잠시 끊깁니다. 설치가 끝날 때까지 시동을 켜 두세요.");
             action=UiText.t("패치 화면 열기");
         }else if(step==1){

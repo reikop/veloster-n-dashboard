@@ -219,9 +219,16 @@ public final class VehicleDash extends View implements Runnable {
     /** The header clock: 24-hour (false, as before) or 12-hour; a 0.6 s hold on it changes between them (clock_12h). */
     private boolean clock12;
     private final Runnable clockHold=new Runnable(){public void run(){
-        if(touching&&!blocked&&getVisibility()==VISIBLE&&HeaderClock.hit(downX,downY)){touching=false;clock12=!clock12;ui().edit().putBoolean("clock_12h",clock12).apply();
-            playSoundEffect(android.view.SoundEffectConstants.CLICK);tabScroll=DashboardPage.reveal(page,tabScroll);invalidate();}
+        if(touching&&!blocked&&getVisibility()==VISIBLE&&HeaderClock.hit(downX,downY)){
+            touching=false;setClock(!clock12);playSoundEffect(android.view.SoundEffectConstants.CLICK);invalidate();
+        }
     }};
+    private void setClock(boolean twelve){
+        clock12=twelve;
+        DashboardPage.clockCell(HeaderClock.cell(clock12));
+        ui().edit().putBoolean("clock_12h",clock12).apply();
+        tabScroll=DashboardPage.reveal(page,tabScroll);
+    }
     /** The list of every shown screen over the body (the header's list button, or a long press on the strip). */
     private boolean listOpen;
     private void openList(){renderer.dismissRacer();renderer.cancelEntry();if(settings)closeSettings();cellPicker.dismiss();listOpen=true;invalidate();}
@@ -229,8 +236,6 @@ public final class VehicleDash extends View implements Runnable {
     /** Header tab strip scroll (px) and its drag state. */
     private float tabScroll, tabDownScroll;
     private boolean tabDrag;
-    /** 설정: a drag on the category column (only once it scrolls) and the scroll it started from. */
-    private boolean catDrag;private float catDownScroll;
     /** Taxi meter: process-wide so a ride survives the view being recreated; advanced from received speed. */
     private static volatile TaxiSession taxi;
     private boolean attached;
@@ -316,6 +321,9 @@ public final class VehicleDash extends View implements Runnable {
             Theme.select(p.getString("theme","n"));
             loadScreens(p);
             clock12=p.getBoolean("clock_12h",false);
+            DashboardPage.clockCell(HeaderClock.cell(clock12));
+            DashboardPage.shortcuts(p.getInt("bar_count",2),p.getInt("bar_single",DashboardPage.REAR),
+                p.getInt("bar_first",DashboardPage.REAR),p.getInt("bar_second",DashboardPage.HOME));
             loadFloat(p);loadSound(a,p);
             modeColor=p.getBoolean("mode_color",false);modeScreen=p.getBoolean("mode_screen",false);
             naviOsd=p.getBoolean("navi_osd",true);naviTurn=p.getBoolean("navi_turn",true);naviMini=p.getBoolean("navi_mini",true);naviSafety=p.getBoolean("navi_safety",true);naviAlpha=Math.max(0,Math.min(SettingsPanel.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
@@ -400,10 +408,10 @@ public final class VehicleDash extends View implements Runnable {
         VehicleDash d=current.get();if(d==null||d.activity!=a)return false;
         if(d.phone!=null&&d.phone.closeSheet())return true;
         if(d.cellPicker.back()){d.touching=false;d.invalidate();return true;}
+        if(d.settings){d.settingsBack();return true;}
+        if(d.listOpen&&d.page!=DashboardPage.PICKER){d.closeList();return true;}
         if(d.page==DashboardPage.NEON&&d.neon!=null&&d.neon.view().getParent()!=null){d.exitNeon();return true;}
         if(d.page==DashboardPage.CAR3D&&d.car!=null&&d.car.view().getParent()!=null){d.exitCar();return true;}
-        if(d.settings){d.closeSettings();return true;}
-        if(d.page==DashboardPage.RACER&&d.listOpen){d.closeList();return true;}
         if(d.page==DashboardPage.RACER&&d.renderer.racer().back()){d.touching=false;d.invalidate();return true;}
         if(d.page==DashboardPage.ECO&&!d.listOpen&&d.renderer.eco().back()){d.touching=false;d.invalidate();return true;}
         if(d.renderer.dismissDragNotice()||d.renderer.dismissFormula()){d.touching=false;d.invalidate();return true;}
@@ -1003,7 +1011,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(intro<1)renderer.drawIntro(c,getWidth(),getHeight(),intro);
         if(settings){
-            settingsState.page=page;if(settingsState.cat==SettingsPanel.DRIVE)syncModeState();
+            settingsState.clock12=clock12;settingsState.page=page;if(settingsState.cat==SettingsPanel.DRIVE)syncModeState();
             if(settingsState.cat==SettingsPanel.SPEED)syncSpeedState();
             if(settingsState.cat==SettingsPanel.LANGUAGE)settingsState.language=LanguageSettings.selection(activity);
             int saved=c.save();c.scale(getWidth()/800f,getHeight()/480f);
@@ -1096,6 +1104,7 @@ public final class VehicleDash extends View implements Runnable {
     private boolean overviewCovered(float y){return y>=347&&mediaState.snapshot(SystemClock.elapsedRealtime()).notice;}
     public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
+        if(settings&&settingsState.floatFull){previewTouch(event.getActionMasked(),x,y);return true;}
         if(ampActive&&page==DashboardPage.NAMP&&!settings&&!listOpen&&!blocked){
             NAmpCluster amp=renderer.amp();
             int action=event.getActionMasked();
@@ -1144,14 +1153,13 @@ public final class VehicleDash extends View implements Runnable {
             volumeGesture=carAudioGesture&&y>=52&&renderer.carAudio().knob.begin(renderer.carAudio().skin,x,y);
             if(volumeGesture){
                 volumeRoute=avVolume.reading();
-                carAudioGesture=touching=tabDrag=catDrag=false;
+                carAudioGesture=touching=tabDrag=false;
                 return true;
             }
-            if(full){tabDrag=catDrag=false;return true;}
+            if(full){tabDrag=false;return true;}
             if(!blocked&&HeaderClock.hit(x,y))postDelayed(clockHold,600);
-            tabDrag=DashboardPage.inStrip(x,y)&&DashboardPage.maxScroll()>0;tabDownScroll=tabScroll;
-            if(!blocked&&DashboardPage.inStrip(x,y))postDelayed(stripHold,700);
-            catDrag=settings&&SettingsPanel.inCats(x,y)&&SettingsPanel.catMaxScroll()>0;catDownScroll=settingsState.catScroll;
+            tabDrag=!listOpen&&DashboardPage.inStrip(x,y)&&DashboardPage.maxScroll()>0;tabDownScroll=tabScroll;
+            if(!blocked&&!listOpen&&DashboardPage.inStrip(x,y))postDelayed(stripHold,700);
             if((settings||listOpen)&&y>52){taxiPressed=-1;overviewDown=-1;return true;}
             taxiPressed=taxiPage&&!blocked&&!taxi.receipt?TaxiRenderer.slot(x,y,taxi.meter.region()):-1;if(taxiPressed>=0)invalidate();
             overviewDown=page==DashboardPage.OVERVIEW&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
@@ -1180,18 +1188,14 @@ public final class VehicleDash extends View implements Runnable {
                 event.getAction()==MotionEvent.ACTION_MOVE&&Math.abs(y-downY)>=16&&Math.abs(y-downY)>Math.abs(x-downX))){
             cassetteGesture=carAudioGesture=touching=false;
         }
-        if(event.getAction()==MotionEvent.ACTION_MOVE&&catDrag){   // 설정: the category column, once it no longer fits
-            float next=SettingsPanel.clampCatScroll(catDownScroll-(y-downY));
-            if(next!=settingsState.catScroll){settingsState.catScroll=next;invalidate();}
-        }
         if(event.getAction()==MotionEvent.ACTION_MOVE&&tabDrag){
             float next=DashboardPage.clampScroll(tabDownScroll-(x-downX));
             if(next!=tabScroll){tabScroll=next;invalidate();}
         }
         if(event.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16){touching=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}}return true;}
-        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=cassetteGesture=carAudioGesture=false;tabDrag=false;catDrag=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}return true; }
+        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=cassetteGesture=carAudioGesture=false;tabDrag=false;removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);if(taxiPressed>=0){taxiPressed=-1;invalidate();}return true; }
         if(event.getAction()!=MotionEvent.ACTION_UP)return true;
-        removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);tabDrag=false;catDrag=false;
+        removeCallbacks(editHold);removeCallbacks(stripHold);removeCallbacks(clockHold);removeCallbacks(tileHold);tabDrag=false;
         boolean tap=touching && Math.abs(x-downX)<16 && Math.abs(y-downY)<16;
         touching=false;
         if((page==DashboardPage.CASSETTE||page==DashboardPage.CAR_AUDIO)&&!settings&&!listOpen
@@ -1208,25 +1212,24 @@ public final class VehicleDash extends View implements Runnable {
             if(pick>=0&&pick==DashboardPage.tileAt(downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);setPage(pick,true);}
             closeList();return true;
         }
-        if(tap&&!blocked&&DashboardPage.rear(x,y)&&DashboardPage.rear(downX,downY)){
-            if(activity instanceof com.veloster.dashboard.DashboardActivity){
-                if(settings)closeSettings();
-                if(listOpen)closeList();
-                ((com.veloster.dashboard.DashboardActivity)activity).toggleRear();
+        if(tap&&!blocked&&y<52&&downY<52){
+            int edge=DashboardPage.arrow(x,y,tabScroll);
+            if(!listOpen&&edge!=0&&edge==DashboardPage.arrow(downX,downY,tabScroll)){
+                tabScroll=DashboardPage.shift(tabScroll,edge);
+                playSoundEffect(android.view.SoundEffectConstants.CLICK);invalidate();return true;
             }
-            return true;
+            int key=DashboardPage.actionAt(x,y,listOpen);
+            if(key>=0&&key==DashboardPage.actionAt(downX,downY,listOpen)){
+                headerAction(key);return true;
+            }
         }
-        if(tap&&!blocked&&DashboardPage.list(x,y)&&DashboardPage.list(downX,downY)){if(listOpen)closeList();else openList();return true;}   // again to close it
+        if(listOpen)return true;
         if(settings&&tap&&!blocked&&y>52&&downY>52){
             int a=SettingsPanel.hit(settingsState,x,y);
             if(a!=SettingsPanel.NONE&&a==SettingsPanel.hit(settingsState,downX,downY)){playSoundEffect(android.view.SoundEffectConstants.CLICK);settingsAction(a);invalidate();}
             return true;
         }
         if(settings&&y>52)return true;
-        if(tap&&!blocked&&phone!=null&&DashboardPage.phone(x,y)&&DashboardPage.phone(downX,downY)){
-            playSoundEffect(android.view.SoundEffectConstants.CLICK);phone.show();return true;
-        }
-        if(tap&&!blocked&&DashboardPage.gear(x,y)&&DashboardPage.gear(downX,downY)){if(settings)closeSettings();else{listOpen=false;openSettings(settingsState.cat);}return true;}
         if(tap&&!blocked&&page==DashboardPage.RACE){
             int cmd=renderer.raceCommand(x,y);
             if(cmd!=RaceRenderer.NO_COMMAND&&cmd==renderer.raceCommand(downX,downY)){requestMedia(cmd);return true;}
@@ -1259,7 +1262,6 @@ public final class VehicleDash extends View implements Runnable {
             if(page==DashboardPage.RETRO){playSoundEffect(android.view.SoundEffectConstants.CLICK);ui().edit().putInt("retro_style",RetroCluster.style).apply();}   // 레트로: a tap moved to the next style
             invalidate();return true;}
         if(tap&&!blocked&&records&&y>=RecordsRenderer.RUN_TOP&&y<=RecordsRenderer.RUN_BOTTOM&&downY>=RecordsRenderer.RUN_TOP&&downY<=RecordsRenderer.RUN_BOTTOM){RecordsDialog.show(activity);return true;}
-        if(standalone&&tap&&DashboardPage.home(x,y)&&DashboardPage.home(downX,downY)){activity.finish();return true;}
         if(tap&&!blocked&&page==DashboardPage.OVERVIEW&&overviewDown>=0&&overviewLayout.hit(x,y)==overviewDown&&!overviewCovered(y)){
             overviewLayout.cycle(overviewDown);
             activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("overview_style_"+overviewDown,overviewLayout.style(overviewDown)).apply();
@@ -1324,11 +1326,10 @@ public final class VehicleDash extends View implements Runnable {
                 invalidate();return true;
             }
         }
-        if(!tap || blocked || y<8 || y>46 || downY<8 || downY>46)return true;
+        if(!tap || blocked || y>=52 || downY>=52)return true;
         cellPicker.dismiss();
         int selected=DashboardPage.tap(downX,downY,x,y,tabScroll);
         if(selected>=0){if(settings)closeSettings();listOpen=false;setPage(selected,true);invalidate();}
-        else if(DashboardPage.home(x,y)&&DashboardPage.home(downX,downY)){if(settings)closeSettings();listOpen=false;close();}
         return true;
     }
 
@@ -1409,22 +1410,85 @@ public final class VehicleDash extends View implements Runnable {
                 refreshBackupTime();
                 break;
             case SettingsPanel.FONT: fontFirstScan();break;
+            case SettingsPanel.MENU:
             case SettingsPanel.INFO:
+                if(cat==SettingsPanel.MENU){syncSpeedState();settingsState.language=LanguageSettings.selection(activity);}
                 if(settingsState.version.isEmpty())try{
                     String version=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName;
                     if(version!=null)settingsState.version=version;
                 }catch(Exception ignored){}
-                refreshUsb();
+                if(cat==SettingsPanel.INFO)refreshUsb();
                 break;
         }
     }
-    private void openSettings(int cat){
-        renderer.dismissRacer();renderer.cancelEntry();settings=true;
-        settingsState.cat=cat<0||cat>=SettingsPanel.CATS?0:cat;
-        settingsState.catScroll=SettingsPanel.revealCat(settingsState.cat,settingsState.catScroll);
-        cellPicker.dismiss();prepareSettings();invalidate();
+    private void headerAction(int key){
+        switch(key){
+            case DashboardPage.LIST:if(listOpen)closeList();else openList();break;
+            case DashboardPage.SETTINGS:
+                if(settings)closeSettings();
+                else{listOpen=false;renderer.dismissRacer();renderer.cancelEntry();settings=true;category(SettingsPanel.MENU);}
+                break;
+            case DashboardPage.PHONE:
+                if(phone!=null){playSoundEffect(android.view.SoundEffectConstants.CLICK);phone.show();}
+                break;
+            case DashboardPage.REAR:
+                if(activity instanceof com.veloster.dashboard.DashboardActivity){
+                    if(settings)closeSettings();
+                    if(listOpen)closeList();
+                    ((com.veloster.dashboard.DashboardActivity)activity).toggleRear();
+                }
+                break;
+            case DashboardPage.HOME:
+                if(settings)closeSettings();
+                listOpen=false;
+                if(standalone)activity.finish();else close();
+                break;
+        }
+        invalidate();
+    }
+    private int previewStartX,previewStartY,previewButton;
+    private boolean previewDrag;
+    private void previewTouch(int action,float x,float y){
+        SettingsPanel.State st=settingsState;
+        if(blocked){touching=previewDrag=false;return;}
+        switch(action){
+            case MotionEvent.ACTION_DOWN:
+                downX=x;downY=y;touching=true;
+                previewButton=SettingsPanel.hit(st,x,y);
+                FloatBounds bounds=SettingsMenu.bounds();
+                previewStartX=bounds.x(st.floatX);previewStartY=bounds.y(st.floatY);
+                previewDrag=previewButton==SettingsPanel.NONE&&SettingsPanel.in(x,y,previewStartX,previewStartY,previewStartX+bounds.w,previewStartY+bounds.h);
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if(previewDrag){
+                    FloatBounds b=SettingsMenu.bounds();
+                    st.floatX=b.x(previewStartX+Math.round(x-downX));
+                    st.floatY=b.y(previewStartY+Math.round(y-downY));
+                    invalidate();
+                }else if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16)touching=false;
+                break;
+            case MotionEvent.ACTION_UP:
+                if(touching&&previewButton!=SettingsPanel.NONE&&SettingsPanel.hit(st,x,y)==previewButton){
+                    settingsAction(previewButton);invalidate();
+                }
+                touching=previewDrag=false;break;
+            case MotionEvent.ACTION_CANCEL:case MotionEvent.ACTION_POINTER_DOWN:touching=previewDrag=false;break;
+        }
+    }
+    private void category(int cat){
+        stopPreview();settingsState.cat=cat;settingsState.section=0;settingsState.pending=-1;
+        settingsState.floatFull=false;cellPicker.dismiss();prepareSettings();invalidate();
+    }
+    private void settingsBack(){
+        touching=previewDrag=false;
+        if(settingsState.floatFull)settingsState.floatFull=false;
+        else if(settingsState.pending>=0)settingsState.pending=-1;
+        else if(settingsState.cat!=SettingsPanel.MENU)category(SettingsPanel.MENU);
+        else closeSettings();
+        invalidate();
     }
     private void closeSettings(){
+        settingsState.floatFull=false;settingsState.pending=-1;
         stopPreview();
         releaseFontPreview();
         watchPatch(false);settings=false;settingsState.naviSample=null;cellPicker.dismiss();
@@ -1441,11 +1505,17 @@ public final class VehicleDash extends View implements Runnable {
         if(!d.settings)return false;d.closeSettings();return true;}
     private android.content.SharedPreferences ui(){return activity.getSharedPreferences("pit_vehicle_ui",0);}
     private void saveScreens(){ui().edit().putString("dashboard_order",DashboardPage.csv(DashboardPage.order())).putInt("dashboard_hidden",DashboardPage.hidden()).putInt("dashboard_fav",DashboardPage.fav()).apply();}
-    /** ▲▼ on a 화면 row: a screen crossing the favourites line joins or leaves the strip; the line moves the same way. */
+    /** Reorder within each section. Only a star changes the favourite count. */
     private void moveScreenRow(int row,int d){
-        int[] r=DashboardPage.moveRow(DashboardPage.rows(),row,d);
         boolean pinned=DashboardPage.pinned(page);
-        DashboardPage.configure(DashboardPage.orderOf(r),DashboardPage.hidden(),DashboardPage.favOf(r));saveScreens();
+        if(d==0)DashboardPage.starPage(row);
+        else{
+            int to=row+d;
+            if(to<0||to>=DashboardPage.COUNT||(to<DashboardPage.fav())!=(row<DashboardPage.fav()))return;
+            DashboardPage.configure(DashboardPage.move(DashboardPage.order(),row,d),DashboardPage.hidden());
+            settingsState.screenTop=to/SettingsPanel.SCREEN_ROWS*SettingsPanel.SCREEN_ROWS;
+        }
+        saveScreens();
         if(page==DashboardPage.PICKER||pinned&&!DashboardPage.pinned(page))setPage(DashboardPage.startup(page),true);
         else{
             syncPages(true);
@@ -1453,10 +1523,33 @@ public final class VehicleDash extends View implements Runnable {
         }
     }
     private void settingsAction(int a){
-        if(a>=SettingsPanel.CAT&&a<SettingsPanel.CAT+SettingsPanel.CATS){
-            stopPreview();settingsState.cat=a-SettingsPanel.CAT;
-            cellPicker.dismiss();prepareSettings();return;
+        SettingsPanel.State st=settingsState;
+        if(a==SettingsPanel.CLOSE){closeSettings();return;}
+        if(a==SettingsPanel.BACK){category(SettingsPanel.MENU);return;}
+        if(a>=SettingsPanel.CAT&&a<SettingsPanel.CAT+SettingsPanel.CATS){category(a-SettingsPanel.CAT);return;}
+        if(a>=SettingsPanel.SECTION&&a<SettingsPanel.SECTION+3){st.section=a-SettingsPanel.SECTION;st.pending=-1;return;}
+        if(a==SettingsPanel.FULL){st.floatFull=!st.floatFull;return;}
+        if(a==SettingsPanel.CLOCK||a==SettingsPanel.CLOCK+1){setClock(a!=SettingsPanel.CLOCK);return;}
+        if(a==SettingsPanel.COUNT||a==SettingsPanel.COUNT+1||a>=SettingsPanel.PIN&&a<SettingsPanel.PIN+4){
+            if(a<SettingsPanel.PIN){DashboardPage.setCount(1+a-SettingsPanel.COUNT);st.pending=-1;}
+            else st.pending=DashboardPage.pickShortcut(st.pending,a-SettingsPanel.PIN);
+            if(st.pending<0){
+                ui().edit().putInt("bar_count",DashboardPage.count()).putInt("bar_single",DashboardPage.single())
+                    .putInt("bar_first",DashboardPage.first()).putInt("bar_second",DashboardPage.second()).apply();
+                tabScroll=DashboardPage.reveal(page,tabScroll);
+            }
+            return;
         }
+        if(a==SettingsPanel.SCREEN_NEXT){st.screenTop+=SettingsPanel.SCREEN_ROWS;return;}
+        if(a==SettingsPanel.SCREEN_PREV){st.screenTop-=SettingsPanel.SCREEN_ROWS;return;}
+        if(a>=SettingsPanel.STAR&&a<SettingsPanel.STAR+DashboardPage.COUNT){moveScreenRow(a-SettingsPanel.STAR,0);return;}
+        if(a>=SettingsPanel.FILTER&&a<SettingsPanel.FILTER+5){
+            st.fontFilter=a-SettingsPanel.FILTER;st.fontTop=0;st.fontRows.update(st);
+            for(int i=0;i<SettingsPanel.FONT_ROWS;i++)if(st.fontRows.index(i)==st.fontPick&&st.fontPick>=0)return;
+            selectFont(st.fontRows.index(0));return;
+        }
+        if(a>=SettingsPanel.FONT_PAGE&&a<SettingsPanel.FONT_PAGE+5){fontPage(a-SettingsPanel.FONT_PAGE);return;}
+        if(a==SettingsPanel.FONT_JUMP){chooseFontPage();return;}
         if(a>=SettingsPanel.SPEED_PICK&&a<SettingsPanel.SPEED_PICK+SpeedSource.NAMES.length){
             int mode=a-SettingsPanel.SPEED_PICK;
             ui().edit().putInt(SpeedSource.PREF,mode).apply();
@@ -1468,9 +1561,8 @@ public final class VehicleDash extends View implements Runnable {
             else Toast.makeText(activity,UiText.t("언어 설정을 저장하지 못했습니다."),Toast.LENGTH_SHORT).show();
             return;
         }
-        // 설정 → 화면 rows: the screens with the favourites line among them (DashboardPage.rows)
-        if(a>=SettingsPanel.SCREEN_TOGGLE&&a<=SettingsPanel.SCREEN_TOGGLE+DashboardPage.COUNT){
-            int pg=DashboardPage.rows()[a-SettingsPanel.SCREEN_TOGGLE];if(pg<0)return;   // the line has no 보이기·숨기기
+        if(a>=SettingsPanel.SCREEN_TOGGLE&&a<SettingsPanel.SCREEN_TOGGLE+DashboardPage.COUNT){
+            int pg=DashboardPage.order()[a-SettingsPanel.SCREEN_TOGGLE];
             int h=DashboardPage.toggle(DashboardPage.hidden(),pg);
             if(h==DashboardPage.hidden()){Toast.makeText(activity,UiText.t("화면을 하나 이상 남겨야 합니다"),Toast.LENGTH_SHORT).show();return;}
             DashboardPage.configure(DashboardPage.order(),h);saveScreens();
@@ -1586,16 +1678,25 @@ public final class VehicleDash extends View implements Runnable {
             }});
         }},"vn-font-load").start();
     }
-    private void fontReveal(){SettingsPanel.State st=settingsState;int n=st.fonts==null?0:st.fonts.entries.size();
-        if(st.fontPick>=0&&st.fontPick<st.fontTop)st.fontTop=st.fontPick;
-        if(st.fontPick>=st.fontTop+SettingsPanel.FONT_ROWS)st.fontTop=st.fontPick-SettingsPanel.FONT_ROWS+1;
-        st.fontTop=Math.max(0,Math.min(st.fontTop,Math.max(0,n-SettingsPanel.FONT_ROWS)));}
+    private void fontReveal(){
+        SettingsPanel.State st=settingsState;
+        st.fontFilter=0;
+        st.fontTop=Math.max(0,st.fontPick)/SettingsPanel.FONT_ROWS*SettingsPanel.FONT_ROWS;
+    }
+    private void selectFont(int index){
+        settingsState.fontPick=index;
+        if(index<0){releaseFontPreview();fontPane=true;}
+        else fontLoadPicked();
+    }
     private void fontAction(int a){
         final SettingsPanel.State st=settingsState;int n=st.fonts==null?0:st.fonts.entries.size();
         if(a==SettingsPanel.FONT_SCAN){fontScan();return;}
-        if(a==SettingsPanel.FONT_UP){st.fontTop=Math.max(0,st.fontTop-SettingsPanel.FONT_ROWS);return;}
-        if(a==SettingsPanel.FONT_DOWN){if(st.fontTop+SettingsPanel.FONT_ROWS<n)st.fontTop+=SettingsPanel.FONT_ROWS;return;}
-        if(a>=SettingsPanel.FONT_PICK){int k=st.fontTop+a-SettingsPanel.FONT_PICK;if(k<n){st.fontPick=k;fontLoadPicked();}return;}
+        st.fontRows.update(st);
+        if(a==SettingsPanel.FONT_UP||a==SettingsPanel.FONT_DOWN){
+            fontPage(st.fontTop/SettingsPanel.FONT_ROWS+(a==SettingsPanel.FONT_UP?-1:1));
+            return;
+        }
+        if(a>=SettingsPanel.FONT_PICK){selectFont(st.fontRows.index(st.fontTop+a-SettingsPanel.FONT_PICK));return;}
         if(st.fontBusy){Toast.makeText(activity,UiText.t("작업 중…"),Toast.LENGTH_SHORT).show();return;}
         if(a==SettingsPanel.FONT_REBOOT){fontRebootAsk(UiText.t("내비를 재부팅할까요? 화면·음악·PC 연결이 잠시 끊깁니다."));return;}
         if(a!=SettingsPanel.FONT_APPLY)return;
@@ -1627,6 +1728,28 @@ public final class VehicleDash extends View implements Runnable {
                 if(done)fontRebootAsk(answer);
                 else new android.app.AlertDialog.Builder(activity).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-font-apply").start();
+    }
+    private void fontPage(int page){
+        SettingsPanel.State st=settingsState;
+        st.fontRows.update(st);
+        int next=page*SettingsPanel.FONT_ROWS;
+        if(st.fontTop!=next&&st.fontRows.index(next)>=0){
+            st.fontTop=next;selectFont(st.fontRows.index(next));invalidate();
+        }
+    }
+    private void chooseFontPage(){
+        SettingsPanel.State st=settingsState;
+        int n=st.fontRows.size,step=SettingsPanel.FONT_ROWS;
+        String[] ranges=new String[(n+step-1)/step];
+        for(int i=0;i<ranges.length;i++){
+            int first=i*step;
+            String name=st.fonts.entries.get(st.fontRows.index(first)).name;
+            ranges[i]=(first+1)+" – "+Math.min(first+step,n)+"     "+name;
+        }
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("글꼴"))
+            .setSingleChoiceItems(ranges,st.fontTop/step,new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface dialog,int which){dialog.dismiss();fontPage(which);}
+            }).setNegativeButton(UiText.t("취소"),null).show();
     }
     private void fontRebootAsk(String message){
         new android.app.AlertDialog.Builder(activity).setMessage(message)

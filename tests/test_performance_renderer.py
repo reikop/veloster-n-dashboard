@@ -343,6 +343,17 @@ public class PerformancePreview {
      nav.draw(header,800,480,false,new Telemetry(),1000);
      check(!header.texts.contains("KO")&&!header.texts.contains("EN"),"language choice lives in settings, not the header");
      check(header.texts.contains(UiText.t("게이지")),"tab follows language changes");
+     header.write(args[0]+"/top-"+lang+"-"+twelve+".png");
+     for(int count=1;count<=2;count++){
+      DashboardPage.shortcuts(count,DashboardPage.REAR,DashboardPage.REAR,DashboardPage.HOME);
+      nav.setListOpen(true);Canvas menu=new Canvas(800,480);
+      nav.draw(menu,800,480,false,new Telemetry(),1000);
+      check(menu.texts.contains(UiText.t("설정"))&&menu.texts.contains(UiText.t("휴대폰")),"unpinning preserves controls");
+      check(menu.texts.contains(UiText.t("홈"))==(count==1),"only secondary buttons have labels");
+      for(int id:DashboardPage.shown())check(java.util.Collections.frequency(menu.texts,UiText.t(DashboardPage.NAMES[id]))==1,"one tile per page "+id);
+      menu.write(args[0]+"/picker-"+lang+"-"+count+".png");
+      nav.setListOpen(false);
+     }
      check((header.texts.contains("AM")||header.texts.contains("PM"))==twelve,"clock responds immediately to format switch");
     }
    }
@@ -1958,13 +1969,18 @@ public class EntryChecks {
  }
 }'''
 
-def render(folder, graphics=GRAPHICS, harness=HARNESS, main='PerformancePreview', args=()):
+def render(folder, graphics=GRAPHICS, harness=HARNESS, main='PerformancePreview', args=(), extra_sources=(), stubs=None):
     java, javac = java_tools()
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='vn-render-') as tmp:
         root = Path(tmp)
-        sources = []
+        sources = list(extra_sources)
+        for rel, body in (stubs or {}).items():
+            p = root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(body)
+            sources.append(p)
         for name, body in graphics.items():
             p = root / 'android/graphics' / (name + '.java')
             p.parent.mkdir(parents=True, exist_ok=True)
@@ -2052,7 +2068,7 @@ public class LruCache<K,V> extends java.util.LinkedHashMap<K,V> {
         p.write_text(harness)
         sources.append(p)
         if harness is HARNESS: sources += [ROOT / 'tests/AmpPreview.java', ROOT / 'tests/CarAudioPreview.java']
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','SpeedSource','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','DragBoard','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','SpectroFace','DeckDoor','CassetteCluster','NAmpCluster','CarAudioCluster','CarAudioFace','KenwoodDisplay','NightwaveDisplay','PioneerDisplay','ReceiverKnob','VehicleVolume','AmpEq','EqCurve','RetroAudioFace','RetroScenes','AmpQueue','AmpSpectrum','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','DriveRoad','DriveBoard','RankingRefresh','DriveData','LapBoard','LapLog','CourseRecorder','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
+        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in ('Telemetry','SpeedSource','EcoReadings','EcoCluster','EcoGraphs','PitRenderer','MenuArt','RacerCluster','GuideLayout','RacerGauges','RacerDial','ApexCluster','DialArt','TpmsCar','StartupBadge','FloatPanel','FloatSkin','FloatLayouts','FloatN','FloatMusic','DayNight','DayPhase','DashMotion','PageCeremony','KeyPath','Fmt','PerformanceRenderer','DashboardPage','HeaderClock','ShiftGuide','MediaState','GaugeLayout','GaugeRenderer','OverviewLayout','GraphLayout','GraphRenderer','VehicleProfile','Theme','ThemedPaint','ThemeShapes','DriveStats','Records','RecordsRenderer','TaxiMeter','TaxiHorse','TaxiRenderer','TaxiTariff','TaxiZones','TaxiZoneData','DriveModes','RaceRenderer','LambdaCluster','TachoCluster','ClusterKit','RevMatch','ShiftCoach','GearRatios','MilLamp','Tiles','TilePicker','NightCluster','VfdCluster','HudCluster','GCircleCluster','WarpCluster','DragCluster','DragTrace','DragBoard','FormulaCluster','FormulaSkin','FormulaLayout','FormulaDisplay','SpectroFace','DeckDoor','CassetteCluster','NAmpCluster','CarAudioCluster','CarAudioFace','KenwoodDisplay','NightwaveDisplay','PioneerDisplay','ReceiverKnob','VehicleVolume','AmpEq','EqCurve','RetroAudioFace','RetroScenes','AmpQueue','AmpSpectrum','TapePalette','TapePrint','DeckMotion','ShowRenderer','CircuitCluster','Circuits','DriveRoad','DriveBoard','RankingRefresh','DriveData','LapBoard','LapLog','CourseRecorder','CircuitData','CircuitLap','CircuitSession','CornerPeaks','LapTimer','TrackPath','GpsFix','RetroCluster','RetroFascia','RetroTube','PixelGlyphs')]
         sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
         result = subprocess.run([javac,'-encoding','UTF-8','-d',str(root),*map(str,sources)],capture_output=True,text=True)
         if result.returncode: raise AssertionError(result.stderr)

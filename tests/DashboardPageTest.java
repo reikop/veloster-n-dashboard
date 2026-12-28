@@ -12,17 +12,54 @@ public class DashboardPageTest {
    check(DashboardPage.tap(center,55,center,21,scroll)==-1,"drag from content is not page switch");
    check(DashboardPage.left(i,scroll)>=DashboardPage.STRIP_LEFT-0.01f&&DashboardPage.left(i,scroll)+DashboardPage.width(i)<=DashboardPage.STRIP_RIGHT+0.01f,"revealed tab fits the strip: "+i);
   }
-  check(DashboardPage.maxScroll()>0,"seven tabs overflow the strip, so it scrolls");
+  check(DashboardPage.maxScroll()>0,"all tabs overflow the strip, so it scrolls");
   check(DashboardPage.clampScroll(-50)==0&&DashboardPage.clampScroll(9999)==DashboardPage.maxScroll(),"scroll is clamped");
+  for(int direction:new int[]{1,-1}){
+   float scroll=direction==1?0:DashboardPage.maxScroll();
+   float edge=direction==1?DashboardPage.STRIP_RIGHT-10:DashboardPage.STRIP_LEFT+10;
+   int steps=0;
+   while(DashboardPage.arrow(edge,25,scroll)==direction){
+    float next=DashboardPage.shift(scroll,direction);
+    check((next-scroll)*direction>0&&++steps<DashboardPage.COUNT,"arrows advance the strip");
+    check(DashboardPage.hit(edge,25,scroll)==-1,"arrow does not select a page");
+    scroll=next;
+   }
+   check(scroll==(direction==1?DashboardPage.maxScroll():0),"arrows reach both ends");
+  }
   check(DashboardPage.hit(40,20,0)==-1,"the clock is not a tab");
-  check(!DashboardPage.inStrip(568,20)&&DashboardPage.hit(568,20,0)==-1&&DashboardPage.rear(568,20),"rear view owns the leftmost button");
-  check(!DashboardPage.rear(545,20)&&DashboardPage.rear(546,8)&&DashboardPage.rear(590,46)&&!DashboardPage.rear(591,20)&&!DashboardPage.rear(568,47),"rear touch bounds");
-  check(DashboardPage.hit(616,20,0)==-1&&DashboardPage.list(616,20),"the list is not a tab");
-  check(DashboardPage.hit(664,20,0)==-1&&DashboardPage.phone(664,20)&&!DashboardPage.phone(664,52),"phone is not a tab or body");
-  check(DashboardPage.hit(712,20,0)==-1&&DashboardPage.gear(712,20),"the gear is not a tab");
-  check(DashboardPage.hit(760,20,0)==-1&&DashboardPage.home(760,20),"home is not a tab");
-  check(DashboardPage.REAR_LEFT==DashboardPage.STRIP_RIGHT+8&&DashboardPage.LIST_LEFT>=DashboardPage.REAR_LEFT+DashboardPage.BTN_W&&DashboardPage.PHONE_LEFT>=DashboardPage.LIST_LEFT+DashboardPage.BTN_W&&DashboardPage.GEAR_LEFT>=DashboardPage.PHONE_LEFT+DashboardPage.BTN_W
-   &&DashboardPage.HOME_LEFT>=DashboardPage.GEAR_LEFT+DashboardPage.BTN_W&&DashboardPage.HOME_LEFT+DashboardPage.BTN_W<=782,"the five buttons do not overlap the strip or each other");
+  check(DashboardPage.actionAt(16,0,false)==DashboardPage.LIST&&DashboardPage.actionAt(100,51,true)==DashboardPage.LIST,"clock and grid toggle the list");
+  for(int count=1;count<=2;count++)for(int a=0;a<4;a++)for(int b=0;b<4;b++)if(a!=b){
+   DashboardPage.shortcuts(count,a,a,b);
+   for(boolean open:new boolean[]{false,true}){
+    int[] widths=new int[4];
+    for(int x=0;x<800;x++){
+     int key=DashboardPage.actionAt(x,25,open);
+     if(key>=0&&key<4)widths[key]++;
+     check(open||key<0||DashboardPage.hit(x,25,0)<0,"no tab behind a shortcut");
+     check(DashboardPage.actionAt(x,52,open)<0,"body never touches the bar");
+    }
+    for(int i=0;i<4;i++)check(widths[i]==(DashboardPage.slot(i)>=0?56:open?112:0),"shortcut width and reachability");
+   }
+   for(int i=0;i<4;i++){
+    DashboardPage.shortcuts(count,a,a,b);
+    int p=DashboardPage.pickShortcut(-1,i);
+    if(count==1){check(p==-1&&DashboardPage.slot(i)==0&&DashboardPage.count()==1,"one tap replaces a single button");continue;}
+    check(p==i&&DashboardPage.pickShortcut(p,i)==-1&&DashboardPage.count()==2&&DashboardPage.first()==a&&DashboardPage.second()==b,"cancel keeps both slots");
+    if(i==a||i==b)continue;
+    for(int old:new int[]{a,b})for(boolean reverse:new boolean[]{false,true}){
+     DashboardPage.shortcuts(2,a,a,b);
+     int pending=DashboardPage.pickShortcut(-1,reverse?i:old);
+     check(DashboardPage.pickShortcut(pending,reverse?old:i)==-1,"swap completes");
+     check(DashboardPage.count()==2&&DashboardPage.first()==(old==a?i:a)&&DashboardPage.second()==(old==b?i:b),"swap touches a single slot");
+    }
+   }
+  }
+  DashboardPage.shortcuts(2,-1,3,3);
+  check(DashboardPage.first()!=DashboardPage.second(),"repair duplicate shortcuts");
+  DashboardPage.shortcuts(2,0,0,1);
+  DashboardPage.setCount(1);DashboardPage.pickShortcut(-1,3);DashboardPage.setCount(2);
+  check(DashboardPage.slot(3)>=0&&DashboardPage.count()==2,"explicitly expand one shortcut");
+  DashboardPage.shortcuts(2,0,0,1);
   check(DashboardPage.tap(150,20,260,20,0)==-1,"drag between tabs rejected");
   check(DashboardPage.normalize(-1)==DashboardPage.OVERVIEW&&DashboardPage.normalize(99)==DashboardPage.OVERVIEW,"invalid stored page returns overview");
   // screen list: hide, order, last shown stays
@@ -74,45 +111,31 @@ public class DashboardPageTest {
   int hidTaxi=DashboardPage.toggle(0,DashboardPage.TAXI);
   check(DashboardPage.defaultFav(null,hidTaxi)==8,"a hidden screen does not use up the default seven");
   check(DashboardPage.bar(null,hidTaxi,8).length==7,"and the bar skips it");
-  int[] rows=DashboardPage.rows(null,7);
-  check(rows.length==DashboardPage.COUNT+1&&rows[7]==DashboardPage.LINE&&DashboardPage.favOf(rows)==7,"the line sits under the seventh screen");
-  int[] down=DashboardPage.moveRow(rows,7,1);
-  check(DashboardPage.favOf(down)==8&&DashboardPage.orderOf(down)[7]==DashboardPage.RACE,"the line moved down takes one more favourite");
-  int[] up=DashboardPage.moveRow(rows,8,-1);
-  check(DashboardPage.favOf(up)==8&&DashboardPage.orderOf(up)[7]==DashboardPage.RACE&&DashboardPage.rows(DashboardPage.orderOf(up),8)[7]==DashboardPage.RACE,"a screen moved up across the line joins the favourites");
-  int[] r1=DashboardPage.rows(null,1);
-  check(DashboardPage.moveRow(r1,1,-1)==r1,"the line never goes above the first screen");
-  check(DashboardPage.rows(null,DashboardPage.COUNT)[DashboardPage.COUNT]==DashboardPage.LINE,"every screen a favourite: the line is last");
-  // the list: grouped, every shown screen once, on the screen
-  DashboardPage.configure(null,0,7);
-  DashboardPage.Layout lay=DashboardPage.layout();
-  check(lay.page.length==DashboardPage.COUNT&&lay.label.length==DashboardPage.GROUPS,"every screen and group in the list");
-  check(lay.page[0]==DashboardPage.OVERVIEW&&lay.page[4]==DashboardPage.APEX&&lay.page[5]==DashboardPage.ECO&&DashboardPage.group(lay.page[6])==DashboardPage.G_RACE,"주행 데이터 first, then 레이스");
-  for(int i=0;i<lay.page.length;i++){
-   check(lay.left[i]+lay.width(i)<=800&&lay.top[i]+DashboardPage.TILE_H<=452&&lay.top[i]>=52,"tile on the screen above the hint: "+lay.page[i]);
-   check(DashboardPage.tileAt(lay.left[i]+5,lay.top[i]+5)==lay.page[i],"tile hit: "+lay.page[i]);
-   for(int j=0;j<i;j++)check(lay.left[i]!=lay.left[j]||lay.top[i]!=lay.top[j],"no two tiles in one place");}
-  check(DashboardPage.tileAt(5,5)==-1,"the header is no tile");
-  int[] audio=DashboardPage.groupPages(DashboardPage.G_AUDIO),race=DashboardPage.groupPages(DashboardPage.G_RACE);
-  check(java.util.Arrays.equals(audio,new int[]{DashboardPage.CASSETTE,DashboardPage.NAMP,DashboardPage.CAR_AUDIO}),"the three audio screens share a group");
-  // Race and Audio may share the same row or occupy separate rows when screens are hidden.
-  for(int r=0;r<=race.length;r++)for(int a=0;a<=audio.length;a++){
+  DashboardPage.configure(null,0,1);
+  DashboardPage.starPage(0);
+  check(DashboardPage.fav()==0&&DashboardPage.layout().stars==0,"remove the last star");
+  DashboardPage.starPage(5);
+  check(DashboardPage.fav()==1&&DashboardPage.order()[0]==DashboardPage.TAXI&&DashboardPage.order()[1]==0,"add one star, preserve order of other screens");
+  DashboardPage.starPage(0);
+  DashboardPage.configureSaved(DashboardPage.order(),0,0,DashboardPage.KNOWN);
+  check(DashboardPage.fav()==0,"explicit empty favorites survive reload");
+  for(int fav=0;fav<=DashboardPage.COUNT;fav++)for(int hiddenCount=0;hiddenCount<DashboardPage.COUNT;hiddenCount++){
    int hidden=0;
-   for(int i=0;i<r;i++)hidden|=1<<race[i];
-   for(int i=0;i<a;i++)hidden|=1<<audio[i];
-   DashboardPage.configure(null,hidden,7);
+   int[] ids=DashboardPage.naturalOrder();
+   for(int i=0;i<hiddenCount;i++)hidden|=1<<ids[i];
+   DashboardPage.configure(null,hidden,fav);
    DashboardPage.Layout grid=DashboardPage.layout();
-   check(grid.page.length==DashboardPage.COUNT-r-a,"picker omits hidden pages");
+   check(grid.page.length==DashboardPage.COUNT-hiddenCount&&grid.stars==Math.max(0,fav-hiddenCount),"visible favorites first");
    for(int i=0;i<grid.page.length;i++){
-    check(grid.top[i]+DashboardPage.TILE_H<=452&&grid.left[i]+grid.width(i)<=800,"picker stays within bounds");
-    check(DashboardPage.tileAt(grid.left[i]+grid.width(i)-1,grid.top[i]+DashboardPage.TILE_H-1)==grid.page[i],"last pixel hits the expected tile");
+    float l=grid.left[i],t=grid.top[i],r=l+grid.width[i],b=t+grid.height[i];
+    check(grid.page[i]==ids[i+hiddenCount]&&l>=0&&r<=800&&t>=52&&b<=480,"visible page in bounds");
+    check(grid.height[i]>=42&&grid.width[i]>=98,"readable tile");
+    check(DashboardPage.tileAt(l+1,t+1)==grid.page[i]&&DashboardPage.tileAt(r-1,b-1)==grid.page[i],"corners select same page");
+    for(int j=0;j<i;j++)check(grid.left[j]+grid.width[j]<=l||grid.top[j]+grid.height[j]<=t,"no overlaps");
+    check(DashboardPage.tileAt(l,78)<0&&DashboardPage.tileAt(l,grid.otherTitle)<0,"headings have their own space");
    }
-   for(int i=0;i<grid.label.length;i++)
-    check(DashboardPage.tileAt(grid.labelX[i],grid.labelY[i])==-1,"group headings have their own space");
   }
-  DashboardPage.configure(null,DashboardPage.toggle(DashboardPage.toggle(0,DashboardPage.TAXI),DashboardPage.RECORDS),7);
-  check(DashboardPage.layout().label.length==DashboardPage.GROUPS-1&&DashboardPage.layout().page.length==DashboardPage.COUNT-2,"a group with none shown is left out");
-  check(DashboardPage.COUNT+1<=27,"설정 → 화면 fits every screen and the line in three columns of nine (SettingsPanel.ROWS)");
+  DashboardPage.configure(null,0,7);
   // A screen added by an update joins the end of the favourites once.
   check(DashboardPage.configureSaved(null,0,-1,DashboardPage.KNOWN_BEFORE_ECO),"ECO is new to a default setup");
   check(DashboardPage.fav()==10&&DashboardPage.order()[9]==DashboardPage.CAR_AUDIO&&DashboardPage.order()[8]==DashboardPage.NAMP&&DashboardPage.order()[7]==DashboardPage.ECO&&DashboardPage.starred(DashboardPage.ECO),"ECO follows the seven default favourites");
@@ -129,7 +152,7 @@ public class DashboardPageTest {
   check(DashboardPage.configureSaved(saved,hidTaxi,4,previousMask),"Car Audio is new to a 25-screen installation");
   check(DashboardPage.fav()==5&&DashboardPage.order()[4]==car&&DashboardPage.tabs()[4]==car&&DashboardPage.hidden()==hidTaxi,"Car Audio joins the existing favourites once");
   check(!DashboardPage.configureSaved(saved,hidTaxi,4,DashboardPage.KNOWN)&&!DashboardPage.starred(car),"respect moving Car Audio below the line");
-  check(DashboardPage.rows()[26]==car,"the final settings cell is available for Car Audio");
+  check(DashboardPage.order()[25]==car,"the final settings cell is available for Car Audio");
   check(!DashboardPage.configureSaved(saved,1<<car,4,previousMask)&&!DashboardPage.isShown(car),"respect hidden Car Audio");
   DashboardPage.configure(null,0,DashboardPage.FAV_DEFAULT);DashboardPage.setCurrent(DashboardPage.OVERVIEW);
   System.out.println("PASS: header tabs (favourites + the screen on show), header buttons, screen list order/hide/favourites line, list grid, reveal, clamp and drag rejection");
