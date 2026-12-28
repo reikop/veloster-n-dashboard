@@ -21,6 +21,28 @@ final class NAmpCluster extends RetroAudioFace {
     private boolean playing,eq=true,playlist=true,remaining,scope=true;
     private float fall=1;
     private float sensitivity;
+    private int volume=-1;
+    private boolean muted;
+    private String volumeLabel="VOL --";
+    void volume(VehicleVolume.Reading level){
+        int value=level==null?-1:level.value;
+        boolean mute=level!=null&&level.muted;
+        if(value==volume&&mute==muted)return;
+        volume=value;muted=mute;
+        volumeLabel=VehicleVolume.label(value,mute);
+    }
+    private int volumeOffset(int span){return Math.round(volume*span/(float)VehicleVolume.MAX);}
+    int volumeTarget(float x,float y){
+        float position=skin==JET?(adjustY()+12-y)/24f:skin==WINAMP?(x-205)/95:(x-volumeX())/64;
+        return Math.round(clamp(position,0,1)*VehicleVolume.MAX);
+    }
+    int volumeTap(float x,float y){
+        if(volume<0||muted)return 0;
+        // The vertical thumb has fewer pixels of travel than the AV volume has levels.
+        float delta=skin==JET?adjustY()+12-volumeOffset(24)-y:
+                skin==WINAMP?x-205-volumeOffset(95):x-volumeX()-volumeOffset(64);
+        return Math.abs(delta)<=4?0:delta>0?1:-1;
+    }
     AmpSpectrum spectrum;
     AmpQueue queue;
     String preview="";
@@ -32,7 +54,7 @@ final class NAmpCluster extends RetroAudioFace {
         source=last=lastArtist=titleLine="";playback.reset();
         resetList();
         rate=rowCount=0;
-        selected=pressed=drag=-1;cmd=NONE;music=null;
+        selected=pressed=drag=-1;cmd=NONE;music=null;volume(null);
     }
     int consume(){int action=cmd;cmd=NONE;return action;}
     int session(){return playing?AmpSpectrum.session(source):0;}
@@ -93,9 +115,7 @@ final class NAmpCluster extends RetroAudioFace {
         well(c,193,126,256,147);well(c,291,126,327,147);
         bold(c,"SRC",261,142,12,WHITE,Paint.Align.LEFT);
         bold(c,"kHz",332,142,12,WHITE,Paint.Align.LEFT);
-        bold(c,"mono",376,141,13,HI,Paint.Align.LEFT);
-        // The source widget carries no bitrate, channel count or volume.
-        bold(c,"stereo",421,141,14,HI,Paint.Align.LEFT);
+        well(c,378,126,469,147);
         for(int j=0;j<5;j++)bold(c,"OAITV".substring(j,j+1),27,106+14*j,10,HI,Paint.Align.CENTER);
         for(int i=0;i<38;i++)for(int j=0;j<7;j++)fill(c,41+3.55f*i,141+4*j,42+3.55f*i,142+4*j,0xff17331b);
         well(c,194,160,311,168);well(c,323,160,373,168);
@@ -199,7 +219,7 @@ final class NAmpCluster extends RetroAudioFace {
         if(rate==0)mono(c,waveMode?"WAVE":"FFT",x+w/2,y+h/2+5,13,STEEL,CENTER);
         else if(waveMode){
             int offset=0;
-            float prior=wave[0],mid=y+h*.5f;
+            float prior=wave[0],mid=y+h*.5f,scale=1+.8f*sensitivity;
             for(int col=0;col<w;col++){
                 int end=(col+1)*wave.length/w;
                 float lo=prior,hi=prior;
@@ -209,8 +229,8 @@ final class NAmpCluster extends RetroAudioFace {
                 }
                 int k=4*col;
                 traceLines[k]=traceLines[k+2]=x+col+.5f;
-                traceLines[k+1]=mid-Math.round(hi*(h-2)*.5f)-.5f;
-                traceLines[k+3]=mid-Math.round(lo*(h-2)*.5f)+.5f;
+                traceLines[k+1]=mid-Math.round(clamp(hi*scale,-1,1)*(h-2)*.5f)-.5f;
+                traceLines[k+3]=mid-Math.round(clamp(lo*scale,-1,1)*(h-2)*.5f)+.5f;
             }
             p.setStyle(Paint.Style.STROKE);p.setColor(PAPER);p.setStrokeWidth(1);
             c.drawLines(traceLines,0,w*4,p);
@@ -281,7 +301,8 @@ final class NAmpCluster extends RetroAudioFace {
         int y=adjustY();
         if(skin==JET){
             if(panel==CLOSED){
-                bevelJet(c,gainX(),y-Math.round(12*sensitivity));
+                if(volume>=0)bevelJet(c,volumeX(),y+12-volumeOffset(24));
+                bold(c,volumeLabel,volumeX(),170,13,BLACK,CENTER);
                 bevelJet(c,fallX(),y+12-Math.round((fall-.5f)*16));
                 mono(c,duration,719,116,14,0xffdddddd,CENTER);
                 AmpEq.State state=tone==null?null:tone.state();
@@ -289,8 +310,11 @@ final class NAmpCluster extends RetroAudioFace {
             }
             for(int i=0;i<5;i++)alternateTransport(c,i,now<lift&&pressed==transportAction(i));
         }else{
-            int a=gainX()+Math.round(32*(1+sensitivity)),b=fallX()+Math.round((fall-.5f)*64/1.5f);
-            metal(c,a-6,y-9,a+6,y+9,false);metal(c,b-6,y-9,b+6,y+9,false);
+            int a=volumeX()+volumeOffset(64),b=fallX()+Math.round((fall-.5f)*64/1.5f);
+            if(skin==GOM)bold(c,volumeLabel,volumeX()+32,y+26,12,panelInk(),CENTER);
+            else bold(c,volumeLabel,volumeX()-16,y+5,14,panelInk(),RIGHT);
+            if(volume>=0)metal(c,a-6,y-9,a+6,y+9,false);
+            metal(c,b-6,y-9,b+6,y+9,false);
             if(now<lift&&pressed>=0)for(int i=0;i<5;i++){
                 if(transportAction(i)==pressed)alternateTransport(c,i,true);
             }
@@ -447,9 +471,13 @@ final class NAmpCluster extends RetroAudioFace {
         marquee(c,title,197,113,267,17,GREEN,Typeface.DEFAULT_BOLD,36);
         bold(c,source.isEmpty()?"---":source,224,142,source.length()>6?11:15,GREEN,Paint.Align.CENTER);
         mono(c,rate==0?"--":Integer.toString(rate/1000),309,142,15,GREEN,Paint.Align.CENTER);
-        int x=197+(int)(95*(sensitivity+1)*.5f);
-        fill(c,196,162,x+5,166,0xffb64c3c);
-        grip(c,x,155);grip(c,325+(int)((fall-.5f)*18),155);
+        mono(c,volumeLabel,424,142,15,muted?GOLD:volume<0?HI:GREEN,CENTER);
+        if(volume>=0){
+            int x=197+volumeOffset(95);
+            fill(c,196,162,x+5,166,0xffb64c3c);
+            grip(c,x,155);
+        }
+        grip(c,325+(int)((fall-.5f)*18),155);
         indicator(c,391,163,eq);indicator(c,436,163,playlist);
         int thumb=31+(int)(386*(music==null?0:music.progress()));
         metal(c,thumb,183,thumb+46,200,false);
@@ -543,7 +571,7 @@ final class NAmpCluster extends RetroAudioFace {
         c.save();c.translate(toneX(),toneY());
         boolean jet=skin==JET;
         AmpEq.State state=tone==null?null:tone.state();
-        boolean on=state!=null&&state.enabled();
+        boolean on=state!=null&&state.confirmed();
         String name=state==null?"MY APPS":state.name();
         String output=state==null?"--":state.output();
         if(jet){
@@ -770,9 +798,16 @@ final class NAmpCluster extends RetroAudioFace {
             c.restore();
         }
     }
-    private static final int DRAG_ROW=13;
+    private static final int DRAG_VOLUME=0,DRAG_ROW=13;
     private int drag=-1;
-    private boolean swipePossible,swiping;
+    private boolean swipePossible,swiping,gainPossible,gainDrag;
+    private float initialGain;
+    private boolean onVisual(float x,float y){
+        if(skin==WINAMP)return x<185&&y>=134&&y<=176||!eq&&x<480&&y>=294||
+                !playlist&&x>=500&&y>=100&&y<380;
+        if(skin==JET)return panel==CLOSED&&x>=54&&x<=444&&y>=103&&y<=141;
+        return panel==CLOSED&&(skin==REAL?x>=359&&y>=197&&y<=369:y>=dockTop()&&y<dockEnd());
+    }
     private boolean mixerButton(float x,float y){
         return y>=294&&y<330&&(x<144||x>=381);
     }
@@ -801,13 +836,23 @@ final class NAmpCluster extends RetroAudioFace {
         boolean adjusting=beginAdjust(x,y,fader);
         swiping=false;
         swipePossible=y>=DashboardPage.BOTTOM+6&&(!adjusting||drag==DRAG_ROW)&&fader<0&&!onButton(x,y);
+        gainPossible=swipePossible&&!adjusting&&onVisual(x,y);
+        gainDrag=false;initialGain=sensitivity;
         return adjusting;
     }
-    void cancelSwipe(){swipePossible=swiping=false;}
+    void cancelSwipe(){swipePossible=swiping=gainPossible=gainDrag=false;}
     // Lock direction before scrolling the list. Commit once on release, even after a long drag.
     boolean swipe(float dx,float dy,boolean up){
         if(!swipePossible)return false;
         float width=Math.abs(dx),height=Math.abs(dy);
+        // Gain remains a visual-only control. A vertical drag on the visualization
+        // cannot turn into a skin swipe or a volume request midway through it.
+        if(gainDrag||gainPossible&&!swiping&&height>=12&&height>=1.5f*width){
+            gainDrag=true;
+            sensitivity=clamp(initialGain-dy/80,-1,1);
+            if(up)cancelSwipe();
+            return true;
+        }
         if(!swiping&&(width>=16||height>=12)){
             if(width<16||width<1.5f*height){cancelSwipe();return false;}
             swiping=true;
@@ -827,16 +872,16 @@ final class NAmpCluster extends RetroAudioFace {
             return drag>=20;
         }
         if(skin==JET&&panel==CLOSED&&y>=98&&y<156){
-            if(Math.abs(x-gainX())<=28)drag=0;
+            if(Math.abs(x-volumeX())<=28)drag=DRAG_VOLUME;
             else if(Math.abs(x-fallX())<=28)drag=11;
             return drag>=0;
         }
         if(skin!=WINAMP&&skin!=JET&&Math.abs(y-adjustY())<=17){
-            if(x>=gainX()-10&&x<=gainX()+74)drag=0;
+            if(x>=volumeX()-10&&x<=volumeX()+74)drag=DRAG_VOLUME;
             else if(x>=fallX()-10&&x<=fallX()+74)drag=11;
             return drag>=0;
         }
-        if(skin==WINAMP&&x>=187&&x<=315&&y>=151&&y<=177)drag=0;
+        if(skin==WINAMP&&x>=187&&x<=315&&y>=151&&y<=177)drag=DRAG_VOLUME;
         else if(skin==WINAMP&&x>=317&&x<=378&&y>=151&&y<=177)drag=11;
         x-=listX();y-=listY();
         int extra=panel==LIST?432:0;
@@ -848,7 +893,8 @@ final class NAmpCluster extends RetroAudioFace {
         }
         return drag>=0;
     }
-    boolean adjustingDisplay(){return drag==0||drag==11;}
+    boolean adjustingDisplay(){return drag==11;}
+    boolean adjustingVolume(){return drag==DRAG_VOLUME;}
     void adjust(float x,float y,boolean up){
         if(drag>=20){
             if(tone!=null&&toneVisible()){
@@ -872,15 +918,10 @@ final class NAmpCluster extends RetroAudioFace {
             }else if(up&&x>=500&&x<(panel==LIST?1200:768))listTap(x,dragY);
             return;
         }
-        if(drag<0)return;
-        if(skin==JET){
-            if(drag==11)fall=clamp(.5f+(adjustY()+12-y)/16,.5f,2);
-            else sensitivity=clamp((adjustY()-y)/12,-1,1);
-        }else if(skin!=WINAMP){
-            if(drag==11)fall=.5f+1.5f*clamp((x-fallX())/64,0,1);
-            else sensitivity=clamp((x-gainX()-32)/32,-1,1);
-        }else if(drag==11)fall=.5f+1.5f*clamp((x-333)/27,0,1);
-        else sensitivity=clamp((x-252)/48,-1,1);
+        if(drag!=11)return;
+        if(skin==JET)fall=clamp(.5f+(adjustY()+12-y)/16,.5f,2);
+        else if(skin!=WINAMP)fall=.5f+1.5f*clamp((x-fallX())/64,0,1);
+        else fall=.5f+1.5f*clamp((x-333)/27,0,1);
     }
     @Override boolean tap(float x,float y){
         // Winamp's right-hand playlist title keeps its own history toggle.

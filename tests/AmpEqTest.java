@@ -22,6 +22,9 @@ public final class AmpEqTest {
         assert eq.state()!=null&&eq.state().code==code;
     }
     public static void main(String[] args)throws Exception{
+        assert "BT 5".equals(new AmpEq.State(new int[10],null,EqCurve.ACTIVE,5,true,13).output());
+        assert "MIX 5".equals(new AmpEq.State(new int[10],null,EqCurve.ACTIVE,5,true,0).output());
+        assert "EDIT".equals(new AmpEq.State(new int[10],null,EqCurve.ACTIVE,5,false,15).output());
         Port port=new Port();
         AmpEq eq=new AmpEq(port);
         try{

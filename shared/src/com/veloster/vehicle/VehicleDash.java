@@ -22,12 +22,16 @@ public final class VehicleDash extends View implements Runnable {
     private final Activity activity;
     private final PitRenderer renderer=new PitRenderer();
     private AmpCapture ampCapture;
+    private final Runnable audioFrame=new Runnable(){
+        public void run(){postInvalidateOnAnimation();}
+    };
     private AmpLibrary ampQueue;
     private final BluetoothAlbum bluetoothAlbum=new BluetoothAlbum();
     private AmpEq ampEq;
     private boolean adjustingAmp,ampActive,carAudioGesture,cassetteGesture,volumeGesture;
     private VehicleVolume avVolume;
     private VehicleVolume.Reading volumeRoute;
+    private boolean volumeMoved;
     private void restoreAmp(){
         NAmpCluster amp=renderer.amp();
         try{
@@ -954,9 +958,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(spectrum&&resumed&&isShown()
                 &&getWindowVisibility()==VISIBLE&&!settings&&!listOpen&&!blocked){
-            if(ampCapture==null)ampCapture=new AmpCapture(new Runnable(){
-                public void run(){postInvalidateOnAnimation();}
-            });
+            if(ampCapture==null)ampCapture=new AmpCapture(audioFrame);
             ampActive=true;
             if(page==DashboardPage.CASSETTE)bluetoothAlbum.update(activity.getApplicationContext(),mediaState,track);
             else bluetoothAlbum.clear();
@@ -971,11 +973,12 @@ public final class VehicleDash extends View implements Runnable {
                 renderer.amp().preview=mediaReceiver.preview(track.source,now);
                 renderer.amp().setQueue(ampQueue.update(activity.getApplicationContext(),track,now));
             }else if(ampEq!=null)ampEq.show(false);
-            if(page==DashboardPage.CAR_AUDIO){
-                if(avVolume==null)avVolume=new VehicleVolume(new MicomVolume());
+            if(page==DashboardPage.CAR_AUDIO||page==DashboardPage.NAMP){
+                if(avVolume==null)avVolume=new VehicleVolume(new MicomVolume(),audioFrame);
                 avVolume.show(true);
                 VehicleVolume.Reading level=avVolume.reading();
-                renderer.carAudio().volume(level==null?-1:level.value,level!=null&&level.muted);
+                if(page==DashboardPage.NAMP)renderer.amp().volume(level);
+                else renderer.carAudio().volume(level==null?-1:level.value,level!=null&&level.muted);
             }
         }else stopAmp();
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
@@ -1112,22 +1115,37 @@ public final class VehicleDash extends View implements Runnable {
             if(action==MotionEvent.ACTION_DOWN){
                 adjustingAmp=amp.beginGesture(x,y);
                 if(adjustingAmp){downX=x;downY=y;touching=false;}
+                if(amp.adjustingVolume()){
+                    volumeRoute=avVolume.reading();volumeMoved=false;
+                }
             }else if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_POINTER_DOWN){
                 amp.cancelSwipe();
-                if(action==MotionEvent.ACTION_POINTER_DOWN)touching=false;
+                if(adjustingAmp&&amp.adjustingVolume()){avVolume.endSlide();volumeRoute=null;}
+                adjustingAmp=touching=false;
+                return true;
             }else if(up||action==MotionEvent.ACTION_MOVE){
-                int oldSkin=amp.skin;
                 if(amp.swipe(x-downX,y-downY,up)){
                     touching=false;
-                    if(up)adjustingAmp=false;
-                    if(oldSkin!=amp.skin){saveAmp();invalidate();}
+                    if(up){adjustingAmp=false;saveAmp();}
+                    invalidate();
                     return true;
                 }
             }
             if(adjustingAmp){
-                if(action!=MotionEvent.ACTION_CANCEL)amp.adjust(x,y,up);
+                if(amp.adjustingVolume()){
+                    if(up){
+                        avVolume.endSlide();
+                        if(!volumeMoved&&Math.abs(x-downX)<16&&Math.abs(y-downY)<16)
+                            avVolume.step(volumeRoute,amp.volumeTap(x,y));
+                        volumeRoute=null;
+                    }else if(action==MotionEvent.ACTION_MOVE&&
+                            (volumeMoved||Math.abs(amp.skin==RetroAudioFace.JET?y-downY:x-downX)>=4)){
+                        volumeMoved=true;
+                        avVolume.slide(volumeRoute,amp.volumeTarget(x,y));
+                    }
+                }else amp.adjust(x,y,up);
                 if(up&&amp.adjustingDisplay())saveAmp();
-                if(up||action==MotionEvent.ACTION_CANCEL)adjustingAmp=false;
+                if(up)adjustingAmp=false;
                 invalidate();return true;
             }
         }

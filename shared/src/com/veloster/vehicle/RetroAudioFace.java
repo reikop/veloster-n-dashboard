@@ -163,7 +163,7 @@ abstract class RetroAudioFace extends ClusterKit {
     int adjustY(){return skin==JET?125:transportY();}
     int transportY(){return skin==REAL?134:skin==JET?331:skin==GOM?432:409;}
     int transportX(){return skin==JET?524:skin==GOM?292:26;}
-    int gainX(){return skin==JET?545:skin==GOM?562:320;}
+    int volumeX(){return skin==JET?545:skin==GOM?562:320;}
     int fallX(){return skin==JET?611:skin==GOM?692:474;}
     int switchesY(){return skin==JET?367:skin==GOM?432:transportY();}
     int switchesX(){return skin==JET?518:skin==GOM?40:631;}
@@ -221,16 +221,18 @@ abstract class RetroAudioFace extends ClusterKit {
     private void adjusters(Canvas c){
         int y=adjustY();
         for(int i=0;i<2;i++){
-            int x=i==0?gainX():fallX();
+            int x=i==0?volumeX():fallX();
             if(skin==JET){
                 bevel(c,x-11,102,x+11,149,0xffeaeaea,true);
                 fill(c,x-2,103,x+2,148,BLACK);
                 for(int k=0;k<4;k++)fill(c,x-10,109+k*11,x+10,110+k*11,0xff4d4d4d);
                 fill(c,x-3,152,x+2,155,0xff993333);
-                text(c,i==0?"Gain":"Decay",x,170,13,BLACK,CENTER,Typeface.DEFAULT);
+                if(i==1)text(c,"Decay",x,170,13,BLACK,CENTER,Typeface.DEFAULT);
             }else{
-                if(skin==GOM)bold(c,i==0?"GAIN":"DECAY",x+32,y+26,12,panelInk(),CENTER);
-                else bold(c,i==0?"Gain":"Decay",x-16,y+5,14,panelInk(),RIGHT);
+                if(i==1){
+                    if(skin==GOM)bold(c,"DECAY",x+32,y+26,12,panelInk(),CENTER);
+                    else bold(c,"Decay",x-16,y+5,14,panelInk(),RIGHT);
+                }
                 fill(c,x-5,y-5,x+69,y+5,skin==REAL?0xff8580a2:INK);
                 rim(c,x-5,y-5,x+69,y+5,0xff555555,PAPER);
                 for(int j=0;j<9;j++)fill(c,x+8*j,y-1,x+8*j+1,y+2,WHITE);

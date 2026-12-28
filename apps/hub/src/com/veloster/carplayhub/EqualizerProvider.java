@@ -49,6 +49,7 @@ public final class EqualizerProvider extends ContentProvider {
             out.putIntArray("curve",read(prefs,"draft"));
             out.putInt("code",fx.code);
             out.putInt("bands",fx.bands);
+            out.putInt("session",fx.session);
             out.putIntArray("applied",fx.curve);
             if(prefs.contains("saved0"))out.putIntArray("saved",read(prefs,"saved"));
             return out;

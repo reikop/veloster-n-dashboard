@@ -88,7 +88,7 @@ def main():
     else:
         sources.append(shared / "com/veloster/vehicle/UsbDebugControl.java")
         sources.append(shared / "com/veloster/vehicle/DayPhase.java")
-        sources += [shared / "com/veloster/vehicle" / name for name in ("VehicleEq.java", "MicomTone.java", "EqCurve.java")]
+        sources += [shared / "com/veloster/vehicle" / name for name in ("VehicleEq.java", "MicomTone.java", "EqCurve.java", "PlaybackSession.java")]
         sources += sorted((shared / "com/veloster/i18n").rglob("*.java"))
         sources += sorted((shared / "com/veloster/diagnostics").rglob("*.java"))
     tracked = list(sources) + stubs + libs + [app / 'AndroidManifest.xml', Path(__file__).resolve()]

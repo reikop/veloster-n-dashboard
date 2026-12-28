@@ -1,6 +1,7 @@
 package com.veloster.carplayhub;
 
 import com.veloster.vehicle.EqCurve;
+import com.veloster.vehicle.PlaybackSession;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -85,7 +86,7 @@ final class EqualizerPanel {
         }
         LinearLayout actions=row(48,8);
         if(av){
-            TextView hint=label(context,word("윈앰프 · 제트오디오 · 순정 AV에 즉시 반영","Live in Winamp, jetAudio and OEM AV"),16,MUT,false);
+            TextView hint=label(context,word("순정 AV에 즉시 반영 · 10밴드와 별도","Live OEM tone · Separate from the 10-band EQ"),16,MUT,false);
             hint.setGravity(Gravity.CENTER);
             actions.addView(hint,new LinearLayout.LayoutParams(518,-1));
             restore=add(actions,word("처음 값 복원","Restore initial"),false,new Runnable(){
@@ -109,7 +110,12 @@ final class EqualizerPanel {
     }
     private void edit(int[] values){
         System.arraycopy(values,0,draft,0,10);
-        store("draft");refresh();
+        commitDraft();refresh();
+    }
+    private void commitDraft(){
+        store("draft");
+        int code=EqualizerService.status.code;
+        if(code==EqCurve.ACTIVE||code==EqCurve.APPLYING)EqualizerService.request(context,draft);
     }
     private void enable(TextView view,boolean enabled){
         view.setEnabled(enabled);view.setAlpha(enabled?1f:.45f);
@@ -132,12 +138,12 @@ final class EqualizerPanel {
             EqualizerService.Status fx=EqualizerService.status;
             boolean active=fx.code==EqCurve.ACTIVE;
             boolean current=active&&Arrays.equals(fx.curve,draft);
-            enable(off,active);enable(apply,!current&&fx.code!=EqCurve.APPLYING);
+            enable(off,active||fx.code==EqCurve.APPLYING);enable(apply,!current&&fx.code!=EqCurve.APPLYING);
             boolean saved=prefs.contains("saved0");
             enable(load,saved);
             switch(fx.code){
                 case EqCurve.ACTIVE:
-                    info=word("출력 적용 중","Active")+"  ·  "+fx.bands+" BAND";
+                    info=word("출력 적용 중","Active")+"  ·  "+PlaybackSession.label(fx.session)+"  ·  "+fx.bands+" BAND";
                     if(!current)info+=word("  ·  편집값 미적용","  ·  Pending edits");
                     color=current?ON:ICE;break;
                 case EqCurve.APPLYING:info=word("출력 확인 중","Checking output");break;
@@ -160,6 +166,7 @@ final class EqualizerPanel {
     private final class Faders extends View {
         private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         private int band=-1;
+        private long lastEdit;
         private final String[] labels={"BASS","MID","TREBLE"};
         Faders(Context context){
             super(context);
@@ -210,11 +217,17 @@ final class EqualizerPanel {
             if(action!=MotionEvent.ACTION_CANCEL){
                 int db=Math.round((y(0)-event.getY())*20/(getHeight()-74));
                 db=Math.min(10,Math.max(-10,db));
-                if(av)vehicle.level(band,db);else draft[band]=db;
+                if(av)vehicle.level(band,db);
+                else if(draft[band]!=db){
+                    draft[band]=db;
+                    if(action!=MotionEvent.ACTION_UP&&event.getEventTime()-lastEdit>=80){
+                        commitDraft();lastEdit=event.getEventTime();
+                    }
+                }
             }
             if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
                 band=-1;
-                if(!av)store("draft");
+                if(!av)commitDraft();
                 getParent().requestDisallowInterceptTouchEvent(false);
                 refresh();
             }else invalidate();

@@ -65,8 +65,8 @@ public class AmpCaptureHarness {
         assert bars[0]>0&&wave[0]>.99f;
     }
     public static void main(String[] args)throws Exception{
-        assert AmpCapture.deckWaitMs(0)==12&&AmpCapture.deckWaitMs(5)==7;
-        assert AmpCapture.deckWaitMs(12)==2&&AmpCapture.deckWaitMs(35)==2;
+        assert AmpCapture.captureWaitMs(0)==12&&AmpCapture.captureWaitMs(5)==7;
+        assert AmpCapture.captureWaitMs(12)==2&&AmpCapture.captureWaitMs(35)==2;
         final Semaphore redraw=new Semaphore(0);
         AmpCapture worker=new AmpCapture(new Runnable(){
             public void run(){redraw.release();}
@@ -79,12 +79,14 @@ public class AmpCaptureHarness {
             assert Visualizer.attempts==2&&worker.select(13,AmpSpectrum.Mode.CASSETTE)==s&&Visualizer.scalingCalls==0;
             Visualizer.loseSession=true;
             awaitRate(s,48000);
+            assert redraw.tryAcquire(2,TimeUnit.SECONDS);
             assert Visualizer.attempts==3&&Visualizer.releaseCount==1&&Visualizer.disableCount==0;
             assert Visualizer.scalingCalls==1;
             AmpSpectrum retro=worker.select(13);
             assert retro!=s;
             awaitRate(retro,48000);
-            assert Visualizer.scalingCalls==1&&!redraw.tryAcquire();
+            assert Visualizer.scalingCalls==1&&redraw.tryAcquire(2,TimeUnit.SECONDS);
+            assert !redraw.tryAcquire();
             AmpSpectrum tape=worker.select(13,AmpSpectrum.Mode.CASSETTE);
             awaitRate(tape,48000);
             assert Visualizer.scalingCalls==2;
@@ -105,7 +107,7 @@ class AmpCaptureTests(unittest.TestCase):
     def test_bluetooth_reconnect_and_shared_effect(self):
         java, javac = java_tools()
         with tempfile.TemporaryDirectory() as tmp:
-            files = [VEHICLE / 'AmpCapture.java', VEHICLE / 'AmpSpectrum.java']
+            files = [VEHICLE / 'AmpCapture.java', VEHICLE / 'AmpSpectrum.java', VEHICLE / 'PlaybackSession.java']
             for name, code in {
                 'android/media/audiofx/Visualizer.java': EFFECT,
                 'android/os/SystemClock.java': 'package android.os; public class SystemClock {public static long elapsedRealtime(){return 100;}}',

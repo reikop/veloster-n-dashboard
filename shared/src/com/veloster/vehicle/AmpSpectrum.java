@@ -2,9 +2,9 @@ package com.veloster.vehicle;
 
 /** Only the dedicated JSN playback sessions. Never attach to the global mix or microphone. */
 final class AmpSpectrum {
-    static final int BANDS=32,BLUETOOTH=13,SAMPLES=1024;
+    static final int BANDS=32,BLUETOOTH=PlaybackSession.BLUETOOTH,SAMPLES=1024;
     static int session(String source){
-        return "USB".equals(source)?11:"Bluetooth".equals(source)?BLUETOOTH:"iPod".equals(source)?15:0;
+        return PlaybackSession.source(source);
     }
     enum Mode { RETRO, CASSETTE, CAR_AUDIO }
     final int session;
@@ -73,8 +73,7 @@ final class AmpSpectrum {
     boolean isDeck(){return mode==Mode.CASSETTE||mode==Mode.CAR_AUDIO;}
 
     // Visualizer stores DC and Nyquist in bytes 0 and 1, then signed real/imaginary pairs.
-    // Return true once per outstanding deck redraw. Later samples replace the
-    // data in place until the renderer takes the latest snapshot in copyDeck.
+    // Keep one outstanding redraw until copy or copyDeck consumes the latest snapshot.
     synchronized boolean accept(byte[] fft,byte[] wave,int hz,long now){
         if(hz<8000||fft==null||fft.length<128){stamp=-1;return false;}
         if(length!=fft.length||rate!=hz){
@@ -90,7 +89,8 @@ final class AmpSpectrum {
         boolean reset=stamp<0||now-stamp>300;
         long dt=reset?0:Math.max(0,now-stamp);
         stamp=now;
-        boolean deck=isDeck();
+        boolean retro=mode==Mode.RETRO;
+        boolean traceChanged=false;
         boolean hadWave=hasWave;
         float oldRms=rmsDb,oldPeak=peakDb;
         hasWave=wave!=null&&wave.length>=128;
@@ -100,7 +100,9 @@ final class AmpSpectrum {
             int sum=0,peak=0;
             for(int j=0;j<SAMPLES;j++){
                 int sample=(wave[j*n/SAMPLES]&255)-128;
-                trace[j]=sample/128f;
+                float value=sample/128f;
+                if(retro&&trace[j]!=value)traceChanged=true;
+                trace[j]=value;
                 peak=Math.max(peak,Math.abs(sample));
                 sum+=sample*sample;
             }
@@ -110,10 +112,10 @@ final class AmpSpectrum {
                 peakDb=instantDb;peakUntil=now+100;
             }
         }else peakUntil=0;
-        boolean changed=reset||hadWave!=hasWave||hasWave&&(rmsDb!=oldRms||peakDb!=oldPeak);
-        // Decks respond immediately and release a full-scale column over 96 ms.
-        float drop=deck?dt/96f:dt*.0028f*fall;
-        float peakDrop=dt*.0018f*fall;
+        boolean changed=reset||hadWave!=hasWave||traceChanged||hasWave&&(rmsDb!=oldRms||peakDb!=oldPeak);
+        // All three players rise immediately. Retro Audio keeps its adjustable decay.
+        float speed=retro?fall:1;
+        float drop=dt/96f*speed;
         for(int i=0;i<BANDS;i++){
             int power=0;
             for(int k=edge[i];k<edge[i+1];k++){
@@ -123,18 +125,19 @@ final class AmpSpectrum {
             float level=power==0?0:Math.min(1,(float)(Math.log1p(power)/9.7));
             float bar=bars[i],peak=peaks[i];
             bars[i]=reset?level:Math.max(level,bar-drop);
-            if(reset||bars[i]>=peak){peaks[i]=bars[i];hold[i]=now+(deck?100:230);}
+            if(reset||bars[i]>=peak){peaks[i]=bars[i];hold[i]=now+100;}
             else if(now>=hold[i]){
-                float step=deck?Math.min(dt,now-hold[i])/180f:peakDrop;
+                float step=Math.min(dt,now-hold[i])/180f*speed;
                 peaks[i]=Math.max(bars[i],peak-step);
             }
             if(bars[i]!=bar||peaks[i]!=peak)changed=true;
         }
-        if(!deck||!changed||framePending)return false;
+        if(!changed||framePending)return false;
         framePending=true;
         return true;
     }
     synchronized int copy(float[] levels,float[] caps,float[] samples,long now){
+        framePending=false;
         if(stamp<0||now-stamp>300)return 0;
         System.arraycopy(bars,0,levels,0,BANDS);
         System.arraycopy(peaks,0,caps,0,BANDS);
