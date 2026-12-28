@@ -9,6 +9,8 @@ public class StreamTypeParameter {
     public boolean isHasNoVolume(){return true;}
     public boolean isNotAdjustVolumeByKnob(){return true;}
     public boolean isNotShowVolume(){return true;}
+    public int getSoundPosition(){return -1;}
+    public void setSoundPosition(int position){}
     public int getSoundPriority(){return -1;}
     public boolean isMuteMain(){return false;}
     public void setSoundPriority(int priority){}

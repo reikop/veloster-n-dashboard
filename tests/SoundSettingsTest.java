@@ -13,6 +13,19 @@ public final class SoundSettingsTest {
         saved.put("engine_sound_volume",120);
         SoundSettings s=SoundSettings.read(saved);
         check(s.engine==0&&s.values[0]==120,"recordings retire without losing volume");
+        check(s.speakers==SoundSettings.NORMAL,"existing users keep the original mix");
+        saved.put("engine_sound_rear_only","true");
+        check(SoundSettings.read(saved).speakers==SoundSettings.NORMAL,"invalid speaker preference");
+        saved.put("engine_sound_rear_only",true);
+        s=SoundSettings.read(saved);
+        check(s.speakers==SoundSettings.REAR,"migrate rear speakers");
+        saved.put("engine_sound_speakers",99);
+        check(SoundSettings.read(saved).speakers==SoundSettings.NORMAL,"bad choice restores normal");
+        saved.put("engine_sound_speakers",SoundSettings.SPLIT);
+        s=SoundSettings.read(saved);
+        check(s.speakers==SoundSettings.SPLIT,"remember split speakers");
+        s.reset();
+        check(s.speakers==SoundSettings.NORMAL,"reset restores default speakers");
         check(s.values[SoundSettings.LEAD]==120,"120 ms default lead");
         for(int ms:new int[]{0,80,100,150}){
             saved.put("engine_sound_lead_ms",ms);

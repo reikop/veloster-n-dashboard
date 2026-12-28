@@ -55,8 +55,11 @@ public final class ExhaustEngine {
     }
 
     /** Fills out[off..off+n), -1..1. */
-    public void render(float[] out,int off,int n){
-        if(!on&&gain<1e-5&&shot<0){for(int i=0;i<n;i++)out[off+i]=0;rpm=0;gain=0;return;}
+    public void render(float[] out,int off,int n){render(out,off,n,null);}
+    void render(float[] out,int off,int n,float[] engine){
+        if(!on&&gain<1e-5&&shot<0){java.util.Arrays.fill(out,off,off+n,0);
+            if(engine!=null)java.util.Arrays.fill(engine,off,off+n,0);
+            rpm=0;gain=0;return;}
         double dt=(double)n/RATE;
         cutT=Math.max(0,cutT-dt);tipA*=Math.exp(-dt/.22);
         if(drift()>1-6*dt)wanderTo=drift();   // about 3 new targets a second
@@ -67,6 +70,13 @@ public final class ExhaustEngine {
             want=(on?1:0)*(cutT>0?.4:1)*(1+.32*TIP*tipA)*volume;
         for(int i=0;i<n;i++){
             rpm+=(target-rpm)*kr;load+=(pedal-load)*(pedal>load?ku:kd);gain+=(want-gain)*kc;
+            if(engine!=null){
+                // The stock pack already includes the pipe. Synthesize a quiet inline-four at its
+                // exact firing phase, leaving the loops and the upshift thump on the exhaust path.
+                double phase=8*Math.PI*loops.cyclesElapsed();
+                double direct=Math.sin(phase)+.45*Math.sin(2*phase)+.2*Math.sin(3*phase);
+                engine[off+i]=(float)EngineSynth.softclip(direct*(.10+.18*load)*gain);
+            }
             double s=loops.next(rpm,load)*GAIN*gain;
             if(shot>=0){short[] q=thumps[shot];s+=q[shotPos]/32768.0*THUMP*volume;if(++shotPos>=q.length)shot=-1;}
             out[off+i]=(float)EngineSynth.softclip(s);

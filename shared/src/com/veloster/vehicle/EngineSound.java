@@ -20,6 +20,8 @@ final class EngineSound implements Runnable {
     private static final int[] ROUTE_STREAM={EngineAudioRoute.PCM_STREAM,STREAM_NAVI,AudioManager.STREAM_MUSIC,AudioManager.STREAM_MUSIC};
     private static final int[] ROUTE_MICOM={-1,SoundYield.NAVI_SOUNDEFFECT,0x31,-1};
     private static final int BLOCK=512;
+    // Both paths use the same PCM scale after the user's engine volume and tone processing.
+    static final float PCM_SCALE=32000f;
     /** Retained for the legacy routes. The verified private mix always uses 256-sample blocks and asks for four
      *  blocks of PCM. V141 accepts 1024 B but repeatedly starves at that size; four short blocks (2048 B)
      *  retain more scheduling margin. getMinBufferSize advertises the music output's 4096 B instead. AudioTrack
@@ -43,9 +45,24 @@ final class EngineSound implements Runnable {
     }
     private final AtomicReference<Beep> beep=new AtomicReference<Beep>();
     private volatile Thread playing;
-    boolean canMix(){Thread t=playing;return t!=null&&t==thread;}
+    private volatile int speakers;
+    volatile boolean splitFallback;
+    // Alerts and cassette effects have their own playback paths. Never fold them into rear-only PCM.
+    boolean canMix(){Thread t=playing;return speakers==SoundSettings.NORMAL&&t!=null&&t==thread;}
+    boolean rearUnavailable(){
+        Thread t=thread;
+        return speakers!=SoundSettings.NORMAL&&route==0&&t!=null&&t.getState()==Thread.State.TERMINATED;
+    }
     EngineSound(Context context,Telemetry data){this.context=context;this.data=data;}
-    void configure(SoundSettings settings){voice=new SoundSettings.Voice(settings);}
+    synchronized void configure(SoundSettings settings){
+        voice=new SoundSettings.Voice(settings);
+        if(speakers==settings.speakers)return;
+        // Speaker position takes effect at startAudio, including during a live preview.
+        boolean restart=route==0;
+        if(restart)play(-1);
+        speakers=settings.speakers;
+        if(restart)play(0);
+    }
     void mixBeep(short[] pcm,float gain){beep.set(new Beep(pcm,gain,true));}
     boolean mixChime(short[] pcm,float gain){
         Beep old=beep.get();
@@ -67,17 +84,18 @@ final class EngineSound implements Runnable {
         if(r==route)return;
         Thread old=thread;thread=null;
         if(old!=null){old.interrupt();try{old.join(500);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
-        beep.set(null);route=r;
+        beep.set(null);route=r;splitFallback=false;
         if(r>=0&&r<ROUTE_STREAM.length){thread=new Thread(this,"engine-sound");thread.start();}
     }
 
     public void run(){
         // Keep the drawing responsive; the private mix's smaller buffer is checked on the real head unit.
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
-        int r=route;
+        int r=route,output=speakers;
         if(r<0||thread!=Thread.currentThread())return; // playback cancelled before the worker started
         int micom=ROUTE_MICOM[r],mode=yieldMode;
         Object router=null;AudioTrack track=null;EngineAudioRoute mix=null;
+        MusicEngineTrack music=null;
         SoundYield yield=new SoundYield(mode);MicomListener ears=null;boolean open=false;double lastGain=0;
         try{
             EngineSynth synth=new EngineSynth();
@@ -86,10 +104,11 @@ final class EngineSound implements Runnable {
             RevPreview rev=new RevPreview();
             boolean preview=false;
             SoundSettings.Voice applied=null;
-            SourceTone tone=null;
+            SourceTone tone=null,directTone=null;
             if(r==0){
-                mix=EngineAudioRoute.prepare(context);if(mix==null)return;
+                mix=EngineAudioRoute.prepare(context,output!=SoundSettings.NORMAL);if(mix==null)return;
                 router=mix.router();micom=mix.type();
+                if(output==SoundSettings.SPLIT)music=new MusicEngineTrack(mix.router());
             }
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
             final int blk=r==0||fast?BLOCK/2:BLOCK;
@@ -111,8 +130,9 @@ final class EngineSound implements Runnable {
                 else{router=micom>=0?newRouter(context):null;if(router==null)open=true;}
             }
             track.play();playing=Thread.currentThread();
-            android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+ROUTE_STREAM[r]+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B frames "+frames+" ahead "+aheadMs+" ms");
-            float[] f=new float[blk];short[] pcm=new short[blk];
+            android.util.Log.i("VehicleDash","Engine sound on: route "+r+" speakers "+output+" stream "+ROUTE_STREAM[r]+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B frames "+frames+" ahead "+aheadMs+" ms");
+            float[] f=new float[blk],direct=music==null?null:new float[blk];
+            short[] pcm=new short[blk];
             long cost=0;int made=0;   // the player's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             while(thread==Thread.currentThread()){
                 long now=SystemClock.elapsedRealtime();
@@ -127,6 +147,7 @@ final class EngineSound implements Runnable {
                             SourceTone next=new SourceTone(EngineSynth.RATE,cfg.cut,false,0,cfg.loud);
                             if(tone!=null)tone.from=null;
                             next.from=tone;tone=next;
+                            if(music!=null)directTone=new SourceTone(EngineSynth.RATE,cfg.cut,false,0,cfg.loud);
                         }
                         calm=null;
                     }
@@ -149,16 +170,20 @@ final class EngineSound implements Runnable {
                 int gearNow=demo?rev.gear:gear.valid&&gear.ageMs<=1000?(int)gear.value:-1;
                 double volume=cfg.v[SoundSettings.VOLUME]/100.0;
                 double vol=volume*SoundYield.speedBoost(boostLevel,speed.valid?speed.value:Double.NaN);
+                // No source selection and no silent media track held when the exhaust is closed.
+                boolean separate=music!=null&&open&&live&&volume>0&&lastGain>0&&music.ready(SystemClock.uptimeMillis());
+                float[] engine=separate?direct:null;
                 long t0=android.os.Debug.threadCpuTimeNanos();
                 if(calm!=null){
                     calm.lead=cfg.v[SoundSettings.LEAD]/1000.0;calm.volume=vol*(cfg.loud?1:.5);
-                    calm.set(rNow,load,gearNow,sampleClock,age);calm.render(f,0,blk);
+                    calm.set(rNow,load,gearNow,sampleClock,age);calm.render(f,0,blk,engine);
                 }else{
                     // JSN reports the actual gear via EMS, like the upstream direct gear input.
                     synth.set(rNow,load,demo?rev.boost:boost.valid&&boost.ageMs<=1000?boost.value:0,gearNow,true,sampleClock,age);
-                    synth.render(f,0,blk,vol);
+                    synth.render(f,0,blk,vol,engine);
                     // The engine tone controls must not recolour the shift and speed alerts.
                     tone.process(f,0,blk);
+                    if(separate)directTone.process(engine,0,blk);
                 }
                 cost+=android.os.Debug.threadCpuTimeNanos()-t0;
                 if(yield!=null){   // the path follows the head unit's voices (SoundYield): open, closed, taken back
@@ -173,6 +198,11 @@ final class EngineSound implements Runnable {
                             open=false;}}
                     if(!open&&mix!=null&&mix.refused())break;
                     double g=open?yield.gain(up):0,g0=lastGain;lastGain=g;   // closed: silent, so nothing leaks into a voice's channel
+                    if(music!=null){
+                        if(!open||!live||volume<=0||g<=0)music.close();
+                        else if(separate)music.put(engine,g0,g);
+                        splitFallback=open&&live&&g>0&&g0>0&&music.unavailable();
+                    }
                     if(g<1||g0<1)for(int i=0;i<blk;i++)f[i]*=(float)(g0+(g-g0)*(i+1)/blk);   // ramp across the block: no zipper
                 }
                 if((made+=blk)>=30*EngineSynth.RATE){android.util.Log.i("VehicleDash","Engine sound: "+cost/1000000*EngineSynth.RATE/made+" ms of CPU per s of sound, rpm "+(rpm.valid?(int)rpm.value:-1));cost=0;made=0;}
@@ -183,10 +213,10 @@ final class EngineSound implements Runnable {
                 }
                 if(bm!=null){
                     for(int i=0;i<blk&&bm.pos<bm.pcm.length;i++)
-                        f[i]=ShiftGuide.Beep.soft(f[i]+(bm.pcm[bm.pos++]/32000f)*bm.gain);
+                        f[i]=ShiftGuide.Beep.soft(f[i]+(bm.pcm[bm.pos++]/PCM_SCALE)*bm.gain);
                     if(bm.pos>=bm.pcm.length)beep.compareAndSet(bm,null);
                 }
-                for(int i=0;i<blk;i++)pcm[i]=(short)Math.round(f[i]*32000);
+                for(int i=0;i<blk;i++)pcm[i]=(short)Math.round(f[i]*PCM_SCALE);
                 // MODE_STREAM write blocks on a full buffer and paces the loop; a negative return is an error, not
                 // back-pressure, so stop rather than spin the CPU rewriting a dead track.
                 int w=track.write(pcm,0,blk);
@@ -195,6 +225,7 @@ final class EngineSound implements Runnable {
         }catch(RuntimeException|java.io.IOException e){android.util.Log.e("VehicleDash","Engine sound unavailable or stopped",e);}
         finally{
             if(playing==Thread.currentThread())playing=null;
+            if(music!=null)music.close();
             if(track!=null){try{track.stop();}catch(IllegalStateException ignored){/* never started */}track.release();}
             if(ears!=null)ears.unregister();
             if(router!=null&&(yield==null||open&&!yield.skipEnd(SystemClock.uptimeMillis()))){

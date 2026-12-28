@@ -257,10 +257,18 @@ public final class EngineSynth {
      *  at or below 1 the finished sound is scaled, above 1 it is driven harder into the soft clip so it gets louder and
      *  more saturated without ever leaving -1..1 — no hard clipping). */
     public void render(float[] out,int off,int n,double volume){
+        render(out,off,n,volume,null);
+    }
+    /** A second buffer takes the direct engine and induction sounds. Both stems share one crank,
+     *  projection and noise sequence. With no second buffer keep the original single mix. */
+    void render(float[] out,int off,int n,double volume,float[] engine){
         Voice P=p;LoopEngine L=loops;int nc=P.cyl.length,nf=bq.length;double popC=1-(1-P.popChance)*popRate,tv=turboVol,bv=bovVol,ev=engineVol;double[] pl=P.pulse;
         double k=1-Math.exp(-1/(.08*rate)),ka=1-Math.exp(-1/(.025*rate)),kr=lead>0?1-Math.exp(-1/(.03*rate)):k,leadN=lead*rate,ke=1-Math.exp(-1/(.15*rate)),
             pulseDecay=Math.exp(-1/(.0025*rate)),blowDecay=Math.exp(-1/(.15*rate)),dt=n/rate;
-        if(!running&&master<1e-5){master=0;for(int i=0;i<n;i++)out[off+i]=0;return;}   // fully faded: silence
+        if(!running&&master<1e-5){master=0;
+            java.util.Arrays.fill(out,off,off+n,0);
+            if(engine!=null)java.util.Arrays.fill(engine,off,off+n,0);
+            return;}   // fully faded: silence
         double load=pedal;
         double cam=P.camRpm>0?Math.max(0,Math.min(1,(rpm-P.camRpm)/250+.5)):0,lift=1+P.camLift*cam;   // 250 rpm crossfade at the changeover
         for(int m=0;m<16;m++)amp[m]=(P.coast[m]+(P.full[m]-P.coast[m])*load)*(m>=5?lift:1);
@@ -304,7 +312,7 @@ public final class EngineSynth {
                     if(big&&fade>.7&&flameHold<=0&&master>.3){flames++;flameHold=FLAME_GAP;}   // ponytail: a flame for the odd big pop, not every thud
                 }
             }
-            double nz,dc,level;
+            double nz,dc,level,dry=0;
             if(L==null){
                 // Orders: sin(m*phase) for m = 1..16 by the Chebyshev recurrence, one sin and one cos per sample.
                 double c2=2*Math.cos(phase),prev=0,cur=Math.sin(phase),v=0;
@@ -314,7 +322,8 @@ public final class EngineSynth {
                 v+=pulse*(pl[0]+pl[1]*nz)*(pl[2]+pl[3]*pedal);   // combustion pulse with noise in it
                 v+=nz*P.flow*flowK*(.2+pedal)*Math.min(1,rpm/4000);    // intake / flow noise with load (and the cam)
                 pulse*=pulseDecay;
-                double y=v*P.dry;
+                dry=v*P.dry;
+                double y=engine==null?dry:0;
                 for(int b=0;b<nf;b++){
                     double[] c=bq[b],s=st[b];
                     double o=c[0]*v+c[1]*s[0]+c[2]*s[1]-c[3]*s[2]-c[4]*s[3];
@@ -328,8 +337,10 @@ public final class EngineSynth {
                 dc=L.next(rpm,pedal);
                 level=master*Math.min(1,rpm/800)*(LOOP_IDLE+(1-LOOP_IDLE)*pedal)*(.75+.25*Math.min(1,rpm/6000))*cut*LOOP_GAIN;
             }
-            if(clatterEnv>.001){clatLp+=(nz-clatLp)*.55;dc+=(nz-clatLp)*clatterEnv*P.clatter*.5*(.4+.6*pedal);clatterEnv*=.93;}   // diesel knock: a ~1 ms bright click
-            double s=dc*level*ev;
+            if(clatterEnv>.001){clatLp+=(nz-clatLp)*.55;double knock=(nz-clatLp)*clatterEnv*P.clatter*.5*(.4+.6*pedal);
+                if(engine==null)dc+=knock;else dry+=knock;
+                clatterEnv*=.93;}   // diesel knock: a ~1 ms bright click
+            double s=(engine==null?dc:dry)*level*ev;
             double spool=Math.max(0,Math.min(1,boost/1.2));
             if(spool>0){   // turbo whistle rises with boost, with a slow wobble
                 wobblePhase+=2*Math.PI*3.1/rate;
@@ -345,6 +356,10 @@ public final class EngineSynth {
                     flutterPhase+=2*Math.PI*(9+6*blowoff)/rate;if(flutterPhase>2*Math.PI)flutterPhase-=2*Math.PI;
                     double sw=.5+.5*Math.sin(flutterPhase);s+=flutLp2*(.3+.7*sw*sw)*P.flutter*bv*blowoff*master*15;}
                 blowoff*=blowDecay;}
+            if(engine!=null){
+                engine[off+i]=(float)(softclip(s*P.drive*(volume>1?volume:1))*(volume<1?volume:1));
+                s=dc*level*ev;   // pipe resonances and all combustion transients go to the exhaust path
+            }
             double x=0,cr=0;
             if(popT>=0){
                 double t=popT/rate,T=popT0;

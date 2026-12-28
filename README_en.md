@@ -153,6 +153,14 @@ Open **Settings → Sound → Engine sound** to enable sound and choose a voice.
 
 **Tuning** adjusts engine mix, pops, turbo, RPM lead, limiter, shift crack, downshift burble and bass. Tap a value to reset it. Only controls supported by the selected engine are active.
 
+Under **Tuning → Speakers**, tap **Preview engine** to compare the three settings. The app remembers your selection. **Reset tuning** restores the default route.
+
+- **Default** plays the engine and exhaust together on the normal route.
+- **Rear** requests the rear speakers for both sounds.
+- **Split** mixes engine and turbo sounds into the selected music source at your **Engine volume** setting and requests the rear speakers for exhaust resonance, pops and shift cracks. The engine follows the music speakers, so you may also hear it in the rear. Quiet stock+ adds a separate inline-four sound in sync with its exhaust loops.
+
+Split needs a shareable music output, such as Bluetooth, USB, internal music, iPod, DMB or Android Auto. If the output is unavailable, including on radio or CarPlay, the screen indicates that both sounds use the rear route. Split resumes when a supported source becomes available. The app leaves your source, volume and fader settings unchanged. If the head unit rejects the rear request, engine sound stops and a message appears. Rear placement and uninterrupted music playback still need in-car testing. Select **Default** if the sound is silent or exhaust plays in front.
+
 **Tuning → RPM lead** anticipates pitch changes during acceleration and deceleration. The default is 120 ms. Adjust it in 10 ms steps from 0 to 150 ms. Set it to 0 to turn prediction off. A steady RPM or a gear change clears the previous trend. The RPM display and shift beep still use measured RPM.
 
 Under **Settings → Sound → Shift & chime**, enable **Shift beep** (off by default). **Follow F1** uses the shift light threshold. Tap the **Beep RPM** number to choose 3,000–6,700 RPM, or use **− / +** for 100 RPM steps. Either change selects **Manual** and saves the beep threshold separately. The shift lights keep their own setting. Tap **Follow F1** to link them again. While moving in gears 1–5, the beep sounds once when RPM reaches the threshold, with at least 1.5 seconds between alerts.

@@ -22,6 +22,7 @@ public final class LoopEngine {
     private final double[][] rpm,spc;
     private final int[][] cycles;
     private final int rate;
+    double cyclesElapsed(){return cyc;}
     private double cyc;   // engine cycles since the start
     private int left;
     // the up to 4 loops of this segment: layer, index, amplitude, phase within the loop's cycles

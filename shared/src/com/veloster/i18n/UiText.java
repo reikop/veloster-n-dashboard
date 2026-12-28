@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1649);
+        static final Map<String,String> EN=new HashMap<String,String>(1657);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -457,6 +457,7 @@ public final class UiText {
             EN.put("배경을 불러오지 못했습니다","Could not load scene");
             EN.put("배기","Exhaust");
             EN.put("배기 온도 (DPF 앞·산화촉매 앞 묶음)","Exhaust temperatures (before the DPF and the catalyst)");
+            EN.put("배기음 위치","Speakers");
             EN.put("배터리","Battery");
             EN.put("배터리 SOC","Battery SOC");
             EN.put("배터리 전압","Battery voltage");
@@ -501,6 +502,8 @@ public final class UiText {
             EN.put("부스트","Boost");
             EN.put("부정 출발","Red light");
             EN.put("부하","Load");
+            EN.put("분리","Split");
+            EN.put("분리 불가 · 엔진과 배기 모두 후방","Split unavailable · Both at rear");
             EN.put("불러오는 중…","Loading…");
             EN.put("불투명","Opaque");
             EN.put("불필요한 로그 발견, 삭제하시겠습니까?","Unneeded logs found. Delete them?");
@@ -632,7 +635,6 @@ public final class UiText {
             EN.put("수신 대기","Waiting for data");
             EN.put("수온","Water temp");
             EN.put("수정한 순정 내비가 설치된 차에서만 동작합니다","Works only with the patched factory navigation installed");
-            EN.put("수치를 누르면 기본값으로 돌아갑니다","Tap a value to reset it");
             EN.put("수평대향 터보","Boxer turbo");
             EN.put("순간 연료소모","Fuel rate");
             EN.put("순간 연비","Instant economy");
@@ -656,6 +658,7 @@ public final class UiText {
             EN.put("순정 알림: 카메라는 계기판이 다시 그림 · 그 밖의 알림은 순정 그림","Factory alerts: cameras redrawn by the dashboard · other alerts as the factory image");
             EN.put("순정 차속","OEM speed");
             EN.put("숫자","Number");
+            EN.put("숫자를 누르면 초기화","Tap value to reset");
             EN.put("숫자만","Number only");
             EN.put("스로틀","Throttle");
             EN.put("스로틀 %","Throttle %");
@@ -758,6 +761,7 @@ public final class UiText {
             EN.put("엔진 사운드","Engine sound");
             EN.put("엔진 사운드는 받은 RPM·페달·부스트로","Engine sound: from rpm, pedal, boost");
             EN.put("엔진 회전수","Engine speed");
+            EN.put("엔진은 음악과 함께 · 배기는 후방","Engine with music · Exhaust at rear");
             EN.put("엔진음 미리듣기","Preview engine");
             EN.put("여기서 끝 · 구간 코스로 저장 (%d m)","End here · save as point-to-point (%d m)");
             EN.put("역대","All-time");
@@ -1235,6 +1239,8 @@ public final class UiText {
             EN.put("후방 영상 신호가 끊겼습니다","Rear video signal lost");
             EN.put("후방 영상을 사용할 수 없습니다","Rear view unavailable");
             EN.put("후방 영상을 여는 중…","Opening rear view…");
+            EN.put("후방 출력 불가 · 기본을 선택하세요","Rear unavailable. Select Default.");
+            EN.put("후방만","Rear");
             EN.put("후진","Reverse");
             EN.put("후진 중이거나 RPM이 없으면 조용합니다","Silent in reverse or without rpm");
             EN.put("휠 미리보기","Wheel preview");
