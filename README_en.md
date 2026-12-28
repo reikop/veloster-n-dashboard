@@ -100,6 +100,14 @@ On supported vehicles, the dashboard requests tyre temperatures by default from 
 
 ## Screens
 
+> **Top bar in development on `main`** · The following controls came after v1.20.16. The release instructions and screenshots below still describe v1.20.16.
+>
+> Tap the nine dots or clock to open All screens. Tap a tile to go straight to that screen. Swipe the tabs or tap the arrows to reach more favourites.
+>
+> In **All screens → Settings → Screens → Top bar**, pin one or two shortcuts. Rear view and Home are the defaults. With two pinned, tap a shortcut and its replacement in either order. Tap the same button again to cancel and keep both slots. All other actions are at the top of All screens.
+>
+> In **Manage screens**, use the star for favourites, the eye for visibility and arrows for order. **Theme** sets the highlight colour. Tap the **Floating** preview to drag the window at actual size. Preview positions are temporary. **Fonts** shows 12 families per page with category filters. For six or more pages, tap the page number to jump to a range.
+
 Version 1.20.16 includes 26 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
 Only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.

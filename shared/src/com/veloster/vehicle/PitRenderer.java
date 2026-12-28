@@ -21,7 +21,7 @@ public final class PitRenderer {
     void tyreView(int selected){apex().tyreView(selected);}
     int apexPanel(){return apex().selected();}
     void apexPanel(int selected){apex().restore(selected);}
-    interface PhoneIcon { void icon(Canvas c,float x,float y,long now); }
+    interface PhoneIcon { void icon(Canvas c,float x,float y,long now); void badge(Canvas c,float x,float y,long now); }
     PhoneIcon phone;
     private final DashMotion motion=new DashMotion();
     private PageCeremony entry;
@@ -46,14 +46,11 @@ public final class PitRenderer {
     private static int T(int c){return Theme.current().map(c);}
     /** Background and strip fades, rebuilt when the theme changes (shaders are not remapped by ThemedPaint). */
     private Theme shaderTheme;
-    private Shader background,fadeLeft,fadeRight,fascia;
+    private Shader background,fascia;
     private void shaders(){
         if(shaderTheme==Theme.current())return;shaderTheme=Theme.current();
         background=new LinearGradient(0,0,0,480,T(0xff070b0e),T(0xff030405),Shader.TileMode.CLAMP);
         fascia=new LinearGradient(12,60,720,220,T(0xff142129),T(0xff0b0f12),Shader.TileMode.CLAMP);
-        int h=T(0xff090b0c)&0xffffff;
-        fadeLeft=new LinearGradient(0,0,26,0,0xff000000|h,h,Shader.TileMode.CLAMP);    // drawn translated to the strip's edge (its left one moves with the clock)
-        fadeRight=new LinearGradient(-26,0,0,0,h,0xff000000|h,Shader.TileMode.CLAMP);
     }
     /** Page whose tab is selected (DashboardPage id); records page data. */
     private int page=DashboardPage.OVERVIEW;
@@ -347,50 +344,15 @@ public final class PitRenderer {
         shaders();
         c.save();c.scale(width/800f,height/480f);   // no drawColor: the opaque gradient below covers all of it
         paint.setShader(background);c.drawRect(0,0,800,480,paint);paint.setShader(null);
-        box(c,0,0,800,52,0xff0b141d);
-        box(c,12,51,788,52,0xff1b2228);
         boolean taxiPage=taxi!=null;
-        DashboardPage.clockCell(HeaderClock.cell(clock12));
-        drawClock(c);
-        int saved=c.save();
-        c.clipRect(DashboardPage.STRIP_LEFT,0,DashboardPage.STRIP_RIGHT,52);
-        motion.select(page,DashboardPage.left(page,tabScroll),DashboardPage.width(page),now);
-        if(!settingsOpen&&!listOpen){
-            float x=motion.left(),w=motion.width();
-            soft(c,x+2,6,x+w-2,46,7,0xff1b3c50);
-            box(c,x+3,48,x+w-18,51,BLUE);
-            box(c,x+w-15,48,x+w-4,51,RED);
-        }
-        for(int tab:DashboardPage.tabs()){
-            float l=DashboardPage.left(tab,tabScroll),w=DashboardPage.width(tab);
-            if(l>DashboardPage.STRIP_RIGHT||l+w<DashboardPage.STRIP_LEFT)continue;
-            float start=Math.max(l,DashboardPage.STRIP_LEFT),end=Math.min(l+w,DashboardPage.STRIP_RIGHT);
-            if(end-start<36)continue;
-            if(tabScroll>0.5f&&start==DashboardPage.STRIP_LEFT)start+=15;
-            if(tabScroll<DashboardPage.maxScroll()-.5f&&end==DashboardPage.STRIP_RIGHT)end-=15;
-            drawTabLabel(c,tab,(start+end)/2,Math.max(36,end-start-10),tab==page&&!settingsOpen&&!listOpen?WHITE:MUTED);
-        }
-        c.restoreToCount(saved);
-        if(tabScroll>0.5f)edgeHint(c,DashboardPage.STRIP_LEFT,true);
-        if(tabScroll<DashboardPage.maxScroll()-0.5f)edgeHint(c,DashboardPage.STRIP_RIGHT,false);
-        box(c,DashboardPage.STRIP_RIGHT+4,13,DashboardPage.STRIP_RIGHT+5,40,LINE);
-        for(int j=0;j<5;j++)soft(c,DashboardPage.REAR_LEFT+2+j*48,7,DashboardPage.REAR_LEFT+42+j*48,46,8,0xff14222c);
-        if(settingsOpen||listOpen){
-            float l=settingsOpen?DashboardPage.GEAR_LEFT:DashboardPage.LIST_LEFT;
-            soft(c,l+1,6,l+43,47,10,0xff1c303b);
-        }
-        rearIcon(c,DashboardPage.REAR_LEFT+22,27,rearOpen?BLUE:MUTED);
-        listIcon(c,DashboardPage.LIST_LEFT+22,27,listOpen?BLUE:MUTED);
-        if(phone!=null)phone.icon(c,DashboardPage.PHONE_LEFT+22,27,now);
-        gearIcon(c,DashboardPage.GEAR_LEFT+22,27,settingsOpen?BLUE:MUTED);
-        homeIcon(c,DashboardPage.HOME_LEFT+22,27,MUTED);
-        if(page==DashboardPage.PICKER){
+        drawHeader(c,now);
+        if(settingsOpen||listOpen){cancelEntry();dismissDragNotice();dismissFormula();}
+        if(listOpen||page==DashboardPage.PICKER){
             if(listOpen)drawList(c);
             c.restore();return;
         }
         ClusterKit active=kit(page);
         boolean own=page==DashboardPage.ECO||page==DashboardPage.RACER||page==DashboardPage.APEX||page==DashboardPage.RACE||page==DashboardPage.LAMBDA||page==DashboardPage.TACHO||page==DashboardPage.NEON||page==DashboardPage.CAR3D||active!=null||page==DashboardPage.SHOW;   // ported screens with their own media handling
-        if(settingsOpen||listOpen){cancelEntry();dismissDragNotice();dismissFormula();}
         boolean entering=page!=DashboardPage.NEON&&page!=DashboardPage.CAR3D&&motion.advance(page,now);
         if(entering)entry().begin(c,page,motion.phase());
         float aspect=height*800f/(width*480f);
@@ -461,78 +423,103 @@ public final class PitRenderer {
                 page==DashboardPage.F1?formula().skin():null,aspect);
         boolean records=page==DashboardPage.RECORDS||own;
         if(!records&&!taxiPage&&!performancePage&&graphLayout==null&&!cluster && music!=null && music.notice)drawMedia(c,true);
-        if(listOpen)drawList(c);
         c.restore();
     }
     private boolean listOpen;
     /** The list of every shown screen (the header's list button, or a long press on the strip) over the body. */
     public void setListOpen(boolean value){listOpen=value;}
-    private static final int STAR=0xffffc83d,OWN_TILE=0xff17141f;   // a favourite's star; the tiles that are not dashboards
-    /** Tiles over a dimmed body, grouped under their names (DashboardPage.layout): the current one outlined, a star on
-     *  the favourites, 내 차·네온 tinted. A tap elsewhere closes it. */
-    private static final int[] GROUP_COLORS={0xff91deff,0xffff8573,0xff79e5c5,0xffffc456,0xffc1abff,0xff70e1ff};
-    private void drawList(Canvas c){
-        box(c,0,52,800,480,0xff060c13);
-        DashboardPage.Layout o=DashboardPage.layout();
-        for(int i=0;i<o.label.length;i++)text(c,UiText.t(DashboardPage.GROUP_NAMES[o.label[i]]),o.labelX[i],o.labelY[i],12,GROUP_COLORS[o.label[i]],true);
-        for(int i=0;i<o.page.length;i++){
-            int s=o.page[i];boolean own=DashboardPage.own(s);
-            float l=o.left[i],t=o.top[i],w=o.width(i),h=DashboardPage.TILE_H;
-            int accent=GROUP_COLORS[DashboardPage.group(s)];
-            DialArt.plate(c,l,t,l+w,t+h,10,T(s==page?0xff1b3848:own?OWN_TILE:0xff101c27),T(s==page?accent:0xff293944));
-            if(DashboardPage.starred(s))star(c,l+w-9,t+8,5.5f,STAR);
-            if(s==page)box(c,l+12,t+h-2,l+w-12,t+h+1,accent);
-            int number=DashboardPage.number(s);
-            DialArt.label(c,(number<10?"0":"")+number,l+18,t+26,16,T(accent),23);
-            fittedCentered(c,UiText.t(DashboardPage.NAMES[s]),l+w/2+10,t+28,18,w-49,s==page?accent:WHITE,true);
-            fittedCentered(c,UiText.t(DashboardPage.DESC[s]),l+w/2,t+46,11,w-10,MUTED,false);
+    private final MenuArt menu=new MenuArt();
+    private void drawHeader(Canvas c,long now){
+        DashboardPage.clockCell(HeaderClock.cell(clock12));
+        menu.fill(c,0,0,800,52,MenuArt.BG);
+        menu.fill(c,0,51,800,1,MenuArt.LINE);
+        drawClock(c);
+        if(listOpen){
+            menu.line(c,11,18,27,34,menu.light(),2.8f);
+            menu.line(c,11,34,27,18,menu.light(),2.8f);
+            float title=DashboardPage.STRIP_LEFT+18;
+            menu.text(c,UiText.t("전체 목록")+"   "+DashboardPage.layout().page.length,title,33,20,230,MenuArt.TEXT,false,true);
+        }else{
+            listIcon(c,19,27,menu.light());
+            if(phone!=null&&DashboardPage.slot(DashboardPage.PHONE)<0)phone.badge(c,22,27,now);
+            drawTabs(c,now);
         }
-        star(c,240,461,6,STAR);text(c,UiText.t("즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기"),252,466,12,MUTED,false);
+        for(int key=0;key<DashboardPage.ACTION_NAMES.length;key++){
+            float l=DashboardPage.actionLeft(key,listOpen);
+            if(l<0)continue;
+            boolean pin=DashboardPage.slot(key)>=0;
+            float cx=l+(pin?28:23);
+            menu.line(c,l,13,l,39,MenuArt.LINE,1);
+            if(!pin)menu.text(c,UiText.t(DashboardPage.ACTION_NAMES[key]),l+42,32,15,65,MenuArt.TEXT,false,true);
+            if(key==DashboardPage.PHONE&&phone!=null)phone.icon(c,cx,27,now);
+            else{
+                boolean on=(key==DashboardPage.REAR&&rearOpen)||(key==DashboardPage.SETTINGS&&settingsOpen);
+                menu.icon(c,MenuArt.REAR+key,cx,26,27,on?menu.light():MenuArt.TEXT);
+                if(on)menu.fill(c,cx-12,46,24,3,menu.accent());
+            }
+        }
+    }
+    private void drawTabs(Canvas c,long now){
+        float left=DashboardPage.STRIP_LEFT,right=DashboardPage.STRIP_RIGHT;
+        int saved=c.save();
+        c.clipRect(left,0,right,52);
+        if(page!=DashboardPage.PICKER){
+            motion.select(page,DashboardPage.left(page,tabScroll),DashboardPage.width(page),now);
+            float x=motion.left(),w=motion.width();
+            menu.slash(c,x,5,w-8,42,10,menu.accent());
+            menu.slash(c,x+w-15,5,14,42,10,menu.accent());
+        }
+        boolean more=tabScroll<DashboardPage.maxScroll()-.5f;
+        if(tabScroll>.5f)left+=DashboardPage.ARROW;
+        if(more)right-=DashboardPage.ARROW;
+        for(int tab:DashboardPage.tabs()){
+            float l=DashboardPage.left(tab,tabScroll),w=DashboardPage.width(tab);
+            float start=Math.max(l,left),end=Math.min(l+w,right);
+            if(end-start<28)continue;
+            if(tab==page)menu.text(c,tabLabel(tab),(start+end)/2-4,32,16,end-start-20,menu.ink(),true,true);
+            else drawTabLabel(c,tab,(start+end)/2,Math.max(24,end-start-10),MenuArt.SUB);
+        }
+        c.restoreToCount(saved);
+        if(tabScroll>.5f)edgeHint(c,DashboardPage.STRIP_LEFT,true);
+        if(more)edgeHint(c,DashboardPage.STRIP_RIGHT,false);
+    }
+    private void heading(Canvas c,String label,int count,float baseline){
+        menu.text(c,label+"   "+count,16,baseline,15,165,menu.light(),false,true);
+        menu.line(c,186,baseline-5,785,baseline-5,MenuArt.LINE,1);
+    }
+    private void drawList(Canvas c){
+        DashboardPage.Layout o=DashboardPage.layout();
+        menu.fill(c,0,52,800,428,MenuArt.BG);
+        if(o.stars>0)heading(c,UiText.t("즐겨찾기"),o.stars,78);
+        if(o.stars<o.page.length)heading(c,UiText.t("그 외 화면"),o.page.length-o.stars,o.otherTitle);
+        for(int i=0;i<o.page.length;i++){
+            int id=o.page[i];
+            boolean on=id==page,large=i<o.stars&&o.height[i]>=68;
+            float l=o.left[i],t=o.top[i],w=o.width[i],h=o.height[i],cx=l+w/2,cy=t+h/2;
+            menu.surface(c,l,t,w,h,8,on?menu.accent():i<o.stars?MenuArt.KEY:MenuArt.PANEL,on?0:MenuArt.LINE);
+            int ink=on?menu.ink():MenuArt.TEXT,mark=on?ink:menu.light();
+            int n=DashboardPage.number(id);
+            if(large){
+                menu.text(c,(n<10?"0":"")+n,l+16,t+18,12,22,on?ink:MenuArt.SUB,true,true);
+                menu.icon(c,id,cx,cy-12,Math.min(36,h*.42f),mark);
+                if(on)menu.check(c,l+w-15,t+14,ink);
+                menu.text(c,UiText.t(DashboardPage.NAMES[id]),cx,cy+22,17,w-12,ink,true,true);
+            }else{
+                if(on)menu.check(c,l+18,cy,ink);
+                else menu.text(c,(n<10?"0":"")+n,l+18,cy+5,14,25,MenuArt.SUB,true,true);
+                menu.text(c,UiText.t(DashboardPage.NAMES[id]),cx+12,cy+6,17,w-40,ink,true,true);
+            }
+        }
     }
     private void fittedCentered(Canvas c,String s,float cx,float y,float size,float width,int color,boolean bold){
         paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);float m=paint.measureText(s);
         if(m>width)centered(c,s,cx,y,size*width/m,color,bold);
         else text(c,s,cx-m/2,y,size,color,bold);
     }
-    /** Drawn, not the ★ glyph: the head unit's fonts may lack it. */
-    private void star(Canvas c,float cx,float cy,float r,int color){
-        paint.setStyle(Paint.Style.FILL);paint.setColor(color);shape.reset();
-        for(int i=0;i<10;i++){double a=-Math.PI/2+i*Math.PI/5;float q=i%2==0?r:r*0.42f,x=cx+(float)Math.cos(a)*q,y=cy+(float)Math.sin(a)*q;if(i==0)shape.moveTo(x,y);else shape.lineTo(x,y);}
-        shape.close();c.drawPath(shape.kept(),paint);
-    }
     boolean rearOpen;
-    /** Interior mirror with a short mounting stem and reflected lane markings. */
-    private void rearIcon(Canvas c,float x,float y,int color){
-        soft(c,x-4,y-12,x+4,y-9,1.5f,color);
-        box(c,x-1.5f,y-10,x+1.5f,y-6,color);
-        shape.reset();
-        shape.moveTo(x-11,y-6);
-        shape.lineTo(x+11,y-6);
-        shape.quadTo(x+15,y-6,x+14,y-2);
-        shape.lineTo(x+12.5f,y+6);
-        shape.quadTo(x+12,y+9,x+9,y+9);
-        shape.lineTo(x-9,y+9);
-        shape.quadTo(x-12,y+9,x-12.5f,y+6);
-        shape.lineTo(x-14,y-2);
-        shape.quadTo(x-15,y-6,x-11,y-6);
-        shape.close();
-        paint.setColor(color);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.4f);
-        c.drawPath(shape.kept(),paint);paint.setStyle(Paint.Style.FILL);
-        stroke(c,x-8,y+8,x-3,y-1,color,2);
-        stroke(c,x+8,y+8,x+3,y-1,color,2);
-        box(c,x-1,y+4,x+1,y+7,color);
-        box(c,x-.75f,y,x+.75f,y+2,color);
-        if(rearOpen)box(c,x-12,43,x+12,45,color);
-    }
     /** The list of every screen: nine squares. */
     private void listIcon(Canvas c,float cx,float cy,int color){
         for(int i=0;i<9;i++){float l=cx-10+(i%3)*8,t=cy-11+(i/3)*8;box(c,l,t,l+5,t+5,color);}
-    }
-    /** Home: the dashboard goes behind, as the 돌아가기 text button did. A house, not an arrow: it leaves for the stock
-     *  screen, it does not step back inside the app. */
-    private void homeIcon(Canvas c,float cx,float cy,int color){
-        paint.setStyle(Paint.Style.FILL);paint.setColor(color);shape.reset();shape.moveTo(cx,cy-12);shape.lineTo(cx+13,cy);shape.lineTo(cx-13,cy);shape.close();c.drawPath(shape.kept(),paint);
-        box(c,cx-8,cy,cx+8,cy+10,color);box(c,cx-2.5f,cy+3,cx+2.5f,cy+10,0xff111415);
     }
     private float tabScroll;
     /** Horizontal offset of the header tab strip (see {@link DashboardPage}). */
@@ -550,7 +537,7 @@ public final class PitRenderer {
             tabNames[tab]=name;edgeNames[tab]=null;
         }
         float w=tabWidths[tab];
-        // The camera button takes one slot from the strip. Keep a partially visible tab legible.
+        // Keep a partially visible tab legible beside the paging arrows.
         if(w*.75f>room&&room<DashboardPage.width(tab)-10){
             if(edgeNames[tab]==null||edgeRooms[tab]!=(int)room){
                 paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(12);
@@ -580,19 +567,11 @@ public final class PitRenderer {
             default:return UiText.t("전체 조망");
         }
     }
-    /** Gear (settings) icon: eight teeth around a ring. */
-    private void gearIcon(Canvas c,float cx,float cy,int color){
-        paint.setColor(color);
-        for(int i=0;i<8;i++){double a=Math.PI*i/4;float dx=(float)Math.cos(a),dy=(float)Math.sin(a);
-            paint.setStrokeWidth(4);c.drawLine(cx+dx*7,cy+dy*7,cx+dx*11,cy+dy*11,paint);}
-        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3.5f);c.drawCircle(cx,cy,7,paint);paint.setStyle(Paint.Style.FILL);
-        c.drawCircle(cx,cy,2.2f,paint);
-    }
-    /** Fade and a small chevron at a strip edge that has hidden tabs beyond it. */
-    private void edgeHint(Canvas c,float x,boolean left){
-        paint.setShader(left?fadeLeft:fadeRight);c.save();c.translate(x,0);c.drawRect(left?0:-26,6,left?26:0,48,paint);c.restore();paint.setShader(null);
-        float cx=left?x+8:x-8;
-        stroke(c,cx+(left?4:-4),20,cx+(left?-2:2),27,BLUE,2.5f);stroke(c,cx+(left?-2:2),27,cx+(left?4:-4),34,BLUE,2.5f);
+    private void edgeHint(Canvas c,float edge,boolean left){
+        float l=left?edge:edge-DashboardPage.ARROW,cx=l+DashboardPage.ARROW/2,d=left?4:-4;
+        menu.fill(c,l,1,DashboardPage.ARROW,50,MenuArt.BG);
+        menu.line(c,cx+d,19,cx-d,26,menu.light(),2.5f);
+        menu.line(c,cx-d,26,cx+d,33,menu.light(),2.5f);
     }
     private void box(Canvas c,float l,float t,float r,float b,int color){paint.setColor(color);c.drawRect(l,t,r,b,paint);}
     private final RectF cellRect=new RectF();

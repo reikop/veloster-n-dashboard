@@ -92,12 +92,16 @@ final class PhoneLink implements PitRenderer.PhoneIcon, Runnable {
     private void line(Canvas c,float x,float y,float x2,float y2,int color,float width){
         pen.setStrokeWidth(width);pen.setColor(color);c.drawLine(x,y,x2,y2,pen);
     }
-    public void icon(Canvas c,float x,float y,long now){
+    public void icon(Canvas c,float x,float y,long now){icon(c,x,y,now,true);}
+    public void badge(Canvas c,float x,float y,long now){icon(c,x,y,now,false);}
+    private void icon(Canvas c,float x,float y,long now,boolean phone){
         int notice=connectionNotice!=0?connectionNotice:network.getBoolean("updateReady")?ICE:0;
         int color=notice!=0?notice:Theme.current().map(0xff91a5ae);
         c.save();c.translate(x,y);
-        box(c,-11,-13,6,13,3.5f,color);box(c,-9,-11,4,11,2,0xff14222c);
-        line(c,-5,8,0,8,color,1.6f);
+        if(phone){
+            box(c,-11,-13,6,13,3.5f,color);box(c,-9,-11,4,11,2,0xff14222c);
+            line(c,-5,8,0,8,color,1.6f);
+        }
         boolean loading=!initialCheckFinished&&pending()&&notice==0;
         if(loading||notice!=0){
             pen.setColor(0xff14222c);c.drawCircle(7,6,9,pen);pen.setColor(color);
