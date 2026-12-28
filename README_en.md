@@ -12,9 +12,13 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.15 · Rear view while driving
+## v1.20.16 · Optional beta updates
 
-[Car update](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.15) · [v1.20.15 notes (Korean)](docs/releases/v1.20.15.md) · [Installers and USB tools](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.14](docs/releases/v1.20.14.md) · [v1.20.13](docs/releases/v1.20.13.md) · [v1.20.12](docs/releases/v1.20.12.md) · [v1.20.11](docs/releases/v1.20.11.md) · [v1.20.10 notes (Korean)](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 26 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+[Car update](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.16) · [v1.20.16 notes (Korean)](docs/releases/v1.20.16.md) · [Installers and USB tools](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.15](docs/releases/v1.20.15.md) · [v1.20.14](docs/releases/v1.20.14.md) · [v1.20.13](docs/releases/v1.20.13.md) · [v1.20.12](docs/releases/v1.20.12.md) · [v1.20.11](docs/releases/v1.20.11.md) · [v1.20.10 notes (Korean)](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 26 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+
+**Beta updates are off by default.** After installing v1.20.16, open the phone icon → App update (앱 업데이트) → 베타 끔 → 베타 켜기. The Korean OTA panel will check for newer prereleases as well as stable updates. Installation still requires a tap. Turn it off with 베타 켬 → 베타 끄기 to wait for a newer stable release. This does not downgrade installed apps. The additional signed index uses phone data. The new gauges are separate beta features.
+
+![OTA channel control in the Korean car panel](docs/images/ota-channel.png)
 
 **Rear view** · Tap the mirror to the left of the screen list in the dashboard header to open a small rear view in the lower right, even while driving. The window stays open when you start moving or change forward gears. It needs no speed, neutral or parking brake signal.
 
@@ -26,7 +30,7 @@ For **faster maps**, park and choose **Settings → Navigation → Update patch*
 
 Taxi resumes when restarted in **under one hour**. Meters respond faster across seven cassette decks and six [Car Audio receivers](docs/CAR_AUDIO.md#english). Cassette mixes effects with music and handles Bluetooth album covers that arrive after the track name.
 
-**New users** can install both apps with one [v1.20.10 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). The dashboard walks you through the Bluetooth patch, phone tethering and OTA updates. After setup, or if you already have v1.19.3 or later, get v1.20.15 under **Phone icon → Settings → App update**. From v1.20.0 the dashboard requests changed sections first and falls back to a full download if necessary. Mobile data charges may apply.
+**New users** can install both apps with one [v1.20.10 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). The dashboard walks you through the Bluetooth patch, phone tethering and OTA updates. After setup, or if you already have v1.19.3 or later, get v1.20.16 under **Phone icon → Settings → App update**. From v1.20.0 the dashboard requests changed sections first and falls back to a full download if necessary. Mobile data charges may apply.
 
 Choose a paired device under **Phone icon → Settings** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The factory Bluetooth has PAN switched off; the same panel offers a Bluetooth patch made on the car from its own factory Bluetooth, removable at any time. [Setup and updates](pan/README.md#english)
 
@@ -96,7 +100,15 @@ On supported vehicles, the dashboard requests tyre temperatures by default from 
 
 ## Screens
 
-Version 1.20.15 includes 26 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+> **Top bar in development on `main`** · The following controls came after v1.20.16. The release instructions and screenshots below still describe v1.20.16.
+>
+> Tap the nine dots or clock to open All screens. Tap a tile to go straight to that screen. Swipe the tabs or tap the arrows to reach more favourites.
+>
+> In **All screens → Settings → Screens → Top bar**, pin one or two shortcuts. Rear view and Home are the defaults. With two pinned, tap a shortcut and its replacement in either order. Tap the same button again to cancel and keep both slots. All other actions are at the top of All screens.
+>
+> In **Manage screens**, use the star for favourites, the eye for visibility and arrows for order. **Theme** sets the highlight colour. Tap the **Floating** preview to drag the window at actual size. Preview positions are temporary. **Fonts** shows 12 families per page with category filters. For six or more pages, tap the page number to jump to a range.
+
+Version 1.20.16 includes 26 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
 
 Only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.
 
@@ -130,6 +142,20 @@ The 26 screens use an 800×480 Android emulator and the host renderer. The mirro
 </table>
 
 Two-digit screen numbers stay the same when you reorder the list. **Performance** pairs a tachometer with a speedometer. **Night** shows engine speed as a dim arc around the speed readout. **Retro** pairs nine digital clusters with period interiors, from walnut and brass to smoked glass. Tap the right half for the next style or the left half for the previous one.
+
+### Sound settings
+
+> The sound changes below are in development and are not included in v1.20.15.
+
+Open **Settings → Sound → Engine sound** to enable sound and choose a voice. The 12 voices are built in. The old recording pack is no longer used. Your on/off setting and volume carry over. The default is the 1.6 Turbo I4 with stock exhaust. Eleven voices offer four exhaust choices. **Quiet stock+** has its own exhaust. Tap **Preview engine** to hear simulated acceleration and shifts even with engine sound off. Tap again or leave the Engine sound and Tuning tabs to stop.
+
+**Tuning** adjusts engine mix, pops, turbo, RPM lead, limiter, shift crack, downshift burble and bass. Tap a value to reset it. Only controls supported by the selected engine are active.
+
+**Tuning → RPM lead** anticipates pitch changes during acceleration and deceleration. The default is 120 ms. Adjust it in 10 ms steps from 0 to 150 ms. Set it to 0 to turn prediction off. A steady RPM or a gear change clears the previous trend. The RPM display and shift beep still use measured RPM.
+
+Under **Settings → Sound → Shift & chime**, enable **Shift beep** (off by default). **Follow F1** uses the shift light threshold. Tap the **Beep RPM** number to choose 3,000–6,700 RPM, or use **− / +** for 100 RPM steps. Either change selects **Manual** and saves the beep threshold separately. The shift lights keep their own setting. Tap **Follow F1** to link them again. While moving in gears 1–5, the beep sounds once when RPM reaches the threshold, with at least 1.5 seconds between alerts.
+
+Beep volume ranges from 0 to 300% and defaults to 70%. Downshift tones are off by default. Select the screens where they should play after a confirmed drop of one, two or three gears. Adjust the speed chime in 5 km/h steps from 50 to 250 km/h. Tap the speed to switch between off and 105 km/h.
 
 ### F1 wheels and instrument editing
 
@@ -196,9 +222,9 @@ Open **N APEX** from the nine-dot screen list. Speed, gear and rpm stay on the l
 
 When temperatures are available, tap the tyre readings in Overview, F1, Race, the 12-gauge grid or the floating window to switch between **psi and °C**. A delayed response keeps the selected unit. Turning the feature off restores pressure. Tap the floating window heading to open the dashboard. N Apex, Performance, the six-gauge grid and graphs show both readings together. You can also select each wheel’s temperature separately in the field picker.
 
-The dashboard waits 10 seconds after a valid response before querying again. The last valid temperatures remain visible after 30 seconds. In v1.20.15, the dashboard needs a pressure reading first. After three consecutive failures, switch tyre temperature off and on in settings to retry.
+The dashboard waits 10 seconds after a valid response before querying again. The last valid temperatures remain visible after 30 seconds. In the v1.20.16 stable release, the dashboard needs a pressure reading first. After three consecutive failures, switch tyre temperature off and on in settings to retry.
 
-**Development build** — The dashboard can request temperatures even when pressure readings are unavailable. It retries after 30 seconds for the first two failures and after two minutes for each subsequent failure. Settings shows **Waiting to retry automatically**. A valid response restores the 10-second interval. Turning tyre temperature off also stops retries.
+**The development build and v1.20.17-beta** can request temperatures even when pressure readings are unavailable. It retries after 30 seconds for the first two failures and after two minutes for each subsequent failure. Settings shows **Waiting to retry automatically**. A valid response restores the 10-second interval. Turning tyre temperature off also stops retries.
 
 On **Race**, tap the speed cell to open the music panel. Use previous, play/pause and next with supported sources. Tap speed again to return to the tyre and steering instruments.
 
@@ -341,7 +367,7 @@ _The 800×624 emulator captures show the full scrollable text._
 2. Pair your phone in the factory Bluetooth settings. On iPhone, enable **Settings → Personal Hotspot → Allow Others to Join**; on Android, enable **Bluetooth tethering**. Select the phone in the dashboard's **connection settings** and check that the internet is connected. The selected phone connects at ignition; automatic connection can be turned off there. Mobile data charges may apply.
 3. Open **connection settings → App update**, read the release notes and choose **Download**. Once downloaded, park with the engine running and tap **Install now**. Automatic download still requires you to choose installation. Without internet, use **My Apps → USB update**.
 
-Use **My Apps → USB update** for an offline [USB update](docs/USB_UPDATE.md) from v1.15.0 or later. Get the Windows or macOS USB tool from the [full release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). To prepare the stick manually, download only `vn-usb-update.zip` from [v1.20.15](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.15). The other two files are signed notes for the car (`vn-release-notes.bin`) and checksums (`SHA256SUMS.txt`).
+Use **My Apps → USB update** for an offline [USB update](docs/USB_UPDATE.md) from v1.15.0 or later. Get the Windows or macOS USB tool from the [full release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). To prepare the stick manually, download only `vn-usb-update.zip` from [v1.20.16](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.16). The other two files are signed notes for the car (`vn-release-notes.bin`) and checksums (`SHA256SUMS.txt`).
 
 Removing, diagnostics files and troubleshooting: [owner install guide (Korean)](INSTALL.md) · [ADB connection](docs/ADB_EN.md) · [installer details](installer/README.md)
 

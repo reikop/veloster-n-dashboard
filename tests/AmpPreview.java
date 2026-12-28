@@ -921,11 +921,11 @@ public final class AmpPreview {
         check(frame(r,state,480,100000).texts.contains("--"));
         data.clear();r.setListOpen(true);
         Canvas menu=frame(r,state,480,1400);
-        check(java.util.Collections.frequency(menu.texts,"레트로오디오")==2);
+        check(java.util.Collections.frequency(menu.texts,"레트로오디오")==1&&menu.texts.contains("설정"));
         menu.write(folder+"/namp-menu.png");
         UiText.configure("en","en");
         Canvas english=frame(r,state,480,1500);
-        check(java.util.Collections.frequency(english.texts,"Retro Audio")==2);
+        check(java.util.Collections.frequency(english.texts,"Retro Audio")==1&&english.texts.contains("Settings"));
         english.write(folder+"/namp-menu-en.png");
         r.trim(-1);
         DashboardPage.setCurrent(DashboardPage.OVERVIEW);UiText.configure("en","en");

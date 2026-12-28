@@ -38,7 +38,7 @@ def main():
     sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in
                 ("NaviTrip", "RacerGauges", "EcoReadings", "DashMotion", "DragTrace", "DragBoard", "DeckMotion", "AmpSpectrum", "VehicleEq", "EqCurve", "AmpEq", "AmpQueue", "TapePalette", "GuideLayout", "MediaState", "FloatBounds", "OverviewLayout", "VehicleProfile", "ShiftGuide", "Theme", "Records", "SettingsBackup", "DriveStats", "GearRatios", "ShiftCoach", "RevMatch", "SpeedSource", "DayNight", "DayPhase", "Tiles", "TaxiTariff", "TaxiZones", "TaxiZoneData", "DriveModes", "SpeedChime")]
     # 설정 → 글꼴: the font reader and the system font change (FontManager runs it on the head unit).
-    sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in ("FontFile", "SystemFonts", "BundledFonts", "RecordedEngine", "EngineSamplePack", "EnginePackZip", "SoundYield")]
+    sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in ("FontFile", "SystemFonts", "BundledFonts", "RpmProjection", "EngineSynth", "EngineSamplePack", "ExhaustEngine", "LoopEngine", "SourceTone", "RevPreview", "SoundSettings", "SoundYield")]
     # Circuit screen: the circuits (OpenStreetMap, ODbL), lap detection and the lap clock (i30 PD build v1.17.7).
     sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in ("Circuits", "DriveRoad", "DriveBoard", "RankingRefresh", "DriveData", "CircuitData", "CircuitLap", "GpsFix", "CircuitSession", "CornerPeaks", "LapTimer", "TrackPath", "LapBoard", "LapLog", "CourseRecorder", "NmeaGps")]
     # 내 차 (3D car): the mesh reader and the lamp / steering state.
@@ -47,6 +47,8 @@ def main():
     sources += [ROOT / "apps/hub/src/com/veloster/carplayhub/usb/UsbBundle.java"]
     # 휴대폰 OTA: rebuilding the new APK from the installed one with only the changed ranges fetched.
     sources += [ROOT / "pan/src/ApkDelta.java", ROOT / "pan/src/ReleaseFile.java", ROOT / "apps/hub/src/com/veloster/carplayhub/usb/UsbUpdateKey.java"]
+    sources += [ROOT / "pan/src" / (name + ".java") for name in ("ReleaseHttp","ReleaseNotes","InternetUsage","InstallOrder")]
+    sources.append(ROOT / "pan/tests/OtaCheck.java")
     # 내비 패치: the patch maker and the V1 signer, with dexlib2 (third_party/dexlib2)
     sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "NaviMapPatch", "ApkV1Signer", "ManifestVersion", "BluetoothPatcher", "ArscBools", "QrCode", "DiagReport")]
     sources += [ROOT / "webapp/src/LocalQr.java"]   # DiagReportTest compares the two QR encoders
@@ -59,6 +61,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="vn-public-tests-") as temporary:
         subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary,
                         *map(str, sources)], check=True)
+        subprocess.run([str(java), "-ea", "-cp", temporary, "com.veloster.dashboard.OtaCheck",
+                        str(ROOT / "pan/tests/release-1.18.1-prefix.b64")], check=True)
         for test in tests:
             head = test.read_text(encoding="utf-8").lstrip()
             pkg = head.split(";", 1)[0].split()[1] + "." if head.startswith("package ") else ""

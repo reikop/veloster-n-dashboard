@@ -27,17 +27,18 @@ public final class HeaderClockTest {
         for(boolean twelve:new boolean[]{false,true}){
             float cell=HeaderClock.cell(twelve);
             DashboardPage.clockCell(cell);
-            check(HeaderClock.right()==DashboardPage.STRIP_LEFT&&HeaderClock.right()==cell&&HeaderClock.cx()==cell/2,"the cell runs from the bar's left end to the strip");
+            check(HeaderClock.right()==DashboardPage.STRIP_LEFT&&HeaderClock.right()==cell&&HeaderClock.cx()==(cell+HeaderClock.MENU)/2,"the cell runs from the bar's left end to the strip");
             // the unit's Mobis Bold: a digit slot 16.9 px, the colon 8.4 px, "AM" 22.3 px at the mark's size
             float text=HeaderClock.digitsWidth(16.9f,8.4f)+(twelve?HeaderClock.GAP+22.3f:0);
-            check(HeaderClock.PAD>0&&cell-2*HeaderClock.PAD>=text&&HeaderClock.fit(HeaderClock.digitsWidth(16.9f,8.4f),twelve?22.3f:0,cell)==1,"room for the text of the form in the unit's face (about 76 px, 103 px with the mark) at its size, with a margin on both sides");
-            check(HeaderClock.textLeft(text,twelve)>=7.5f&&cell-(HeaderClock.textLeft(text,twelve)+text)>=7.5f,"about 8 px or more free on either side of it");
+            float fitted=text*HeaderClock.fit(HeaderClock.digitsWidth(16.9f,8.4f),twelve?22.3f:0,cell);
+            check(fitted>=.88f*text,"keep the unit's clock legible");
+            check(HeaderClock.textLeft(fitted,twelve)>=HeaderClock.MENU+HeaderClock.PAD-.01f&&cell-(HeaderClock.textLeft(fitted,twelve)+fitted)>=HeaderClock.PAD-.01f,"clock clears the grid and tabs");
             check(HeaderClock.hit(HeaderClock.cx(),cy)&&HeaderClock.hit(0,cy)&&!HeaderClock.hit(HeaderClock.right(),cy),"the cell is held; the strip is not part of it");
             {DashboardPage.configure(null,0,7);DashboardPage.setCurrent(DashboardPage.OVERVIEW);int first=DashboardPage.tabs()[0];
              check(DashboardPage.hit(HeaderClock.right(),cy,0)==first&&DashboardPage.hit(HeaderClock.right()-1,cy,0)==-1,"the strip begins where the clock ends");}
-            check(!HeaderClock.hit(HeaderClock.cx(),DashboardPage.BOTTOM+1)&&!HeaderClock.hit(HeaderClock.cx(),DashboardPage.TOP-1),"the body below and the edge above are not the clock");
+            check(!HeaderClock.hit(HeaderClock.cx(),52)&&!HeaderClock.hit(HeaderClock.cx(),-1),"the body below and the edge above are not the clock");
             // fit: untouched when it fits, shrunk to the room when it does not
-            float room=cell-2*HeaderClock.PAD;
+            float room=cell-HeaderClock.MENU-2*HeaderClock.PAD;
             check(HeaderClock.fit(room,0,cell)==1&&HeaderClock.fit(0,0,cell)==1,"a text that fits is drawn at its size");
             float k=HeaderClock.fit(100,40,cell);
             check(k<1&&Math.abs((100+HeaderClock.GAP+40)*k-room)<0.01f,"a wide face is shrunk to exactly the room");
@@ -52,9 +53,9 @@ public final class HeaderClockTest {
         DashboardPage.clockCell(HeaderClock.cell(false));
         check(HeaderClock.textLeft(70,false)==HeaderClock.cx()-35,"the 24-hour text is centred in its cell");
         DashboardPage.clockCell(HeaderClock.cell(true));
-        float w12=HeaderClock.digitsWidth(16.9f,8.4f)+HeaderClock.GAP+22.3f,left=HeaderClock.textLeft(w12,true);
+        float w12=90,left=HeaderClock.textLeft(w12,true);
         check(HeaderClock.RIGHT12>=HeaderClock.PAD&&Math.abs(left+w12-(HeaderClock.right()-HeaderClock.RIGHT12))<0.01f&&left>HeaderClock.PAD,"the 12-hour text ends a little short of the strip and stands clear of the bar's end");
-        check(HeaderClock.textLeft(HeaderClock.cell(true)-2*HeaderClock.PAD,true)==HeaderClock.PAD,"a text shrunk to the room keeps PAD on the left");
+        check(HeaderClock.textLeft(HeaderClock.cell(true)-HeaderClock.MENU-2*HeaderClock.PAD,true)==HeaderClock.MENU+HeaderClock.PAD,"a text shrunk to the room keeps PAD on the left");
         check(HeaderClock.cell(true)>HeaderClock.cell(false),"the 12-hour form takes the wider cell");
         DashboardPage.clockCell(HeaderClock.cell(false));
         System.out.println("PASS: header clock forms, cells, digit slots, text position and fit");

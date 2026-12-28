@@ -74,8 +74,8 @@ import com.veloster.i18n.UiText;
 import java.nio.file.*;
 import java.util.concurrent.*;
 class SettingsPanel {
- static final int FONT_ROWS=5;
- static class State {FontManager.Snapshot fonts;int fontPick=-1,fontTop;boolean fontBusy;}
+ static final int FONT_ROWS=12;
+ static class State {FontManager.Snapshot fonts;int fontPick=-1,fontTop,fontFilter;boolean fontBusy;}
 }
 class Toast {
  static final int LENGTH_SHORT=0;

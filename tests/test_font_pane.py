@@ -1,40 +1,32 @@
 """Render the real 설정 → 글꼴 pane (SettingsPanel) with Java2D doubles and a stand-in font list; no device, no fonts read."""
 from pathlib import Path
-import subprocess
 import tempfile
 import unittest
 from graphics_test_support import GRAPHICS
-from test_quick_entry_runtime import java_tools
+import test_performance_renderer as renderer
 
 ROOT = Path(__file__).resolve().parents[1]
-# FontManager and FloatPanel need Android; the pane only reads these members.
+# Font scans require the head unit. All page layouts and floating windows use the app renderers.
 STUBS = {
 'com/veloster/vehicle/FontManager.java': '''package com.veloster.vehicle; import android.graphics.Typeface; import java.util.List;
 public final class FontManager {
  public static final class Entry{public final String name,detail;public final Typeface regular,bold;public final boolean usable;
   public android.graphics.Bitmap image;
+  public static class Bundle {public int kind;}public Bundle bundled;
+  public boolean stock(){return name.contains("Mobis");}
   public boolean load;public Entry(String n,String d,Typeface r,Typeface b,boolean u){name=n;detail=d;regular=r;bold=b;usable=u;}public boolean needsLoad(){return load;}}
  public static final class Snapshot{public final List<Entry> entries;public final int current;public final String currentName;public final boolean pending,root;public final long free;
   public Snapshot(List<Entry> e,int c,String n,boolean p,boolean r,long f){entries=e;current=c;currentName=n;pending=p;root=r;free=f;}}
 }''',
-'com/veloster/vehicle/FloatPanel.java': '''package com.veloster.vehicle; public final class FloatPanel {
- public static final int OFF=-1,MUSIC=9,N_STYLE=-2;public static final String[] CONTENT_NAMES={"a","b","c","d"};public static int content,shape=OFF,lastShape=0,skin=-1,count=4,size=1,alpha=0,dn=0,skinDay=0,skinNight=0;public static boolean musicStrip;
- public static final float[] SIZES={.85f,1,1.5f,2};
- public static boolean musicOnly(int s,int n){return s==MUSIC&&n==0;}
- public static final String[] SIZE_NAMES={"a","b","c","d"},ALPHA_NAMES={"a"},SHAPE_NAMES={"a"},SKIN_NAMES={"a"};
- public static int[] counts(int s){return s==MUSIC?new int[]{0,1,2}:new int[]{4};}public static boolean round(int s){return false;}public static boolean presetMatch(int i){return false;}
- public static int width(int a,int b,int c){return 0;}public static int height(int a,int b,int c){return 0;}
- public static void drawStill(android.graphics.Canvas c,int a,int b,int d,Object e,Object f,long g){}public static Object example(){return null;}}''',
-'android/util/Log.java': 'package android.util; public class Log {public static int w(String a,String b){return 0;}public static int w(String a,String b,Throwable t){return 0;}public static int i(String a,String b){return 0;}}',
 }
-HARNESS = '''import com.veloster.vehicle.*;import com.veloster.i18n.UiText;import android.graphics.*;import java.util.*;
+HARNESS = '''package com.veloster.vehicle; import com.veloster.vehicle.*;import com.veloster.i18n.UiText;import android.graphics.*;import java.util.*;
 public class FontPanePreview {
  static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
  static class PreviewCanvas extends Canvas {
   int samples;
   PreviewCanvas(){super(800,480);}
   public void drawBitmap(Bitmap image,float x,float y,Paint p){
-   check(x==488&&y==88&&x+image.getWidth()<782&&y+image.getHeight()<288,"sample outside preview");
+   check(x==488&&y==133&&x+image.getWidth()<782&&y+image.getHeight()<330,"sample outside preview");
    samples++;
    super.drawBitmap(image,x,y,p);
   }
@@ -42,17 +34,18 @@ public class FontPanePreview {
  static final Set<String> SAMPLE=new HashSet<String>(Arrays.asList("가나다라 벨로스터 N","목적지까지 12.4 km","서울특별시 강남구 테헤란로 152","ABCDEFG abcdefg 0123456789"));
  public static void main(String[] args)throws Exception{
   SpeedSettingsPreview.render(args[0]);
+  SoundSettingsPreview.render(args[0]);
   int rendered=0;
   for(String language:new String[]{"ko","en"})for(int state=0;state<5;state++){
    UiText.configure(language,language);
    SettingsPanel.State s=new SettingsPanel.State();s.cat=SettingsPanel.FONT;
    List<FontManager.Entry> l=new ArrayList<FontManager.Entry>();
    l.add(new FontManager.Entry(UiText.t("순정 글꼴 (Mobis · Roboto)"),UiText.t("공장 출고 설정"),Typeface.DEFAULT,Typeface.DEFAULT_BOLD,true));
-   FontManager.Entry app=new FontManager.Entry(UiText.t("부산단디고딕"),UiText.t("앱에 포함")+" · "+UiText.t("고딕")+" · R·B · "+UiText.t("한글 전체")+" · 1.4 MB",null,null,true);app.load=true;l.add(app);
+   FontManager.Entry app=new FontManager.Entry(UiText.t("부산단디고딕"),UiText.t("앱에 포함")+" · "+UiText.t("고딕")+" · R·B · "+UiText.t("한글 전체")+" · 1.4 MB",null,null,true);app.bundled=new FontManager.Entry.Bundle();app.load=true;l.add(app);
    l.add(new FontManager.Entry("Asta Sans",UiText.t("내비에 설치됨")+" · R·B·L · "+UiText.t("한글 전체"),Typeface.DEFAULT,Typeface.DEFAULT_BOLD,true));
-   for(int i=0;i<6;i++)l.add(new FontManager.Entry("Installed Font "+i,UiText.t("내비에 설치됨")+" · R · "+UiText.t(i==2?"한글 없음":"한글 일부"),i==4?null:Typeface.DEFAULT,null,i!=4));
+   for(int i=0;i<310;i++)l.add(new FontManager.Entry("Installed Font "+i,UiText.t("내비에 설치됨")+" · R · "+UiText.t(i==2?"한글 없음":"한글 일부"),i==14?null:Typeface.DEFAULT,null,i!=14));
    if(state==0){s.fontBusy=true;}
-   else{s.fonts=new FontManager.Snapshot(l,2,"Asta Sans",state==2,state!=3,state==3?-1:12_400_000L);s.fontPick=state==3?7:state==2?1:2;s.fontTop=state==3?2:0;}
+   else{s.fonts=new FontManager.Snapshot(l,2,"Asta Sans",state==2,state!=3,state==3?-1:12_400_000L);s.fontPick=state==3?17:state==2?1:2;s.fontTop=state==3?12:0;}
    if(state==4){app.load=false;app.image=new Bitmap(288,184);s.fontPick=1;}
    PreviewCanvas c=new PreviewCanvas();new SettingsPanel().draw(c,s,1000);
    check(c.samples==(state==4?1:0),"use one image only for the selected bundled font");
@@ -60,17 +53,32 @@ public class FontPanePreview {
    check(c.texts.contains(UiText.t("글꼴"))&&c.texts.contains(UiText.t("선택한 글꼴 적용"))&&c.texts.contains(UiText.t("재부팅")),"pane drawn: "+c.texts);
    if(state==0)check(c.texts.contains(UiText.t("글꼴을 찾는 중…")),"busy before the first scan");
    if(state==2)check(c.texts.contains(UiText.t("불러오는 중…")),"bundled font loading");
-   if(state==1)check(c.texts.contains("● Asta Sans")&&c.texts.containsAll(SAMPLE),"installed font marked and live preview drawn");
+   if(state==1)check(c.texts.contains("Asta Sans")&&c.texts.containsAll(SAMPLE),"installed font marked and live preview drawn");
    if(state==2)check(c.texts.contains(UiText.t("재부팅하면 화면에 반영됩니다")),"pending reboot shown");
-   if(state==3)check(c.texts.contains(UiText.t("이 글꼴을 열지 못했습니다"))&&c.texts.contains("Installed Font 4"),"second page and unusable preview");
+   if(state==3)check(c.texts.contains(UiText.t("이 글꼴을 열지 못했습니다"))&&c.texts.contains("Installed Font 14"),"second page and unusable preview");
    for(String t:c.texts){check(!t.contains("NaN")&&!t.contains("null"),"bad text: "+t);if(language.equals("en")&&!SAMPLE.contains(t))check(!t.matches(".*[가-힣].*"),"English: "+t);}
+   if(state==1){
+    check(s.fontRows.size==313,"hundreds of families");
+    check(SettingsPanel.hit(s,231,440)==SettingsPanel.FONT_JUMP,"jump to any page of a large collection");
+    for(int i=0;i<12;i++)check(SettingsPanel.hit(s,108+i/6*232,134+i%6*50)==SettingsPanel.FONT_PICK+i,"font row "+i);
+    check(SettingsPanel.hit(s,316,443)==SettingsPanel.FONT_DOWN&&SettingsPanel.hit(s,396,441)==SettingsPanel.FONT_SCAN,"page down and refresh");
+    s.fontTop=312;
+    check(SettingsPanel.hit(s,145,442)==SettingsPanel.FONT_UP&&SettingsPanel.hit(s,316,443)==SettingsPanel.NONE,"last page");
+    check(SettingsPanel.hit(s,100,134)==SettingsPanel.FONT_PICK&&SettingsPanel.hit(s,100,184)==SettingsPanel.NONE,"partial page");
+    s.fontTop=0;s.fontFilter=1;s.fontRows.update(s);
+    check(s.fontRows.size==1&&s.fontRows.index(0)==1,"bundled category");
+    s.fontFilter=4;s.fontRows.update(s);
+    check(s.fontRows.size==311&&s.fontRows.index(310)==312,"installed indices exclude factory and bundled families");
+    s.fontFilter=0;
+    s.fonts=new FontManager.Snapshot(l.subList(0,50),2,"Asta Sans",false,true,1000000L);
+    for(int page=0;page<5;page++)check(SettingsPanel.hit(s,134+47*page,444)==SettingsPanel.FONT_PAGE+page,"direct page jump");
+   }
    c.write(args[0]+"/fonts-"+language+"-"+state+".png");rendered++;
   }
-  check(SettingsPanel.revealCat(SettingsPanel.LANGUAGE,0)==0,"Language is visible without scrolling settings");
   for(String ui:new String[]{"ko","en"})for(String selection:SettingsPanel.LANGUAGE_CODES){
    UiText.configure(ui,ui);
    SettingsPanel.State language=new SettingsPanel.State();language.cat=SettingsPanel.LANGUAGE;
-   language.catScroll=SettingsPanel.revealCat(SettingsPanel.LANGUAGE,0);language.language=selection;
+   language.language=selection;
    Canvas choice=new Canvas(800,480);new SettingsPanel().draw(choice,language,1000);
    check(choice.texts.contains("Language")&&choice.texts.contains("System")&&choice.texts.contains("한국어")&&choice.texts.contains("English"),"language labels remain identifiable in both UI languages");
    for(int i=0;i<3;i++)check(SettingsPanel.hit(SettingsPanel.LANGUAGE,400,130+i*76)==SettingsPanel.LANGUAGE_PICK+i,"language choices match their touch targets");
@@ -88,73 +96,85 @@ public class FontPanePreview {
    check(SettingsPanel.hit(SettingsPanel.DRIVE,660,447)==SettingsPanel.D_TYRE_OFF,"tyre query off");
    drive.write(args[0]+"/tyre-settings-"+ui+".png");
   }
-  // hit-testing matches the drawing
-  check(SettingsPanel.hit(SettingsPanel.FONT,300,90)==SettingsPanel.FONT_PICK,"first row");
-  check(SettingsPanel.hit(SettingsPanel.FONT,300,90+5*50)==SettingsPanel.FONT_PICK+5,"sixth row");
-  check(SettingsPanel.hit(SettingsPanel.FONT,200,385)==SettingsPanel.FONT_UP&&SettingsPanel.hit(SettingsPanel.FONT,270,385)==SettingsPanel.FONT_DOWN&&SettingsPanel.hit(SettingsPanel.FONT,400,385)==SettingsPanel.FONT_SCAN,"list buttons");
   check(SettingsPanel.hit(SettingsPanel.FONT,560,436)==SettingsPanel.FONT_APPLY&&SettingsPanel.hit(SettingsPanel.FONT,700,436)==SettingsPanel.FONT_REBOOT,"apply and reboot");
-  check(SettingsPanel.hit(SettingsPanel.FONT,600,150)==SettingsPanel.NONE,"preview is not a button");
-  check(SettingsPanel.hit(SettingsPanel.FLOAT,520,327)==SettingsPanel.F_N_STYLE,"N look");
-  for(int i=0;i<4;i++)check(SettingsPanel.hit(SettingsPanel.FLOAT,625+i%2*98,283+i/2*40)==SettingsPanel.F_CONTENT+i,"content button "+i);
-  check(SettingsPanel.hit(SettingsPanel.FLOAT,600,180)==SettingsPanel.NONE,"floating preview");
-  check(SettingsPanel.hit(SettingsPanel.FLOAT,530,120)==SettingsPanel.F_PRESET+4,"music-only preset");
-  check(SettingsPanel.hit(SettingsPanel.FLOAT,744,219)==SettingsPanel.F_SIZE+2,"resize gauges in preview");
-  FloatPanel.shape=FloatPanel.MUSIC;FloatPanel.count=0;
-  for(int i=0;i<3;i++)check(SettingsPanel.hit(SettingsPanel.FLOAT,315+99*i,200)==SettingsPanel.F_COUNT+i,"player or combined");
-  for(int z=0;z<4;z++){
-   FloatPanel.size=z;
-   check(SettingsPanel.hit(SettingsPanel.FLOAT,304+74*z,246)==SettingsPanel.F_SIZE+z,"choose size");
-   check(SettingsPanel.hit(SettingsPanel.FLOAT,610,219)==(z==0?SettingsPanel.NONE:SettingsPanel.F_SIZE+z-1),"shrink");
-   check(SettingsPanel.hit(SettingsPanel.FLOAT,744,219)==(z==3?SettingsPanel.NONE:SettingsPanel.F_SIZE+z+1),"enlarge");
+  check(SettingsPanel.hit(SettingsPanel.FONT,600,150)==SettingsPanel.NONE,"font preview is not a button");
+  SettingsPanel.State m=new SettingsPanel.State();
+  for(String lang:new String[]{"ko","en"}){
+   UiText.configure(lang,lang);
+   int mask=0;
+   m.cat=SettingsPanel.MENU;
+   for(int i=0;i<12;i++){
+    int cat=SettingsPanel.hit(m,130+260*(i/4),176+83*(i%4))-SettingsPanel.CAT;
+    check(cat>=0&&cat<12,"category "+i);mask|=1<<cat;
+   }
+   check(mask==4095,"all twelve categories visible without scrolling");
+   for(int k=-1;k<SettingsPanel.CATS;k++){
+    m.cat=k;
+    for(int i=0;i<(k==SettingsPanel.FLOAT?3:k==SettingsPanel.SCREENS?2:1);i++){
+     m.section=i;Canvas screen=new Canvas(800,480);
+     PitRenderer header=new PitRenderer();header.setSettingsOpen(true);
+     header.draw(screen,800,480,false,new Telemetry(),1000);
+     new SettingsPanel().draw(screen,m,1000);
+     screen.write(args[0]+"/menu-"+lang+"-"+k+"-"+i+".png");
+     if(k!=SettingsPanel.MENU)check(SettingsPanel.hit(m,40,77)==SettingsPanel.BACK,"settings back");
+    }
+   }
   }
-  check(SettingsPanel.hit(SettingsPanel.FLOAT,370,450)==SettingsPanel.NONE,"hide empty cell editor");
-  check(SettingsPanel.hit(SettingsPanel.FLOAT,684,403)==SettingsPanel.NONE,"no double music strip");
+  m.cat=SettingsPanel.SCREENS;m.section=0;
+  MenuArt art=new MenuArt();
+  for(String id:Theme.IDS){
+   Theme.select(id);
+   Canvas bar=new Canvas(800,480);new SettingsPanel().draw(bar,m,1000);
+   check(bar.pixel(672,167)==Theme.current().accent,"shortcut count follows theme "+id);
+   check(Theme.contrast(art.ink(),art.accent())>=4.5,"selected label contrast "+id);
+  }
+  Theme.select("n");
+  check(SettingsPanel.hit(m,697,163)==SettingsPanel.COUNT+1,"two slots");
+  for(int i=0;i<4;i++)check(SettingsPanel.hit(m,110+185*i,254)==SettingsPanel.PIN+i,"pin");
+  m.section=1;m.screenTop=20;
+  check(SettingsPanel.hit(m,604,145)==SettingsPanel.STAR+25,"last screen star");
+  check(SettingsPanel.hit(m,654,145)==SettingsPanel.SCREEN_TOGGLE+25,"last screen visibility");
+  m.cat=SettingsPanel.FLOAT;m.section=2;
+  check(SettingsPanel.hit(m,339,145)==SettingsPanel.F_N_STYLE,"N look");
+  m.section=1;
+  for(int i=0;i<4;i++)check(SettingsPanel.hit(m,104+i%2*176,150+i/2*72)==SettingsPanel.F_CONTENT+i,"content button "+i);
+  m.section=0;
+  check(SettingsPanel.hit(m,600,180)==SettingsPanel.FULL,"expand floating preview");
+  check(SettingsPanel.hit(m,355,196)==SettingsPanel.F_PRESET+4,"music-only preset");
+  FloatPanel.shape=FloatPanel.MUSIC;FloatPanel.count=0;
+  for(int i=0;i<3;i++)check(SettingsPanel.hit(m,150+87*i,310)==SettingsPanel.F_COUNT+i,"player or combined");
+  for(int z=0;z<4;z++){
+   check(SettingsPanel.hit(m,440+97*z,427)==SettingsPanel.F_SIZE+z,"choose size");
+   m.floatFull=true;
+   check(SettingsPanel.hit(m,296+93*z,434)==SettingsPanel.F_SIZE+z,"choose actual size");
+   check(SettingsPanel.hit(m,673,434)==SettingsPanel.FULL,"close preview");
+   check(SettingsPanel.hit(m,25,25)==SettingsPanel.NONE,"covered header");
+   m.floatFull=false;
+  }
+  check(SettingsPanel.hit(m,170,429)==SettingsPanel.NONE,"no double music strip");
+  FloatPanel.shape=FloatPanel.CARD;FloatPanel.count=4;m.floatFull=true;
+  Canvas actual=new Canvas(800,480);new SettingsPanel().draw(actual,m,1000);
+  check(actual.texts.contains("88"),"sample coolant reading in the expanded window");
+  actual.write(args[0]+"/floating-expanded.png");
+  m.floatFull=false;FloatPanel.shape=FloatPanel.MUSIC;FloatPanel.count=0;
+  m.section=1;check(SettingsPanel.hit(m,220,325)==SettingsPanel.NONE,"hide empty cell editor");
   FloatPanel.count=1;
-  check(SettingsPanel.hit(SettingsPanel.FLOAT,370,450)==SettingsPanel.F_CELLS,"edit mixed layout");
-  float step=44;   // ten categories: the 40 px minimum + 4 px gap
-  for(int i=0;i<SettingsPanel.CATS&&60+i*step+step<=468;i++)check(SettingsPanel.hit(SettingsPanel.FONT,90,60+i*step+20)==100+i,"category "+i);
-  // no 완료 (every change saves at once): ten categories no longer fit at 40 px, so the column scrolls
-  check(SettingsPanel.catMaxScroll()>0,"ten categories scroll");
-  float sc=SettingsPanel.revealCat(SettingsPanel.CATS-1,0);
-  check(sc>0&&SettingsPanel.hit(SettingsPanel.FONT,sc,90,60+(SettingsPanel.CATS-1)*step-sc+20)==100+SettingsPanel.CATS-1,"the last category is revealed by scrolling and hit where it is drawn");
+  check(SettingsPanel.hit(m,220,325)==SettingsPanel.F_CELLS,"edit mixed layout");
   System.out.println("PASS "+rendered+" font pane renders and hit tests");
  }
 }'''
 
 
 def render(folder):
-    java, javac = java_tools()
-    folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='vn-fonts-render-') as tmp:
-        root = Path(tmp)
-        sources = []
-        for name, body in GRAPHICS.items():
-            if name == 'Paint':
-                body = body.replace('public void setStrokeCap(', 'public void setFakeBoldText(boolean b){}public void setStrokeCap(')
-            p = root / 'android/graphics' / (name + '.java')
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text('package android.graphics;\n' + body)
-            sources.append(p)
-        for rel, body in STUBS.items():
-            q = root / rel
-            q.parent.mkdir(parents=True, exist_ok=True)
-            q.write_text(body)
-            sources.append(q)
-        p = root / 'FontPanePreview.java'
-        p.write_text(HARNESS)
-        sources.append(p)
-        sources.append(ROOT / "tests/SpeedSettingsPreview.java")
-        sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in
-                    ('SettingsPanel', 'RecordedEngine', 'FloatBounds', 'DashboardPage', 'Theme', 'ThemedPaint', 'ThemeShapes', 'KeyPath', 'Fmt', 'DriveModes', 'SpeedChime', 'Records', 'DriveStats', 'VehicleProfile', 'ShiftGuide', 'Telemetry','SpeedSource', 'EcoReadings', 'GearRatios', 'ShiftCoach', 'RevMatch')]
-        sources.append(ROOT / 'shared/src/com/veloster/i18n/UiText.java')
-        result = subprocess.run([javac, '-encoding', 'UTF-8', '-d', str(root), *map(str, sources)], capture_output=True, text=True)
-        if result.returncode:
-            raise AssertionError(result.stderr)
-        result = subprocess.run([java, '-Djava.awt.headless=true', '-cp', str(root), 'FontPanePreview', str(folder.resolve())], capture_output=True, text=True, timeout=40)
-        if result.returncode:
-            raise AssertionError(result.stdout + result.stderr)
-        return result.stdout.strip()
+    sources = [ROOT / "tests/SpeedSettingsPreview.java", ROOT / "tests/SoundSettingsPreview.java"]
+    sources += [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java') for name in
+                ('SettingsPanel', 'SettingsMenu', 'SoundPane', 'EngineSamplePack', 'RpmProjection',
+                 'EngineSynth', 'SoundSettings', 'SourceTone', 'RevPreview', 'ExhaustEngine',
+                 'LoopEngine', 'FloatBounds', 'SpeedChime', 'BundledFonts', 'SystemFonts', 'FontFile')]
+    graphics = dict(GRAPHICS)
+    graphics['Paint'] = graphics['Paint'].replace('public void setStrokeCap(', 'public void setFakeBoldText(boolean b){}public void setStrokeCap(')
+    return renderer.render(folder, graphics, HARNESS, 'com.veloster.vehicle.FontPanePreview',
+                           extra_sources=sources, stubs=STUBS)
 
 
 class FontPaneTests(unittest.TestCase):

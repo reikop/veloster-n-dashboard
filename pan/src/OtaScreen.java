@@ -26,6 +26,27 @@ public final class OtaScreen extends Activity implements Runnable {
     private int pct=-1;
     private boolean waiting,parked;
     private OtaFace face;
+    private TextView channel;
+    private void channelLabel(){
+        channel.setText(Ota.beta()?"베타 켬":"베타 끔");
+        channel.setTextColor(Ota.beta()?OtaFace.AMBER:OtaFace.ICE);
+        channel.setContentDescription("베타 업데이트 "+(Ota.beta()?"켬":"끔"));
+        channel.setEnabled(!Ota.busy());channel.setAlpha(Ota.busy()?.45f:1f);
+    }
+    private void chooseChannel(){
+        if(Ota.busy())return;
+        final boolean enable=!Ota.beta();
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(enable?"베타 업데이트를 받으시겠어요?":"정식 업데이트만 받으시겠어요?")
+            .setMessage(enable?"시험 중인 기능은 정상 작동하지 않을 수 있습니다. 휴대폰 인터넷으로 베타도 확인하며 자동 받기 설정을 따릅니다. 설치는 직접 선택합니다."
+                :"베타 확인과 받기를 중단합니다. 설치한 버전은 유지되며 더 높은 정식 버전이 나오면 받을 수 있습니다.")
+            .setNegativeButton("취소",null)
+            .setPositiveButton(enable?"베타 켜기":"베타 끄기",new android.content.DialogInterface.OnClickListener(){
+                public void onClick(android.content.DialogInterface dialog,int which){
+                    Ota.beta(enable);channelLabel();face.refresh(true);
+                }
+            }).show();
+    }
     private LinearLayout actions;
     private View notesPanel;
     private TextView notesTitle,notesBody;
@@ -65,6 +86,14 @@ public final class OtaScreen extends Activity implements Runnable {
         size.setMargins(24,0,24,20);root.addView(actions,size);
         FrameLayout frame=new FrameLayout(this);
         frame.addView(root,new FrameLayout.LayoutParams(-1,-1));
+        Ota.attach(this);
+        channel=new TextView(this);
+        channel.setGravity(Gravity.CENTER);channel.setTypeface(Typeface.DEFAULT_BOLD);
+        channel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,18);
+        channel.setBackgroundDrawable(shape(0xff203e58));channel.setFilterTouchesWhenObscured(true);
+        channel.setOnClickListener(new View.OnClickListener(){public void onClick(View v){chooseChannel();}});
+        FrameLayout.LayoutParams ch=new FrameLayout.LayoutParams(112,48);
+        ch.leftMargin=282;ch.topMargin=12;frame.addView(channel,ch);channelLabel();
         frame.addView(notesPanel(),new FrameLayout.LayoutParams(-1,-1));
         setContentView(frame);
     }
@@ -183,7 +212,7 @@ public final class OtaScreen extends Activity implements Runnable {
         parked=allow;
         if(changed||!Ota.message.equals(text)||pct!=Ota.percent){
             last=Ota.state;text=Ota.message;pct=Ota.percent;
-            if(changed)buttons();
+            if(changed){buttons();channelLabel();}
             face.refresh(changed);
         }
         ui.postDelayed(this,180);
