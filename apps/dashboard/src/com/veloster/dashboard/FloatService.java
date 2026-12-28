@@ -1,7 +1,6 @@
 package com.veloster.dashboard;
 
 import android.app.Service;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -30,7 +29,7 @@ import com.veloster.vehicle.VehicleDash;
  * From the i30 PD build (sung9155/i30-pd-dashboard, MIT).
  */
 public final class FloatService extends Service implements Runnable {
-    static final String HUB="com.veloster.carplayhub",HIDE_ACTION="com.veloster.carplayhub.QUICK_ENTRY_HIDE";
+    static final String HIDE_ACTION="com.veloster.carplayhub.QUICK_ENTRY_HIDE";
     private static final long FRAME_MS=50,HIDE_REPEAT_MS=30000;   // 20 frames a second, like the race screen: the car sends every 40-80 ms
     /** A tick runs on the first vsync at least this long after the last one: every third frame at 60 Hz (50 ms), in step with the display
      *  instead of a 50 ms timer that drifts by the work it does. */
@@ -170,13 +169,13 @@ public final class FloatService extends Service implements Runnable {
         }};
         v.setContentDescription(UiText.t("탭하면 계기판 · 길게 누르면 내 앱"));
         v.setOnClickListener(new View.OnClickListener(){public void onClick(View view){
-            if(panel==view&&!VehicleDash.rearCamera())open(getPackageName(),"com.veloster.dashboard.DashboardActivity");
+            if(panel==view&&!VehicleDash.rearCamera())openDashboard();
         }});
         v.setOnTouchListener(new View.OnTouchListener(){
             float downX,downY;int startX,startY;boolean moved,held;
             final Runnable longPress=new Runnable(){public void run(){
                 if(panel!=v||VehicleDash.rearCamera())return;
-                held=true;open(HUB,"com.veloster.carplayhub.HubActivity");
+                held=true;MyApps.open(FloatService.this);
             }};
             public boolean onTouch(View view,MotionEvent e){
                 if(panel!=v)return false;
@@ -279,12 +278,12 @@ public final class FloatService extends Service implements Runnable {
         if(hideSent)hide(false);
         if(musicOn){musicOn=false;VehicleDash.floatMusic(this,false);}
     }
-    private void open(String pkg,String cls){
-        Intent intent=new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(pkg,cls))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        if(pkg.equals(getPackageName()))intent.putExtra(DashboardActivity.FROM_FLOAT,true);
+    private void openDashboard(){
+        Intent intent=new Intent(this,DashboardActivity.class).setAction(Intent.ACTION_MAIN)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(DashboardActivity.FROM_FLOAT,true);
         try{startActivity(intent);}
-        catch(RuntimeException e){android.util.Log.w("VehicleDash","Could not open "+cls,e);}
+        catch(RuntimeException e){android.util.Log.w("VehicleDash","Could not open dashboard",e);}
     }
     /** While the window is up the process runs as a foreground service: Android 4.2 otherwise keeps it in the background cgroup, which
      *  gets a few percent of the CPU when the navi is busy (driving: our draws took 6.5 ms and ticks slipped to 86 ms median, 326 ms worst).
@@ -301,7 +300,7 @@ public final class FloatService extends Service implements Runnable {
     /** Asks 내 앱 to hide (or bring back) its edge button. Only 내 앱 receives it. */
     private void hide(boolean on){
         hideSent=on;
-        try{sendBroadcast(new Intent(HIDE_ACTION).setPackage(HUB).putExtra("hide",on));}catch(RuntimeException ignored){/* 내 앱 not installed */}
+        try{sendBroadcast(new Intent(HIDE_ACTION).setPackage(MyApps.PACKAGE).putExtra("hide",on));}catch(RuntimeException ignored){/* 내 앱 not installed */}
     }
     public void onDestroy(){
         alive=false;Choreographer.getInstance().removeFrameCallback(frame);handler.removeCallbacksAndMessages(null);remove();VehicleDash.floatGone();

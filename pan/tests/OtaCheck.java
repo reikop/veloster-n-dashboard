@@ -48,6 +48,17 @@ public final class OtaCheck {
     }
     public static void main(String[] args)throws Exception{
         usageCheck();
+        assert ReleaseHttp.newerPair(69,55,68,54);
+        assert ReleaseHttp.newerPair(69,54,68,54);
+        assert !ReleaseHttp.newerPair(68,54,68,54);
+        assert !ReleaseHttp.newerPair(67,55,68,54);
+        assert !ReleaseHttp.newerPair(70,53,68,54);
+        assert ReleaseHttp.named("1.20.17",ReleaseHttp.ASSET,true).endsWith("/v1.20.17-beta/vn-usb-update.zip");
+        assert ReleaseHttp.named("1.20.17",ReleaseHttp.NOTES,true).endsWith("/v1.20.17-beta/vn-release-notes.bin");
+        assert ReleaseHttp.named("1.20.17",ReleaseHttp.ASSET,false).endsWith("/v1.20.17/vn-usb-update.zip");
+        rejects(new Attempt(){public void run()throws Exception{ReleaseHttp.version(ReleaseHttp.BASE+"download/v1.20.17-beta"+ReleaseHttp.ASSET);}});
+        rejects(new Attempt(){public void run()throws Exception{ReleaseHttp.named("../bad",ReleaseHttp.NOTES,true);}});
+
         final byte[] prefix=Arrays.copyOf(java.util.Base64.getMimeDecoder().decode(Files.readAllBytes(Paths.get(args[0]))),PREFIX);
         final ReleaseFile release=latest(new Source(){
             public void get(String tag,long at,int n,OutputStream out,Stop stop)throws Exception{

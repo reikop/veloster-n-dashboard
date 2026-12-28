@@ -4,6 +4,8 @@
 
 This repository publishes evidence anyone can check: proof that release files were built from the public sources, a way to rebuild the car APKs byte for byte, and the permissions and network destinations of every app.
 
+Beta updates are off by default. Opting in also requests the first 4 KiB of the signed update from https://reikop.io/n-web/ota-beta.bin. The car compares the signed manifest with the one at the corresponding GitHub prerelease tag. APKs and signed notes still come from GitHub. Disabling beta stops beta downloads and never downgrades an installed app.
+
 ## 1. Check where a file came from
 From v1.16.0 every release file carries a GitHub build attestation.
 

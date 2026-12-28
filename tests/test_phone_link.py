@@ -49,7 +49,7 @@ STUBS = {
 }''',
     'com/veloster/dashboard/OtaScreen.java': 'package com.veloster.dashboard; public class OtaScreen {}',
     'com/veloster/vehicle/PitRenderer.java': '''package com.veloster.vehicle; public class PitRenderer {
- interface PhoneIcon {void icon(android.graphics.Canvas c,float x,float y,long now);}
+ interface PhoneIcon {void icon(android.graphics.Canvas c,float x,float y,long now);void badge(android.graphics.Canvas c,float x,float y,long now);}
 }''',
     'android/graphics/Color.java': 'package android.graphics; public class Color {public static final int WHITE=0xffffffff,BLACK=0xff000000;}',
 }
@@ -73,6 +73,8 @@ public class PhoneLinkPreview {
   check(c.arcs==arcs,label+" has "+arcs+" loading arc(s), got "+c.arcs);
   check((c.pixel(36,30)!=0)==badge,label+" notification badge");
   check(c.save()==1,label+" restores the canvas");c.restore();
+  Canvas grid=new Canvas(48,48);p.badge(grid,24,24,SystemClock.now);
+  check(grid.pixel(14,24)==0&&grid.arcs==arcs&&grid.pixel(36,30)==c.pixel(36,30),label+" notification on grid without phone outline");
   for(int y=0;y<48;y++)for(int x=0;x<48;x++)if(c.pixel(x,y)!=0)check(x>=10&&x<43&&y>=8&&y<43,label+" fits the button");
   c.write(out+"/"+label+".png");frames++;
  }

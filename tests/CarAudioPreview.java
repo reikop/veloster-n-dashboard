@@ -343,7 +343,7 @@ public final class CarAudioPreview {
             Canvas menu=frame(r,media,4500,480);
             menu.write(folder+"/car-audio-menu-"+lang+".png");
             String name=lang.equals("ko")?"카오디오":"Car Audio";
-            check(java.util.Collections.frequency(menu.texts,name)>=2,"tab and picker label "+name);
+            check(java.util.Collections.frequency(menu.texts,name)==1,"only the picker label "+name);
         }
         r.trim(-1);
         check(deck.spectrum==null&&deck.panel==null,"release capture and graphics on trim");

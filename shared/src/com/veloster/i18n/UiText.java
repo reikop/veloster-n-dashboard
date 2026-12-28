@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1611);
+        static final Map<String,String> EN=new HashMap<String,String>(1657);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -31,11 +31,15 @@ public final class UiText {
             EN.put(". 백업이 남아 있으면 원상복구하세요.",". Restore the original settings if a backup remains.");
             EN.put("1 · 블루투스 패치","1 · Bluetooth patch");
             EN.put("1.6 터보 4기통","1.6 Turbo I4");
+            EN.put("12시간","12-hour");
+            EN.put("1개","One");
             EN.put("1단 내림","Down 1 gear");
             EN.put("1분","1 min");
             EN.put("2 · 휴대폰 연결","2 · Phone connection");
             EN.put("2.0 터보 핫해치","2.0 Turbo hot hatch");
             EN.put("201 m (1/8마일)","201 m (1/8 mile)");
+            EN.put("24시간","24-hour");
+            EN.put("2개","Two");
             EN.put("2단 내림","Down 2 gears");
             EN.put("2초 궤적","2 s trail");
             EN.put("3 · OTA 업데이트","3 · OTA updates");
@@ -188,7 +192,6 @@ public final class UiText {
             EN.put("계기 묶음","Dials");
             EN.put("계기판","Dashboard");
             EN.put("계기판 따라","Follow the screen");
-            EN.put("계기판 상단 휴대폰 아이콘 → 연결 설정 → 블루투스 패치 → 설치 시작.\n내비의 블루투스를 먼저 켜세요. 이미 패치를 사용 중이면 다음 단계로 넘어가세요.","Phone icon at the top of the dashboard → Settings → Bluetooth patch → Start installation.\nTurn on the head unit's Bluetooth first. If the patch is already active, continue to the next step.");
             EN.put("계기판 열기","Open the dashboard");
             EN.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","Open the dashboard; hold for My Apps; drag to move");
             EN.put("계기판에 표시","On the dashboard");
@@ -202,8 +205,7 @@ public final class UiText {
             EN.put("곡선 타코","Curved tach");
             EN.put("곧 출발","Get ready");
             EN.put("곰플레이어","GOM Player");
-            EN.put("공기압 수신 대기","Waiting for tyre pressure");
-            EN.put("공기압 수신 후 BCM에 조회합니다","Queries BCM after pressure arrives");
+            EN.put("공기압과 별도로 온도를 조회합니다","No pressure reading required");
             EN.put("공장 출고 설정","Factory setting");
             EN.put("공회전 시간","Idle time");
             EN.put("과속 단속","Speed camera");
@@ -211,10 +213,13 @@ public final class UiText {
             EN.put("과속카메라 등 내비 알림을 계기판 화면 모양으로 보여 줍니다","Shows speed cameras and other navigation alerts in the dashboard's style");
             EN.put("관성","Inertia");
             EN.put("광주","Gwangju");
+            EN.put("교체","Swap");
+            EN.put("교체할 자리를 고르세요. 다시 누르면 취소됩니다.","Pick a slot. Tap again to cancel.");
             EN.put("구간 내 위치","On route");
             EN.put("구간 밖","Off route");
             EN.put("구룡령","Guryongryeong");
             EN.put("구룡령로","Guryongryeong-ro");
+            EN.put("그 외 화면","Other screens");
             EN.put("그라파이트","Graphite");
             EN.put("그래프","Graphs");
             EN.put("그래프 ","Graph ");
@@ -235,6 +240,7 @@ public final class UiText {
             EN.put("기기 주소를 확인할 수 없습니다.","The device address could not be verified.");
             EN.put("기기 페어링","Pair device");
             EN.put("기기 페어링 상태를 확인할 수 없습니다.","The pairing state could not be verified.");
+            EN.put("기능 하나를 고르세요. 나머지는 시계 메뉴에 표시됩니다.","Pick one shortcut. Open the clock menu for the others.");
             EN.put("기록","Records");
             EN.put("기록 지우기","Clear records");
             EN.put("기록 취소","Cancel recording");
@@ -261,6 +267,7 @@ public final class UiText {
             EN.put("기존 핫스팟이 이미 켜져 있습니다. 설정을 변경하지 않았습니다.","The existing hotspot is already on. No settings were changed.");
             EN.put("기존 화면별 기준을 유지합니다","Keep the existing source for each screen");
             EN.put("긴 비프","Long beep");
+            EN.put("길 안내","Guidance");
             EN.put("길 안내 중 다음 회전과 남은 거리를 보여 줍니다","Shows the next turn and its distance during route guidance");
             EN.put("길게 누르면 내 앱","Hold for My Apps");
             EN.put("꺼짐","Off");
@@ -287,8 +294,10 @@ public final class UiText {
             EN.put("내 모양","My layout");
             EN.put("내 앱","My Apps");
             EN.put("내 앱 / My Apps","My Apps");
+            EN.put("내 앱 열기","Open My Apps");
             EN.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","Open My Apps; drag to move");
             EN.put("내 앱에 표시할 앱","Apps to show in My Apps");
+            EN.put("내 앱을 열 수 없습니다. 설치 상태를 확인하세요.","Could not open My Apps. Check that it is installed.");
             EN.put("내 차","My Car");
             EN.put("내 차·네온","My Car · Neon");
             EN.put("내 차량","My car");
@@ -366,6 +375,7 @@ public final class UiText {
             EN.put("뒷바퀴 평균","Rear-wheel average");
             EN.put("드래그","Drag");
             EN.put("드래그 출발 신호·0-100","Drag tree · 0-100");
+            EN.put("디스플레이","Display");
             EN.put("디젤 DPF","Diesel DPF");
             EN.put("디젤 터보","Turbo diesel");
             EN.put("디지털 3틱","Digital 3 ticks");
@@ -426,6 +436,7 @@ public final class UiText {
             EN.put("미리듣기 정지","Stop preview");
             EN.put("미리보기","Preview");
             EN.put("미리보기 · 화면을 누르면 시험 버튼","Preview · tap for test buttons");
+            EN.put("바꿀 버튼과 새 기능을 하나씩 누르세요.","Tap a pinned shortcut and its replacement.");
             EN.put("바로가기 끄기","Turn shortcut off");
             EN.put("바로가기 버튼","Shortcut button");
             EN.put("바로가기 버튼 켜기","Turn on the shortcut button");
@@ -536,12 +547,17 @@ public final class UiText {
             EN.put("사이드","Side tracking");
             EN.put("삭제","Delete");
             EN.put("산화촉매 앞 배기 온도","Exhaust temperature before the catalyst");
+            EN.put("상단 바","Top bar");
+            EN.put("상단 시계 → 휴대폰 → 연결 설정 → 블루투스 패치 → 설치 시작.\n내비의 블루투스를 먼저 켜세요. 이미 패치를 사용 중이면 다음 단계로 넘어가세요.","Clock → Phone → Settings → Bluetooth patch → Start installation.\nTurn on the head unit's Bluetooth first. If the patch is already active, continue to the next step.");
+            EN.put("상단 시계를 길게 눌러도 바꿀 수 있습니다.","You can also hold the clock to change the format.");
             EN.put("상승 2음","Rising 2 tones");
             EN.put("상승 3음","Rising tones");
             EN.put("상태 새로 확인","Refresh status");
             EN.put("상태 확인 실패: ","Status check failed: ");
             EN.put("상향등","High beam");
             EN.put("새 기기","New device");
+            EN.put("새 기능","New");
+            EN.put("새 기능을 고르세요. 다시 누르면 취소됩니다.","Pick a new action. Tap again to cancel.");
             EN.put("새 업데이트가 있는 USB 메모리가 없습니다.\nUSB 메모리 맨 위에 vn-update 폴더를 넣고 다시 꽂으세요.","No USB stick with a newer update.\nPut the vn-update folder at the top of a USB stick and plug it in again.");
             EN.put("새 업데이트가 있습니다","A new update is ready");
             EN.put("새로 시작","Start fresh");
@@ -655,8 +671,10 @@ public final class UiText {
             EN.put("승차","Pick-up");
             EN.put("시간 그래프","Values over time");
             EN.put("시간 초과 · 취소됨","Timed out · disarmed");
+            EN.put("시계 표시","Clock format");
             EN.put("시계외","Out of city");
             EN.put("시계외 자동","out of area (auto)");
+            EN.put("시스템","System");
             EN.put("시스템 남은 공간","System space free");
             EN.put("시작합니다","Starting");
             EN.put("시험 접속정보 보기","Show test credentials");
@@ -665,6 +683,7 @@ public final class UiText {
             EN.put("신호 단속","Red light camera");
             EN.put("신호 없음","No signal");
             EN.put("실시간","Live");
+            EN.put("실제 크기","Actual size");
             EN.put("실행 가능한 기본 앱이 더 없습니다.","No other system apps are available to open.");
             EN.put("실행 가능한 액티비티가 없습니다: ","No launchable activity: ");
             EN.put("실행 바로가기 / Quick entry","Quick entry");
@@ -717,6 +736,7 @@ public final class UiText {
             EN.put("얇은 띠","Thin strip");
             EN.put("양보","Prompts");
             EN.put("양보: 내비 안내 때 줄이거나 멈춤, 통화 때 멈춤","Prompts: lower or stop for guidance, stop for calls");
+            EN.put("언어","Language");
             EN.put("언어 설정을 저장하지 못했습니다.","Could not save the language setting.");
             EN.put("업데이트","Update");
             EN.put("업데이트 완료","Update complete");
@@ -768,6 +788,7 @@ public final class UiText {
             EN.put("오류가 나면 앱 내부 진단 기록에 남습니다 (차량 값·음원 정보 제외).","Errors go to the app's private diagnostic record (no vehicle values or track info).");
             EN.put("오른쪽","Right");
             EN.put("오른쪽 ","Right ");
+            EN.put("오른쪽 고정 버튼","Right shortcuts");
             EN.put("오른쪽 급커브","Sharp curve right");
             EN.put("오른쪽 방향","Bear right");
             EN.put("오른쪽 합류","Merge from right");
@@ -876,6 +897,7 @@ public final class UiText {
             EN.put("일반 설치 앱은 자동 표시됩니다. 목록에서 숨겨도 앱은 삭제되지 않습니다.","Ordinary installed apps appear automatically. Hiding an app does not uninstall it.");
             EN.put("자동","Auto");
             EN.put("자동 · 가장 가까운 서킷","Auto · nearest circuit");
+            EN.put("자동 재시도 대기 중","Waiting to retry automatically");
             EN.put("작게","Small");
             EN.put("작동","Active");
             EN.put("작업 중…","Working…");
@@ -912,7 +934,9 @@ public final class UiText {
             EN.put("전용 배기음","Built-in exhaust");
             EN.put("전자 부저","Electronic buzzer");
             EN.put("전조등","Headlamps");
+            EN.put("전체","All");
             EN.put("전체 기본 배치로 복원","Reset all gauges");
+            EN.put("전체 목록","All screens");
             EN.put("전체 보기","Overview");
             EN.put("전체 조망","Overview");
             EN.put("전체 지도 갱신 간격 자동 조절 · 3D 화질 유지","Adaptive full-screen map timing · original 3D quality");
@@ -941,7 +965,6 @@ public final class UiText {
             EN.put("조향 속도","Steering rate");
             EN.put("조향 토크","Steering torque");
             EN.put("조향각","Steering angle");
-            EN.put("조회 중단 · 다시 켜면 재시도","Stopped · toggle off and on to retry");
             EN.put("종가속","Longitudinal G");
             EN.put("좋음","Good");
             EN.put("좌","Left");
@@ -974,6 +997,7 @@ public final class UiText {
             EN.put("중미산","Jungmisan");
             EN.put("중미산삼거리","Jungmisan Jct");
             EN.put("중통 제거","Resonator off");
+            EN.put("즐겨찾기","Favourites");
             EN.put("즐겨찾기 = 상단 바 · 설정 → 화면의 즐겨찾기 줄로 고르기","Favourites = the top bar · choose them with the favourites line in Settings → Screens");
             EN.put("지금","Now");
             EN.put("지금 모드","Mode now");
@@ -1014,6 +1038,8 @@ public final class UiText {
             EN.put("차임 미리 듣기","Test the chime");
             EN.put("차임 소리","Chime sound");
             EN.put("차임 속도를 누르면 끔 ↔ 105 km/h","Tap the speed for Off / 105 km/h");
+            EN.put("창 설정","Window");
+            EN.put("창 표시","Window");
             EN.put("창을 끌어 놓으면 크기 조절","Drag and release to resize");
             EN.put("창을 끌어 크기·항목 조절","Drag to resize or switch data");
             EN.put("창을 누르면 계기판, 길게 누르면 내 앱, 끌면 이동","Tap the window for the dashboard, hold for My Apps, drag to move");
@@ -1035,6 +1061,7 @@ public final class UiText {
             EN.put("최대 감속G","Max decel G");
             EN.put("최대 부스트","Max boost");
             EN.put("최대 횡G","Max lat G");
+            EN.put("추가 설치","Installed");
             EN.put("추정값","Estimates");
             EN.put("추천","Presets");
             EN.put("출력","Power");
@@ -1071,6 +1098,7 @@ public final class UiText {
             EN.put("켜기","Enable");
             EN.put("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Drag the edge button to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again.","When enabled, reboot restores only the shortcut, not the full app screen. Drag the edge button to move it.\n\nIf overlays are denied, the notification remains. If the factory UI also hides notifications, use another entry point. Force-stop may prevent restoration until My Apps is opened again.");
             EN.put("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 짧게 누르면 계기판, 길게 누르면 내 앱을 열고, 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Tap the edge button for the dashboard, hold it for My Apps, drag it to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again.","When enabled, reboot restores only the shortcut, not the full app screen. Tap the edge button for the dashboard, hold it for My Apps, drag it to move it.\n\nIf overlays are denied, the notification remains. If the factory UI also hides notifications, a separate menu entry is needed. Force-stop may block restoration until My Apps is opened again.");
+            EN.put("켜짐","On");
             EN.put("켜짐 (짧게 누르면 계기판)","On (short press opens the dashboard)");
             EN.put("코너","Corner");
             EN.put("코너·엔진·타이어","Corner · Engine · Tyres");
@@ -1106,6 +1134,7 @@ public final class UiText {
             EN.put("터보·연료","Turbo · fuel");
             EN.put("터보는 계산된 양압만 표시합니다","Boost shows calculated positive pressure only");
             EN.put("테마","Theme");
+            EN.put("테마 연동","Theme");
             EN.put("토크","Torque");
             EN.put("통과 속도","Trap speed");
             EN.put("투명도","Opacity");
@@ -1140,7 +1169,9 @@ public final class UiText {
             EN.put("평균 연비","Avg economy");
             EN.put("평균 연비 대기","Waiting for average");
             EN.put("포천 레이스웨이","Pocheon Raceway");
+            EN.put("표시","Shown");
             EN.put("표시 항목","Readings");
+            EN.put("표시할 글꼴이 없습니다","No fonts in this category");
             EN.put("표시할 설치 앱이 없습니다. 앱 설치 뒤 다시 열거나 목록 편집에서 선택하세요.","No installed apps to show. Reopen after installing an app or select one in Edit app list.");
             EN.put("풀 배기","Straight pipe");
             EN.put("풀림","LOST");
@@ -1177,7 +1208,9 @@ public final class UiText {
             EN.put("현재 재생 소스에서 음악을 제어할 수 없습니다","Playback control is unavailable for this source");
             EN.put("현재 차량 표시 제한으로 N 계기판을 열 수 없습니다.","N Dashboard is unavailable under the current vehicle display restriction.");
             EN.put("현재: ","Current: ");
+            EN.put("홈","Home");
             EN.put("화면","Screens");
+            EN.put("화면 관리","Manage screens");
             EN.put("화면 배치 · 테마 · 플로팅 창 · 게이지 · 기록을 내비 저장소의 파일 하나로 보관합니다.","Keeps screen layout, theme, floating window, gauges and records in one file on the head unit's storage.");
             EN.put("화면 잠금 상태를 추적할 수 없어 알림만 표시합니다.","Screen lock state cannot be tracked. Only the notification is shown.");
             EN.put("화면을 누르면 닫힙니다","Tap to close");
@@ -1212,6 +1245,7 @@ public final class UiText {
             EN.put("후진 중이거나 RPM이 없으면 조용합니다","Silent in reverse or without rpm");
             EN.put("휠 미리보기","Wheel preview");
             EN.put("휠 속도","Wheel speed");
+            EN.put("휴대폰","Phone");
             EN.put("휴대폰 선택 열기","Select a phone");
             EN.put("휴대폰 인터넷을 쓰려면 블루투스 패치가 필요합니다","Enable phone internet with the Bluetooth patch");
             EN.put("휴대폰의 인터넷 공유를 켜고 연결할 기기를 선택하세요","Turn on internet sharing and select your phone");

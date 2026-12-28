@@ -24,6 +24,6 @@ final class HubEqPort implements AmpEq.Port {
         int[] curve=reply.getIntArray("curve"),saved=reply.getIntArray("saved");
         if(!EqCurve.valid(curve))return null;
         return new AmpEq.State(curve,EqCurve.valid(saved)?saved:null,reply.getInt("code"),
-                reply.getInt("bands"),Arrays.equals(curve,reply.getIntArray("applied")));
+                reply.getInt("bands"),Arrays.equals(curve,reply.getIntArray("applied")),reply.getInt("session",-1));
     }
 }

@@ -34,7 +34,7 @@ final class AmpCapture implements Runnable {
     // About half a 1024-sample window at 44.1 kHz. Work from the scheduled
     // read time so scheduler jitter and Visualizer calls don't accumulate.
     // Rebase after a stall instead of spinning to replay missed samples.
-    static int deckWaitMs(long lateMs){return (int)Math.max(2,12-lateMs);}
+    static int captureWaitMs(long lateMs){return (int)Math.max(2,12-lateMs);}
     public void run(){
         AmpSpectrum previous=null;
         for(;;){
@@ -66,11 +66,10 @@ final class AmpCapture implements Runnable {
                 throw new IllegalStateException();
             byte[] fft=new byte[n],wave=new byte[n];
             if(current!=target)return;
-            boolean deck=target.isDeck();
             if(!running){
                 // Normalization can lift quiet passages into the peak meter's red zone.
                 // Leave running effects alone. Unsupported scaling keeps the default capture.
-                if(deck){
+                if(target.isDeck()){
                     try{effect.setScalingMode(Visualizer.SCALING_MODE_AS_PLAYED);}
                     catch(RuntimeException unsupported){}
                     catch(LinkageError unsupported){}
@@ -81,23 +80,21 @@ final class AmpCapture implements Runnable {
             int hz=effect.getSamplingRate()/1000;
             if(hz<8000)throw new IllegalStateException();
             int misses=0;
-            long due=deck?SystemClock.elapsedRealtime():0;
+            long due=SystemClock.elapsedRealtime();
             while(current==target){
                 int delay=50;
                 if(effect.getFft(fft)==Visualizer.SUCCESS){
                     byte[] samples=effect.getWaveForm(wave)==Visualizer.SUCCESS?wave:null;
                     boolean redraw=target.accept(fft,samples,hz,SystemClock.elapsedRealtime());
                     if(redraw&&current==target)requestFrame.run();
-                    if(deck){
-                        long now=SystemClock.elapsedRealtime();
-                        delay=deckWaitMs(now-due);
-                        due=now+delay;
-                    }
+                    long now=SystemClock.elapsedRealtime();
+                    delay=captureWaitMs(now-due);
+                    due=now+delay;
                     misses=0;
                     retryMs=initialRetry(target);
                 }else{
                     if(++misses>=3)throw new IllegalStateException();
-                    if(deck)due=SystemClock.elapsedRealtime()+delay;
+                    due=SystemClock.elapsedRealtime()+delay;
                 }
                 if(!waitFor(target,delay))return;
             }
