@@ -25,7 +25,7 @@ public final class SettingsPanel {
         F_ON=700,F_OFF=701,F_SHAPE=702,F_PRESET=710,F_COUNT=720,F_SIZE=730,F_ALPHA=740,F_FOLLOW=750,F_OWN=751,F_N_STYLE=752,F_CONTENT=790,F_DN=760,
         F_SKIN_DAY=770,F_SKIN_NIGHT=771,F_CELLS=772,F_MUSIC=780,F_HIDE=781,R_LIST=800,R_CLEAR=801,B_SAVE=900,B_RESTORE=901,
         D_COLOR_ON=1000,D_COLOR_OFF=1001,D_SCREEN_ON=1002,D_SCREEN_OFF=1003,D_TYRE_ON=1004,D_TYRE_OFF=1005,D_TARGET=1010,
-        U_ON=1200,U_OFF=1201,SETUP_GUIDE=1202,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310,
+        U_ON=1200,U_OFF=1201,SETUP_GUIDE=1202,OPEN_MY_APPS=1203,FONT_UP=1300,FONT_DOWN=1301,FONT_SCAN=1302,FONT_APPLY=1303,FONT_REBOOT=1304,FONT_PICK=1310,
         N_OSD_ON=1400,N_OSD_OFF=1401,N_TURN_ON=1402,N_TURN_OFF=1403,N_MINI_ON=1404,N_MINI_OFF=1405,N_SAFE_ON=1430,N_SAFE_OFF=1431,N_NEON_ON=1432,N_NEON_OFF=1433,N_ALPHA=1410,N_PATCH_INSTALL=1420,N_PATCH_REMOVE=1421,LANGUAGE_PICK=1500,SPEED_PICK=1600;
     /** 내비 → 내비 패치 states (NaviPatchStatus order): no navigation, not installed, installed, older patch (still
      *  working, update offered), another update, factory navigation changed (must patch again). */
@@ -53,7 +53,8 @@ public final class SettingsPanel {
     static final int SCREEN_ROWS=10,FONT_ROWS=12;
     static final float F_ROW_T=62,F_ROW_H=36,F_ROW_STEP=41,F_LABEL_W=88,F_CTRL_L=PANE_L+F_LABEL_W,F_CTRL_R=560,PREVIEW_L=572,PREVIEW_T=62,PREVIEW_B=378;
     static final float TOGGLE_T1=386,TOGGLE_T2=430,TOGGLE_H=38;
-    /** 정보: the USB debugging ON / OFF buttons (the same OEM request as My Apps → USB 디버깅). */
+    /** 정보: app shortcut, installation guide and USB debugging controls. */
+    static final float MY_APPS_W=184,MY_APPS_H=42,MY_APPS_L=PANE_R-16-MY_APPS_W,MY_APPS_T=TOP+8;
     static final float USB_T=402,USB_H=44,USB_W=170,USB_OFF_L=PANE_R-USB_W,USB_ON_L=USB_OFF_L-8-USB_W;
     static final float GUIDE_T=350,GUIDE_H=40;
     static final float FP_L=482,FP_T=111,FP_B=336,FS_T=342,FS_B=412,FA_T=420,FA_H=48,FA_SPLIT=655;
@@ -99,6 +100,7 @@ public final class SettingsPanel {
                 if((a=chips(x,y,7,2,N_PATCH_INSTALL))!=NONE)return a;
                 return NONE;}
             case INFO:
+                if(in(x,y,MY_APPS_L,MY_APPS_T,MY_APPS_L+MY_APPS_W,MY_APPS_T+MY_APPS_H))return OPEN_MY_APPS;
                 if(in(x,y,PANE_L+16,GUIDE_T,PANE_R-16,GUIDE_T+GUIDE_H))return SETUP_GUIDE;
                 if(in(x,y,USB_ON_L,USB_T,USB_ON_L+USB_W,USB_T+USB_H))return U_ON;
                 if(in(x,y,USB_OFF_L,USB_T,USB_OFF_L+USB_W,USB_T+USB_H))return U_OFF;
@@ -337,6 +339,7 @@ public final class SettingsPanel {
         panel(c,PANE_L,TOP+2,PANE_R-PANE_L,328,PANEL,LINE);
         float y=TOP+34;
         text(c,UiText.t("N 계기판")+"  "+s.version,PANE_L+16,y,18,WHITE,true,Paint.Align.LEFT);y+=34;
+        button(c,UiText.t("내 앱 열기"),MY_APPS_L,MY_APPS_T,MY_APPS_W,MY_APPS_H,false,16);
         String[] lines={
             UiText.t("차량이 이미 받는 데이터를 읽기만 합니다. 차량에 아무것도 보내지 않습니다."),
             "",
