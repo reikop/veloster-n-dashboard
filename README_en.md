@@ -92,7 +92,7 @@ Floating window, settings backup, records room, themes, screen list, race/Λ/tac
 
 Special thanks to Threads [@trigger.1997](https://www.threads.com/@trigger.1997).
 
-On supported vehicles, the dashboard requests tyre temperatures by default from the body control module (BCM) after receiving tyre pressures. Missing and invalid readings stay unknown. Bluetooth album-art reception, exhaust temperature and e-LSD remain unresolved. Wireless CarPlay is unavailable. Installation always needs confirmation. [Full limitations](docs/LIMITATIONS.md)
+On supported vehicles, the dashboard requests tyre temperatures by default from the body control module (BCM). Missing and invalid readings stay unknown. Bluetooth album-art reception, exhaust temperature and e-LSD remain unresolved. Wireless CarPlay is unavailable. Installation always needs confirmation. [Full limitations](docs/LIMITATIONS.md)
 
 ## Screens
 
@@ -192,11 +192,13 @@ Choose **Auto** for six moving camera views, including a low wheel shot and a vi
 
 Open **N APEX** from the nine-dot screen list. Speed, gear and rpm stay on the left. Select Corner for the two-second G trace, steering angle, throttle and brake pressure. Engine shows ten seconds of boost, power, torque and four temperatures. Tyres pairs each wheel’s pressure with its speed and shows battery voltage and charge. On Tyres, choose **Side** (default), **Top** or **Number**. Number hides the car and enlarges the pressures. The app remembers your panel and tyre view. The smaller tyre displays on Performance, Race and the floating panel use the top view. Power, torque and boost are calculated. The red band on the tachometer follows the shift alert target set on F1.
 
-**Tyre temperature** is on by default. As of v1.20.6, the dashboard requests readings regardless of the firmware build number. Turning it off under **Settings → Drive mode → Tyre temperature** keeps it off across updates. Once pressure is available, the dashboard queries the body control module (BCM) and shows valid readings in °C for each wheel. The reading reflects the temperature near the TPMS sensor inside the tyre. Tread temperature can differ. The display has been confirmed on a Korean JSN. Rear wheel order still needs a separate check.
+**Tyre temperature** is on by default. As of v1.20.6, the dashboard requests readings regardless of the firmware build number. Turning it off under **Settings → Drive mode → Tyre temperature** keeps it off across updates. The dashboard shows valid readings from the body control module (BCM) in °C for each wheel. The reading reflects the temperature near the TPMS sensor inside the tyre. Tread temperature can differ. The display has been confirmed on a Korean JSN. Rear wheel order still needs a separate check.
 
 When temperatures are available, tap the tyre readings in Overview, F1, Race, the 12-gauge grid or the floating window to switch between **psi and °C**. A delayed response keeps the selected unit. Turning the feature off restores pressure. Tap the floating window heading to open the dashboard. N Apex, Performance, the six-gauge grid and graphs show both readings together. You can also select each wheel’s temperature separately in the field picker.
 
-The dashboard waits 10 seconds after a valid response before querying again. The last valid temperatures remain visible after 30 seconds. Three consecutive failures stop the queries. Check the status in settings and switch the trial off and on to retry.
+The dashboard waits 10 seconds after a valid response before querying again. The last valid temperatures remain visible after 30 seconds. In v1.20.15, the dashboard needs a pressure reading first. After three consecutive failures, switch tyre temperature off and on in settings to retry.
+
+**Development build** — The dashboard can request temperatures even when pressure readings are unavailable. It retries after 30 seconds for the first two failures and after two minutes for each subsequent failure. Settings shows **Waiting to retry automatically**. A valid response restores the 10-second interval. Turning tyre temperature off also stops retries.
 
 On **Race**, tap the speed cell to open the music panel. Use previous, play/pause and next with supported sources. Tap speed again to return to the tyre and steering instruments.
 

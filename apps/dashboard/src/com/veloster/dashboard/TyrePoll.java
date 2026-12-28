@@ -7,7 +7,6 @@ final class TyrePoll {
     private final Telemetry data;
     private final long session;
     private long next,deadline;
-    private int failures;
     private boolean micom=true,system=true;
 
     TyrePoll(Telemetry data,long session,long now){
@@ -16,7 +15,7 @@ final class TyrePoll {
         next=now+5000;
     }
     synchronized boolean active(){
-        return session>=0&&data.tyreSession()==session&&failures<3;
+        return session>=0&&data.tyreSession()==session;
     }
     synchronized void ready(boolean isMicom,boolean ready,long now){
         if(isMicom)micom=ready;else system=ready;
@@ -25,21 +24,19 @@ final class TyrePoll {
     }
     synchronized boolean due(long now){
         if(deadline!=0&&now>=deadline)miss(now);
-        if(!active()||!system||!micom||deadline!=0||now<next||!data.hasTyrePressure(now))return false;
+        if(!active()||!system||!micom||deadline!=0||now<next||data.tyreRetryPending(now))return false;
         deadline=now+2500;
         return true;
     }
     private void miss(long now){
         deadline=0;
-        failures++;
-        next=now+30000;
+        data.tyreMiss(session,now);
     }
     synchronized void receive(int device,byte[] packet,long now){
         if(!active()||packet==null||packet.length==0)return;
         if(device==0x30&&deadline!=0&&now<deadline){
             if(data.tyreReply(session,packet,now)){
                 deadline=0;
-                failures=0;
                 next=now+10000;
                 return;
             }

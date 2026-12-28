@@ -1347,9 +1347,8 @@ public final class VehicleDash extends View implements Runnable {
         if(settingsState.naviSample==null||sampleSkin.key()!=naviSampleKey)try{naviSampleKey=sampleSkin.key();settingsState.naviSample=OsdArt.turn(sampleSkin,NaviTurn.fromInts(new int[]{0x43,0,0,300,0,0,15,15}),null,190);}catch(RuntimeException e){settingsState.naviSample=null;}}
     private void syncModeState(){settingsState.tyreTemperature=DATA.tyreEnabled();settingsState.modeColor=modeColor;settingsState.modeScreen=modeScreen;System.arraycopy(modeTargets,0,settingsState.modeTargets,0,modeTargets.length);
         long now=SystemClock.elapsedRealtime();
-        if(settingsState.tyreTemperature)settingsState.tyreStatus=DATA.hasTyreTemperature(now)?UiText.t("온도 수신 중"):
-            DATA.tyreStopped()?UiText.t("조회 중단 · 다시 켜면 재시도"):
-            DATA.hasTyrePressure(now)?UiText.t("온도 응답 대기"):UiText.t("공기압 수신 대기");
+        if(settingsState.tyreTemperature)settingsState.tyreStatus=DATA.tyreRetryPending(now)?UiText.t("자동 재시도 대기 중"):
+            DATA.hasTyreTemperature(now)?UiText.t("온도 수신 중"):UiText.t("온도 응답 대기");
         Telemetry.Sample m=DATA.sample(Telemetry.DRIVE_MODE,now);settingsState.modeNow=m.valid?(int)m.value:-1;}
     private void syncSpeedState(){settingsState.speedSource=DATA.speedSource();}
     private void syncSoundState(){SettingsPanel.State st=settingsState;st.engineOn=soundOn;st.beepOn=beepOn;st.floatEngine=floatSound;st.floatBeep=floatBeep;

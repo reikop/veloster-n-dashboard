@@ -53,15 +53,13 @@ final class HscanDataClient {
         private long sequence;
         final Thread reader, decoder;
         private volatile Thread tyreWorker;
-        private long lastTyreSession=-1;
 
         // Start only alongside live HSCAN traffic. Never block the receiver or UI on an OEM call.
         private void checkTyres(long now){
             final Telemetry data=VehicleDash.webTelemetry();
             final long tyreSession=data.tyreSession();
-            if(tyreSession<0||tyreSession==lastTyreSession||!active||!gate.accepts()||!data.hasTyrePressure(now)
-                ||(tyreWorker!=null&&tyreWorker.isAlive()))return;
-            lastTyreSession=tyreSession;
+            if(tyreSession<0||!active||!gate.accepts()||(tyreWorker!=null&&tyreWorker.isAlive())
+                ||data.tyreRetryPending(now))return;
             final Gate live=new Gate(){public boolean accepts(){return active&&gate.accepts()&&data.tyreSession()==tyreSession;}};
             Thread worker=new Thread(new Runnable(){public void run(){
                 try{
@@ -70,7 +68,8 @@ final class HscanDataClient {
                 catch(android.os.RemoteException e){android.util.Log.w("VehicleDash","TPMS BCM disconnected",e);}
                 catch(RuntimeException e){android.util.Log.w("VehicleDash","TPMS BCM unavailable",e);}
                 catch(LinkageError e){android.util.Log.w("VehicleDash","TPMS BCM unsupported",e);}
-                finally{data.endTyreSession(tyreSession);}
+                // A missing or disconnected OEM service can recover during this ignition cycle.
+                finally{if(live.accepts())data.tyreMiss(tyreSession,SystemClock.elapsedRealtime());}
             }},"n-tyre-temperature");
             worker.setDaemon(true);
             tyreWorker=worker;
