@@ -10,7 +10,7 @@ import static com.veloster.vehicle.MenuArt.KEY;
 /** Shared geometry for the category grid, display settings and navigation in other panes. */
 final class SettingsMenu {
     private static final int[][] GROUPS={{SCREENS,THEME,FLOAT,FONT},{DRIVE,SPEED,NAVI,SOUND},{RECORDS,BACKUP,LANGUAGE,INFO}};
-    private static final String[] GROUP_NAMES={"디스플레이","주행","시스템"};
+    private static final String[] GROUP_NAMES={"디스플레이","주행 / Drive","시스템"};
     private static final int[] ICONS={MenuArt.DISPLAY,MenuArt.LANG,MenuArt.PALETTE,MenuArt.WINDOW,MenuArt.DRIVE,MenuArt.AUDIO,MenuArt.LOG,MenuArt.SAVE,MenuArt.TYPE,MenuArt.NAV,MenuArt.INFO,DashboardPage.GAUGES};
     private static final String[] SCREEN_TABS={"상단 바","화면 관리"},FLOAT_TABS={"창 설정","표시 항목","색감"};
     private static final String[] FILTERS={"전체","고딕","명조","손글씨","추가 설치"};
