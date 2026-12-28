@@ -24,7 +24,7 @@ public final class AmpPreview {
         public AmpEq.State exchange(int[] next,String output){
             if(next!=null)value=next;
             if(output!=null)active="on".equals(output);
-            return new AmpEq.State(value,null,active?EqCurve.ACTIVE:EqCurve.OFF,10,true);
+            return new AmpEq.State(value,null,active?EqCurve.ACTIVE:EqCurve.OFF,5,true,15);
         }
     }
     private static void awaitEq(AmpEq tone)throws Exception{
@@ -490,6 +490,30 @@ public final class AmpPreview {
         amp.beginGesture(x,y);
         check(!amp.swipe(-160,3,true)&&amp.layout()==before&&amp.consume()==NAmpCluster.NONE);
     }
+    private static void retroResponse(){
+        PitRenderer r=new PitRenderer();
+        r.setPage(DashboardPage.NAMP);
+        MediaState media=new MediaState();
+        media.update(2,true,"Test",true,"Band",true,1000,true,60000,false,1000);
+        media.playback(2,1);
+        // The small Winamp scope, both expanded FFT panels, Jet and RealPlayer.
+        int[][] screens={{1,41,165},{2,21,460},{4,509,399},{1<<15,55,140},{2<<15|2<<18,366,366}};
+        for(int[] screen:screens){
+            r.amp().restore(screen[0],0,1);
+            AmpSpectrum input=r.amp().spectrum=new AmpSpectrum(15);
+            byte[] fft=new byte[1024];
+            int x=screen[1],y=screen[2];
+            check(input.accept(fft,null,44100,1000));
+            int quiet=frame(r,media,480,1000).pixel(x,y);
+            fft[2]=fft[3]=127;
+            check(input.accept(fft,null,44100,1012));
+            check(frame(r,media,480,1013).pixel(x,y)!=quiet);
+            fft[2]=fft[3]=0;
+            check(input.accept(fft,null,44100,1108));
+            check(frame(r,media,480,1109).pixel(x,y)==quiet);
+        }
+        r.trim(-1);
+    }
     private static void skinGestures(){
         NAmpCluster amp=new NAmpCluster();
         for(int i=0;i<RetroAudioFace.SKIN_COUNT;i++){
@@ -497,7 +521,28 @@ public final class AmpPreview {
             noSwipe(amp,305,28);
             noSwipe(amp,i==0?40:amp.transportX()+20,i==0?222:amp.transportY());
             noSwipe(amp,i==0?401:amp.switchesX()+30,i==0?165:amp.switchesY());
-            noSwipe(amp,i==0?238:amp.gainX(),i==0?164:amp.adjustY());
+            noSwipe(amp,i==0?238:amp.volumeX(),i==0?164:amp.adjustY());
+            check(amp.adjustingVolume()&&!amp.adjustingDisplay());
+            int left=i==0?205:amp.volumeX();
+            check(amp.volumeTarget(left,137)==0);
+            check(amp.volumeTarget(left+(i==0?95:64),113)==VehicleVolume.MAX);
+            check(amp.volumeTarget(left+(i==0?47:32),125)>=22);
+            amp.volume(null);check(amp.volumeTap(left,137)==0);
+            amp.volume(new VehicleVolume.Reading(15,21,12,true));check(amp.volumeTap(left,137)==0);
+            for(int level=0;level<=45;level++){
+                amp.volume(new VehicleVolume.Reading(15,21,level,false));
+                int span=i==0?95:i==1?24:64;
+                int offset=Math.round(level*span/45f);
+                check(amp.volumeTap(left+offset,137-offset)==0);
+                if(level==23){
+                    check(amp.volumeTap(left,137)==-1);
+                    check(amp.volumeTap(left+span,113)==1);
+                }
+            }
+            check(!amp.beginGesture(i==0?122:402,i==0?149:i==1?125:247));
+            check(amp.swipe(2,-40,true)&&amp.sensitivity()==.5f&&amp.skin==i);
+            check(!amp.beginGesture(i==0?122:402,i==0?149:i==1?125:247));
+            check(amp.swipe(2,40,true)&&amp.sensitivity()==0);
             if(i==0)noSwipe(amp,526,450);
             if(i==1){noSwipe(amp,90,160);noSwipe(amp,540,250);}
             // Start on the display, including the Fire and movie areas, and cross other controls.
@@ -532,6 +577,7 @@ public final class AmpPreview {
     }
     public static void render(String folder)throws Exception{
         skinGestures();
+        retroResponse();
         UiText.configure("ko","ko");
         PitRenderer r=new PitRenderer();
         r.setPage(DashboardPage.NAMP);DashboardPage.setCurrent(DashboardPage.NAMP);
@@ -541,6 +587,11 @@ public final class AmpPreview {
         check(blank.texts.contains("재생 중인 곡 없음")&&r.amp.session()==0);
         check(blank.texts.contains("레트로오디오"));
         check(blank.texts.contains("--")&&blank.texts.contains("WAVE"));
+        check(blank.texts.contains("VOL --"));
+        r.amp.volume(new VehicleVolume.Reading(15,21,17,true));
+        check(frame(r,state,480,900).texts.contains("MUTE"));
+        r.amp.volume(new VehicleVolume.Reading(15,21,17,false));
+        check(frame(r,state,480,900).texts.contains("VOL 17"));
         check(r.screenTap(DashboardPage.NAMP,78,153)&&frame(r,state,480,900).texts.contains("FFT"));
         check(r.screenTap(DashboardPage.NAMP,78,153));
         sample(0,3580);sample(7,86);sample(9,58);sample(10,0);sample(Telemetry.BOOST,.86f);
@@ -605,7 +656,9 @@ public final class AmpPreview {
         AmpEq tone=r.amp.tone=new AmpEq(new Sound());
         tone.show(true);try{awaitEq(tone);
         check(r.amp.toneVisible());
-        frame(r,state,480,1100).write(folder+"/winamp-eq.png");
+        Canvas activeEq=frame(r,state,480,1100);
+        check(activeEq.texts.contains("iPod 5"));
+        activeEq.write(folder+"/winamp-eq.png");
         check(r.amp.beginGesture(37,385));
         r.amp.adjust(40,365,true);
         awaitEq(tone);check(tone.state().curve[0]==5&&tone.state().curve[2]==2);
@@ -669,8 +722,9 @@ public final class AmpPreview {
             check(r.amp.tap(tx+(desktop?140:20),ty)&&r.amp.consume()==-1);
             check(r.amp.tap(tx+180,ty)&&r.amp.consume()==1);
             check(r.amp.tap(tx+(desktop?60:100),ty)&&r.amp.consume()==0);
-            check(r.amp.beginGesture(r.amp.gainX(),r.amp.adjustY())&&r.amp.adjustingDisplay());
-            r.amp.adjust(r.amp.gainX()+32,r.amp.adjustY(),true);
+            check(changed.texts.contains("VOL 17"));
+            check(r.amp.beginGesture(r.amp.volumeX(),r.amp.adjustY())&&r.amp.adjustingVolume());
+            r.amp.adjust(r.amp.volumeX()+32,r.amp.adjustY(),true);
             check(r.amp.sensitivity()==0);
             int sx=r.amp.switchesX(),sy=r.amp.switchesY();
             check(r.amp.tap(sx+30,sy));

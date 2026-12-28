@@ -24,7 +24,9 @@ v1.20.15 keeps this layout. The screenshot shows the v1.20.11 home screen in an 
 
 ## Equalizer
 
-Open **EQ** at the top of My Apps. Android mix starts off. Edit or save the 10-band curve, then choose **Apply to mix**. Check how many bands the device reports. Use **Turn off** to stop. The effect stays off after reboot. Winamp and jetAudio share the curve.
+Open **EQ → Android mix** in My Apps. All five Retro Audio skins share the ten-band curve (31 Hz to 16 kHz, ±10 dB). Output starts off. Choose **Apply to mix** to enable it and **Turn off** to stop. In the development build, faders and presets take effect as you edit while enabled. You can still edit and save while off. Rebooting leaves the effect off.
+
+Bluetooth, USB and iPod use their own playback sessions where available. **BT 5** means five confirmed output bands on the Bluetooth session. When fewer bands are available, nearby fader values are averaged, so opposite adjustments can cancel out. If a dedicated session cannot be identified or opened, the app tries the Android output mix (**MIX**). Factory AV tone controls remain separate. Audible effects on radio and other sources need in-car testing.
 
 **Vehicle AV** changes factory bass, mid and treble immediately. **Restore initial** restores the values read when opening the panel. The controls are unavailable on AUX or when the values cannot be verified.
 

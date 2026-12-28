@@ -54,7 +54,7 @@ public final class AmpTest {
         assert s.copyDeck(levels,caps,meters,150)!=null&&Float.isNaN(meters[0])&&Float.isNaN(meters[1]);
         fft[2]=fft[3]=0;
         s.accept(fft,null,44100,250);
-        assert s.copy(levels,caps,wave,250)==44100&&caps[0]>levels[0]&&levels[0]>0;
+        assert s.copy(levels,caps,wave,250)==44100&&caps[0]>levels[0]&&levels[0]==0;
         assert s.copy(levels,caps,wave,551)==0;
         s.accept(new byte[128],null,96000,600);
         assert s.copy(levels,caps,wave,600)==96000&&caps[0]==0;
@@ -109,13 +109,41 @@ public final class AmpTest {
             pcm[0]=(byte)128;
         }
 
-        // Retro Audio keeps its own fall control and never requests deck redraws.
+        // Retro Audio consumes through copy(). Coalesce captures and detect trace
+        // movement even when both the FFT and the two meters are unchanged.
         AmpSpectrum retro=new AmpSpectrum(15);
+        assert retro.accept(fft,pcm,44100,0);
         fft[2]=fft[3]=127;
         assert !retro.accept(fft,pcm,44100,12);
+        assert retro.copy(levels,caps,wave,12)==44100&&levels[0]==1;
         fft[2]=fft[3]=0;
-        assert !retro.accept(fft,pcm,44100,120);
-        assert retro.copy(levels,caps,wave,120)==44100&&levels[0]>.69f&&caps[0]==1;
+        assert retro.accept(fft,pcm,44100,60);
+        assert retro.copy(levels,caps,wave,60)==44100&&levels[0]==.5f&&caps[0]==1;
+        assert retro.accept(fft,pcm,44100,108);
+        assert retro.copy(levels,caps,wave,108)==44100&&levels[0]==0&&caps[0]==1;
+        assert retro.accept(fft,pcm,44100,120);
+        assert retro.copy(levels,caps,wave,120)==44100&&Math.abs(caps[0]-(1-8/180f))<.001f;
+        assert retro.accept(fft,pcm,44100,310);
+        assert retro.copy(levels,caps,wave,310)==44100&&caps[0]==0;
+        assert !retro.accept(fft,pcm,44100,322);
+        pcm[0]=0;
+        assert retro.accept(fft,pcm,44100,334);
+        retro.copy(levels,caps,wave,334);
+        pcm[0]=(byte)128;pcm[1]=0;
+        assert retro.accept(fft,pcm,44100,346);
+        assert retro.copy(levels,caps,wave,346)==44100&&wave[0]==0&&wave[1]==-1;
+        pcm[1]=(byte)128;
+        retro.fall=.5f;
+        fft[2]=fft[3]=127;
+        assert retro.accept(fft,pcm,44100,358);
+        fft[2]=fft[3]=0;
+        assert !retro.accept(fft,pcm,44100,454);
+        assert retro.copy(levels,caps,wave,454)==44100&&levels[0]==.5f;
+        retro.fall=2;
+        assert retro.accept(fft,pcm,44100,478);
+        assert retro.copy(levels,caps,wave,478)==44100&&levels[0]==0;
+        assert retro.copy(levels,caps,wave,779)==0;
+        assert retro.accept(fft,pcm,44100,780);
 
         // The same capture can feed the seven- and five-band faces after a swipe.
         AmpSpectrum tape=new AmpSpectrum(15,AmpSpectrum.Mode.CASSETTE);

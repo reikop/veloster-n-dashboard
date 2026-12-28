@@ -1,4 +1,4 @@
-"""Exercise the Car Audio volume worker against a simulated OEM binder, without any audio hardware."""
+"""Exercise Car Audio and Retro Audio volume against a simulated OEM binder."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -75,7 +75,8 @@ import com.hkmc.media.*;
 import java.util.function.BooleanSupplier;
 
 public final class CheckVolume implements IBinder, IMicomAudioService {
-    final VehicleVolume controller=new VehicleVolume(new MicomVolume());
+    volatile int frames;
+    final VehicleVolume controller=new VehicleVolume(new MicomVolume(),()->frames++);
     final Thread ui=Thread.currentThread();
     volatile IMicomAudioStateChangeListener listener;
     volatile int stream=15,group=21,level=16,writes,direction;
@@ -123,6 +124,7 @@ public final class CheckVolume implements IBinder, IMicomAudioService {
         await("open",()->listener!=null&&controller.value()==16);
         controller.show(true);
         confirm(18);
+        await("redraw for first value and wheel event",()->frames==2);
         assert writes==0;
         controller.step(0);
         controller.step(2);
@@ -184,6 +186,53 @@ public final class CheckVolume implements IBinder, IMicomAudioService {
         listener.onAudioEnd(2);
         await("return to music",()->controller.value()==11);
 
+        // A held slider follows confirmed values, one detent at a time.
+        controller.slide(controller.reading(),14);
+        await("first slider request",()->writes==3);
+        assert direction==1;
+        Thread.sleep(140);
+        assert writes==3&&controller.value()==11;
+        confirm(12);
+        await("second slider request",()->writes==4);
+        controller.slide(controller.reading(),13);
+        confirm(13);
+        Thread.sleep(100);
+        assert writes==4;
+        controller.slide(controller.reading(),0);
+        await("volume down",()->writes==5);
+        assert direction==-1;
+        controller.endSlide();
+        confirm(12);
+        Thread.sleep(100);
+        assert writes==5 : "no backlog after release";
+        controller.slide(controller.reading(),35);
+        await("start another drag",()->writes==6);
+        confirm(8);
+        Thread.sleep(100);
+        assert writes==6 : "do not fight an external change";
+        controller.slide(controller.reading(),14);
+        await("start without feedback",()->writes==7);
+        Thread.sleep(500);
+        confirm(9);
+        Thread.sleep(100);
+        assert writes==7 : "a late echo cannot restart a drag";
+        controller.slide(controller.reading(),20);
+        await("drag before mute",()->writes==8);
+        muted=true;
+        listener.onMute(1);
+        await("muted during drag",()->controller.muted());
+        controller.slide(controller.reading(),30);
+        muted=false;
+        listener.onMute(0);
+        await("unmute during drag",()->!controller.muted());
+        confirm(11);
+        assert writes==8;
+        previous=controller.reading();
+        group=23;
+        controller.slide(previous,30);
+        await("slot change during drag",()->controller.reading().group==23);
+        assert writes==8;
+
         IMicomAudioStateChangeListener old=listener;
         controller.show(false);
         await("closed",()->listener==null&&controller.value()==-1);
@@ -202,7 +251,7 @@ public final class CheckVolume implements IBinder, IMicomAudioService {
         level=46;
         await("invalid reading",()->controller.value()==-1);
         controller.show(false);
-        assert writes==2 : "feedback or lifecycle write";
+        assert writes==8 : "feedback or lifecycle write";
         assert !invalid : "unexpected OEM arguments, listener lifetime or UI thread I/O";
     }
     public static void main(String[] args)throws Exception{

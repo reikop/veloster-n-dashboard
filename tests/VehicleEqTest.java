@@ -30,6 +30,24 @@ public final class VehicleEqTest {
         int[] centres={60000,230000,910000,3600000,14000000},levels={400,0,-100,300,300};
         for(int i=0;i<5;i++)assert EqCurve.gain(rock,centres[i],(short)-1500,(short)1500)==levels[i];
         assert EqCurve.gain(rock,60000,(short)-200,(short)200)==200;
+        short low=-1500,high=1500;
+        assert Arrays.equals(EqCurve.levels(rock,centres,low,high),new short[]{400,100,-100,200,400});
+        int[] nativeTen=new int[10];
+        for(int i=0;i<10;i++)nativeTen[i]=EqCurve.HZ[i]*1000;
+        for(int band=0;band<10;band++)for(int sign:new int[]{-1,1}){
+            int[] edit=new int[10];
+            edit[band]=sign*10;
+            short[] five=EqCurve.levels(edit,centres,low,high);
+            for(int j=0;j<5;j++)assert five[j]==(band/2==j?sign*500:0);
+            assert EqCurve.levels(edit,nativeTen,low,high)[band]==sign*1000;
+            edit[band]=sign;
+            assert EqCurve.levels(edit,centres,low,high)[band/2]==sign*100;
+        }
+        assert EqCurve.levels(rock,centres,(short)-200,(short)200)[0]==200;
+        for(int[] bad:new int[][]{{},{0},{100,100},{200,100}}){
+            try{EqCurve.levels(rock,bad,low,high);throw new AssertionError("accepted invalid bands");}
+            catch(IllegalArgumentException expected){}
+        }
         assert !EqCurve.valid(new int[9]);
         int[] invalid=new int[10];invalid[1]=11;assert !EqCurve.valid(invalid);
 

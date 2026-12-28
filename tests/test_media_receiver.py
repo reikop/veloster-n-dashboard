@@ -295,7 +295,7 @@ class MediaReceiverTests(unittest.TestCase):
     def test_cassette_refresh(self):
         java, javac = java_tools()
         with tempfile.TemporaryDirectory() as tmp:
-            files = [VEHICLE / name for name in ('BluetoothAlbum.java', 'MediaReceiver.java', 'MediaState.java', 'IpodQueueReader.java', 'AmpQueue.java', 'AmpLibrary.java', 'AmpSpectrum.java')]
+            files = [VEHICLE / name for name in ('BluetoothAlbum.java', 'MediaReceiver.java', 'MediaState.java', 'IpodQueueReader.java', 'AmpQueue.java', 'AmpLibrary.java', 'PlaybackSession.java', 'AmpSpectrum.java')]
             files.append(Path(__file__).with_name('AmpTest.java'))
             for name, text in {**STUBS, 'MediaReceiverHarness.java': HARNESS}.items():
                 path = Path(tmp) / name

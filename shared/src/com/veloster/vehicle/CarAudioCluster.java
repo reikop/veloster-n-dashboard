@@ -28,7 +28,7 @@ final class CarAudioCluster extends CarAudioFace {
         if(level<0||level>VehicleVolume.MAX){level=-1;mute=false;}
         if(level==volume&&mute==muted)return;
         volume=level;muted=mute;
-        volumeLabel=muted?"MUTE":level<0?"VOL --":"VOL "+(level<10?"0":"")+level;
+        volumeLabel=VehicleVolume.label(level,muted);
     }
     private String input="",title="",artist="",elapsed="--:--",length="--:--";
     private long second=Long.MIN_VALUE,duration=Long.MIN_VALUE,previousFrame=-1;
