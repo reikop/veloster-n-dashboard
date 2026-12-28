@@ -268,6 +268,7 @@ public final class Telemetry {
         selectedSpeedHistory=null;selectedSpeedAt=ecoSpeedAt=-1;
         lamps=0;
         tyreGeneration++;
+        resetTyreRetry();
         epoch++;ptValid=false;gfValid=false;stdSeen=false;lastComputedPt=-1;lastComputedGf=-1;
         calculation.remove();
         observedPreviousRpm=-1;observedTorqueValid=false;
@@ -502,11 +503,19 @@ public final class Telemetry {
     }
     // The app loads the local BCM setting before starting the receiver. A generation change cancels pending replies.
     private boolean tyreEnabled;
-    private long tyreGeneration,tyreStopped=-1;
-    public synchronized void endTyreSession(long session){
-        if(session==tyreGeneration)tyreStopped=session;
+    // Keep the retry schedule across OEM service reconnects, but never across user sessions.
+    private long tyreGeneration,tyreRetryAt;
+    private int tyreFailures;
+    private void resetTyreRetry(){
+        tyreFailures=0;
+        tyreRetryAt=0;
     }
-    public synchronized boolean tyreStopped(){return tyreStopped==tyreGeneration;}
+    public synchronized void tyreMiss(long session,long now){
+        if(!tyreEnabled||session!=tyreGeneration)return;
+        if(tyreFailures<3)tyreFailures++;
+        tyreRetryAt=now+(tyreFailures<3?30000:120000);
+    }
+    public synchronized boolean tyreRetryPending(long now){return now<tyreRetryAt;}
     public synchronized boolean hasTyreTemperature(long now){
         for(int i=TIRE_TEMP_FL;i<=TIRE_TEMP_RR;i++)
             if(seen[i]&&valid[i]&&now>=times[i]&&now-times[i]<TYRE_STALE_MS)return true;
@@ -517,6 +526,7 @@ public final class Telemetry {
         if(tyreEnabled==enabled)return;
         tyreEnabled=enabled;
         tyreGeneration++;
+        resetTyreRetry();
         for(int i=TIRE_TEMP_FL;i<=TIRE_TEMP_RR;i++){
             valid[i]=seen[i]=changed[i]=false;
             history[i]=null;
@@ -524,16 +534,12 @@ public final class Telemetry {
     }
     public synchronized boolean tyreEnabled(){return tyreEnabled;}
     public synchronized long tyreSession(){return tyreEnabled?tyreGeneration:-1;}
-    public synchronized boolean hasTyrePressure(long now){
-        for(int i=TPMS_FL;i<=TPMS_RR;i++)
-            if(seen[i]&&valid[i]&&values[i]>0&&now>=times[i]&&now-times[i]<STALE_MS)return true;
-        return false;
-    }
     /** Veloster 23-byte BCM C00B layout. Offsets after the positive response header are
      *  5/9/13/17 in FL, FR, RR, RL order. Never substitute pressure or ambient temperature. */
     public synchronized boolean tyreReply(long session,byte[] b,long now){
         if(!tyreEnabled||session!=tyreGeneration||b==null||b.length!=23||
             b[0]!=0x62||(b[1]&255)!=0xc0||b[2]!=0x0b)return false;
+        resetTyreRetry();
         for(int wheel=0;wheel<4;wheel++){
             int offset=8+4*(wheel<2?wheel:5-wheel);
             int raw=b[offset]&255;

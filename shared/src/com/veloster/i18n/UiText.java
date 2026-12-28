@@ -9,7 +9,7 @@ import java.util.Map;
 public final class UiText {
     /** Korean startup needs only the small override table. English-only labels may still request en(). */
     private static final class English {
-        static final Map<String,String> EN=new HashMap<String,String>(1647);
+        static final Map<String,String> EN=new HashMap<String,String>(1646);
         static {
             EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
             EN.put("\n\n바로가기 버튼이 꺼져 있습니다. ☆를 길게 눌러 순정 설정을 열면 ☆ 연결이 풀리는데, 그때 내 앱을 다시 열 방법이 없습니다. 바로가기 버튼도 켜 두세요.","\n\nThe shortcut button is off. Opening the stock settings with a long press of ☆ unlinks ☆, and then there is no way back to My Apps. Turn the shortcut button on too.");
@@ -205,8 +205,7 @@ public final class UiText {
             EN.put("곡선 타코","Curved tach");
             EN.put("곧 출발","Get ready");
             EN.put("곰플레이어","GOM Player");
-            EN.put("공기압 수신 대기","Waiting for tyre pressure");
-            EN.put("공기압 수신 후 BCM에 조회합니다","Queries BCM after pressure arrives");
+            EN.put("공기압과 별도로 온도를 조회합니다","No pressure reading required");
             EN.put("공장 출고 설정","Factory setting");
             EN.put("공회전 시간","Idle time");
             EN.put("과속 단속","Speed camera");
@@ -892,6 +891,7 @@ public final class UiText {
             EN.put("일반 설치 앱은 자동 표시됩니다. 목록에서 숨겨도 앱은 삭제되지 않습니다.","Ordinary installed apps appear automatically. Hiding an app does not uninstall it.");
             EN.put("자동","Auto");
             EN.put("자동 · 가장 가까운 서킷","Auto · nearest circuit");
+            EN.put("자동 재시도 대기 중","Waiting to retry automatically");
             EN.put("작게","Small");
             EN.put("작동","Active");
             EN.put("작업 중…","Working…");
@@ -959,7 +959,6 @@ public final class UiText {
             EN.put("조향 속도","Steering rate");
             EN.put("조향 토크","Steering torque");
             EN.put("조향각","Steering angle");
-            EN.put("조회 중단 · 다시 켜면 재시도","Stopped · toggle off and on to retry");
             EN.put("종가속","Longitudinal G");
             EN.put("좋음","Good");
             EN.put("좌","Left");
