@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [한국어](#한국어)
 
-Reviewed **2026-12-27**. Both car apps use **1.20.15**. The installers and USB tools remain at **1.20.10**. Map timing was measured with an experimental navigation build on a parked JSN. Patch v4 was built from archived navigation data on a host.
+Reviewed **2026-12-30**. Both car apps, the installers and the USB tools use **2.0.0**. Map timing was measured with an experimental navigation build on a parked JSN. Patch v4 was built from archived navigation data on a host.
 
 ## Supported target
 
@@ -18,6 +18,8 @@ Reviewed **2026-12-27**. Both car apps use **1.20.15**. The installers and USB t
 The installer checks the live product and SDK. A different build number triggers a warning and installation continues. A generic firmware `build.prop`, matching Android version, or a Gen5W label does not establish compatibility. Other models/regions/builds are unverified; this project does not install NEMESIS.
 
 ## Current release
+
+[N Dashboard 2.0.0 (81) and My Apps 2.0.0 (60)](releases/v2.0.0.md) add 5:5 layouts with the factory map or a second dashboard, N Cockpit, saved designs, the 12V history, drive log and acceleration comparison, 12 synthesized engines and factory volume in Retro Audio. All 27 screens were checked with a simulated drive on a host and an emulator. In-car installation, restart, the live map in 5:5 and sustained load are unverified.
 
 [N Dashboard 1.20.15 (67) and My Apps 1.20.15 (53)](releases/v1.20.15.md) allow the rear window to open and remain visible in motion. The preview no longer reads speed or gear and still yields to the factory cameras. Host checks cover the camera service and UI policy. In-car operation while driving is unverified.
 
@@ -94,6 +96,10 @@ The Windows, macOS, Linux and Android installers each include both car APKs. The
 The wireless CarPlay receiver preview, USB Wi-Fi, app self-update, HTTPS module, SSH terminal and system-DNS previews, and the AVRCP Cover Art / SystemUI experiments were removed from this repository on 2026-11-24. None of them was ever in a released APK. Their history remains in git.
 
 ## 한국어
+
+**2026-12-30 · [2.0.0 변경 내역](releases/v2.0.0.md)**
+
+N 계기판 2.0.0(81)과 내 앱 2.0.0(60)의 전체 설치판입니다. 5:5 화면과 순정 지도, N 콕핏, 디자인 보관함, 12V·운행 일지·가속 비교, 합성 엔진음 12종, 레트로오디오 순정 음량을 반영했습니다. 화면 27종을 호스트와 에뮬레이터의 모의 주행으로 확인했습니다. 실차 설치와 재시동, 5:5 지도 갱신, 장시간 부하는 확인 전입니다.
 
 **2026-12-27 · [1.20.15 변경 내역](releases/v1.20.15.md)**
 

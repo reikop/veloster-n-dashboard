@@ -8,7 +8,7 @@ See [Language settings](LANGUAGES.md) for Korean/English selection. Button label
 
 **My Apps (내 앱)** is a separate companion app for opening N Dashboard, other installed apps, and selected head-unit settings. It is not required for telemetry decoding, and it does not replace the factory home screen. The package is `com.veloster.carplayhub`. The historical package name does not mean that wireless CarPlay is implemented.
 
-[Download the installer for both apps](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [Installation guide](INSTALL_EN.md) · [Quick-entry setup](QUICK_ENTRY.md) · [Reopening after reboot](INSTALL_EN.md#after-reboot)
+[Download the installer for both apps](https://github.com/reikop/veloster-n-dashboard/releases/tag/v2.0.0) · [Installation guide](INSTALL_EN.md) · [Quick-entry setup](QUICK_ENTRY.md) · [Reopening after reboot](INSTALL_EN.md#after-reboot)
 
 Installation hashes and reopening from the factory home screen were checked with v10. Shortcut recovery after a full power cycle still needs an in-car check for 1.18.1. [Verification by version](STATUS.md)
 
@@ -16,7 +16,7 @@ Installation hashes and reopening from the factory home screen were checked with
 
 ![My Apps home with shortcuts](images/my-apps-en.png)
 
-v1.20.15 keeps this layout. The screenshot shows the v1.20.11 home screen in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment. The v1.20.10 installer includes a navigation keyboard selector. Updating to v1.20.11 removes that control and preserves your existing factory keyboard settings.
+v2.0.0 keeps this layout. The screenshot shows the v1.20.11 home screen in an 800×480 Android emulator. The apps are examples. The emulator cannot read the car’s star key assignment.
 
 - Tap **N Dashboard** on the left to launch it. The animated needle is decorative.
 - The right side shows up to four apps per page. Change pages with the arrows. Use **Edit app list** to choose apps or **Add your favorite apps** if the list is empty.
@@ -24,7 +24,7 @@ v1.20.15 keeps this layout. The screenshot shows the v1.20.11 home screen in an 
 
 ## Equalizer
 
-Open **EQ → Android mix** in My Apps. All five Retro Audio skins share the ten-band curve (31 Hz to 16 kHz, ±10 dB). Output starts off. Choose **Apply to mix** to enable it and **Turn off** to stop. In the development build, faders and presets take effect as you edit while enabled. You can still edit and save while off. Rebooting leaves the effect off.
+Open **EQ → Android mix** in My Apps. All five Retro Audio skins share the ten-band curve (31 Hz to 16 kHz, ±10 dB). Output starts off. Choose **Apply to mix** to enable it and **Turn off** to stop. Faders and presets take effect as you edit while enabled. You can still edit and save while off. Rebooting leaves the effect off.
 
 Bluetooth, USB and iPod use their own playback sessions where available. **BT 5** means five confirmed output bands on the Bluetooth session. When fewer bands are available, nearby fader values are averaged, so opposite adjustments can cancel out. If a dedicated session cannot be identified or opened, the app tries the Android output mix (**MIX**). Factory AV tone controls remain separate. Audible effects on radio and other sources need in-car testing.
 
@@ -40,7 +40,7 @@ From v1.20.10 profiles use the factory 0–100 scale. Review your settings if th
 
 Open **My Apps → Brightness**. This menu was added in v1.20.7. The screenshot shows an 800×480 emulator.
 
-1. **Factory settings** is the default. Set each slider or tap − / + to choose a manual display level between 10 and 100. A higher device minimum takes precedence.
+1. **Factory settings** is the default. Use the sliders or tap − / + to set Daylight and Day · lights on from 10 to 100, and Night from 1 to 100. My Apps builds through 57 have a night minimum of 10. A higher device minimum takes precedence.
 2. Select **Three brightness levels → Apply**. This switches the head unit to manual brightness across the factory map, home screen and other apps. It keeps working when you close My Apps, even with the dashboard and shortcut off. My Apps tries to resume control on boot.
 3. Select **Factory settings** to return to the original mode and restore a valid previous manual level. The factory day and night adjustments remain intact. If you change the factory mode or manual level while the service runs, it yields on the next check.
 

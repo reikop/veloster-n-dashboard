@@ -4,7 +4,7 @@
 
 A standalone dashboard for the Veloster N factory head unit, with **My Apps** for opening your dashboard and installed apps. Korean and English included. Installs alongside factory N Mode.
 
-**[Preview all 26 dashboards and follow the installation guide (Korean)](https://reikop.github.io/veloster-n-dashboard/)**
+**[Preview the dashboards and follow the installation guide (Korean)](https://reikop.github.io/veloster-n-dashboard/)**
 
 [Install](#install) · [Compatibility & status](docs/STATUS.md) · [Documentation](docs/README.md) · [Security & verification](SECURITY.md)
 
@@ -12,13 +12,54 @@ A standalone dashboard for the Veloster N factory head unit, with **My Apps** fo
 
 N Dashboard uses the Internet permission for its local Bluetooth PAN server and app updates. My Apps has no Internet permission. [Permissions and release verification](SECURITY.md)
 
-## v1.20.16 · Optional beta updates
+## [v2.0.0](https://github.com/reikop/veloster-n-dashboard/releases/tag/v2.0.0) · Dashboard 81 · My Apps 60
 
-[Car update](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.16) · [v1.20.16 notes (Korean)](docs/releases/v1.20.16.md) · [Installers and USB tools](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10) · [v1.20.15](docs/releases/v1.20.15.md) · [v1.20.14](docs/releases/v1.20.14.md) · [v1.20.13](docs/releases/v1.20.13.md) · [v1.20.12](docs/releases/v1.20.12.md) · [v1.20.11](docs/releases/v1.20.11.md) · [v1.20.10 notes (Korean)](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6 notes (Korean)](docs/releases/v1.20.6.md) · [v1.20.5 notes (Korean)](docs/releases/v1.20.5.md) · [v1.20.3 notes (Korean)](docs/releases/v1.20.3.md) · [v1.20.2 notes (Korean)](docs/releases/v1.20.2.md) · [v1.20.1 notes (Korean)](docs/releases/v1.20.1.md) · [v1.20.0 notes (Korean)](docs/releases/v1.20.0.md) · [v1.19.9 notes (Korean)](docs/releases/v1.19.9.md) · [v1.19.8 notes (Korean)](docs/releases/v1.19.8.md) · [v1.19.7 notes (Korean)](docs/releases/v1.19.7.md) · [v1.19.6 notes (Korean)](docs/releases/v1.19.6.md) · [v1.19.5 notes](docs/releases/v1.19.5.md) · [v1.19.4 notes](docs/releases/v1.19.4.md) · [Full v1.19.2 notes (Korean)](docs/releases/v1.19.2.md) · [All 26 screens](#screens) · [USB update](docs/USB_UPDATE.md#english)
+**Show two dashboards side by side, or one next to the factory map.** There are now 27 screens. This is a full release with new installers and USB tools. [Release notes (Korean)](docs/releases/v2.0.0.md) · [Install](#install)
 
-**Beta updates are off by default.** After installing v1.20.16, open the phone icon → App update (앱 업데이트) → 베타 끔 → 베타 켜기. The Korean OTA panel will check for newer prereleases as well as stable updates. Installation still requires a tap. Turn it off with 베타 켬 → 베타 끄기 to wait for a newer stable release. This does not downgrade installed apps. The additional signed index uses phone data. The new gauges are separate beta features.
+![N Cockpit beside Car Audio, simulated drive](docs/images/dual-dash-12018_en.png)
 
-![OTA channel control in the Korean car panel](docs/images/ota-channel.png)
+- **Updating** — From v1.19.3–v1.20.16, open Phone icon → App update. On the beta, open Clock → Link status → App update.
+- **License** — From this version, personal use is free. Selling, paid installation and redistribution are not permitted. [Details](LICENSE)
+
+### Choosing dashboards and the map in 5:5
+
+Tap **Clock → 5:5**, pick a side at the top, then choose any of the 27 dashboards or the map at the bottom right. With the map open, tap Map again to move it to the other side. Left or Right full screen expands one side. The other side stays put when you change dashboards with tabs or drive modes.
+
+![5:5 screen picker](docs/images/screens/en/beta74/picker.png)
+
+- **Clock → Help** covers seven topics in 24 illustrated steps. Screens starred under **Edit favourites** become tabs.
+- **Clock → 5:5 → Layouts** saves pairs and edits the readings, styles, positions and theme of Gauges and Graphs. Put an exported `.vnlook` file in `vndashboard/looks/` on the head unit or a USB stick and open it with **Import**.
+- **ECO → 12V** shows battery charge and voltage. **Records** holds the drive log and acceleration comparison, which records only after you turn it on. Open exported **CSV** files in N Drive's logbook.
+
+<details>
+<summary>More 5:5 screens, simulated drive in the emulator</summary>
+
+| F1 and Graphs | Performance and Records |
+| --- | --- |
+| ![F1 and Graphs](docs/images/screens/en/beta74/f1-graphs.png) | ![Performance and Records](docs/images/screens/en/beta74/performance-records.png) |
+| HUD and Warp | Drag and Circuit |
+| ![HUD and Warp](docs/images/screens/en/beta74/hud-warp.png) | ![Drag and Circuit](docs/images/screens/en/beta74/drag-circuit.png) |
+
+</details>
+
+<details>
+<summary>View all nine Retro styles in 5:5 with simulated driving data</summary>
+
+| Map on the left | Map on the right |
+| --- | --- |
+| 1. Twin pods<br>![Twin pods 5:5](docs/images/screens/en/22-retro-half-1.png) | 2. Green arcs<br>![Green arcs 5:5](docs/images/screens/en/22-retro-half-2.png) |
+| 3. Curved tach<br>![Curved tach 5:5](docs/images/screens/en/22-retro-half-3.png) | 4. LED matrix<br>![LED matrix 5:5](docs/images/screens/en/22-retro-half-4.png) |
+| 5. Rainbow<br>![Rainbow 5:5](docs/images/screens/en/22-retro-half-5.png) | 6. Perspective road<br>![Perspective road 5:5](docs/images/screens/en/22-retro-half-6.png) |
+| 7. Amber triple<br>![Amber triple 5:5](docs/images/screens/en/22-retro-half-7.png) | 8. Twin circles<br>![Twin circles 5:5](docs/images/screens/en/22-retro-half-8.png) |
+| 9. VFD<br>![VFD 5:5](docs/images/screens/en/22-retro-half-9.png) |  |
+
+</details>
+
+### Beta updates
+
+**Betas are off by default.** In App update, tap **베타 끔 → 베타 켜기** to also check for betas newer than the stable release. Installation still needs a tap. Turning it off keeps the installed version until a newer stable release arrives.
+
+Earlier notes (Korean): [v1.20.16](docs/releases/v1.20.16.md) · [v1.20.15](docs/releases/v1.20.15.md) · [v1.20.14](docs/releases/v1.20.14.md) · [v1.20.13](docs/releases/v1.20.13.md) · [v1.20.12](docs/releases/v1.20.12.md) · [v1.20.11](docs/releases/v1.20.11.md) · [v1.20.10](docs/releases/v1.20.10.md) · [v1.20.8](docs/releases/v1.20.8.md) · [v1.20.7](docs/releases/v1.20.7.md) · [v1.20.6](docs/releases/v1.20.6.md) · [v1.20.5](docs/releases/v1.20.5.md) · [v1.20.3](docs/releases/v1.20.3.md) · [v1.20.2](docs/releases/v1.20.2.md) · [v1.20.1](docs/releases/v1.20.1.md) · [v1.20.0](docs/releases/v1.20.0.md) · [v1.19.9](docs/releases/v1.19.9.md)
 
 **Rear view** · Tap the mirror to the left of the screen list in the dashboard header to open a small rear view in the lower right, even while driving. The window stays open when you start moving or change forward gears. It needs no speed, neutral or parking brake signal.
 
@@ -30,11 +71,11 @@ For **faster maps**, park and choose **Settings → Navigation → Update patch*
 
 Taxi resumes when restarted in **under one hour**. Meters respond faster across seven cassette decks and six [Car Audio receivers](docs/CAR_AUDIO.md#english). Cassette mixes effects with music and handles Bluetooth album covers that arrive after the track name.
 
-**New users** can install both apps with one [v1.20.10 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). The dashboard walks you through the Bluetooth patch, phone tethering and OTA updates. After setup, or if you already have v1.19.3 or later, get v1.20.16 under **Phone icon → Settings → App update**. From v1.20.0 the dashboard requests changed sections first and falls back to a full download if necessary. Mobile data charges may apply.
+**New users** can install both apps with one [v2.0.0 installer](https://github.com/reikop/veloster-n-dashboard/releases/tag/v2.0.0). The dashboard walks you through the Bluetooth patch, phone tethering and OTA updates. Later updates arrive under **Clock → Link status → App update**. The dashboard requests changed sections first and falls back to a full download if necessary. Mobile data charges may apply.
 
-Choose a paired device under **Phone icon → Settings** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The factory Bluetooth has PAN switched off; the same panel offers a Bluetooth patch made on the car from its own factory Bluetooth, removable at any time. [Setup and updates](pan/README.md#english)
+Choose a paired device under **Clock → Link status → Settings** to enable automatic connection at ignition and recovery. The panel shows estimated app internet usage for this connection and lets you disable automatic connection. The factory Bluetooth has PAN switched off; the same panel offers a Bluetooth patch made on the car from its own factory Bluetooth, removable at any time. [Setup and updates](pan/README.md#english)
 
-Scan the **N Drive QR** under the phone icon and add N Drive to the home screen. The five Korean-language tabs offer destination search, nine gauge layouts, circuits, a logbook with on-device fuel receipt recognition and encrypted record backups.
+Scan the **N Drive QR** under Link status and add N Drive to the home screen. The five Korean-language tabs offer destination search, nine gauge layouts, circuits, a logbook with on-device fuel receipt recognition and encrypted record backups.
 
 [iPhone and Android guide](webapp/README.md#english). When the phone tethers the head unit, N Drive finds it on its own over a WebRTC data channel; Android Chrome asks once for local network access. When an Android phone picks a random tethering range, the dashboard reports its private address so N Drive can find it ([what is sent](SECURITY.md)). The optional backup is encrypted per car with a key the head unit derives from the VIN and a private seed; no sign-up is needed.
 
@@ -46,7 +87,7 @@ Scan the **N Drive QR** under the phone icon and add N Drive to the home screen.
 | --- | --- | --- |
 | ![Forward view](docs/images/nweb-approach.png) | ![Bend comparison](docs/images/nweb-corner.png) | ![Web instruments](docs/images/nweb-gauges.png) |
 
-The [N CUSTOM panel](docs/images/nweb-custom.png) compares reported values with editable presets across nine equipment-dependent options. N Drive can apply a preset to the car, one item at a time. [Usage and limits](webapp/README.md#english) · [Download interactive preview](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.10/vn-web-preview.html) · [Download the Korean receipt reader](https://github.com/reikop/veloster-n-dashboard/releases/download/v1.20.10/vn-receipt-ko.html)
+The [N CUSTOM panel](docs/images/nweb-custom.png) compares reported values with editable presets across nine equipment-dependent options. N Drive can apply a preset to the car, one item at a time. [Usage and limits](webapp/README.md#english) · [Download interactive preview](https://github.com/reikop/veloster-n-dashboard/releases/download/v2.0.0/vn-web-preview.html) · [Download the Korean receipt reader](https://github.com/reikop/veloster-n-dashboard/releases/download/v2.0.0/vn-receipt-ko.html)
 
 The Korean taxi meter has a revised face, controls and a vacant, reserved and off-duty sign. The retro VFD now centres its missing-gear indicator.
 
@@ -57,13 +98,13 @@ The Korean taxi meter has a revised face, controls and a vacant, reserved and of
 | 12 F1 wheel layouts | My Apps |
 | --- | --- |
 | ![N Carbon and the team wheel picker](docs/images/f1-wheels-en.png) | ![Dashboard shortcut and favourite apps](docs/images/my-apps-en.png) |
-| Tap the logo to choose a wheel. Hold a small instrument to change its reading. | Open the dashboard on the left. Pick an app or a tool on the right. [Edit app list](docs/images/my-apps-editor-en.png) |
+| Tap the logo to choose a wheel. Tap a small instrument to change its reading. | Open the dashboard on the left. Pick an app or a tool on the right. [Edit app list](docs/images/my-apps-editor-en.png) |
 
 ### System display brightness
 
 ![Factory settings and three brightness levels in My Apps](docs/images/my-apps-brightness-en.png)
 
-In **My Apps → Brightness**, adjust daylight (80), daytime with lights on (55) and night (30) between 10 and 100. Factory settings remain the default. **Three brightness levels → Apply** switches the head unit to manual brightness for all screens, including the map and home screen, even after closing My Apps. Choose **Factory settings** to restore the original mode.
+In **My Apps → Brightness**, set Daylight (default 80) and Day · lights on (default 55) from 10 to 100, and Night (default 30) from 1 to 100. My Apps builds through 57 have a night minimum of 10. A higher minimum set by the head unit takes precedence. Factory settings remain the default. **Three brightness levels → Apply** switches the head unit to manual brightness for all screens, including the map and home screen, even after closing My Apps. Choose **Factory settings** to restore the original mode.
 
 The head unit clock and monthly sunrise and sunset estimates for Seoul determine night hours. The illumination signal selects the daytime level. No GPS or network access is needed. Lamp polarity and cold boot behavior still need in-car verification. [How it works and how to restore the original mode](docs/MY_APPS.md#brightness)
 
@@ -86,7 +127,7 @@ Owner-provided in-car photo. Missing readings display a dash. Location/camera me
 
 | N Dashboard | My Apps |
 | --- | --- |
-| 26 screens with entry animations, N APEX, 12 F1 wheels and nine Retro interiors | Dashboard tile, four apps per page and an editable list |
+| 27 screens with entry animations, N APEX, 12 F1 wheels and nine Retro interiors | Dashboard tile, four apps per page and an editable list |
 | 3D My Car, five Korean plate styles, automatic camera and lap timer for six Korean tracks | Default apps, tools, Bluetooth pairing and connection checks |
 | Editable gauges and graphs, 20 themes, favourites, screen order and drive-mode switching | Classic, Wide and Mini edge buttons and notification shortcut |
 | RPM, temperatures, TPMS, TCS/ESC/ABS, floating instruments, navigation and media controls | Star button status and USB update |
@@ -100,17 +141,37 @@ On supported vehicles, the dashboard requests tyre temperatures by default from 
 
 ## Screens
 
-> **Top bar in development on `main`** · The following controls came after v1.20.16. The release instructions and screenshots below still describe v1.20.16.
+> **Top bar and 5:5**
 >
-> Tap the nine dots or clock to open All screens. Tap a tile to go straight to that screen. Swipe the tabs or tap the arrows to reach more favourites.
+> Tap the nine dots or clock to see all screens. Use Edit favourites to change stars. The button at the bottom of Help switches between the 12-hour and 24-hour clock.
 >
-> Choose **All screens → Settings → About → Open My Apps** even when the edge shortcut is off. Press Back on the My Apps home screen to return to About.
+> In **All screens → Settings → Screens → Top bar**, check any combination of Rear view, Home, Link status, Settings and **5:5**. Use the arrows to change their order. The first item appears on the left. Tap the clock to reach unpinned actions, even if you uncheck them all. Rear view and Home are the defaults. Existing selections keep their order.
 >
-> In **All screens → Settings → Screens → Top bar**, pin one or two shortcuts. Rear view and Home are the defaults. With two pinned, tap a shortcut and its replacement in either order. Tap the same button again to cancel and keep both slots. All other actions are at the top of All screens.
+> Open **Link status** to check tethering and app updates. Tap **5:5** in the clock menu or pinned to the driving screen, then select a side and Map. The full screen button in the chooser expands one side. The map stays on the same side when you change dashboards using tabs, All screens or a drive mode.
 >
-> In **Manage screens**, use the star for favourites, the eye for visibility and arrows for order. **Theme** sets the highlight colour. Tap the **Floating** preview to drag the window at actual size. Preview positions are temporary. **Fonts** shows 12 families per page with category filters. For six or more pages, tap the page number to jump to a range.
+> **Eight new 5:5 layouts** · Set the skin and shift target under the F1 wheel. In Graphs, select 1 or 5 minutes and tap a graph to change its signal. Performance shows pedals and G forces. Tap a time in Records to see saved runs. HUD shows a horizon and Warp shows a G radar. Tap Arm in Drag. In Circuit, tap below the map for the lap timer or winding road rankings.
+>
+> **5:5** · Tap the nine dots → **5:5**. The current dashboard fills one side. Tap a name in the top bar to pick from 27 dashboards and the map. Tap the centre arrows to swap sides. All screens replaces the highlighted side. Choosing the other visible dashboard moves the highlight to it.
+>
+> Tap a screen name at the top and choose Left full screen or Right full screen. Back returns to the highlighted dashboard. Two audio screens share one playback source. The pair does not reopen automatically on a fresh launch.
+>
+> In full-screen **DF Gauge**, tap once, then tap **5:5** at the top left. One dial fills the centre, two stack vertically and three put the first dial above the other two. **G circle** shows combined G, speed, gear and pedal inputs below the circle.
+>
+> In **My Car**, tap **5:5** next to Back. Drag to rotate or pinch to zoom. Pressure and temperature appear below the 3D view for each tyre. In **Neon Drive**, tap the screen and then **5:5** on the right. The split view follows your HUD and gear settings. Return to full screen to adjust settings or edit the layout.
+>
+> In **Retro**, tap the left or right half of the instrument pane to cycle through nine styles. All six **Car Audio** receivers have a dedicated 5:5 faceplate. Swipe, tap the current tab again or press 1–6 to switch receivers. Tap the upper display to change mode or hold it to change illumination. Full and split views share settings.
+>
+> In **Car Audio 5:5**, use the arrows and ▶/Ⅱ for playback. On McIntosh, tap the left, center or right of the right knob. Use the left knob for volume, or the up and down keys on Kenwood. On NIGHTWAVE, tap the lower track display to turn the analyzer off or on.
+>
+> In **Gauges**, choose two dials and four tiles, four dials and two tiles, or a 3×4 grid. Readings are shared with the full screen. Six-slot face styles are saved separately for split view. Tap a slot to edit it. The **Korean Taxi** meter shows the horse between distance and speed below the fare. In **ECO**, use the bottom tabs to compare the last two minutes of efficiency against your trip average, see fuel flow, or check trip costs.
+>
+> **Cassette** supports the original deck and six additional models. **Retro Audio** supports Winamp, Jet-Audio, RealPlayer, Windows Media Player and GOM Player. Swipe horizontally on the instrument side or tap the cassette window or player title bar. The selected skin stays active after you close 5:5.
+>
+> In **Race**, tap speed for music controls. In **N APEX**, select drive, temperatures or tyres along the bottom. Tap the centre of **N Cockpit** to switch between Road, Navi and GT3. Live factory map rendering still needs in-car testing.
+>
+> In **Manage screens**, tap a name or star to change both the favourite and its pinned tab. Use the arrows to reorder screens. Previously hidden screens appear under Other screens. With no favourites, the app opens All screens at startup. **Theme** sets the highlight colour. Tap the **Floating** preview to drag the window at actual size. Preview positions are temporary. **Fonts** shows 12 families per page with category filters. For six or more pages, tap the page number to jump to a range.
 
-Version 1.20.16 includes 26 screens. Use the tabs for favourites and the nine-dot button for the full list. Choose their order, visibility and favourites in **Settings → Screens**.
+There are 27 screens. Use the tabs for favourites and the clock or nine dots for the full list. Choose their order and favourites in **Settings → Screens**.
 
 Only visible favourites above the line can open at startup or on a drive mode change. If all favourites are hidden, the full list opens. Screens below the line run when you choose them from the list. Switching screens or leaving the dashboard clears their temporary readings. Saved settings and personal records stay intact.
 
@@ -118,7 +179,7 @@ Open the full list and choose **Style → 23 DF Gauge**. It opens [full screen](
 
 The dashboard and floating window keep the last valid reading after a minute without an update. It may differ from the current vehicle state. Invalid signals and connection resets clear the reading. Tyre temperatures stay visible after 30 seconds. TCS, ESC, ABS and warning lamps retain their last state after two seconds. Live measurements use their own time limits. We also fixed My Car getting stuck on the loading screen at startup.
 
-The 26 screens use an 800×480 Android emulator and the host renderer. The mirror button and navigation patch panel are unchanged from the v1.20.13 captures. Driving, music and patch status are simulated. My Apps retains its v1.20.11 layout.
+The screens were captured from 2.0.0 on an 800×480 Android emulator. ECO, My Car and some editing examples show an earlier top bar. Driving, music and patch status are simulated. My Apps retains its v1.20.11 layout.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/01-overview.png" alt="Overview" width="100%"><br><b>1. Overview</b> · Every value at a glance</td><td width="50%" valign="top"><img src="docs/images/screens/en/02-f1.png" alt="F1" width="100%"><br><b>2. F1</b> · McLaren layout · tap the logo to pick a wheel</td></tr>
@@ -145,9 +206,20 @@ The 26 screens use an 800×480 Android emulator and the host renderer. The mirro
 
 Two-digit screen numbers stay the same when you reorder the list. **Performance** pairs a tachometer with a speedometer. **Night** shows engine speed as a dim arc around the speed readout. **Retro** pairs nine digital clusters with period interiors, from walnut and brass to smoked glass. Tap the right half for the next style or the left half for the previous one.
 
-### Sound settings
+### 27. N Cockpit
 
-> The sound changes below are in development and are not included in v1.20.15.
+Open the screen list → Style → N Cockpit. Tap the centre to cycle through **Road → Navi → GT3**. Tap the bottom row in Road or Navi to switch between engine readings and tyre temperatures and pressures. Both choices are saved. The clock stays in the shared header.
+
+Navi draws a perspective view of the road data from patched factory navigation. The pointer leans up to 5° into nearby bends. Without road data the view waits. Turns, recommended lanes and arrival data follow guidance settings and available messages. GT3 shows the active Circuit session, or acceleration and steering angle without lap records. The left gauge shows throttle unless the low-fuel warning is active. Remaining litres are unavailable on the tested input path.
+
+The dashboard queries tyre temperatures independently of pressure. The first two retries follow a 30-second delay, then 120 seconds. These captures use simulated input on an 800×480 emulator.
+
+<table>
+<tr><td width="50%"><img src="docs/images/screens/en/28-cockpit-road.png" alt="Road" width="100%"><br><b>27. Road</b></td><td width="50%"><img src="docs/images/screens/en/28-cockpit-nav.png" alt="Navi" width="100%"><br><b>27. Navi</b></td></tr>
+<tr><td width="50%"><img src="docs/images/screens/en/28-cockpit-tyre.png" alt="Tyres" width="100%"><br><b>27. Tyres</b></td><td width="50%"><img src="docs/images/screens/en/28-cockpit-gt3.png" alt="GT3" width="100%"><br><b>27. GT3</b></td></tr>
+</table>
+
+### Sound settings
 
 Open **Settings → Sound → Engine sound** to enable sound and choose a voice. The 12 voices are built in. The old recording pack is no longer used. Your on/off setting and volume carry over. The default is the 1.6 Turbo I4 with stock exhaust. Eleven voices offer four exhaust choices. **Quiet stock+** has its own exhaust. Tap **Preview engine** to hear simulated acceleration and shifts even with engine sound off. Tap again or leave the Engine sound and Tuning tabs to stop.
 
@@ -173,7 +245,7 @@ On **F1**, tap the **logo or team name** at the bottom centre to choose between 
 
 Every wheel has a different instrument layout and default readings. Ferrari groups three engine temperatures, Mercedes pairs power and torque with battery data, Williams shows all four tyre pressures and Alpine plots G forces alongside steering angle. Red Bull’s TO TARGET shows the rpm remaining to the selected threshold. These are original layouts designed around the available vehicle data. Power, torque and boost are calculated. [F1 with music expanded](docs/images/f1-media-en.png)
 
-**Hold a field** on F1, a gauge or a graph to edit it. Choose a category on the left, compare live readings and tap the one you want. Each wheel remembers its own fields, including when the music panel is open. **Back to the default** restores just that field. Gauges also offer live dial, bar and number previews, slot swapping and a separate confirmation before resetting the full layout.
+**Tap a field** on F1, a gauge or a graph to edit it. Choose a category on the left, compare live readings and tap the one you want. Each wheel remembers its own fields, including when the music panel is open. **Back to the default** restores just that field. Gauges also offer live dial, bar and number previews, slot swapping and a separate confirmation before resetting the full layout.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/gauge-reading-en.png" alt="Compare live readings" width="100%"><br>Compare live readings</td><td width="50%" valign="top"><img src="docs/images/gauge-style-en.png" alt="Dial, bar and number previews" width="100%"><br>Dial, bar and number previews</td></tr>
@@ -232,9 +304,9 @@ Open **N APEX** from the nine-dot screen list. Speed, gear and rpm stay on the l
 
 When temperatures are available, tap the tyre readings in Overview, F1, Race, the 12-gauge grid or the floating window to switch between **psi and °C**. A delayed response keeps the selected unit. Turning the feature off restores pressure. Tap the floating window heading to open the dashboard. N Apex, Performance, the six-gauge grid and graphs show both readings together. You can also select each wheel’s temperature separately in the field picker.
 
-The dashboard waits 10 seconds after a valid response before querying again. The last valid temperatures remain visible after 30 seconds. In the v1.20.16 stable release, the dashboard needs a pressure reading first. After three consecutive failures, switch tyre temperature off and on in settings to retry.
+The dashboard waits 10 seconds after a valid response before querying again. The last valid temperatures remain visible after 30 seconds.
 
-**The development build and v1.20.17-beta** can request temperatures even when pressure readings are unavailable. It retries after 30 seconds for the first two failures and after two minutes for each subsequent failure. Settings shows **Waiting to retry automatically**. A valid response restores the 10-second interval. Turning tyre temperature off also stops retries.
+The dashboard can request temperatures even when pressure readings are unavailable. It retries after 30 seconds for the first two failures and after two minutes for each subsequent failure. Settings shows **Waiting to retry automatically**. A valid response restores the 10-second interval. Turning tyre temperature off also stops retries.
 
 On **Race**, tap the speed cell to open the music panel. Use previous, play/pause and next with supported sources. Tap speed again to return to the tyre and steering instruments.
 
@@ -271,7 +343,7 @@ Turn the left knob by tracing its rim or drag vertically from its centre to adju
 
 ### Retro Audio
 
-Open **Retro Audio** under Audio in the screen list. In v1.20.10, look under Style. Swipe left for the next skin or right for the previous one. Start away from buttons and sliders. In the playlist, swipe horizontally to change skins or vertically to scroll. Tap **the player logo or title bar** to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. In Winamp, use the player title bar on the left. The choice persists across restarts. Music continues during skin changes.
+Open **Retro Audio** under Audio in the screen list. Swipe left for the next skin or right for the previous one. Start away from buttons and sliders. In the playlist, swipe horizontally to change skins or vertically to scroll. Tap **the player logo or title bar** to cycle through Winamp (default), COWON Jet-Audio, RealPlayer 8, Windows Media Player or GOM Player. In Winamp, use the player title bar on the left. The choice persists across restarts. Music continues during skin changes.
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-1.png" alt="COWON Jet-Audio" width="100%"><br><b>COWON Jet-Audio</b></td><td width="50%" valign="top"><img src="docs/images/screens/en/26-audio-2.png" alt="RealPlayer 8" width="100%"><br><b>RealPlayer 8</b></td></tr>
@@ -286,13 +358,13 @@ Tap the **video area** to advance to the next animation. Each player remembers i
 
 Jet-Audio always shows a 32-band spectrum. Tap the Winamp waveform to switch between a white oscilloscope and the spectrum. Windows Media Player and GOM Player fill the entire playback area with animation. In RealPlayer 8, tap the panel to the right of the logo to cycle through audio-reactive Fire, waveform and spectrum. In Winamp, FFT and PL expand the spectrum into the corresponding panel. PL expands the Jet-Audio playlist. In the other three skins, EQ shows the ten-band audio controls and PL shows the playlist inside the deck. Tap the same button again to return.
 
-**Volume and visualization in the development build** — In all five skins, the left slider follows the factory AV level (0–45), including changes from the knob and steering wheel. Tap beside the thumb for one step, or drag and hold to move toward the target one confirmed step at a time. Release to stop. **MUTE** and **VOL --** disable adjustment. Drag vertically on the visualization to change its sensitivity. The right slider sets bar decay. The waveform and spectrum now use the same capture timing as Car Audio and Cassette.
+**Volume and visualization** — In all five skins, the left slider follows the factory AV level (0–45), including changes from the knob and steering wheel. Tap beside the thumb for one step, or drag and hold to move toward the target one confirmed step at a time. Release to stop. **MUTE** and **VOL --** disable adjustment. Drag vertically on the visualization to change its sensitivity. The right slider sets bar decay. The waveform and spectrum now use the same capture timing as Car Audio and Cassette.
 
 ![My Apps with the ROCK preset selected and output off](docs/images/my-apps-eq-en.png)
 
 - **Winamp and Jet-Audio** open with ten 31 Hz–16 kHz faders. Winamp’s EQ button switches to the expanded spectrum. Jet-Audio’s EQ button closes the expanded playlist and returns to its faders. EQ in the other three skins opens the same audio controls. Update both apps so all skins and My Apps can share one curve. Tap **ON** to enable or disable output. While enabled, moving a fader or switching presets applies the new curve immediately. FLAT sets every band to 0 dB. PRESETS cycles through built-in presets and your saved curve. In Jet-Audio you can also use the green buttons below the spectrum. NO FX means the effect is unavailable. BUSY indicates another controller.
 - **My Apps → EQ → Vehicle AV** separately adjusts factory bass, mid and treble (−10 to +10). Changes take effect immediately. Restore initial returns to the values read when the panel opened. AUX and unreadable AV settings are left alone.
-- **My Apps → EQ → Android mix** All five Retro Audio skins share the ten-band curve (31 Hz to 16 kHz, ±10 dB). Output starts off. Choose **Apply to mix** to enable it and **Turn off** to stop. In the development build, faders and presets take effect as you edit while enabled. You can still edit and save while off. Rebooting leaves the effect off.
+- **My Apps → EQ → Android mix** All five Retro Audio skins share the ten-band curve (31 Hz to 16 kHz, ±10 dB). Output starts off. Choose **Apply to mix** to enable it and **Turn off** to stop. Faders and presets take effect as you edit while enabled. You can still edit and save while off. Rebooting leaves the effect off.
 - Bluetooth, USB and iPod use their own playback sessions where available. **BT 5** means five confirmed output bands on the Bluetooth session. When fewer bands are available, nearby fader values are averaged, so opposite adjustments can cancel out. If a dedicated session cannot be identified or opened, the app tries the Android output mix (**MIX**). Factory AV tone controls remain separate. Audible effects on radio and other sources need in-car testing.
 - Tap ESC, TCS, ABS, BRK or TPMS for read-only details. TPMS cycles through pressure, temperature and close. Temperatures appear when valid readings arrive.
 - iPod shows the playback order supplied by the stock iAP2 service. The current row is marked only when the dashboard can identify it. USB lists indexed music by title, independent of folder or shuffle settings. Bluetooth shows recent tracks received from the player.
@@ -348,7 +420,7 @@ The installer checks for a **Korean Veloster N JSN**, product `jsn_kr`, **API 17
 
 You need the car parked with the engine running, and one of: a Windows or macOS computer, a Linux PC or Raspberry Pi, or an Android phone or tablet with a USB OTG adapter. Every installer carries both apps, so the car needs no internet.
 
-1. **Download** the installer for your device from the [v1.20.10 installer release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10):
+1. **Download** the installer for your device from the [v2.0.0 installer release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v2.0.0):
 
    | Device | File | Run |
    | --- | --- | --- |
@@ -376,11 +448,11 @@ Open **My Apps → N Dashboard**. After any restore prompt, the guide opens once
 
 _The 800×624 emulator captures show the full scrollable text._
 
-1. **Phone icon → Settings → Bluetooth patch → Start installation**. Turn on the head unit's Bluetooth first. Allow about 2–3 minutes; calls and music pause briefly. Keep the engine running until it finishes. Skip this step if the patch is already installed.
+1. **Clock → Link status → Settings → Bluetooth patch → Start installation**. Turn on the head unit's Bluetooth first. Allow about 2–3 minutes; calls and music pause briefly. Keep the engine running until it finishes. Skip this step if the patch is already installed.
 2. Pair your phone in the factory Bluetooth settings. On iPhone, enable **Settings → Personal Hotspot → Allow Others to Join**; on Android, enable **Bluetooth tethering**. Select the phone in the dashboard's **connection settings** and check that the internet is connected. The selected phone connects at ignition; automatic connection can be turned off there. Mobile data charges may apply.
 3. Open **connection settings → App update**, read the release notes and choose **Download**. Once downloaded, park with the engine running and tap **Install now**. Automatic download still requires you to choose installation. Without internet, use **My Apps → USB update**.
 
-Use **My Apps → USB update** for an offline [USB update](docs/USB_UPDATE.md) from v1.15.0 or later. Get the Windows or macOS USB tool from the [full release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.10). To prepare the stick manually, download only `vn-usb-update.zip` from [v1.20.16](https://github.com/reikop/veloster-n-dashboard/releases/tag/v1.20.16). The other two files are signed notes for the car (`vn-release-notes.bin`) and checksums (`SHA256SUMS.txt`).
+Use **My Apps → USB update** for an offline [USB update](docs/USB_UPDATE.md) from v1.15.0 or later. Get the Windows or macOS USB tool from the [full release](https://github.com/reikop/veloster-n-dashboard/releases/tag/v2.0.0). To prepare the stick manually, download only `vn-usb-update.zip` from [v2.0.0](https://github.com/reikop/veloster-n-dashboard/releases/tag/v2.0.0). The release also carries signed notes for the car (`vn-release-notes.bin`) and checksums (`SHA256SUMS.txt`).
 
 Removing, diagnostics files and troubleshooting: [owner install guide (Korean)](INSTALL.md) · [ADB connection](docs/ADB_EN.md) · [installer details](installer/README.md)
 
@@ -403,4 +475,4 @@ Removing, diagnostics files and troubleshooting: [owner install guide (Korean)](
 
 [Build and test](docs/BUILD.md) · [Research walkthrough](docs/RESEARCH.md)
 
-Project-authored code and documentation: [MIT](LICENSE). [Dependency and signing notices](NOTICE.md). The public AOSP test certificate is not a private publisher identity or an OTA key. Source builds are unsigned. OEM firmware/APKs, private logs, identifiers and signing keys are not distributed. Unofficial project; no manufacturer affiliation.
+Free for personal use. Selling, paid installation and redistribution are not permitted; private changes for your own car are ([license](LICENSE)). Versions published earlier under MIT and code by other contributors keep [their terms](LICENSE-MIT.txt). [Dependency and signing notices](NOTICE.md). The public AOSP test certificate is not a private publisher identity or an OTA key. Source builds are unsigned. OEM firmware/APKs, private logs, identifiers and signing keys are not distributed. Unofficial project; no manufacturer affiliation.

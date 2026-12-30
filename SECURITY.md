@@ -6,6 +6,8 @@ This repository publishes evidence anyone can check: proof that release files we
 
 Beta updates are off by default. Opting in also requests the first 4 KiB of the signed update from https://reikop.io/n-web/ota-beta.bin. The car compares the signed manifest with the one at the corresponding GitHub prerelease tag. APKs and signed notes still come from GitHub. Disabling beta stops beta downloads and never downgrades an installed app.
 
+The beta tag follows the most recent build of that prerelease. Each changed APK gets a higher Android versionCode. To reproduce an earlier beta, use the commit and hashes from that build’s workflow run. Stable tags remain fixed.
+
 ## 1. Check where a file came from
 From v1.16.0 every release file carries a GitHub build attestation.
 
@@ -21,7 +23,7 @@ git checkout v1.20.6
 python3 scripts/reproduce.py --aapt2 "$ANDROID_HOME/build-tools/34.0.0/aapt2" --release v1.20.6
 ```
 
-`IDENTICAL` means the APKs in the signed OTA ZIP are byte-for-byte what you built. It needs JDK 17, Python 3, openssl and build-tools 34.0.0. Every release is also rebuilt on Linux and the result goes into the release notes. Releases up to v1.15.0 do not reproduce.
+`IDENTICAL` means the APKs in the signed OTA ZIP are byte-for-byte what you built. It needs JDK 17, Python 3, openssl and build-tools 34.0.0. Stable releases are also rebuilt on Linux and the result goes into the release notes. Starting with v1.20.18-beta build 75, beta OTA builds skip that second build. A beta may reuse My Apps from a verified prior archive when its source inputs and version match. The signed update is checked with the car updater before publishing. Releases up to v1.15.0 do not reproduce.
 
 ## 3. What the apps do
 

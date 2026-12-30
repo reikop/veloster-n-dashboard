@@ -10,7 +10,7 @@ You do **not** need to download or install OEM firmware to build the public app 
 
 ## 1. Obtain the original package with nudl
 
-[nudl](https://github.com/chenxiaolong/nudl) is an open-source, unofficial downloader for the publicly available HMG update catalog. Its license is GPL-3.0-only. This does not make the downloaded OEM firmware MIT/GPL software; our own app code has a separate MIT license.
+[nudl](https://github.com/chenxiaolong/nudl) is an open-source, unofficial downloader for the publicly available HMG update catalog. Its license is GPL-3.0-only. This does not make the downloaded OEM firmware GPL software; our own app code has a separate [license](../LICENSE).
 
 Get an appropriate executable from [nudl releases](https://github.com/chenxiaolong/nudl/releases), then put it on your PATH. In our retained research, the source revision was [`f278391851f52b7b79687317de7940b3e739c000`](https://github.com/chenxiaolong/nudl/tree/f278391851f52b7b79687317de7940b3e739c000). Select a tool release supported by your OS; the current release is not necessarily that historical revision.
 
@@ -148,4 +148,4 @@ python3 scripts/verify_release.py
 
 Follow [BUILD.md](BUILD.md) or the [English README build example](../README_en.md#source-and-tests) for the external SDK tool paths. The public build emits unsigned APKs. During export, both rebuilt DEX/resource/manifest payloads matched the supplied signed releases; nine synthetic host test programs passed. That is distinct from vehicle validation.
 
-For research on another head unit, record its region/model/build, keep its original files privately, and verify each ABI and data format independently. Share conclusions or appropriately redacted evidence rather than raw catalog authorization fields, vehicle identifiers, OEM binaries, or private logs. Nothing in the public MIT license grants rights to redistribute the manufacturer's firmware.
+For research on another head unit, record its region/model/build, keep its original files privately, and verify each ABI and data format independently. Share conclusions or appropriately redacted evidence rather than raw catalog authorization fields, vehicle identifiers, OEM binaries, or private logs. Nothing in the project license grants rights to redistribute the manufacturer's firmware.

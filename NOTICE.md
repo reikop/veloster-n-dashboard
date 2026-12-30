@@ -4,19 +4,19 @@
 
 계기판의 ARMv7 HTTPS 실행 파일과 CA 묶음은 [별도 고지문](third_party/vnnet/THIRD_PARTY_NOTICES.txt)의 curl, OpenSSL, c-ares, Mozilla 인증서 조건을 따릅니다. 이 고지문을 APK에도 넣습니다.
 
-별도 라이선스를 명시한 모듈을 제외하고, 이 폴더에서 직접 작성한 Java/Python 코드와 문서는 MIT 라이선스로 배포합니다. `compile-stubs/`는 호환성 컴파일을 위해 작성한 최소 클래스·메서드 선언이며 제조사 구현을 제공하지 않습니다. 기존 배포 APK의 정의된 클래스는 `com.veloster` 네임스페이스에 한정됩니다. 새 무선 수신기 preview에는 아래 JmDNS 클래스도 포함됩니다.
+reikop이 작성한 코드와 문서에는 2026년 12월 30일 전환한 이 버전부터 [프로젝트 라이선스](LICENSE)(PolyForm Strict 1.0.0과 개인 수정 허용)를 적용합니다. 개인 사용은 무료이며 판매, 유료 설치, 재배포는 허용하지 않습니다. 이전에 MIT로 공개한 버전의 허가는 유지됩니다. sung9155 님을 비롯한 다른 기여자의 MIT 코드에는 [MIT 허가문](LICENSE-MIT.txt)이 계속 적용되고, 아래에 따로 적은 자료는 각자의 조건을 따릅니다. `compile-stubs/`는 호환성 컴파일을 위해 작성한 최소 클래스·메서드 선언이며 제조사 구현을 제공하지 않습니다. 기존 배포 APK의 정의된 클래스는 `com.veloster` 네임스페이스에 한정됩니다. 새 무선 수신기 preview에는 아래 JmDNS 클래스도 포함됩니다.
 
-[연구 과정](docs/RESEARCH_ko.md)에 소개한 외부 도구 `nudl`은 GPL-3.0-only이며 별도로 설치합니다. 해당 도구 소스를 이 MIT 프로젝트로 복사하거나 라이선스를 변경해 배포하지 않습니다. 다운로더가 오픈소스라는 것과 내려받은 제조사 펌웨어의 권리는 구분합니다.
+[연구 과정](docs/RESEARCH_ko.md)에 소개한 외부 도구 `nudl`은 GPL-3.0-only이며 별도로 설치합니다. 해당 도구 소스를 이 프로젝트로 복사하거나 라이선스를 변경해 배포하지 않습니다. 다운로더가 오픈소스라는 것과 내려받은 제조사 펌웨어의 권리는 구분합니다.
 
-차량에 이미 설치된 OEM `automotive` 프레임워크와 Android 시스템, Android SDK/JDK/D8/AAPT2 등 외부 도구의 권리는 각 권리자에게 있습니다. MIT 허가는 해당 소프트웨어·펌웨어를 재배포할 권한을 부여하지 않습니다. 외부 SDK·도구·DBC 데이터베이스와 제조사 구현은 이 폴더에 배포하지 않습니다.
+차량에 이미 설치된 OEM `automotive` 프레임워크와 Android 시스템, Android SDK/JDK/D8/AAPT2 등 외부 도구의 권리는 각 권리자에게 있습니다. 이 프로젝트의 라이선스는 해당 소프트웨어·펌웨어를 재배포할 권한을 부여하지 않습니다. 외부 SDK·도구·DBC 데이터베이스와 제조사 구현은 이 폴더에 배포하지 않습니다.
 
 배포 APK에는 호환성을 위해 공개 AOSP platform 테스트 인증서의 서명이 들어 있습니다. 개인키 파일은 포함하지 않습니다. 공개 테스트 인증서는 비밀인 배포자 신원 증명이 아니며, OTA 업데이트 서명 권한을 의미하지 않습니다. 기존 설치본과의 서명 일치는 확인하되 신뢰할 수 있는 배포 경로와 파일 해시도 확인해야 합니다.
 
 Hyundai, Veloster N, Android, CarPlay 등 명칭은 기기·호환 대상 설명에 사용합니다. 해당 회사의 공식 앱이나 승인된 제품이라는 뜻이 아닙니다. `com.veloster.carplayhub`는 초기 실험에서 남은 패키지 이름이며, 무선 CarPlay 기능 제공을 뜻하지 않습니다.
 
-계기판 시작 화면의 N 윤곽은 [현대 N 로고](https://www.hyundai-n.com/inc/images/img/img_logo.svg)를 바탕으로 만들었습니다. Veloster 레터링은 [순정 후면 엠블럼 86310-J3000](https://shop.ahw-shop.de/original-hyundai-veloster-schriftzug-aufkleber-heckklappe-emblem-logo-chrom-86310j3000)을 참고해 다시 그렸습니다. 로고와 상표에 대한 권리는 각 권리자에게 있으며 코드의 MIT 라이선스에 포함되지 않습니다.
+계기판 시작 화면의 N 윤곽은 [현대 N 로고](https://www.hyundai-n.com/inc/images/img/img_logo.svg)를 바탕으로 만들었습니다. Veloster 레터링은 [순정 후면 엠블럼 86310-J3000](https://shop.ahw-shop.de/original-hyundai-veloster-schriftzug-aufkleber-heckklappe-emblem-logo-chrom-86310j3000)을 참고해 다시 그렸습니다. 로고와 상표에 대한 권리는 각 권리자에게 있으며 프로젝트 라이선스에 포함되지 않습니다.
 
-선택형 `menu-entry/`에는 직접 작성한 메뉴 연결 helper, 컴파일 선언, 원본 식별 해시만 제공합니다. 빌드 스크립트는 사용자가 제공한 정확한 OEM 원본을 로컬에서 재구성합니다. 생성 APK와 디컴파일 트리는 제조사 코드를 포함하므로 MIT 프로젝트 산출물로 재배포하지 않습니다. `prepare_menu_tools.py`가 받는 외부 JAR·공개 AOSP 테스트 키·인증서는 출처별 권리가 적용되며 저장소/릴리스에 번들하지 않습니다.
+선택형 `menu-entry/`에는 직접 작성한 메뉴 연결 helper, 컴파일 선언, 원본 식별 해시만 제공합니다. 빌드 스크립트는 사용자가 제공한 정확한 OEM 원본을 로컬에서 재구성합니다. 생성 APK와 디컴파일 트리는 제조사 코드를 포함하므로 이 프로젝트 산출물로 재배포하지 않습니다. `prepare_menu_tools.py`가 받는 외부 JAR·공개 AOSP 테스트 키·인증서는 출처별 권리가 적용되며 저장소/릴리스에 번들하지 않습니다.
 
 ## i30 PD 포팅에서 가져온 부분
 
@@ -26,7 +26,7 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 엔진 사운드 12종과 배기 4종, 미리듣기, 소리 조절, 변속음·차임과 플로팅 재생은 [i30 PD 공개판 ce8e254b](https://github.com/sung9155/i30-pd-dashboard/tree/ce8e254b23accdbe0002b6c0c14fcd4342bae3af)(MIT)에서 가져와 벨로스터 N의 신호와 오디오 출력에 맞췄습니다. ‘차분한 순정+’의 내장 소리 조각(`apps/dashboard/assets/engineexhaust`)은 `scripts/exhaust_loop_pack.py`로 점화 펄스와 배기관을 모델링해 만든 것입니다.
 
-`LoopEngine`의 루프 재생 방식과 `SoundYield`의 채널 관리·음량 조절은 [jihoon-seo/de22ev-ves](https://github.com/jihoon-seo/de22ev-ves)의 `PackVoice`, `AudioPolicy`, `SharedChannel`, `GainEnvelope`를 바탕으로 합니다. Copyright (c) 2026 Jihoon Seo. [MIT 허가문](LICENSE)이 적용됩니다.
+`LoopEngine`의 루프 재생 방식과 `SoundYield`의 채널 관리·음량 조절은 [jihoon-seo/de22ev-ves](https://github.com/jihoon-seo/de22ev-ves)의 `PackVoice`, `AudioPolicy`, `SharedChannel`, `GainEnvelope`를 바탕으로 합니다. Copyright (c) 2026 Jihoon Seo. [MIT 허가문](third_party/de22ev-ves/LICENSE.txt)이 적용됩니다.
 
 안드로이드 휴대폰 설치 앱(`installer/android/`: `Adb`·`Flow`·`MainActivity`·`DiagProvider`, 가짜 adbd 시험)도 같은 포크의 `i30pd_port/installer/android/`(MIT)에서 가져와 벨로스터 N(`jsn_kr`·검증 빌드·이 저장소 릴리스)에 맞게 고쳤습니다. 주행 기록과 ☆ 버튼 변경은 넣지 않았습니다.
 
@@ -56,7 +56,7 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 ## 내 차 화면의 3D 모델 (CC BY-NC-SA 4.0)
 
-계기판 `내 차` 화면의 차 모델 `apps/dashboard/assets/car3d/`(`veloster_n.bin`·`motion.idx`·`lamp_base.png`·`lamp_glow.png`)은 "[2022 Hyundai Veloster N](https://sketchfab.com/3d-models/2022-hyundai-veloster-n-d85ea2322d814899ad5905210f2c0e5a)" by [Ddiaz Design](https://sketchfab.com/ddiaz-design), licensed under [CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/)을 `scripts/car3d_model.py`로 변환한 2차 저작물입니다(엔진룸 크게 축소, 폴리곤 축소(도장 면 제외), 텍스처를 정점 색으로 굽기, 바퀴 분리, 문·후드·트렁크·미러 분리, 번호판 추가, 램프 분류). 이 파일들은 MIT가 아니라 같은 CC BY-NC-SA 4.0을 따르며(저작자 표시, 비영리, 동일 조건 변경 허락), 조건은 같은 폴더의 `LICENSE.txt`에 있습니다. 변환 스크립트 자체는 MIT입니다. 비공식 모델이며 현대자동차가 만들거나 승인한 것이 아닙니다. 주행 시 사용하는 삼각형 목록 `motion.idx`는 `scripts/car3d_motion.mjs`와 meshoptimizer로 같은 모델에서 제작했으며 모델과 동일한 이용 조건을 따릅니다.
+계기판 `내 차` 화면의 차 모델 `apps/dashboard/assets/car3d/`(`veloster_n.bin`·`motion.idx`·`lamp_base.png`·`lamp_glow.png`)은 "[2022 Hyundai Veloster N](https://sketchfab.com/3d-models/2022-hyundai-veloster-n-d85ea2322d814899ad5905210f2c0e5a)" by [Ddiaz Design](https://sketchfab.com/ddiaz-design), licensed under [CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/)을 `scripts/car3d_model.py`로 변환한 2차 저작물입니다(엔진룸 크게 축소, 폴리곤 축소(도장 면 제외), 텍스처를 정점 색으로 굽기, 바퀴 분리, 문·후드·트렁크·미러 분리, 번호판 추가, 램프 분류). 이 파일들은 프로젝트 라이선스가 아니라 같은 CC BY-NC-SA 4.0을 따르며(저작자 표시, 비영리, 동일 조건 변경 허락), 조건은 같은 폴더의 `LICENSE.txt`에 있습니다. 변환 스크립트에는 프로젝트 라이선스가 적용됩니다. 비공식 모델이며 현대자동차가 만들거나 승인한 것이 아닙니다. 주행 시 사용하는 삼각형 목록 `motion.idx`는 `scripts/car3d_motion.mjs`와 meshoptimizer로 같은 모델에서 제작했으며 모델과 동일한 이용 조건을 따릅니다.
 
 ## 계기판 차량 일러스트와 배경
 
@@ -78,7 +78,7 @@ N 계기판의 플로팅 창(`FloatPanel`·`FloatSkin`·`FloatLayouts`·`FloatMu
 
 ## F1 핸들
 
-핸들 본체와 미리보기(`apps/dashboard/assets/formula/*.jpg`, `thumb/`)는 OpenAI 이미지 생성 도구로 제작한 비공식 디자인입니다. 계기와 변속등, 버튼 기호는 앱에서 그립니다. `marks/`의 팀 로고 11개는 [Formula 1의 2026년 팀 목록](https://www.formula1.com/en/teams)에 실린 흰색 로고를 구형 Android에서 표시하도록 PNG로 변환했습니다. 각 로고의 원본은 [Ferrari 예시](https://media.formula1.com/image/upload/c_lfill,w_128/q_auto/v1740000001/common/f1/2026/ferrari/2026ferrarilogowhite.webp)에서 두 곳의 `ferrari`를 해당 PNG의 확장자를 뺀 파일명으로 바꾸면 됩니다. 팀 로고의 권리는 각 권리자에게 있으며 이 프로젝트의 MIT 라이선스에 포함되지 않습니다. Formula 1이나 각 팀이 후원하거나 승인한 앱이 아닙니다.
+핸들 본체와 미리보기(`apps/dashboard/assets/formula/*.jpg`, `thumb/`)는 OpenAI 이미지 생성 도구로 제작한 비공식 디자인입니다. 계기와 변속등, 버튼 기호는 앱에서 그립니다. `marks/`의 팀 로고 11개는 [Formula 1의 2026년 팀 목록](https://www.formula1.com/en/teams)에 실린 흰색 로고를 구형 Android에서 표시하도록 PNG로 변환했습니다. 각 로고의 원본은 [Ferrari 예시](https://media.formula1.com/image/upload/c_lfill,w_128/q_auto/v1740000001/common/f1/2026/ferrari/2026ferrarilogowhite.webp)에서 두 곳의 `ferrari`를 해당 PNG의 확장자를 뺀 파일명으로 바꾸면 됩니다. 팀 로고의 권리는 각 권리자에게 있으며 프로젝트 라이선스에 포함되지 않습니다. Formula 1이나 각 팀이 후원하거나 승인한 앱이 아닙니다.
 
 ## Optional native HTTPS build
 

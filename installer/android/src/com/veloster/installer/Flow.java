@@ -45,6 +45,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
+    // Published phone installers read the first match here to offer an update: VERSION = "2.0.0"
     static final String VERSION = "1.20.10";   // Last published phone installer. Existing clients check this value on main.
     static final String RELEASES = "https://github.com/reikop/veloster-n-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/reikop/veloster-n-dashboard/";
