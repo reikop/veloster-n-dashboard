@@ -1,22 +1,93 @@
-MIT License
+Veloster N Dashboard License
 
-Copyright (c) 2026 Veloster N Dashboard contributors
-Copyright (c) 2026 sung9155 (i30 PD Dashboard, https://github.com/sung9155/i30-pd-dashboard)
+Copyright (c) 2026 reikop (https://github.com/reikop/veloster-n-dashboard)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+한국어 안내 (효력은 아래 영문 조건에 있습니다)
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+- 내 차와 내 기기에서 무료로 사용할 수 있고 소스를 읽을 수 있습니다.
+- 혼자 쓰려고 고치는 것은 괜찮습니다. 고친 버전이나 그 일부를 남에게 줄 수는 없습니다.
+- 판매하거나, 돈을 받고 설치하거나, 사업에 쓸 수 없습니다.
+- 원본이든 수정본이든 다시 배포할 수 없습니다. 이름이나 로고를 바꾼 배포도 같습니다. 필요한 분에게는 위 주소를 알려 주세요.
+- 이 범위를 넘는 사용은 reikop의 서면 허락이 필요합니다. 위 저장소의 이슈로 문의해 주세요.
+- 이 파일이 없는 이전 버전에는 기존 MIT 라이선스가 그대로 적용됩니다.
+- 다른 분들이 만든 부분에는 각자의 라이선스가 적용됩니다. LICENSE-MIT.txt와 NOTICE.md를 참고하세요.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Scope
+
+This license covers the material in this project whose copyright is held by reikop, in every version published with this
+file. reikop is the licensor. Versions published earlier under the MIT License stay under it. Material by others stays under its own
+license, which this file does not limit: see LICENSE-MIT.txt and NOTICE.md.
+Product names and logos belong to their owners, and this license gives no rights to them.
+
+Additional permission for private changes
+
+In addition to the PolyForm Strict License 1.0.0 below, the licensor permits you to change the software and to make new
+works based on it for your own noncommercial use on your own vehicle and your own devices. This includes building the
+changed version and installing it on them. This permission does not include distributing a changed version or any part of
+it. All the other terms below apply to those changes.
+
+Any use beyond these terms needs the licensor's written approval. Ask with an issue at the address above.
+
+The license is the PolyForm Strict License 1.0.0 together with the additional permission above.
+
+----------------------------------------------------------------------
+
+# PolyForm Strict License 1.0.0
+
+<https://polyformproject.org/licenses/strict/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose, other than distributing the software or making changes or new works based on the software.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.

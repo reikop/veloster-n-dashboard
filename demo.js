@@ -58,6 +58,7 @@
     ['eco', '원형 게이지의 12시 방향이 평균입니다. 왼쪽은 연료 절약, 오른쪽은 소비 증가를 뜻합니다. 오른쪽 위에서 예상 연료비를 확인하세요.'],
     ['namp', 'Winamp와 5초부터 나오는 제트오디오에서 10밴드 EQ를 확인하세요. 설정값과 출력 상태는 예시입니다. RealPlayer 8에 이어 11초부터 미디어 플레이어와 곰플레이어의 영상 8종이 나옵니다.'],
     ['car-audio', '5초마다 데크가 바뀝니다. 두 가지 표시와 노브를 살펴보세요. 차량에서는 6종 모두 미터 반응이 빨라졌습니다.'],
+    ['cockpit', '로드 → 내비 → GT3 순서로 10초씩 보여 줍니다. 차에서는 가운데를 눌러 바꿉니다. 내비의 전방 도로는 내비 패치가 필요합니다.'],
   ];
   // RacerGauges.Tracks. Each ending finishes 0.5 seconds before the loop restarts.
   const track = byId('track');
@@ -257,6 +258,8 @@
     activate(styles, style);
     activate(apex, panel);
     byId('sample-info').textContent = info;
+    // The cockpit clip is its own drive, so the shared readout would not match it.
+    document.querySelector('.readings').hidden = mode === 27;
     byId('ceremony').hidden = mode !== 23;
     byId('retro-options').hidden = mode !== 21;
     byId('deck-options').hidden = mode !== 17 && mode !== 26;
@@ -265,7 +268,7 @@
     scenes.hidden = mode !== 11;
     apex.hidden = mode !== 22;
     note.textContent = normalNote;
-    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'car-audio' ? '?v=1.20.16' : clip === 'namp' ? '?v=1.20.10' : '');
+    const source = 'assets/' + clip + '.mp4' + (clip === 'cassette' || clip === 'car-audio' ? '?v=1.20.16' : clip === 'cockpit' ? '?v=2.0.0' : clip === 'namp' ? '?v=1.20.10' : '');
     if (video.getAttribute('src') !== source) {
       cancelAnimationFrame(frame);
       pending = t;
