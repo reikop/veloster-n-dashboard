@@ -1,0 +1,9 @@
+{
+  "tag": "v1.20.18-beta",
+  "builds": [
+    80,
+    59
+  ],
+  "inputs": "1a1fc39d89cc15e754a8469214e1f2a4074ef753d2bcc6a894a906bfeb104531",
+  "hubInputs": "176e206b8f2c105394dbcfeb9f0b1a088cd671b8c7d577a9d6c959d328b069b6"
+}
