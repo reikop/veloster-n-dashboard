@@ -1,3 +1,11 @@
+이 파일은 다른 기여자의 MIT 코드와 이전에 MIT로 공개한 버전에만 적용됩니다.
+현재 버전에서 reikop이 만든 부분의 조건은 LICENSE를, 코드별 출처는 NOTICE.md를 보세요.
+
+This file applies only to MIT code by other contributors and to versions published earlier under MIT.
+For reikop's work in the current version, see LICENSE. For the origin of each part, see NOTICE.md.
+
+----------------------------------------------------------------------
+
 MIT License
 
 Copyright (c) 2026 Veloster N Dashboard contributors
